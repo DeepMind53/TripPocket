@@ -19,6 +19,7 @@ import { Chip, ScrollRow, TopBar } from '../../shared/ui';
 import { ShowCard } from './ShowCard';
 import { HealthCardButton } from './HealthCardButton';
 import { PhotoTranslate } from './PhotoTranslate';
+import { SoundHelp } from './SoundHelp';
 import { SpeakButton } from './SpeakButton';
 
 /**
@@ -87,6 +88,8 @@ export function PhrasesPage() {
         <PhotoTranslate />
         {/* 이 말 소리 받기 (2026-11-26, 중국어 학습 앱과 같게 받은 뒤 기기에서 재생) */}
         <PhraseAudioRow lang={lang} />
+        {/* 소리가 안 들릴 때 기기·브라우저별 푸는 방법 (2026-11-30 사용자 요청) */}
+        <SoundHelp className="-mt-2" />
         <ul
           aria-label={t('phrases.list', { lang: lang.name })}
           className="flex flex-col divide-y divide-line rounded-card border border-line"
@@ -118,7 +121,12 @@ export function PhrasesPage() {
         sub={show ? KO_PHRASES[show] : undefined}
       >
         {/* 실험실 "회화 소리로 듣기" */}
-        {show && <SpeakButton text={lang.phrases[show]} lang={lang.code} />}
+        {show && (
+          <div className="flex w-full max-w-sm flex-col items-center gap-1">
+            <SpeakButton text={lang.phrases[show]} lang={lang.code} />
+            <SoundHelp className="w-full" />
+          </div>
+        )}
       </ShowCard>
     </>
   );
