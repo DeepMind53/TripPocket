@@ -61,6 +61,8 @@ self.addEventListener('fetch', (event) => {
 
   // 화면 이동: 저장된 앱 화면 (주소가 달라도 같은 index.html — 앱 안 라우터가 처리)
   if (PASS_THROUGH.test(url.pathname)) return;
+  // 소리 점검 화면(public/sound-check.html, 2026-11-30)은 앱 화면이 아니라 그대로 연다
+  if (url.pathname.startsWith('/sound-check')) return;
   if (req.mode === 'navigate') {
     event.respondWith(
       caches

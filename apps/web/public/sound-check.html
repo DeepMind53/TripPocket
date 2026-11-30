@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>소리 점검</title>
+    <!-- 회화 소리 점검 (2026-11-30, 갤럭시에서 소리가 안 난다는 제보) — 로그인 없이 열린다. 앱 화면이 아니라 점검용 -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f8fa;
+        --surface: #ffffff;
+        --fg: #191f28;
+        --sub: #6b7684;
+        --line: #e5e8eb;
+        --primary: #3182f6;
+        --ok: #12805c;
+        --bad: #d22030;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17171c;
+          --surface: #202027;
+          --fg: #f2f4f6;
+          --sub: #9ea6b1;
+          --line: #33333d;
+          --primary: #4593fc;
+          --ok: #3ccf91;
+          --bad: #ff6b72;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          'Apple SD Gothic Neo',
+          'Noto Sans KR',
+          sans-serif;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+        margin: 4px 0 4px;
+      }
+      p.lead {
+        color: var(--sub);
+        margin: 0 0 16px;
+      }
+      section {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      button {
+        min-height: 44px;
+        width: 100%;
+        border: 0;
+        border-radius: 10px;
+        background: var(--primary);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+      }
+      .out {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--sub);
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      pre {
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-all;
+        color: var(--sub);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>소리 점검</h1>
+    <p class="lead">
+      버튼을 하나씩 눌러 소리가 나는지 봐 주세요<br />화면을 캡처해 보내 주면 원인을 찾을 수 있어요
+    </p>
+    <section>
+      <button type="button" data-test="beep">1. 기본 삑 소리</button>
+      <div class="out" id="out-beep"></div>
+    </section>
+    <section>
+      <button type="button" data-test="element">2. 회화 소리 (앱과 같은 방식)</button>
+      <div class="out" id="out-element"></div>
+    </section>
+    <section>
+      <button type="button" data-test="webaudio">3. 회화 소리 (다른 방식)</button>
+      <div class="out" id="out-webaudio"></div>
+    </section>
+    <section>
+      <button type="button" data-test="speech">4. 휴대폰 읽기 기능</button>
+      <div class="out" id="out-speech"></div>
+    </section>
+    <section>
+      <pre id="env">기기 정보 읽는 중</pre>
+    </section>
+    <script src="/sound-check.js"></script>
+  </body>
+</html>

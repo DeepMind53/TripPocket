@@ -43,3 +43,10 @@ describe('회화 음성 파일 (2026-11-26)', () => {
     }
   });
 });
+
+it('소리 점검 화면(public/sound-check.js)이 쓰는 회화 파일이 있다', () => {
+  const js = readFileSync(resolve(__dirname, '../../public/sound-check.js'), 'utf8');
+  const file = /'\/phrases\/([^']+\.mp3)'/.exec(js)?.[1];
+  expect(file).toBeTruthy();
+  expect(existsSync(resolve(DIR, file!))).toBe(true);
+});

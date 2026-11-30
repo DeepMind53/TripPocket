@@ -132,3 +132,25 @@ test('소리를 못 틀면 큰 글씨 화면 위로 안내가 보인다 — 아�
   // 다른 것에 가려져 있으면 눌리지 않는다 (큰 글씨 화면 위에 있는지)
   await note.click({ trial: true });
 });
+
+test('소리 점검 화면(/sound-check.html): 로그인 없이 열리고, 보안 정책에 막히지 않고 세 방법 모두 재생된다', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', '시험용 WebKit(윈도)은 소리 재생을 지원하지 않음');
+  const blocked: string[] = [];
+  page.on('console', (m) => /Content Security Policy/.test(m.text()) && blocked.push(m.text()));
+  await install(page);
+  await page.goto('/sound-check.html');
+  await expect(page.getByRole('heading', { name: '소리 점검' })).toBeVisible();
+  await expect(page.locator('#env')).toContainText('서비스 워커가 맡음: 예');
+  for (const [name, id] of [
+    ['1. 기본 삑 소리', 'beep'],
+    ['2. 회화 소리 (앱과 같은 방식)', 'element'],
+    ['3. 회화 소리 (다른 방식)', 'webaudio'],
+  ] as const) {
+    await page.getByRole('button', { name }).click();
+    await expect(page.locator(`#out-${id}`)).toHaveClass(/ok/, { timeout: 5000 });
+  }
+  expect(blocked).toEqual([]);
+});
