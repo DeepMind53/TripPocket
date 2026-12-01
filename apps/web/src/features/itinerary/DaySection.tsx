@@ -62,6 +62,7 @@ import { DayWeatherBadge } from '../common/DayWeatherBadge';
 import { DayRoll } from './DayRoll';
 import { type TripDayWeather } from '../common/useTripWeather';
 import { RollingSlot } from '../../shared/ui';
+import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { ItemRow } from './ItemRow';
@@ -483,6 +484,13 @@ export function DaySection({
                   // 고른 뒤에도 버튼은 남고 고른 것만 칠해진다 (사용자 요청 2026-11-06)
                   onVisit={visitable?.has(item.id) ? (v) => onVisitItem(item, v) : undefined}
                   history={historyOf(item)}
+                  // 이 장소에 연결한 투어·티켓 예약은 카드 바로 밑에 (2026-12-01 사용자 요청)
+                  below={(() => {
+                    const b = item.bookingId ? bookingById.get(item.bookingId) : undefined;
+                    return b?.attachedItemId === item.id ? (
+                      <AttachedBooking booking={b} stopTitle={item.title} onOpen={onBooking} />
+                    ) : undefined;
+                  })()}
                   onConfirmFlight={(() => {
                     const b = item.bookingId ? bookingById.get(item.bookingId) : undefined;
                     return b && item.transport && recheck.has(b.id)

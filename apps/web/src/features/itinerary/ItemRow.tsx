@@ -27,6 +27,7 @@ export function ItemRow({
   onVisit,
   onConfirmFlight,
   history,
+  below,
   cautions,
 }: {
   item: ItineraryItem;
@@ -46,6 +47,8 @@ export function ItemRow({
   history?: readonly { date: string; trip: string }[] | undefined;
   /** 출발 전날~출발 날 항공편: 위에 [확인], 누르기 전까지 빨갛게 깜빡임 (사용자 요청 2026-10-26) */
   onConfirmFlight?: (() => void) | undefined;
+  /** 카드 바로 밑에 붙는 것 — 이 장소에 연결한 투어·티켓 예약 (2026-12-01) */
+  below?: ReactNode;
   /** 예약에서 넘어온 일정이면 그 예약: 점선 테두리로 구분 (사용자 요청 2026-10-26) */
   booking?: Booking | undefined;
   /** 공항 도착 일정의 공항 색 — 점선 테두리를 그 색으로 (탑승권 공항 코드와 같게) */
@@ -119,6 +122,7 @@ export function ItemRow({
           ))}
         </ul>
       )}
+      {below}
     </li>
   );
   // 노선 역 점 (docs/29 §4.1): 흰 바탕 + 노선 색 테두리 + 진한 노선 색 번호, 진행 중이면 채움 + 바깥 고리.

@@ -240,7 +240,8 @@
     "arriveAt": "{{airport}} 도착",
     "nearLodging": "(숙소 근처)",
     "localHoliday": "현지 공휴일 · {{name}}",
-    "lateNight": "{{time}}까지 일정이 있어요\n막차·택시를 미리 확인하세요"
+    "lateNight": "{{time}}까지 일정이 있어요\n막차·택시를 미리 확인하세요",
+    "attachedBooking": "{{kind}} 예약"
   },
   "places": {
     "search": "장소 검색",

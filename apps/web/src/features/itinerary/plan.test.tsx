@@ -672,3 +672,32 @@ it('일정에 메모가 있으면 첫 줄을 일정 줄에 보여 준다 (2026-1
   expect(row).toHaveTextContent('줄 서기 전에 식권 사기');
   expect(row).not.toHaveTextContent('현금만');
 });
+
+it('기존 장소에 연결한 티켓은 사라지지 않고 그 장소 카드 바로 밑에 보인다 (2026-12-01 사용자 요청)', async () => {
+  const { attachBooking } = await import('../../data/bookingAttach');
+  const stop = await itemRepo.create({
+    tripId,
+    date: '2026-10-24',
+    kind: 'place',
+    title: '센소지',
+    startTime: '10:00',
+  });
+  await itemRepo.create({ tripId, date: '2026-10-24', kind: 'place', title: '스카이트리' });
+  const ticket = await bookingRepo.create({
+    tripId,
+    kind: 'ticket',
+    title: '센소지 가이드 투어',
+    start: { date: '2026-10-24', time: '10:30' },
+    confirmationNo: 'TK123',
+  });
+  await attachBooking(ticket.id, stop.id);
+  await renderPlan('?day=1');
+  const row = await screen.findByRole('button', { name: '센소지 가이드 투어 예약 보기' });
+  // 장소 카드와 같은 줄(li) 안, 카드 밑
+  const li = row.closest('li')!;
+  expect(within(li).getByRole('button', { name: /1번째 일정, 센소지/ })).toBeInTheDocument();
+  expect(row).toHaveTextContent('티켓 예약 · 10:30');
+  expect(row).toHaveTextContent('TK123');
+  // 위쪽 "이날 예약" 줄에는 따로 없다
+  expect(screen.queryByRole('list', { name: '이날 예약' })).toBeNull();
+});
