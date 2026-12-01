@@ -19,7 +19,8 @@ export function TripStrip({ trip, link = true }: { trip: Trip; link?: boolean })
   const packed = packing.filter((p) => p.checked).length;
   const today = todayIn(trip.timezone);
   const total = dayNumberOf(trip.startDate, trip.endDate, trip.endDate) ?? 1;
-  const day = dayNumberOf(trip.startDate, trip.endDate, today) ?? 1;
+  // 여행 기간이 아니면(여행 전 여행 모드 등) 오늘 점을 찍지 않는다 (2026-12-01 사용자 제보)
+  const day = dayNumberOf(trip.startDate, trip.endDate, today);
   const badge = formatTripBadge(trip.startDate, trip.endDate, today);
   const body = (
     <>
@@ -43,7 +44,12 @@ export function TripStrip({ trip, link = true }: { trip: Trip; link?: boolean })
           {badge}
         </span>
       </span>
-      <RouteBar days={total} todayIndex={day - 1} pastBefore={day - 1} label={badge} />
+      <RouteBar
+        days={total}
+        todayIndex={day ? day - 1 : null}
+        pastBefore={day ? day - 1 : 0}
+        label={badge}
+      />
     </>
   );
   const cls =
