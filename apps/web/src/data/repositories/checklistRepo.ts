@@ -36,6 +36,19 @@ export const isMyChecklistItem = (r: { ownerId?: string | undefined }) => {
 };
 const mine = isMyChecklistItem;
 
+/** 필수 항목 중 직접 추가한 것 (나라별 항목은 "나라:항목" 키 행이라 category가 없다) */
+export const CUSTOM_ESSENTIAL = 'custom';
+
+/** 받은 항목 id: (원본 id, 내 계정)으로 정한 UUID v8 */
+async function copyIdOf(sourceId: string, userId: string): Promise<string> {
+  const data = new TextEncoder().encode(`essential-copy:${sourceId}:${userId}`);
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', data)).slice(0, 16);
+  b[6] = ((b[6] ?? 0) & 0x0f) | 0x80;
+  b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 async function listRows(tripId: string, list: ListKind) {
   const rows = await db.checklistItems
     .where('[tripId+list]')
@@ -184,9 +197,112 @@ export const checklistRepo = {
     });
   },
 
+  /** 필수 항목 중 내가 직접 추가했거나 일행에게서 받은 것 (2026-12-03) */
+  async listCustomEssentials(tripId: string): Promise<ChecklistItem[]> {
+    return (await listRows(tripId, 'essentials'))
+      .filter((r) => r.category === CUSTOM_ESSENTIAL)
+      .map(toDomain);
+  },
+
+  /** 일행이 지금 공유 중인 필수 항목 id들 (받을 것이 생겼는지 보는 용도) */
+  async offeredEssentialIds(tripId: string): Promise<string[]> {
+    return (
+      await db.checklistItems
+        .where('[tripId+list]')
+        .equals([tripId, 'essentials'])
+        .filter(
+          (r) => !mine(r) && !r.deletedAt && r.shared === true && r.category === CUSTOM_ESSENTIAL,
+        )
+        .toArray()
+    ).map((r) => r.id);
+  },
+
+  async addCustomEssential(tripId: string, text: string): Promise<ChecklistItem> {
+    return this.add(tripId, 'essentials', { text, category: CUSTOM_ESSENTIAL });
+  },
+
+  async renameItem(id: string, text: string): Promise<void> {
+    const t = text.trim();
+    if (!t) return;
+    await db.checklistItems.update(id, { text: t, updatedAt: nowIso(), dirty: 1 });
+  },
+
+  /** 직접 추가한 필수 항목 하나를 일행과 공유·끄기 (처음 공유하면 sharedAt) */
+  async shareEssential(id: string, on: boolean): Promise<void> {
+    const r = await db.checklistItems.get(id);
+    if (!r || !mine(r) || (r.shared === true) === on) return;
+    const now = nowIso();
+    await db.checklistItems.update(id, {
+      shared: on,
+      ...(on && !r.sharedAt ? { sharedAt: now } : {}),
+      updatedAt: now,
+      dirty: 1,
+    });
+  },
+
+  /**
+   * 일행이 공유한 필수 항목을 내 목록에 한 부씩 받는다 (2026-12-03 사용자 요청 "공유된 뒤에는 각자 준비").
+   * 받은 것은 내 것이라 체크·이름·삭제가 내 목록에만 적용된다. 지운 것도 기록이 남아 다시 받지 않는다.
+   * 받은 항목의 id는 (원본, 나)로 정해져 기기가 여러 대여도 한 번만 생긴다. 계정을 모르면 하지 않는다
+   * @returns 새로 받은 개수
+   */
+  async adoptSharedEssentials(tripId: string): Promise<number> {
+    const me = myUserId();
+    if (!me) return 0;
+    const offered = (
+      await db.checklistItems
+        .where('[tripId+list]')
+        .equals([tripId, 'essentials'])
+        .filter(
+          (r) => !mine(r) && !r.deletedAt && r.shared === true && r.category === CUSTOM_ESSENTIAL,
+        )
+        .toArray()
+    ).map((r) => ({ text: r.text, root: r.sourceId ?? r.id }));
+    // 받을 id는 거래 밖에서 계산 (crypto는 Dexie 거래 안에서 기다리면 거래가 먼저 끝난다)
+    const ids = await Promise.all(offered.map((o) => copyIdOf(o.root, me)));
+    return db.transaction('rw', db.checklistItems, async () => {
+      const own = (
+        await db.checklistItems.where('[tripId+list]').equals([tripId, 'essentials']).toArray()
+      ).filter((r) => mine(r));
+      const ownIds = new Set(own.map((r) => r.id));
+      const ownSources = new Set(own.flatMap((r) => (r.sourceId ? [r.sourceId] : [])));
+      let last = (await listRows(tripId, 'essentials')).at(-1)?.order ?? null;
+      let n = 0;
+      for (const [i, o] of offered.entries()) {
+        const id = ids[i];
+        // 일행이 받은 것을 다시 공유하면 원래 항목 기준 — 내 원본이거나 이미 받은(지운 것 포함) 것이면 건너뜀
+        if (!id || ownIds.has(o.root) || ownSources.has(o.root) || ownIds.has(id)) continue;
+        if (await db.checklistItems.get(id)) continue;
+        const now = nowIso();
+        const order = keyBetween(last, null);
+        last = order;
+        await db.checklistItems.add({
+          ...ChecklistItemSchema.parse({
+            id,
+            tripId,
+            list: 'essentials',
+            category: CUSTOM_ESSENTIAL,
+            text: o.text,
+            checked: false,
+            order,
+            sourceId: o.root,
+            createdAt: now,
+            updatedAt: now,
+          }),
+          dirty: 1,
+        });
+        ownSources.add(o.root);
+        n++;
+      }
+      return n;
+    });
+  },
+
   /** 나라별 필수 항목 체크 (docs/19): 키("JP:arrival")로 찾아 켜고 끄기, 없으면 만든다 */
   async setEssential(tripId: string, key: string, checked: boolean): Promise<void> {
-    const existing = (await listRows(tripId, 'essentials')).find((r) => r.text === key);
+    const existing = (await listRows(tripId, 'essentials')).find(
+      (r) => r.text === key && r.category !== CUSTOM_ESSENTIAL,
+    );
     if (existing) return this.setChecked(existing.id, checked);
     if (!checked) return;
     const item = await this.add(tripId, 'essentials', { text: key });

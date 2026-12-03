@@ -6,26 +6,26 @@ import { useParams } from 'react-router';
 import { useTrip } from '../../data/hooks';
 import { setPassportExpiry, usePassportExpiry } from '../../data/passportExpiry';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
-import { useCanEdit } from '../../data/tripRoles';
 import { COMMON_KEY, isCheckable, type EssentialRow } from '../../domain/essentials';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { EmptyState, TopBar } from '../../shared/ui';
 import { useEssentials } from './useEssentials';
+import { CustomEssentials } from './CustomEssentials';
 
 /** 정보가 이만큼 오래되면 "공식 사이트에서 확인" 안내 */
 const STALE_DAYS = 180;
 
 /**
  * 나라별 필수 항목 체크리스트 (docs/19, 사용자 요청 2026-10-25).
- * 공식 사이트에서 확인한 내용 + 확인 날짜·출처. 체크는 여행 멤버와 동기화, 여권 만료일은 이 기기에만
+ * 공식 사이트에서 확인한 내용 + 확인 날짜·출처. 체크는 사람마다 따로(내 기기끼리만 동기화), 여권 만료일은 이 기기에만.
+ * 아래 '직접 추가한 항목'은 일행과 공유할 수 있고, 받은 뒤에는 각자 따로 (2026-12-03)
  */
 export function EssentialsPage() {
   const { t } = useTranslation();
   const { tripId = '' } = useParams();
   const trip = useTrip(tripId);
   const s = useEssentials(trip ?? undefined);
-  const canEdit = useCanEdit(tripId);
   const stale = diffDays(ESSENTIALS_CHECKED_AT, todayIn(trip?.timezone)) > STALE_DAYS;
 
   if (!trip || !s) return <TopBar title={t('essentials.title')} backTo="/" />;
@@ -48,11 +48,14 @@ export function EssentialsPage() {
           </p>
         )}
         {s.groups.length === 0 ? (
-          <EmptyState
-            icon={IdCard}
-            title={t('essentials.domesticTitle')}
-            description={t('essentials.domesticDesc')}
-          />
+          <>
+            <EmptyState
+              icon={IdCard}
+              title={t('essentials.domesticTitle')}
+              description={t('essentials.domesticDesc')}
+            />
+            <CustomEssentials tripId={trip.id} items={s.custom} />
+          </>
         ) : (
           <>
             {/* 출발 게이트 모양 (docs/29 §7.11) — 같은 문구 + 진행 막대 */}
@@ -133,7 +136,7 @@ export function EssentialsPage() {
                       </h3>
                       <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
                         {rows.map((r) => (
-                          <EssentialLine key={r.key} row={r} tripId={trip.id} canEdit={canEdit} />
+                          <EssentialLine key={r.key} row={r} tripId={trip.id} />
                         ))}
                       </ul>
                     </div>
@@ -162,6 +165,7 @@ export function EssentialsPage() {
                 )}
               </section>
             ))}
+            <CustomEssentials tripId={trip.id} items={s.custom} />
             <p className="text-micro whitespace-pre-line text-fg-muted">
               {t('essentials.disclaimer')}
             </p>
@@ -172,15 +176,7 @@ export function EssentialsPage() {
   );
 }
 
-function EssentialLine({
-  row,
-  tripId,
-  canEdit,
-}: {
-  row: EssentialRow;
-  tripId: string;
-  canEdit: boolean;
-}) {
+function EssentialLine({ row, tripId }: { row: EssentialRow; tripId: string }) {
   const { t } = useTranslation();
   const { item } = row;
   const checkable = isCheckable(item);
@@ -192,7 +188,8 @@ function EssentialLine({
           role="checkbox"
           aria-checked={row.checked}
           aria-label={item.title}
-          disabled={row.auto || !canEdit}
+          // 체크는 사람마다 따로라 보기 전용 일행도 자기 것을 체크한다 (2026-12-03)
+          disabled={row.auto}
           onClick={() => void checklistRepo.setEssential(tripId, row.key, !row.checked)}
           // 보이는 칸은 24px, 누르는 영역은 44px (docs/20 U7)
           className="-my-2.5 -ml-2.5 grid size-11 shrink-0 place-items-center"

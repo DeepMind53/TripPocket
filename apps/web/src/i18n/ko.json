@@ -1862,6 +1862,22 @@
   },
   "essentials": {
     "title": "필수 항목 체크리스트",
+    "custom": {
+      "title": "직접 추가한 항목",
+      "desc": "체크는 나만 보여요\n공유하면 일행 목록에도 생겨요\n그 뒤 체크·수정은 각자 따로예요",
+      "input": "필수 항목 추가",
+      "placeholder": "예: 여행자 보험 가입",
+      "add": "추가",
+      "rename": "{{name}} 이름 고치기",
+      "share": "공유",
+      "sharing": "공유 중",
+      "shareOf": "{{name}} 일행과 공유",
+      "shared": "일행 목록에도 넣었어요",
+      "unshared": "공유를 껐어요\n일행이 받은 항목은 남아요",
+      "fromOthers": "일행이 공유한 항목",
+      "delete": "{{name}} 지우기",
+      "deleted": "항목을 지웠어요"
+    },
     "intro": "{{date}} 업데이트\n출발 전 공식 링크에서 한 번 더 확인하세요",
     "stale": "확인한 지 오래됐어요\n공식 사이트에서 최신 내용을 꼭 확인하세요",
     "domesticTitle": "국내 여행이에요",

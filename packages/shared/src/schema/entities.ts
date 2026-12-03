@@ -265,6 +265,11 @@ export const ChecklistItemSchema = z.object({
   shared: z.optional(z.boolean()),
   /** 처음 공유한 시각 — 공유를 끄면 일행 기기에서도 숨기도록 계속 내려준다 */
   sharedAt: z.optional(IsoDateTimeSchema),
+  /**
+   * 필수 항목 직접 추가(category 'custom')만: 일행이 공유한 항목을 내 목록에 받은 것이면 그 원본 id (2026-12-03).
+   * 받은 뒤에는 내 것 — 체크·이름·삭제가 내 목록에만 적용된다
+   */
+  sourceId: z.optional(IdSchema),
 });
 export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 

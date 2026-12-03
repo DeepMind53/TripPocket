@@ -51,6 +51,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **여행 목록**: `features/trips/TripList.tsx`(목록·묶음·카드 — 홈·기록·내 여행이 함께 씀), `TripsPage.tsx`는 `/trips` 화면 틀만 (2026-11-12 나눔)
 - **여행 ⋯ 메뉴**: `features/trips/TripMenuSheet.tsx` — 검색·여행 모드·인쇄·공유·설정·삭제. 여행 안 머리 막대(`TripLayout`)·홈 큰 카드·목록 카드가 같은 메뉴를 씀 (2026-12-03)
 - **시간대별 날씨 시트**: `features/common/DayHoursSheet.tsx` — 날씨 정보 화면 날짜와 일정 화면 일차 머리 날씨(`DaySection`·`EmptyDayRow` `onWeather`)가 같이 씀 (2026-12-03)
+- **필수 항목 직접 추가·공유**: `features/essentials/CustomEssentials.tsx` + `checklistRepo`의 `addCustomEssential`·`shareEssential`·`adoptSharedEssentials` (essentials 목록, category `custom`). 체크는 사람마다 따로. 일행이 공유한 항목은 내 기기가 한 부 받아(`sourceId` = 원본, id = (원본, 나)로 정한 UUID v8) 그 뒤 체크·이름·삭제는 각자 (2026-12-03)
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`
