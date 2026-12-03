@@ -71,6 +71,7 @@ import {
 import type { Destination } from '../../shared/lib/directions';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useRouteSheet, useSheetArg } from '../../shared/hooks/useRouteSheet';
+import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { DayHoursSheet } from '../common/DayHoursSheet';
 import { useStoredFlag } from '../../shared/hooks/useStoredFlag';
 import { cn } from '../../shared/lib/cn';
@@ -178,6 +179,10 @@ function PlanView({
       // 실패하면(화면을 벗어나 DB가 닫힘 등) 다음에 일정을 열 때 다시
       placeBookingsInPlan(trip.id, (airport) => t('plan.arriveAt', { airport })).catch(() => {});
   }, [unplanned, trip.id, t]);
+  // 일정 메모에 붙인 사진·문서도 서버와 맞춘다 (2026-12-03, 예약 화면과 같은 방식)
+  useEffect(() => {
+    if (navigator.onLine) attachmentRepo.syncTrip(trip).catch(() => {});
+  }, [trip.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 일정으로 들어간 예약은 위쪽 예약 줄에서 뺀다 (일정을 지우면 다시 줄로 보인다)
   const linked = new Set(allItems.map((i) => i.bookingId).filter(Boolean));
   const rowBookings = bookings.filter((b) => !linked.has(b.id));

@@ -1960,7 +1960,9 @@
     "rename": "{{name}} 이름 바꾸기",
     "renameSave": "이름 저장",
     "renamed": "이름을 바꿨어요",
-    "nameLabel": "문서 이름"
+    "nameLabel": "문서 이름",
+    "itemTitle": "사진·문서",
+    "itemAfterSave": "저장한 뒤 사진·문서를 붙일 수 있어요"
   },
   "deviceData": {
     "title": "기기 데이터 정리",

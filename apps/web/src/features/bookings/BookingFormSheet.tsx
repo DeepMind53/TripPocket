@@ -1124,7 +1124,7 @@ function BookingForm({
       )}
 
       {b ? (
-        <BookingDocs trip={trip} booking={b} canEdit />
+        <BookingDocs trip={trip} ownerKey={b.id} canEdit />
       ) : (
         <p className="text-caption text-fg-muted">{t('docs.afterSave')}</p>
       )}

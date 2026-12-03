@@ -1,4 +1,6 @@
 import { useTrip, useTripItems } from '../../data/hooks';
+import { itemDocKey } from '../../data/repositories/attachmentRepo';
+import { BookingDocs } from '../bookings/BookingDocs';
 import { itemDefaultTimes, nextStartAfter, switchTimes } from '../../domain/defaultTimes';
 import { isDomesticTrip } from '../../domain/tripPlace';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
@@ -415,6 +417,17 @@ function ItemForm({
         />
         <MemoFx memo={memo} countryCode={foreign} />
       </div>
+      {/* 메모에 사진·문서 붙이기 (사용자 요청 2026-12-03) — 예약 문서와 같은 방식, 새 일정은 저장한 뒤 */}
+      {item ? (
+        <BookingDocs
+          trip={trip ?? undefined}
+          ownerKey={itemDocKey(item.id)}
+          title={t('docs.itemTitle')}
+          canEdit={!!trip}
+        />
+      ) : (
+        <p className="-mt-3 text-caption text-fg-muted">{t('docs.itemAfterSave')}</p>
+      )}
 
       <Field label={t('form.url')}>
         <input

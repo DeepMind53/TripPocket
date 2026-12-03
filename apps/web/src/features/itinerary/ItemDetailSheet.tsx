@@ -33,6 +33,7 @@ import { copyText } from '../../shared/lib/clipboard';
 import { FlightTicket, LodgingBody, TrainTicket } from '../bookings/BookingCard';
 import { DirectionsPanel } from '../common/DirectionsPanel';
 import { BookingDocs } from '../bookings/BookingDocs';
+import { itemDocKey } from '../../data/repositories/attachmentRepo';
 import { TaxiCard } from '../phrases/TaxiCard';
 import { KIND_ICON } from './itemKinds';
 import { MemoFx } from './MemoFx';
@@ -204,7 +205,7 @@ export function ItemDetailSheet({
           {booking && (
             <BookingDocs
               trip={docTrip ?? undefined}
-              booking={booking}
+              ownerKey={booking.id}
               canEdit={!readOnly && !!docTrip}
               compact={readOnly || !docTrip}
             />
@@ -289,6 +290,13 @@ export function ItemDetailSheet({
                 <MemoFx memo={item.memo} countryCode={countryCode} />
               </Info>
             )}
+            {/* 메모에 붙인 사진·문서 (사용자 요청 2026-12-03) — 붙이기는 일정 고치기에서 */}
+            <BookingDocs
+              ownerKey={itemDocKey(item.id)}
+              title={t('docs.itemTitle')}
+              canEdit={false}
+              compact
+            />
             {item.url && (
               <Info label={t('form.url')}>
                 <a

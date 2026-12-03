@@ -53,6 +53,7 @@ beforeEach(async () => {
   }
   record('trips', 't', null, { endDate: '2099-01-01', timezone: 'Asia/Seoul' });
   record('bookings', 'b', 't', {});
+  record('items', 'i', 't', {});
 });
 afterEach(async () => {
   await app.close();
@@ -232,5 +233,35 @@ describe('문서 용량·이름 바꾸기 (2026-11-04)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('일정 메모 사진·문서 (2026-12-03): 같은 규칙 — 멤버만, 보기 전용·남 거절, 없는 일정은 409', async () => {
+    const up = (who: string, item = 'i') =>
+      app.inject({
+        method: 'POST',
+        url: `/api/trips/t/items/${item}/attachments`,
+        headers: headers(who, {
+          'content-type': 'image/jpeg',
+          'x-file-name': encodeURIComponent('메뉴.jpg'),
+        }),
+        payload: Buffer.from('jpeg'),
+      });
+    const res = await up('A');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ bookingId: 'item:i', name: '메뉴.jpg' });
+    expect((await up('V')).statusCode).toBe(403);
+    expect((await up('X')).statusCode).toBe(404);
+    expect((await up('A', 'nope')).statusCode).toBe(409);
+    // 다른 여행의 일정 id로는 못 붙인다
+    record('items', 'other', 'elsewhere', {});
+    expect((await up('A', 'other')).statusCode).toBe(409);
+    const list = await app.inject({
+      method: 'GET',
+      url: '/api/trips/t/attachments',
+      headers: headers('V'),
+    });
+    expect((list.json() as { attachments: { bookingId: string }[] }).attachments).toEqual([
+      expect.objectContaining({ bookingId: 'item:i' }),
+    ]);
   });
 });

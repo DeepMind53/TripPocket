@@ -1,4 +1,4 @@
-import type { Booking, Trip } from '@trippocket/shared';
+import type { Trip } from '@trippocket/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, FileText, Image as ImageIcon, Paperclip, Pencil, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -15,23 +15,28 @@ const openDoc = (row: AttachmentRow) => openBlob(row.blob);
 
 /**
  * 예약 문서 — 이티켓·바우처 PDF·사진 (docs/20 G2, 1개 10MB).
- * 기기에 저장돼 오프라인에서도 열린다. 여행 중이면 함께 쓰는 사람도 본다
+ * 기기에 저장돼 오프라인에서도 열린다. 여행 중이면 함께 쓰는 사람도 본다.
+ * 일정 메모에 붙이는 사진·문서도 같은 부품 (ownerKey = itemDocKey(일정 id), 사용자 요청 2026-12-03)
  */
 export function BookingDocs({
   trip,
-  booking,
+  ownerKey,
   canEdit,
   compact = false,
+  title,
 }: {
   /** 붙이기에만 필요 (보기만 할 때는 없어도 됨) */
   trip?: Trip | undefined;
-  booking: Booking;
+  /** 예약 id, 또는 일정이면 itemDocKey(일정 id) */
+  ownerKey: string;
+  /** 칸 제목 (기본: 문서 (이티켓·바우처)) */
+  title?: string | undefined;
   canEdit: boolean;
   /** 일정 상세처럼 좁은 곳: 열기 버튼만 */
   compact?: boolean;
 }) {
   const { t } = useTranslation();
-  const docs = useLiveQuery(() => attachmentRepo.listByBooking(booking.id), [booking.id]) ?? [];
+  const docs = useLiveQuery(() => attachmentRepo.listByBooking(ownerKey), [ownerKey]) ?? [];
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   // 이름 바꾸는 중인 문서
@@ -39,10 +44,10 @@ export function BookingDocs({
 
   if (compact && docs.length === 0) return null;
   return (
-    <section aria-label={t('docs.title')} className="flex flex-col gap-1.5">
+    <section aria-label={title ?? t('docs.title')} className="flex flex-col gap-1.5">
       <h3 className="flex items-center gap-1 text-caption font-medium text-fg-muted">
         <Paperclip aria-hidden="true" className="size-3.5" />
-        {t('docs.title')}
+        {title ?? t('docs.title')}
       </h3>
       {docs.length > 0 && (
         <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
@@ -134,7 +139,7 @@ export function BookingDocs({
               if (!file) return;
               setBusy(true);
               void attachmentRepo
-                .add(trip, booking.id, file)
+                .add(trip, ownerKey, file)
                 .then((r) =>
                   toast(
                     r === 'too_large'

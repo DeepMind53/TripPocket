@@ -1,6 +1,6 @@
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { todayIn, uuidv7 } from '@trippocket/shared';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
@@ -30,6 +30,7 @@ interface Row {
 
 /**
  * 예약 문서(이티켓·바우처 PDF·사진) — docs/20 G2. 로그인 + 여행 멤버만.
+ * 일정 메모에 붙인 사진·문서도 같은 규칙 (2026-12-03, /items/:id/attachments).
  * 올리기·지우기·이름 바꾸기는 소유자·편집자, 보기는 멤버 모두. 1개 10MB, 개수 제한 없음,
  * 서버에는 여행 하나 250MB·계정 하나 500MB까지 (2026-11-04). 끝난 여행은 받지 않음(기기에만)
  * 서버에서 데이터를 지우는 관리 기능은 HTTP로 열지 않는다 — 서버 PC의 `pnpm admin:data`로만
@@ -93,15 +94,18 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
     },
   );
 
-  app.post<{ Params: { tripId: string; bookingId: string }; Body: Buffer }>(
-    '/api/trips/:tripId/bookings/:bookingId/attachments',
-    {
-      ...auth,
-      bodyLimit: ATTACHMENT_MAX,
-      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
-    },
-    async (req, reply) => {
-      const { tripId, bookingId } = req.params;
+  /**
+   * 올리기: 예약 문서(bookings) 또는 일정 메모 사진·문서(items, 2026-12-03 사용자 요청).
+   * 일정 문서는 booking_id 칸에 "item:<일정 id>"로 저장한다 (웹 attachmentRepo.itemDocKey와 같음)
+   */
+  const upload =
+    (table: 'bookings' | 'items') =>
+    async (
+      req: FastifyRequest<{ Params: { tripId: string; parentId: string }; Body: Buffer }>,
+      reply: FastifyReply,
+    ) => {
+      const { tripId, parentId } = req.params;
+      const bookingId = table === 'items' ? `item:${parentId}` : parentId;
       const role = roleIn(tripId, req.user!.userId);
       if (!role) return reply.code(404).send({ error: 'not_found' });
       if (role === 'viewer') return reply.code(403).send({ error: 'viewer' });
@@ -113,10 +117,13 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
         return reply.code(415).send({ error: 'unsupported_type' });
       if (req.body.length === 0 || req.body.length > ATTACHMENT_MAX)
         return reply.code(413).send({ error: 'too_large' });
-      const booking = db
-        .prepare("SELECT 1 FROM records WHERE table_name = 'bookings' AND id = ? AND trip_id = ?")
-        .get(bookingId, tripId);
-      if (!booking) return reply.code(409).send({ error: 'booking_not_synced' });
+      const parent = db
+        .prepare('SELECT 1 FROM records WHERE table_name = ? AND id = ? AND trip_id = ?')
+        .get(table, parentId, tripId);
+      if (!parent)
+        return reply
+          .code(409)
+          .send({ error: table === 'items' ? 'item_not_synced' : 'booking_not_synced' });
       // 같은 id를 다시 올리는 것(재시도)은 용량을 두 번 세지 않는다
       const id0 = String(req.headers['x-attachment-id'] ?? '');
       const again = id0 && db.prepare('SELECT 1 FROM attachments WHERE id = ?').get(id0);
@@ -151,7 +158,21 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
       );
       const row = db.prepare('SELECT * FROM attachments WHERE id = ?').get(id) as unknown as Row;
       return view(row);
-    },
+    };
+  const uploadOpts = {
+    ...auth,
+    bodyLimit: ATTACHMENT_MAX,
+    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+  };
+  app.post<{ Params: { tripId: string; parentId: string }; Body: Buffer }>(
+    '/api/trips/:tripId/bookings/:parentId/attachments',
+    uploadOpts,
+    upload('bookings'),
+  );
+  app.post<{ Params: { tripId: string; parentId: string }; Body: Buffer }>(
+    '/api/trips/:tripId/items/:parentId/attachments',
+    uploadOpts,
+    upload('items'),
   );
 
   app.get<{ Params: { id: string } }>('/api/attachments/:id', auth, async (req, reply) => {

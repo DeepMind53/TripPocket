@@ -2,6 +2,21 @@ import { todayIn, uuidv7, type Trip } from '@trippocket/shared';
 import { api } from '../api/client';
 import { db, type AttachmentRow } from '../db';
 
+/**
+ * 일정 메모에 붙인 사진·문서 (사용자 요청 2026-12-03): 예약 문서와 같은 곳에, 붙인 곳 칸(bookingId)에 "item:<일정 id>".
+ * 서버도 같은 값으로 저장한다 (routes/attachments.ts)
+ */
+export const itemDocKey = (itemId: string) => `item:${itemId}`;
+const ITEM_PREFIX = 'item:';
+
+/** 올릴 주소: 예약 문서 / 일정 문서 */
+const uploadPath = (row: Pick<AttachmentRow, 'tripId' | 'bookingId'>) => {
+  const trip = `/api/trips/${encodeURIComponent(row.tripId)}`;
+  return row.bookingId.startsWith(ITEM_PREFIX)
+    ? `${trip}/items/${encodeURIComponent(row.bookingId.slice(ITEM_PREFIX.length))}/attachments`
+    : `${trip}/bookings/${encodeURIComponent(row.bookingId)}/attachments`;
+};
+
 /** 1개 상한 (사용자 결정 2026-10-25) — 서버와 같게 */
 export const ATTACHMENT_MAX = 10 * 1024 * 1024;
 const TYPES = /^(image\/(jpeg|png|webp|heic|heif|gif)|application\/pdf)$/;
@@ -23,18 +38,15 @@ async function uploadRow(row: AttachmentRow): Promise<boolean | 'full'> {
   if (!row.blob) return false;
   // 용량이 차서 못 올린 것은 하루에 한 번만 다시
   if (row.serverFullAt && Date.now() - Date.parse(row.serverFullAt) < 86_400_000) return 'full';
-  const res = await api<RemoteAttachment>(
-    `/api/trips/${encodeURIComponent(row.tripId)}/bookings/${encodeURIComponent(row.bookingId)}/attachments`,
-    {
-      method: 'POST',
-      body: row.blob,
-      headers: {
-        'content-type': row.mime,
-        'x-file-name': encodeURIComponent(row.name),
-        'x-attachment-id': row.id,
-      },
+  const res = await api<RemoteAttachment>(uploadPath(row), {
+    method: 'POST',
+    body: row.blob,
+    headers: {
+      'content-type': row.mime,
+      'x-file-name': encodeURIComponent(row.name),
+      'x-attachment-id': row.id,
     },
-  );
+  });
   if (res.ok) await db.attachments.update(row.id, { remote: 1, serverFullAt: undefined });
   else if (res.status === 507) {
     await db.attachments.update(row.id, { serverFullAt: new Date().toISOString() });
@@ -53,6 +65,7 @@ export const attachmentRepo = {
     return db.attachments.where('tripId').equals(tripId).sortBy('createdAt');
   },
 
+  /** 예약(id) 또는 일정(itemDocKey)에 붙인 문서 */
   listByBooking(bookingId: string): Promise<AttachmentRow[]> {
     return db.attachments.where('bookingId').equals(bookingId).sortBy('createdAt');
   },
