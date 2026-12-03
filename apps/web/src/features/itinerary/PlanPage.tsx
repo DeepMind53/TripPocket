@@ -71,6 +71,7 @@ import {
 import type { Destination } from '../../shared/lib/directions';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useRouteSheet, useSheetArg } from '../../shared/hooks/useRouteSheet';
+import { DayHoursSheet } from '../common/DayHoursSheet';
 import { useStoredFlag } from '../../shared/hooks/useStoredFlag';
 import { cn } from '../../shared/lib/cn';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
@@ -156,6 +157,13 @@ function PlanView({
   const localHolidayOn = useSettings((st) => st.localHoliday);
   const holidays = useTripHolidays(trip, localHolidayOn);
   const weather = useTripWeather(trip);
+  // 일차 머리 날씨를 누르면 그날 시간대별 날씨 (사용자 요청 2026-12-03, 날씨 정보 화면과 같은 시트)
+  const [hoursOpen, setHoursOpen] = useRouteSheet('day-hours');
+  const hoursDate = useSheetArg<LocalDate>(['day-hours']);
+  const openHours = (date: LocalDate) => {
+    if (!weather[date]?.hours) return toast(t('weatherPage.noHours'));
+    setHoursOpen(true, date);
+  };
   // Plan B (실험실, 2026-11-03): 날짜마다 보일 플랜의 일정만 — 아래 화면은 모두 이 목록을 쓴다
   const plansView = usePlanView(trip, allItems, days, weather, holidays);
   const items = plansView.visible;
@@ -796,6 +804,7 @@ function PlanView({
                       canEdit={canEdit}
                       onAdd={() => openAdd(date)}
                       weather={weather[date]}
+                      onWeather={() => openHours(date)}
                     />
                   ) : (
                     <DaySection
@@ -808,6 +817,7 @@ function PlanView({
                       onVisitItem={(item, v) => void markVisit(item, v)}
                       historyOf={historyOf}
                       weather={date ? weather[date] : undefined}
+                      onWeather={date ? () => openHours(date) : undefined}
                       sun={
                         sunOn && date && sunCoords ? sunTimes(date, sunCoords, trip.timezone) : null
                       }
@@ -859,6 +869,12 @@ function PlanView({
         )}
       </div>
 
+      <DayHoursSheet
+        date={hoursDate}
+        hours={hoursDate ? weather[hoursDate]?.hours : undefined}
+        open={hoursOpen}
+        onOpenChange={setHoursOpen}
+      />
       <BottomSheet
         open={dayMenuOpen}
         onOpenChange={setDayMenuOpen}

@@ -295,3 +295,56 @@ it('날짜를 누르면 그날 시간대별 날씨 (비 오는 시간 표시), �
   ).toMatch(/16일 안쪽/);
   vi.useRealTimers();
 });
+
+// 좌표는 앞 시험들과 다르게 (날씨 저장본이 겹치지 않게)
+it('일정 화면: 일차 머리 날씨를 누르면 그날 시간대별 날씨 (2026-12-03)', async () => {
+  const time: string[] = [];
+  const code: number[] = [];
+  const temp: number[] = [];
+  for (let h = 0; h < 24; h++) {
+    time.push(`2026-10-24T${String(h).padStart(2, '0')}:00`);
+    code.push(h === 9 ? 61 : 0);
+    temp.push(12);
+  }
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      daily: {
+        time: ['2026-10-24', '2026-10-25'],
+        weather_code: [61, 0],
+        temperature_2m_max: [19, 21],
+        temperature_2m_min: [9, 11],
+      },
+      hourly: { time, weather_code: code, temperature_2m: temp },
+    }),
+  );
+  const trip = await tripRepo.create({
+    title: '오사카',
+    destinations: [
+      { name: '오사카', kind: 'city', countryCode: 'JP', coords: { lat: 34.69, lng: 135.5 } },
+    ],
+    startDate: '2026-10-24',
+    endDate: '2026-10-25',
+    timezone: 'Asia/Tokyo',
+    cover: {},
+  });
+  const user = userEvent.setup();
+  render(
+    <RouterProvider
+      router={createMemoryRouter(routes, { initialEntries: [`/trips/${trip.id}/plan`] })}
+    />,
+  );
+  await user.click(await screen.findByRole('button', { name: /10.24 \(토\) 시간대별 날씨 보기/ }));
+  const list = await screen.findByRole('list', { name: '시간대별 날씨' });
+  const rows = within(list).getAllByRole('listitem');
+  expect(rows).toHaveLength(24);
+  expect(rows[9]).toHaveTextContent('비');
+  await user.keyboard('{Escape}');
+  // 시간별 예보가 없는 날은 안내
+  await user.click(screen.getByRole('button', { name: /10.25 \(일\) 시간대별 날씨 보기/ }));
+  expect(
+    useToastStore
+      .getState()
+      .items.map((x) => x.message)
+      .join(),
+  ).toMatch(/16일 안쪽/);
+});

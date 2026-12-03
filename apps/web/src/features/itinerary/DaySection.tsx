@@ -93,6 +93,7 @@ export function DaySection({
   onBooking,
   hideWhenEmpty,
   weather,
+  onWeather,
   breakfast,
   timezone,
   onVisitItem,
@@ -122,6 +123,8 @@ export function DaySection({
   /** 이 일정 장소를 예전에 방문한 날 */
   historyOf: (item: ItineraryItem) => { date: string; trip: string }[];
   weather?: TripDayWeather | undefined;
+  /** 날씨를 누르면 그날 시간대별 날씨 (사용자 요청 2026-12-03) */
+  onWeather?: (() => void) | undefined;
   /** 실험실 "근처 가고 싶은 곳": 날짜 없는 가고 싶은 곳 */
   wishes?: ItineraryItem[] | undefined;
   /** 현지 공휴일 이름 (설정 "일정") */
@@ -282,31 +285,66 @@ export function DaySection({
           {/* 날씨·오늘·Plan B를 한 칸에서 3초마다 번갈아 (날짜 아래 줄에 쌓이지 않게, 사용자 요청 2026-11-10).
               작년 기록이면 "과거 날씨"·그림·기온을 이 목록에 펼쳐 넣는다 — 날씨 칸이 따로 굴면 박자가 겹쳐 기온이 숨는다 (docs/31 §11 R2).
               Plan B가 없으면 칸 폭을 가장 넓은 것에 고정, 있으면 Plan B 알약(최대 9rem)에 맞추지 않게 칸 폭이 따라 바뀐다 (오른쪽 끝은 고정) */}
-          <RollingSlot
-            reserve={!plan?.plan}
-            items={[
-              weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
-              weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
-              isToday && (
-                <span
-                  key="today"
-                  className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
-                >
-                  {t('date.today')}
-                </span>
-              ),
-              plan?.plan && (
-                <span
-                  key="plan"
-                  className="max-w-36 truncate rounded-full bg-warning/15 px-2 py-0.5 text-micro whitespace-nowrap text-fg"
-                >
-                  {t(plan.by === 'auto' ? 'planB.badgeAuto' : 'planB.badgePick', {
-                    name: plan.plan.name,
-                  })}
-                </span>
-              ),
-            ].filter(Boolean)}
-          />
+          {weather && onWeather && date ? (
+            <button
+              type="button"
+              onClick={onWeather}
+              aria-label={t('weatherPage.openHours', { date: formatMonthDay(date) })}
+              className="flex min-h-11 shrink-0 items-center"
+            >
+              <RollingSlot
+                reserve={!plan?.plan}
+                items={[
+                  weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
+                  weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
+                  isToday && (
+                    <span
+                      key="today"
+                      className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
+                    >
+                      {t('date.today')}
+                    </span>
+                  ),
+                  plan?.plan && (
+                    <span
+                      key="plan"
+                      className="max-w-36 truncate rounded-full bg-warning/15 px-2 py-0.5 text-micro whitespace-nowrap text-fg"
+                    >
+                      {t(plan.by === 'auto' ? 'planB.badgeAuto' : 'planB.badgePick', {
+                        name: plan.plan.name,
+                      })}
+                    </span>
+                  ),
+                ].filter(Boolean)}
+              />
+            </button>
+          ) : (
+            <RollingSlot
+              reserve={!plan?.plan}
+              items={[
+                weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
+                weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
+                isToday && (
+                  <span
+                    key="today"
+                    className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
+                  >
+                    {t('date.today')}
+                  </span>
+                ),
+                plan?.plan && (
+                  <span
+                    key="plan"
+                    className="max-w-36 truncate rounded-full bg-warning/15 px-2 py-0.5 text-micro whitespace-nowrap text-fg"
+                  >
+                    {t(plan.by === 'auto' ? 'planB.badgeAuto' : 'planB.badgePick', {
+                      name: plan.plan.name,
+                    })}
+                  </span>
+                ),
+              ].filter(Boolean)}
+            />
+          )}
           {((canEdit && items.length > 1) ||
             ((copyDayOn || dayRouteOn || (dupOn && canEdit)) && items.length > 0) ||
             // 실험실 "여러 일정 붙여 넣기": 빈 날에도 메뉴

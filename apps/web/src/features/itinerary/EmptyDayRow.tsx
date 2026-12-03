@@ -18,6 +18,7 @@ export function EmptyDayRow({
   canEdit,
   onAdd,
   weather,
+  onWeather,
 }: {
   date: LocalDate;
   index: number;
@@ -25,6 +26,8 @@ export function EmptyDayRow({
   canEdit: boolean;
   onAdd: () => void;
   weather?: TripDayWeather | undefined;
+  /** 날씨를 누르면 그날 시간대별 날씨 (사용자 요청 2026-12-03) */
+  onWeather?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const title = t('plan.dayHeader', { n: index + 1, date: formatMonthDay(date) });
@@ -41,21 +44,46 @@ export function EmptyDayRow({
         </span>
       </h2>
       {/* 날씨·오늘을 한 칸에서 번갈아 — 일정 있는 날 머리와 같은 방식 (작년 기록이면 "과거 날씨"·기온도 펼쳐 넣음, docs/31 §11 R2) */}
-      <RollingSlot
-        reserve
-        items={[
-          weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
-          weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
-          isToday && (
-            <span
-              key="today"
-              className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
-            >
-              {t('date.today')}
-            </span>
-          ),
-        ].filter(Boolean)}
-      />
+      {weather && onWeather ? (
+        <button
+          type="button"
+          onClick={onWeather}
+          aria-label={t('weatherPage.openHours', { date: formatMonthDay(date) })}
+          className="flex min-h-11 shrink-0 items-center"
+        >
+          <RollingSlot
+            reserve
+            items={[
+              weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
+              weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
+              isToday && (
+                <span
+                  key="today"
+                  className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
+                >
+                  {t('date.today')}
+                </span>
+              ),
+            ].filter(Boolean)}
+          />
+        </button>
+      ) : (
+        <RollingSlot
+          reserve
+          items={[
+            weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
+            weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
+            isToday && (
+              <span
+                key="today"
+                className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
+              >
+                {t('date.today')}
+              </span>
+            ),
+          ].filter(Boolean)}
+        />
+      )}
       {canEdit && (
         <Button
           size="sm"

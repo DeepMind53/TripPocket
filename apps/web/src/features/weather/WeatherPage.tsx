@@ -21,6 +21,7 @@ import { KIND_ICON, weatherKind, type WeatherKind } from './weatherKind';
 
 import { useWeatherDays, type TripDayWeather } from '../common/useTripWeather';
 import { DestinationAlerts } from './DestinationAlerts';
+import { DayHoursSheet } from '../common/DayHoursSheet';
 
 /**
  * 날씨 정보 (사용자 요청 2026-10-26): 홈 "날씨 정보" 카드를 누르면.
@@ -114,14 +115,12 @@ export function WeatherPage() {
           </section>
         )}
       </div>
-      <BottomSheet
-        open={hourOpen && !!hourDate}
+      <DayHoursSheet
+        date={hourDate}
+        hours={hourDate ? weather[hourDate]?.hours : undefined}
+        open={hourOpen}
         onOpenChange={setHourOpen}
-        title={hourDate ? t('weatherPage.hoursTitle', { date: formatMonthDay(hourDate) }) : ''}
-        autoFocusInput={false}
-      >
-        {hourDate && weather[hourDate]?.hours && <HourList hours={weather[hourDate].hours} />}
-      </BottomSheet>
+      />
       <BottomSheet
         open={help}
         onOpenChange={setHelp}
@@ -224,38 +223,6 @@ function DayRow({
         )}
       </button>
     </li>
-  );
-}
-
-/** 그날 시간대별 날씨 (0~23시, 지금 시각 이후 먼저 보이게 하지는 않고 하루 전체) */
-function HourList({ hours }: { hours: { code: number[]; temp: number[] } }) {
-  const { t } = useTranslation();
-  return (
-    <ul aria-label={t('weatherPage.hoursList')} className="flex flex-col divide-y divide-line pb-2">
-      {hours.code.map((code, h) => {
-        const temp = hours.temp[h];
-        if (code === undefined || temp === undefined) return null;
-        const look = weatherLook(code);
-        const wet =
-          look.kind === 'rain' ||
-          look.kind === 'drizzle' ||
-          look.kind === 'storm' ||
-          look.kind === 'snow';
-        return (
-          <li
-            key={h}
-            className={`flex min-h-11 items-center gap-3 px-1 ${wet ? 'bg-primary-weak/40' : ''}`}
-          >
-            <span className="tabular w-12 shrink-0 text-caption font-medium text-fg-sub">
-              {t('weatherPage.hour', { h })}
-            </span>
-            <WeatherIcon kind={look.kind} className="size-6 shrink-0" />
-            <span className="min-w-0 flex-1 text-body-2">{look.label}</span>
-            <span className="tabular text-body-2 font-semibold">{Math.round(temp)}°</span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
