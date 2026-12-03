@@ -53,10 +53,11 @@ describe('실험실', () => {
       'todayShare',
       'meetup',
       'tripMark',
+      'restaurantReserve',
     ]);
-    expect(screen.getAllByRole('switch')).toHaveLength(11);
+    expect(screen.getAllByRole('switch')).toHaveLength(12);
     // 실험마다 [샘플] (사용자 요청 2026-11-10)
-    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(11);
+    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(12);
     // 정식이 됐거나 뺀 것은 실험실에 없다
     for (const name of [
       /현지 공휴일/,

@@ -1540,6 +1540,10 @@
       "tripMark": {
         "name": "여행 아이콘·도장",
         "desc": "이모지 대신 선 아이콘이나\n글자 도장을 여행 표시로 써요"
+      },
+      "restaurantReserve": {
+        "name": "음식점 예약 앱",
+        "desc": "맛집·음식점 예약에 [예약하기]\n네이버·캐치테이블·테이블링을 열어요\n국내 여행에서만 보여요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -1943,6 +1947,28 @@
         "desc": "출발 7일 전부터 빨강 특보"
       }
     }
+  },
+  "reserve": {
+    "button": "예약하기",
+    "title": "예약 앱 고르기",
+    "app": {
+      "naver": "네이버 예약",
+      "catchtable": "캐치테이블",
+      "tabling": "테이블링"
+    },
+    "how": {
+      "direct": "예약 화면 바로 열기",
+      "search": "가게 이름으로 찾기",
+      "home": "앱 첫 화면 열기"
+    },
+    "linkLabel": "가게 링크 붙이기",
+    "linkHelp": "앱에서 가게 공유 링크를 복사해요\n붙여 두면 예약 화면이 바로 열려요",
+    "linkSave": "저장",
+    "saved": "{{app}} 링크를 붙였어요",
+    "removed": "{{app}} 링크를 뺐어요",
+    "remove": "{{app}} 링크 빼기",
+    "unknownLink": "네이버·캐치테이블·테이블링\n링크만 붙일 수 있어요",
+    "saveFailed": "저장하지 못했어요"
   },
   "docs": {
     "title": "문서 (이티켓·바우처)",
@@ -2402,7 +2428,8 @@
     "leaveBody": "10:35에 나가기로 했어요",
     "todayShareText": "10.29 (목) 2일차\n09:00 츠키지 장외시장\n11:00 센소지",
     "meetupPlace": "신주쿠역 동쪽 출구",
-    "tripMark": "여행 설정에서 이모지 아래\n아이콘·도장을 골라요"
+    "tripMark": "여행 설정에서 이모지 아래\n아이콘·도장을 골라요",
+    "restaurantReserve": "맛집 일정을 열고 [예약하기]를 눌러요"
   },
   "currencyName": {
     "USD": "미국 달러",

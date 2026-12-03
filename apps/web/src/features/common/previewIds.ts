@@ -46,7 +46,8 @@ export type PreviewId =
   | 'leavePush'
   | 'todayShare'
   | 'meetup'
-  | 'tripMark';
+  | 'tripMark'
+  | 'restaurantReserve';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -96,6 +97,7 @@ const IDS: readonly string[] = [
   'todayShare',
   'meetup',
   'tripMark',
+  'restaurantReserve',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

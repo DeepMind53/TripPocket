@@ -54,6 +54,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **필수 항목 직접 추가·공유**: `features/essentials/CustomEssentials.tsx` + `checklistRepo`의 `addCustomEssential`·`shareEssential`·`adoptSharedEssentials` (essentials 목록, category `custom`). 체크는 사람마다 따로. 일행이 공유한 항목은 내 기기가 한 부 받아(`sourceId` = 원본, id = (원본, 나)로 정한 UUID v8) 그 뒤 체크·이름·삭제는 각자 (2026-12-03)
 - **역·터미널 예약 동선**: `domain/dayTools.ts` `stationEnds`·`dayLegs`·`routePoints` — 기차·버스·픽업 예약 일정은 이전 장소 → 출발역, 도착역(예약 `end.coords`) → 다음 장소. 걷는 거리 알약(`LegLine`)·지도 순서선과 도착역 핀(`TripMap` `exitOf`)·미니맵·하루 동선 길찾기·숙소까지 거리에 씀 (2026-12-03)
 - **일정 메모 사진·문서**: 예약 문서와 같은 저장소·부품(`BookingDocs` `ownerKey`). 붙인 곳 칸에 `item:<일정 id>`(`attachmentRepo.itemDocKey`), 서버 `POST /api/trips/:tripId/items/:itemId/attachments`. 붙이기는 일정 고치기, 상세에서는 열기만 (2026-12-03)
+- **음식점 예약 앱 (실험실 `restaurantReserve`)**: `domain/reserveLinks.ts`(링크 판별·찾기 주소) + `features/itinerary/ReserveSheet.tsx`. 국내 여행의 음식점 예약 카드(`BookingCard`)·맛집 일정 상세(`ItemDetailSheet`)의 [예약하기] → 네이버 예약·캐치테이블·테이블링. 붙여 둔 링크(`reserveLinks`, 일정 또는 연결된 음식점 예약에)는 예약 화면을 바로, 없으면 이름으로 찾기(테이블링은 첫 화면). 가게 등록 여부를 알려 주는 공개 API가 없어 외부 호출 없음 (2026-12-04)
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`

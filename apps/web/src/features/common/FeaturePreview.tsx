@@ -20,6 +20,7 @@ import {
   Users,
   Volume2,
   type LucideIcon,
+  ExternalLink,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
@@ -599,6 +600,37 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
             ))}
           </div>
           <p className="text-caption whitespace-pre-line text-fg-sub">{t('sample.tripMark')}</p>
+        </div>
+      );
+    case 'restaurantReserve':
+      // 음식점 예약 앱 (2026-12-04): 붙여 둔 링크는 바로, 없으면 이름으로 찾기
+      return (
+        <div className="flex flex-col gap-2">
+          {(
+            [
+              ['naver', 'direct'],
+              ['catchtable', 'search'],
+              ['tabling', 'home'],
+            ] as const
+          ).map(([app, how]) => (
+            <div
+              key={app}
+              className={`flex items-center gap-3 rounded-card border px-4 py-2.5 ${how === 'direct' ? 'border-primary bg-primary-weak/40' : 'border-line bg-surface'}`}
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body-2 font-medium">{t(`reserve.app.${app}`)}</span>
+                <span
+                  className={`text-caption ${how === 'direct' ? 'text-primary' : 'text-fg-muted'}`}
+                >
+                  {t(`reserve.how.${how}`)}
+                </span>
+              </span>
+              <ExternalLink aria-hidden="true" className="size-4 text-fg-sub" />
+            </div>
+          ))}
+          <p className="text-caption whitespace-pre-line text-fg-sub">
+            {t('sample.restaurantReserve')}
+          </p>
         </div>
       );
     case 'placeTips':

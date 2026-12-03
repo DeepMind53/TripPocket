@@ -9,6 +9,7 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarArrowUp,
+  CalendarCheck,
   CarTaxiFront,
   Copy,
   ExternalLink,
@@ -38,6 +39,10 @@ import { TaxiCard } from '../phrases/TaxiCard';
 import { KIND_ICON } from './itemKinds';
 import { MemoFx } from './MemoFx';
 import { ItemPhotos } from '../photos/ItemPhotos';
+import { useLab } from '../../data/labsStore';
+import { itemRepo } from '../../data/repositories/itemRepo';
+import { bookingRepo } from '../../data/repositories/bookingRepo';
+import { ReserveSheet } from './ReserveSheet';
 
 export interface ItemDetailSheetProps {
   open: boolean;
@@ -114,6 +119,9 @@ export function ItemDetailSheet({
   const [reviewOpen, setReviewOpen] = useState(false);
   // 택시 기사에게 보여 주기 (해외 장소만, docs/20 G4)
   const [taxiOpen, setTaxiOpen] = useState(false);
+  // 실험실 "음식점 예약 앱" (2026-12-04): 국내 음식점 예약·검색으로 넣은 맛집만
+  const reserveLab = useLab('restaurantReserve');
+  const [reserveOpen, setReserveOpen] = useState(false);
   const [reviewVersion, setReviewVersion] = useState(0);
   const reviews = useItemReviews(
     tripId ?? '',
@@ -132,6 +140,11 @@ export function ItemDetailSheet({
   const hasPlace = !!address || !!item?.place?.coords;
   // 숙소: 이동 방법·지도 앱을 시트 안에 바로 (사용자 요청 2026-10-26)
   const inlineDirections = item?.kind === 'lodging';
+  const reserveBooking = booking?.kind === 'restaurant' ? booking : undefined;
+  const canReserve =
+    reserveLab &&
+    domestic &&
+    (!!reserveBooking || (item?.kind === 'food' && (!!address || !!item.place?.coords)));
 
   async function copyAddress() {
     if (!address) return;
@@ -247,6 +260,13 @@ export function ItemDetailSheet({
                 icon={<CarTaxiFront />}
                 label={t('detail.taxi')}
                 onClick={() => setTaxiOpen(true)}
+              />
+            )}
+            {canReserve && (
+              <Action
+                icon={<CalendarCheck />}
+                label={t('reserve.button')}
+                onClick={() => setReserveOpen(true)}
               />
             )}
             {!readOnly && (
@@ -403,6 +423,23 @@ export function ItemDetailSheet({
           address={address}
           googlePlaceId={item.place?.googlePlaceId}
           coords={item.place?.coordsSource === 'google' ? undefined : item.place?.coords}
+        />
+      )}
+      {item && canReserve && reserveOpen && (
+        <ReserveSheet
+          open
+          onOpenChange={setReserveOpen}
+          name={item.place?.name ?? item.title}
+          // 음식점 예약과 연결된 일정은 예약에 붙여 둔다 (예약 화면 카드와 같은 링크)
+          links={reserveBooking ? reserveBooking.reserveLinks : item.reserveLinks}
+          onSave={
+            readOnly
+              ? undefined
+              : (links) =>
+                  reserveBooking
+                    ? bookingRepo.update(reserveBooking.id, { reserveLinks: links })
+                    : itemRepo.update(item.id, { reserveLinks: links })
+          }
         />
       )}
       {item && reviewKind && tripId && reviewOpen && (

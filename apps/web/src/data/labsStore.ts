@@ -23,6 +23,8 @@ export const LABS = [
   'meetup',
   // 2026-12-03 (사용자 요청 "이모지 말고 다른 이쁜 것"): 여행 표시를 선 아이콘·글자 도장으로 (cover.mark)
   'tripMark',
+  // 2026-12-04 (사용자 결정): 음식점 예약 앱 — 네이버 예약·캐치테이블·테이블링 (domain/reserveLinks, itinerary/ReserveSheet)
+  'restaurantReserve',
   // 2026-11-24 정식(사용자 요청, 늘 켜짐): 사진으로 예약 정보 자동 채우기 — features/bookings/BookingScanButton
   // 2026-11-13 2차 정식(사용자 요청): 오늘의 한마디·걷기 좋은 시간·해 지기까지·더 짧은 순서는 설정 "일정"으로 (켜 둔 기기는 migrateGraduatedLabs).
   // 뺐다(사용자 결정): 숙소 알려 주기·멀리 떨어진 장소·다시 찾은 도시·서울과 기온 비교·한국 연휴 겹침·몇 년 전 오늘·예약 날짜 점검

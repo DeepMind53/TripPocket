@@ -6,6 +6,7 @@ import { notchArcClass, TICKET_NOTCH_STYLE, useTicketNotch } from '../../shared/
 import {
   BadgePercent,
   BedDouble,
+  CalendarCheck,
   Copy,
   EggFried,
   ExternalLink,
@@ -26,15 +27,25 @@ import { useTripBookings } from '../../data/hooks';
 import { routeColor } from '../../shared/ui/routeColor';
 import { cn } from '../../shared/lib/cn';
 import { airportColorIndex } from '../../domain/airportColors';
+import { useLab } from '../../data/labsStore';
+import { bookingRepo } from '../../data/repositories/bookingRepo';
+import { ReserveSheet } from '../itinerary/ReserveSheet';
+import { useState } from 'react';
 
 /** S-16 예약 카드. 항공 = 탑승권 모양, 숙소 = 체크인·체크아웃 (docs/05 §3 S-09) */
 export function BookingCard({
   booking,
   onOpen,
   highlight = false,
+  domestic = true,
+  canEdit = false,
 }: {
   booking: Booking;
   onOpen: () => void;
+  /** 국내 여행 — 음식점 예약 앱 버튼 (실험실, 2026-12-04) */
+  domestic?: boolean;
+  /** 예약 앱 링크 붙이기 */
+  canEdit?: boolean;
   /** 빠른 메뉴 바우처에서 눌러 온 예약 — 테두리로 표시 */
   highlight?: boolean;
 }) {
@@ -47,6 +58,9 @@ export function BookingCard({
       : undefined,
   );
   const ticket = b.kind === 'flight' || b.kind === 'train';
+  // 실험실 "음식점 예약 앱" (2026-12-04)
+  const reserveOn = useLab('restaurantReserve') && domestic && b.kind === 'restaurant';
+  const [reserveOpen, setReserveOpen] = useState(false);
   // 투어·티켓: 예약번호와 바우처 열기를 한 줄에 (사용자 요청 2026-11-26)
   const voucherInline =
     (b.kind === 'tour' || b.kind === 'ticket') && !!b.confirmationNo && !!b.details?.voucherUrl;
@@ -117,6 +131,29 @@ export function BookingCard({
           예약번호가 있으면 그 줄 오른쪽으로 (사용자 요청 2026-12-03) */}
       {b.kind === 'lodging' && !b.confirmationNo && (
         <div className="flex justify-end border-t border-dashed border-line px-4">{priceLink}</div>
+      )}
+      {reserveOn && (
+        <div className="flex justify-end border-t border-dashed border-line px-4">
+          <button
+            type="button"
+            onClick={() => setReserveOpen(true)}
+            className="flex h-10 items-center gap-1 text-caption font-medium text-primary"
+          >
+            <CalendarCheck aria-hidden="true" className="size-4" />
+            {t('reserve.button')}
+          </button>
+          {reserveOpen && (
+            <ReserveSheet
+              open
+              onOpenChange={setReserveOpen}
+              name={b.title}
+              links={b.reserveLinks}
+              onSave={
+                canEdit ? (links) => bookingRepo.update(b.id, { reserveLinks: links }) : undefined
+              }
+            />
+          )}
+        </div>
       )}
       {b.kind === 'flight' && <FlightAirportInfo booking={b} />}
       {b.kind === 'flight' && <FlightDelay booking={b} />}

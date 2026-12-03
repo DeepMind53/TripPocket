@@ -134,6 +134,18 @@ export const PlaceRefSchema = z.object({
   externalUrl: z.optional(z.url()),
 });
 
+/** 음식점 예약 앱 (실험실 "음식점 예약 앱", 2026-12-04) */
+export const RESERVE_APPS = ['naver', 'catchtable', 'tabling'] as const;
+export type ReserveApp = (typeof RESERVE_APPS)[number];
+const httpsUrl = z.string().check(z.maxLength(500), z.regex(/^https:\/\/[^\s]+$/));
+/** 앱에서 복사해 붙여 둔 가게 링크 (https만) — 있으면 그 앱 예약 페이지를 바로 연다 */
+export const ReserveLinksSchema = z.object({
+  naver: z.optional(httpsUrl),
+  catchtable: z.optional(httpsUrl),
+  tabling: z.optional(httpsUrl),
+});
+export type ReserveLinks = z.infer<typeof ReserveLinksSchema>;
+
 export const ItineraryItemSchema = z.object({
   ...baseFields,
   tripId: IdSchema,
@@ -165,6 +177,8 @@ export const ItineraryItemSchema = z.object({
   planId: z.optional(IdSchema),
   /** 모이는 곳·시각 (docs/27 E2, 2026-11-25) — 여행 모드 카드에 크게 */
   meetup: z.optional(z.boolean()),
+  /** 맛집 일정: 음식점 예약 앱 링크 (2026-12-04) */
+  reserveLinks: z.optional(ReserveLinksSchema),
 });
 export type ItineraryItem = z.infer<typeof ItineraryItemSchema>;
 
@@ -245,6 +259,8 @@ export const BookingSchema = z.object({
    * 예약을 고쳐도 일정을 덮어쓰지 않고, 예약을 지워도 그 일정은 남는다
    */
   attachedItemId: z.optional(IdSchema),
+  /** 음식점 예약: 예약 앱 링크 (2026-12-04) */
+  reserveLinks: z.optional(ReserveLinksSchema),
   memo: z.optional(z.string().check(z.maxLength(2000))),
 });
 export type Booking = z.infer<typeof BookingSchema>;

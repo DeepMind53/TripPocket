@@ -6,6 +6,7 @@ import { useTranslation } from '../../i18n';
 import { useParams, useSearchParams } from 'react-router';
 import { useCanEdit } from '../../data/tripRoles';
 import { useTrip, useTripBookings } from '../../data/hooks';
+import { isDomesticTrip } from '../../domain/tripPlace';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { Button, EmptyState, Skeleton } from '../../shared/ui';
 import { BookingCard } from './BookingCard';
@@ -29,6 +30,7 @@ export function BookingsPage() {
   const bookings = useTripBookings(tripId);
   // 보기 전용으로 공유받은 여행: 추가·수정 없이 보기만 (data/tripRoles.ts)
   const canEdit = useCanEdit(tripId);
+  const domestic = trip ? isDomesticTrip(trip) : true;
   const [formOpen, setFormOpen] = useRouteSheet('booking-form');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newKind, setNewKind] = useState<Booking['kind'] | undefined>(undefined);
@@ -129,6 +131,8 @@ export function BookingsPage() {
                       key={b.id}
                       booking={b}
                       highlight={b.id === focus}
+                      domestic={domestic}
+                      canEdit={canEdit}
                       onOpen={() => canEdit && openForm(b)}
                     />
                   ))}
