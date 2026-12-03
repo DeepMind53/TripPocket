@@ -188,6 +188,33 @@ describe('내 여행 목록', () => {
     expect(await screen.findByText('제주')).toBeInTheDocument();
   });
 
+  it('카드 ⋯ 메뉴는 여행 안 ⋯ 메뉴와 같다 — 인쇄용 일정표로 가고 뒤로 오면 목록 (2026-12-03)', async () => {
+    const user = userEvent.setup();
+    const trip = await tripRepo.create({
+      ...base,
+      title: '제주',
+      startDate: '2026-11-01',
+      endDate: '2026-11-02',
+    });
+    const router = renderAt('/trips');
+
+    await user.click(await screen.findByRole('button', { name: '제주 메뉴' }));
+    for (const name of [
+      '여행 안 검색',
+      '인쇄용 일정표',
+      '공유·내보내기',
+      '여행 설정',
+      '여행 삭제',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    await user.click(screen.getByRole('button', { name: '인쇄용 일정표' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/trips/${trip.id}/print`));
+    await router.navigate(-1);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/trips'));
+    expect(router.state.location.state).toBeNull();
+  });
+
   it('없는 여행 주소는 안내를 보여준다', async () => {
     renderAt('/trips/0190f2a4-0000-7000-8000-000000000000/plan');
     expect(

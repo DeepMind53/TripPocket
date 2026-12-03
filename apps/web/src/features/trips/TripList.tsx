@@ -6,7 +6,7 @@ import {
   type Trip,
   type TripStatus,
 } from '@trippocket/shared';
-import { ChevronDown, CloudSun, Ellipsis, Trash2, Users, Map as MapIcon } from 'lucide-react';
+import { ChevronDown, CloudSun, Ellipsis, Users, Map as MapIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { Link, useNavigate } from 'react-router';
@@ -16,20 +16,14 @@ import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { formatPeriod, formatTripBadge, formatTripLength } from '../../shared/lib/dateFormat';
 import { cn } from '../../shared/lib/cn';
-import {
-  BottomSheet,
-  Button,
-  EmptyState,
-  IconButton,
-  RollingSlot,
-  RouteBar,
-  TripMark,
-} from '../../shared/ui';
-import { deleteTripWithUndo } from './tripActions';
+import { Button, EmptyState, IconButton, RollingSlot, RouteBar, TripMark } from '../../shared/ui';
+import { TripMenuSheet } from './TripMenuSheet';
+
+const LIST_MENU = { menu: 'trip-menu', share: 'trip-menu-share', search: 'trip-menu-search' };
 
 /**
  * 여행 목록: only = active(여행 중·다가오는 — 홈) / past(다녀온 — 기록 탭) / all.
- * 카드 ⋯ → 삭제(실행 취소)
+ * 카드 ⋯ → 여행 메뉴 (여행 안 ⋯와 같은 메뉴, TripMenuSheet)
  */
 export function TripList({
   only,
@@ -45,7 +39,7 @@ export function TripList({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const trips = useTrips();
-  const [menuOpen, setMenuOpen] = useRouteSheet('trip-menu');
+  const [, setMenuOpen] = useRouteSheet(LIST_MENU.menu);
   const [menuTrip, setMenuTrip] = useState<Trip | null>(null);
 
   const groups: Record<TripStatus, Trip[]> = { ongoing: [], upcoming: [], past: [] };
@@ -118,7 +112,7 @@ export function TripList({
         )}
       </div>
 
-      <TripMenuSheet trip={menuTrip} open={menuOpen} onOpenChange={setMenuOpen} />
+      <TripMenuSheet trip={menuTrip} keys={LIST_MENU} />
     </>
   );
 }
@@ -156,41 +150,6 @@ function TripSection({
 /** "HH:mm" → 하루 중 지난 분 (없으면 0) */
 const minutesOf = (hm: string | null) =>
   hm ? Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5)) : 0;
-
-/** 여행 ⋯ 메뉴 (삭제 → 실행 취소). 목록과 홈 맨 위 카드가 같이 쓴다 */
-export function TripMenuSheet({
-  trip,
-  open,
-  onOpenChange,
-}: {
-  trip: Trip | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <BottomSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title={trip?.title ?? t('trips.menuTitle')}
-    >
-      {trip && (
-        <Button
-          variant="dangerSoft"
-          fullWidth
-          className="justify-start"
-          leading={<Trash2 aria-hidden="true" className="size-[18px]" />}
-          onClick={() => {
-            onOpenChange(false);
-            void deleteTripWithUndo(trip);
-          }}
-        >
-          {t('trips.delete')}
-        </Button>
-      )}
-    </BottomSheet>
-  );
-}
 
 /**
  * 여행 카드: [D-day] 제목 👥n / 국기 날짜 ↔ N박 M일 / 현지시간 · 일정 수 / 노선 막대 + 날씨 · ⋯ (사용자 요청 2026-11-23:

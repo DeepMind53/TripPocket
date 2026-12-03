@@ -1,6 +1,13 @@
 import type { Trip } from '@trippocket/shared';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
-import { TripCard, TripMenuSheet } from '../trips/TripList';
+import { TripCard } from '../trips/TripList';
+import { TripMenuSheet } from '../trips/TripMenuSheet';
+
+const FEATURED_MENU = {
+  menu: 'featured-trip-menu',
+  share: 'featured-trip-share',
+  search: 'featured-trip-search',
+};
 
 /**
  * 홈 맨 위 가장 가까운 여행 (사용자 요청 2026-11-23): '내 여행' 목록 카드와 같은 모양(날씨·⋯ 포함)에
@@ -8,11 +15,11 @@ import { TripCard, TripMenuSheet } from '../trips/TripList';
  */
 export function FeaturedTrip({ trip }: { trip: Trip }) {
   // 목록의 메뉴(trip-menu)와 따로 — 홈에는 둘 다 있다
-  const [open, setOpen] = useRouteSheet('featured-trip-menu');
+  const [, setOpen] = useRouteSheet(FEATURED_MENU.menu);
   return (
     <>
       <TripCard trip={trip} as="div" onColor onMenu={() => setOpen(true)} />
-      <TripMenuSheet trip={trip} open={open} onOpenChange={setOpen} />
+      <TripMenuSheet trip={trip} keys={FEATURED_MENU} />
     </>
   );
 }
