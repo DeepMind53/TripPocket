@@ -30,7 +30,9 @@ import {
 } from 'lucide-react';
 import {
   currentItemId,
-  legSources,
+  dayLegs,
+  routePoints,
+  stationEnds,
   pastItemIds,
   visitableItemIds,
   FAR_LEG_KM,
@@ -163,7 +165,10 @@ export function DaySection({
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const legs = useSettings((st) => st.legDistance);
   // 사이에 낀 예약·이동은 건너뛰고 앞 장소 기준으로 (2026-11-26)
-  const legFrom = legs ? legSources(items) : null;
+  // 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)
+  const endsOf = (i: ItineraryItem) =>
+    stationEnds(i, i.bookingId ? bookingById.get(i.bookingId) : undefined);
+  const legTo = legs ? dayLegs(items, endsOf) : null;
   // 실험실 "일정 사이 빈 시간" (2026-11-13)
   // 2026-10-27 정식: 하루 일정 글로 복사·하루 동선 지도
   const copyDayOn = true;
@@ -226,7 +231,8 @@ export function DaySection({
   const lateAt = lateOn && date ? lateNightAt(items) : null;
   const tips = tipsOn && date ? placeTips(items) : [];
   // 그날 마지막 장소 → 숙소 (직선거리)
-  const lastCoords = [...tracked].reverse().find((i) => i.place?.coords)?.place?.coords;
+  // 기차로 끝나면 도착역에서 (2026-12-03)
+  const lastCoords = routePoints(tracked, endsOf).at(-1);
   const visited = tracked.filter((i) => i.visit === 'visited' || i.done).length;
   const skipped = tracked.filter((i) => i.visit === 'skipped').length;
   const dayRoll = date ? <DayRoll date={date} index={index} /> : null;
@@ -275,7 +281,7 @@ export function DaySection({
               className="grid min-h-11 min-w-11 place-items-center"
             >
               <DayMiniMap
-                items={items}
+                items={items.map((i) => ({ ...i, exit: endsOf(i)?.exit }))}
                 fallback={<Route aria-hidden="true" className="size-5 text-[var(--route-ink)]" />}
               />
             </button>
@@ -536,8 +542,15 @@ export function DaySection({
                       : undefined;
                   })()}
                 />
-                {legFrom && items[i + 1] && legFrom.get(items[i + 1]!.id) && (
-                  <LegLine from={legFrom.get(items[i + 1]!.id)!} to={items[i + 1]} />
+                {legTo &&
+                  (() => {
+                    const ends = endsOf(item);
+                    return ends?.enter && ends.exit ? (
+                      <LegLine leg={{ from: ends.enter, to: ends.exit }} ride />
+                    ) : null;
+                  })()}
+                {legTo && items[i + 1] && legTo.get(items[i + 1]!.id) && (
+                  <LegLine leg={legTo.get(items[i + 1]!.id)!} />
                 )}
               </>
             )}

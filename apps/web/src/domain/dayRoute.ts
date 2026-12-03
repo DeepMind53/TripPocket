@@ -6,16 +6,18 @@ import type { ItineraryItem } from '@trippocket/shared';
  * 항공 구간(공항 → 공항, 지도 길찾기가 안 됨 — 2026-10-27 사용자 요청)은 건너뛴다.
  * 2곳보다 적으면 null
  */
-export function dayRouteUrl(
-  items: readonly Pick<ItineraryItem, 'kind' | 'place' | 'transport'>[],
+export function dayRouteUrl<T extends Pick<ItineraryItem, 'kind' | 'place' | 'transport'>>(
+  items: readonly T[],
   mode: 'walking' | 'transit' | 'driving' = 'transit',
+  /** 기차·버스 예약이면 도착역 — 출발역 다음에 넣는다 (2026-12-03) */
+  exitOf: (item: T) => { lat: number; lng: number } | undefined = () => undefined,
 ): string | null {
   const pts = items
-    .flatMap((i) =>
-      i.kind !== 'note' && i.transport?.mode !== 'flight' && i.place?.coords
-        ? [i.place.coords]
-        : [],
-    )
+    .flatMap((i) => {
+      if (i.kind === 'note' || i.transport?.mode === 'flight' || !i.place?.coords) return [];
+      const exit = exitOf(i);
+      return exit ? [i.place.coords, exit] : [i.place.coords];
+    })
     .map((c) => `${c.lat},${c.lng}`)
     .filter((p, idx, arr) => idx === 0 || arr[idx - 1] !== p);
   if (pts.length < 2) return null;

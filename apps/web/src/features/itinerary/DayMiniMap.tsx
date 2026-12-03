@@ -6,6 +6,8 @@ export interface MiniMapItem {
   place?:
     | { coords?: { lat: number; lng: number } | undefined; coordsSource?: string | undefined }
     | undefined;
+  /** 기차·버스 예약이면 도착역 (출발역 다음 점, 2026-12-03) */
+  exit?: { lat: number; lng: number } | undefined;
 }
 
 const W = 56;
@@ -27,7 +29,7 @@ export function DayMiniMap({
 }) {
   const pts = items
     .filter((i) => i.kind !== 'note' && i.place?.coords && i.place.coordsSource !== 'google')
-    .map((i) => i.place!.coords!);
+    .flatMap((i) => (i.exit ? [i.place!.coords!, i.exit] : [i.place!.coords!]));
   if (pts.length < 2) return fallback;
   const lats = pts.map((p) => p.lat);
   const lngs = pts.map((p) => p.lng);

@@ -30,7 +30,7 @@ import {
   Sparkles,
   BedDouble,
 } from 'lucide-react';
-import { dayText, nextStop, visitableItemIds } from '../../domain/dayTools';
+import { dayText, nextStop, stationEnds, visitableItemIds } from '../../domain/dayTools';
 import { NextStopBar } from './NextStopBar';
 import { earlierVisits, type Visit } from '../../domain/visit';
 import { applyVisit } from '../../data/skippedToSaved';
@@ -182,6 +182,12 @@ function PlanView({
   const linked = new Set(allItems.map((i) => i.bookingId).filter(Boolean));
   const rowBookings = bookings.filter((b) => !linked.has(b.id));
   const bookingById = new Map(bookings.map((b) => [b.id, b]));
+  // 기차·버스 예약 일정의 도착역 (지도 순서선·하루 동선, 2026-12-03)
+  const exitOf = (i: ItineraryItem) => {
+    const b = i.bookingId ? bookingById.get(i.bookingId) : undefined;
+    const exit = stationEnds(i, b)?.exit;
+    return exit ? { name: b?.end?.place, coords: exit } : undefined;
+  };
   const today = todayIn(trip.timezone);
   // 실험실 "하루 한 줄 기록" (2026-11-10)
   const dayNoteOn = useSettings((st) => st.dayNote);
@@ -716,6 +722,7 @@ function PlanView({
                 items={mapItems}
                 lodgings={mapLodgings}
                 dayIndexOf={dayIndexOf}
+                exitOf={exitOf}
                 // 크게 볼 때 핀을 누르면 아래 카드를 그 일정으로, 작게 볼 때는 바로 상세
                 onSelect={(i) => (mapView === 'small' ? openDetail(i) : setPagerId(i.id))}
                 size={mapView}
@@ -905,21 +912,30 @@ function PlanView({
           </button>
         )}
         {/* 그날 장소를 순서대로 Google 지도 길찾기로 (키 없는 공식 URL, 항공 구간 빼고) */}
-        {dayRouteOn && dayRouteUrl(items.filter((i) => i.date === menuDate)) && (
-          <a
-            href={dayRouteUrl(items.filter((i) => i.date === menuDate))!}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => setDayMenuOpen(false)}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <MapPinned aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('labs.dayRoute')}</span>
-              <span className="text-caption text-fg-muted">{t('labs.dayRouteDesc')}</span>
-            </span>
-          </a>
-        )}
+        {dayRouteOn &&
+          dayRouteUrl(
+            items.filter((i) => i.date === menuDate),
+            'transit',
+            (i) => exitOf(i)?.coords,
+          ) && (
+            <a
+              href={dayRouteUrl(
+                items.filter((i) => i.date === menuDate),
+                'transit',
+                (i) => exitOf(i)?.coords,
+              )!}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setDayMenuOpen(false)}
+              className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
+            >
+              <MapPinned aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
+              <span className="flex flex-col">
+                <span className="text-body-1">{t('labs.dayRoute')}</span>
+                <span className="text-caption text-fg-muted">{t('labs.dayRouteDesc')}</span>
+              </span>
+            </a>
+          )}
         {/* 실험실: 그날 일정을 다른 날·다른 여행으로 복제 */}
         {dupOn && canEdit && items.some((i) => i.date === menuDate) && (
           <button

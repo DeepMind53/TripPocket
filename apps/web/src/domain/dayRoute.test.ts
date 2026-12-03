@@ -35,3 +35,16 @@ describe('하루 동선', () => {
     expect(url.searchParams.get('destination')).toBe('11,11');
   });
 });
+
+it('기차·버스 예약이면 출발역 다음에 도착역을 경유지로 (2026-12-03)', () => {
+  const url = dayRouteUrl(
+    [
+      { kind: 'place', place: { name: 'a', coords: { lat: 35, lng: 135.75 } } },
+      { kind: 'transport', place: { name: '교토역', coords: { lat: 34.985, lng: 135.758 } } },
+      { kind: 'place', place: { name: 'b', coords: { lat: 34.69, lng: 135.5 } } },
+    ],
+    'transit',
+    (i) => (i.place?.name === '교토역' ? { lat: 34.733, lng: 135.5 } : undefined),
+  )!;
+  expect(new URL(url).searchParams.get('waypoints')).toBe('34.985,135.758|34.733,135.5');
+});

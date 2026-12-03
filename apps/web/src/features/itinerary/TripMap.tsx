@@ -62,6 +62,7 @@ export function TripMap({
   size = 'small',
   focus,
   onSizeChange,
+  exitOf = () => undefined,
 }: {
   trip: Trip;
   items: readonly ItineraryItem[];
@@ -74,6 +75,8 @@ export function TripMap({
   /** 크게 보기에서 고른 일정 — 지도를 그 핀으로 옮긴다 */
   focus?: ItineraryItem | undefined;
   onSizeChange?: (size: MapSize) => void;
+  /** 기차·버스 예약 일정의 도착역 — 순서선이 출발역 → 도착역 → 다음 장소 (2026-12-03) */
+  exitOf?: (item: ItineraryItem) => { name?: string | undefined; coords: LatLng } | undefined;
 }) {
   const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
@@ -154,15 +157,15 @@ export function TripMap({
     return out;
   }, [items]);
   const lodgingPins = provider === 'google' || domestic ? lodgings : [];
-  const latest = useRef({ visible, dayIndexOf, onSelect, numberOf, lodgingPins });
+  const latest = useRef({ visible, dayIndexOf, onSelect, numberOf, lodgingPins, exitOf });
   useEffect(() => {
-    latest.current = { visible, dayIndexOf, onSelect, numberOf, lodgingPins };
+    latest.current = { visible, dayIndexOf, onSelect, numberOf, lodgingPins, exitOf };
   });
   const signature =
     visible
       .map(
         (i) =>
-          `${i.id}:${i.date}:${i.order}:${numberOf.get(i.id)}:${i.place?.coords?.lat},${i.place?.coords?.lng}`,
+          `${i.id}:${i.date}:${i.order}:${numberOf.get(i.id)}:${i.place?.coords?.lat},${i.place?.coords?.lng}:${exitOf(i)?.coords.lat},${exitOf(i)?.coords.lng}`,
       )
       .join('|') +
     `#${lodgingPins.map((l) => `${l.id}:${l.position.lat},${l.position.lng}`).join('|')}`;
@@ -171,7 +174,7 @@ export function TripMap({
   useEffect(() => {
     const h = handle.current;
     if (!h || status !== 'ready') return;
-    const { visible, dayIndexOf, onSelect, numberOf, lodgingPins } = latest.current;
+    const { visible, dayIndexOf, onSelect, numberOf, lodgingPins, exitOf } = latest.current;
     const byDay = new Map<LocalDate, ItineraryItem[]>();
     for (const i of visible) byDay.set(i.date!, [...(byDay.get(i.date!) ?? []), i]);
     const markers: MapMarker[] = [];
@@ -190,7 +193,26 @@ export function TripMap({
           title: i.title,
         }),
       );
-      paths.push({ color, points: sorted.map((i) => i.place!.coords!) });
+      // 도착역: 번호 없는 작은 핀 + 순서선이 지나감
+      for (const i of sorted) {
+        const exit = exitOf(i);
+        if (exit)
+          markers.push({
+            id: `exit:${i.id}`,
+            position: exit.coords,
+            label: '',
+            color,
+            ink,
+            title: exit.name ?? i.title,
+          });
+      }
+      paths.push({
+        color,
+        points: sorted.flatMap((i) => {
+          const exit = exitOf(i)?.coords;
+          return exit ? [i.place!.coords!, exit] : [i.place!.coords!];
+        }),
+      });
     }
     // 숙소 핀: 번호 없이 침대 그림 (진한 회색 — 일차 색과 겹치지 않게)
     for (const l of lodgingPins)

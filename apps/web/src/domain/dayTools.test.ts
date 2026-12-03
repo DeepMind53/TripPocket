@@ -2,7 +2,10 @@ import {
   currentItemId,
   dayText,
   isFlightLeg,
+  dayLegs,
   legSources,
+  routePoints,
+  stationEnds,
   nextStop,
   pastItemIds,
   visitableItemIds,
@@ -157,5 +160,62 @@ describe('legSources — 사이에 낀 예약·이동은 건너뛰고 앞 장소
   it('앞에 장소가 없으면 재지 않는다', () => {
     const m = legSources([it_('flight', 'transport'), it_('a', 'place')]);
     expect(m.size).toBe(0);
+  });
+});
+
+describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)', () => {
+  const A = { lat: 35.0, lng: 135.75 }; // 교토 장소
+  const KYOTO = { lat: 34.985, lng: 135.758 }; // 교토역
+  const OSAKA = { lat: 34.733, lng: 135.5 }; // 신오사카역
+  const B = { lat: 34.69, lng: 135.5 }; // 오사카 장소
+  type It = Parameters<typeof dayLegs>[0][number];
+  const place = (id: string, coords: typeof A): It => ({
+    id,
+    kind: 'place',
+    place: { name: id, coords },
+  });
+  const train: It = {
+    id: 'train',
+    kind: 'transport',
+    bookingId: 'bk',
+    transport: { mode: 'train', from: '교토역', to: '신오사카역' },
+    place: { name: '교토역', coords: KYOTO },
+  };
+  const booking = {
+    kind: 'train' as const,
+    start: { date: '2026-10-24', place: '교토역', coords: KYOTO },
+    end: { date: '2026-10-24', place: '신오사카역', coords: OSAKA },
+  };
+  const endsOf = (i: It) => stationEnds(i, i.bookingId ? booking : undefined);
+
+  it('이전 장소 → 출발역, 도착역 → 다음 장소', () => {
+    const m = dayLegs([place('a', A), train, place('b', B)], endsOf);
+    expect(m.get('train')).toEqual({ from: A, to: KYOTO });
+    expect(m.get('b')).toEqual({ from: OSAKA, to: B });
+  });
+
+  it('도착역을 모르면 다음 장소 구간은 없다 (그 사이는 기차로 이동)', () => {
+    const noEnd = { ...booking, end: { date: '2026-10-24', place: '신오사카역' } };
+    const m = dayLegs([place('a', A), train, place('b', B)], (i) =>
+      stationEnds(i, i.bookingId ? noEnd : undefined),
+    );
+    expect(m.get('train')).toEqual({ from: A, to: KYOTO });
+    expect(m.has('b')).toBe(false);
+  });
+
+  it('항공·예약 없는 이동은 예전처럼 건너뛴다', () => {
+    const flight: It = { ...train, transport: { mode: 'flight' } };
+    expect(stationEnds(flight, booking)).toBeNull();
+    const m = dayLegs([place('a', A), { ...train, bookingId: undefined }, place('b', B)], endsOf);
+    expect(m.get('b')).toEqual({ from: A, to: B });
+  });
+
+  it('지도·동선 점: 출발역 다음에 도착역', () => {
+    expect(routePoints([place('a', A), train, place('b', B)], endsOf)).toEqual([
+      A,
+      KYOTO,
+      OSAKA,
+      B,
+    ]);
   });
 });

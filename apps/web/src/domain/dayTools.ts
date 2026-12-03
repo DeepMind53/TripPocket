@@ -1,4 +1,4 @@
-import type { ItineraryItem } from '@trippocket/shared';
+import type { Booking, Coords, ItineraryItem } from '@trippocket/shared';
 
 /** 이보다 먼 구간은 걷거나 대중교통으로 가는 거리가 아니다 (비행기·다른 나라) — 거리·이동 시간 표시에서 뺀다 (km) */
 export const FAR_LEG_KM = 200;
@@ -29,6 +29,75 @@ export function legSources<T extends Pick<ItineraryItem, 'id' | 'kind' | 'place'
     prev = i;
   }
   return out;
+}
+
+/** 역·터미널 예약 일정의 타는 곳·내리는 곳 (둘 중 모르는 쪽은 없음) */
+export interface StationEnds {
+  enter?: Coords | undefined;
+  exit?: Coords | undefined;
+}
+
+/**
+ * 기차·버스·픽업(드랍) 예약에서 들어온 일정이면 출발역·도착역 좌표 (사용자 요청 2026-12-03
+ * "이전 일정 → 출발역, 도착역 → 다음 일정"). 그 밖(항공·직접 넣은 이동 등)은 null
+ */
+export function stationEnds(
+  item: Pick<ItineraryItem, 'kind' | 'place' | 'transport' | 'bookingId'>,
+  booking: Pick<Booking, 'kind' | 'start' | 'end' | 'attachedItemId'> | undefined,
+): StationEnds | null {
+  if (item.kind !== 'transport' || item.transport?.mode === 'flight' || !booking) return null;
+  if (booking.kind !== 'train' && booking.kind !== 'transfer') return null;
+  const enter = item.place?.coords ?? booking.start.coords;
+  const exit = booking.end?.coords;
+  if (!enter && !exit) return null;
+  return { enter, exit };
+}
+
+/** 한 구간: 앞 일정에서 나온 곳 → 이 일정에 들어가는 곳 */
+export interface Leg {
+  from: Coords;
+  to: Coords;
+}
+
+/**
+ * 장소 사이 구간 (일정 id → 그 일정으로 오는 구간). legSources에 역·터미널 예약을 더한 것 (2026-12-03):
+ * 이전 장소 → 출발역, 도착역 → 다음 장소. 도착역을 모르면 다음 장소 구간은 없다 (그 사이는 기차로 이동)
+ */
+export function dayLegs<
+  T extends Pick<ItineraryItem, 'id' | 'kind' | 'place' | 'transport' | 'bookingId'>,
+>(items: readonly T[], endsOf: (item: T) => StationEnds | null): Map<string, Leg> {
+  const out = new Map<string, Leg>();
+  // 앞에서 나온 곳 (null = 기차로 이동 중이라 모름)
+  let prev: Coords | null | undefined;
+  for (const i of items) {
+    const ends = endsOf(i);
+    if (ends) {
+      if (prev && ends.enter) out.set(i.id, { from: prev, to: ends.enter });
+      prev = ends.exit ?? null;
+      continue;
+    }
+    if (!isLegAnchor(i)) continue;
+    const here = i.place!.coords!;
+    if (prev) out.set(i.id, { from: prev, to: here });
+    prev = here;
+  }
+  return out;
+}
+
+/**
+ * 지도 순서선·동선에 쓸 점: 장소 좌표, 역·터미널 예약이면 출발역 다음에 도착역도 (2026-12-03)
+ */
+export function routePoints<T extends Pick<ItineraryItem, 'place'>>(
+  items: readonly T[],
+  endsOf: (item: T) => StationEnds | null,
+): Coords[] {
+  return items.flatMap((i) => {
+    const ends = endsOf(i);
+    const start = ends?.enter ?? i.place?.coords;
+    const pts = start ? [start] : [];
+    if (ends?.exit) pts.push(ends.exit);
+    return pts;
+  });
 }
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
