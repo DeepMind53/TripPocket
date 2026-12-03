@@ -70,6 +70,7 @@ import {
   toast,
 } from '../../shared/ui';
 import { BOOKING_ICON } from '../common/bookingKinds';
+import { focusField } from '../../shared/lib/reveal';
 import { confirmDelete, useSheetDirty } from '../../shared/ui';
 
 /** 픽업·드랍을 많이 예약하는 곳 (고르면 예약 사이트 칸에 들어감, 직접 입력도 됨) */
@@ -289,6 +290,14 @@ function BookingForm({
     const input = buildBooking(kind, f, trip);
     if (typeof input === 'string') {
       toast(input);
+      // 빠진·틀린 칸으로 (2026-12-03)
+      const field: Record<string, string> = {
+        [t('bookings.voucherBad')]: 'bk-voucher',
+        [t('bookings.needFlight')]: 'bk-flight',
+        [t('bookings.needName')]: 'bk-title',
+      };
+      const id = field[input];
+      if (id) focusField(id);
       return;
     }
     setSaving(true);

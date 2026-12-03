@@ -74,16 +74,19 @@ export function useChecklistDraft(tripId: string) {
   );
 
   const actions = {
-    add(list: ListKind, entry: NewChecklistEntry) {
+    /** 넣은 항목의 key를 돌려준다 (화면에서 그 항목을 보이게, 2026-12-03) */
+    add(list: ListKind, entry: NewChecklistEntry): string {
+      const key = tempKey();
       update((d) => ({
         ...d,
         [list]: insertItem(d, list, {
-          key: tempKey(),
+          key,
           text: entry.text.trim(),
           checked: false,
           ...(list === 'packing' ? { category: entry.category ?? FALLBACK_CATEGORY } : {}),
         }),
       }));
+      return key;
     },
     toggle(list: ListKind, key: string) {
       update((d) => ({

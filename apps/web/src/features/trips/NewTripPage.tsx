@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { COVER_COLORS, DEFAULT_EMOJIS } from '../../shared/lib/coverColors';
 import { EmojiPicker } from './EmojiPicker';
+import { focusField } from '../../shared/lib/reveal';
 import { formatMonthDay, formatTripLength } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
 import { Button, Chip, TopBar, toast } from '../../shared/ui';
@@ -73,6 +74,7 @@ export function NewTripPage() {
     if (!range.start || !range.end) return;
     if (!effectiveTitle.trim()) {
       toast(t('newTrip.needTitle'));
+      focusField('trip-title');
       return;
     }
     setSaving(true);
@@ -255,7 +257,10 @@ function StepBody({
         <h2 className="mb-5 text-display">{title}</h2>
         {children}
       </div>
-      <div className="sticky bottom-0 z-20 border-t border-line bg-bg px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+      <div
+        data-bottom-bar=""
+        className="sticky bottom-0 z-20 border-t border-line bg-bg px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]"
+      >
         {footer}
       </div>
     </>

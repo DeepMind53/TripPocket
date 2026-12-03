@@ -19,7 +19,7 @@ export function useKeyboardInset(active: boolean): { inset: number; height: numb
       const next =
         inset > 80 ? { inset, height: Math.round(vv.height) } : { inset: 0, height: null };
       setState((cur) => (cur.inset === next.inset && cur.height === next.height ? cur : next));
-      // 입력칸을 보이는 곳으로 올리는 일은 useKeyboardScroll이 한다 (위쪽으로 — 아래 검색 결과·버튼 자리)
+      // 입력칸을 보이는 곳으로 올리는 일은 useAutoReveal이 한다 (위쪽으로 — 아래 검색 결과·버튼 자리)
     };
     // 자판이 다 올라온 뒤 한 번 더 (resize가 늦거나 안 오는 폰이 있다)
     let timer = 0;

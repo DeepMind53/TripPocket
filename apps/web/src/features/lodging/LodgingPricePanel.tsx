@@ -6,6 +6,7 @@ import {
 } from '@trippocket/shared';
 import { Clipboard, Copy, ExternalLink, History, PencilLine } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useRevealOn } from '../../shared/hooks/useRevealOn';
 import { loadReports, removeReport } from '../../data/lodgingReports';
 import { lookupAgoda, type AgodaCandidate, type LookupResult } from '../../data/agodaLookup';
 import { reportQueryOf } from './reportQuery';
@@ -99,6 +100,10 @@ export function LodgingPricePanel({
   } | null>(null);
   // 아고다 링크 칸은 자동으로 못 찾았을 때만 연다 (사용자 요청 2026-11-09)
   const [manual, setManual] = useState(!!initial.agoda);
+  // [검색] 결과가 아래 생기면 결과로 (2026-12-03)
+  const [searches, setSearches] = useState(0);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  useRevealOn(resultsRef, searches);
   const [reports, setReports] = useState<PanelReports>({ status: 'idle' });
   const [rates, setRates] = useState<Record<string, number> | undefined>(undefined);
   // 구글 호텔 참고 가격 (null = 키가 없어 꺼짐 또는 아직 검색 전)
@@ -185,6 +190,7 @@ export function LodgingPricePanel({
       if (!first) setManual(true);
     }
     setResult({ q, agoda, domestic, ...(found ? { found } : {}) });
+    setSearches((n) => n + 1);
     setRecent(
       saveRecentStay({
         ...q,
@@ -356,17 +362,19 @@ export function LodgingPricePanel({
       </form>
 
       {result && (
-        <Results
-          q={result.q}
-          agoda={result.agoda}
-          domestic={result.domestic}
-          found={result.found}
-          google={google}
-          onPick={pick}
-          reports={reports}
-          rates={rates}
-          onReports={(list) => setReports({ status: 'ready', list })}
-        />
+        <div ref={resultsRef}>
+          <Results
+            q={result.q}
+            agoda={result.agoda}
+            domestic={result.domestic}
+            found={result.found}
+            google={google}
+            onPick={pick}
+            reports={reports}
+            rates={rates}
+            onReports={(list) => setReports({ status: 'ready', list })}
+          />
+        </div>
       )}
     </div>
   );

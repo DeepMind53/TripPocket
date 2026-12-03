@@ -356,6 +356,7 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
       {/* 엄지 버튼: 숙소로 길찾기 고정 + 시간대별 3칸 (Q3). 누르면 화면을 옮기지 않고 위 내용만 바꾼다 —
           아래 탭은 그대로 (사용자 요청 2026-11-10). 고른 탭을 다시 누르면 여행 모드 첫 화면 */}
       <nav
+        data-kb-hide=""
         aria-label={t('travel.thumb')}
         className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-[560px] grid-cols-4 gap-2 border-t border-line bg-surface px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+8px)]"
       >

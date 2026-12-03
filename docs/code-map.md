@@ -99,7 +99,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
   보험·비상 연락처(`MySafetyInfo.tsx`), 알레르기 23종·직접 추가(`CustomFoodsField.tsx`)·번역(`TranslateCardsButton.tsx` → 서버 `routes/translate.ts`)
 - **건강 카드**: `features/phrases/HealthCardButton.tsx` + `shared data/health.ts`(12개 언어 문장). 모든 보여 주기 카드는 `ShowCard.tsx`(영어 함께)
 - **예약 입력**: 교통수단 칩 `shared data/transit.ts`, 역·렌터카 지점 검색(좌표 `start/end.coords`, Dexie v10), 차종·차량번호(`details.carModel/plate`)
-- **자판·취소**: 입력칸 자판 위로 `shared/hooks/useKeyboardScroll.ts`(App 공통) + 시트 `useKeyboardInset.ts`, 빨간 취소 `shared/ui/CancelSaveRow.tsx`
+- **자판·취소**: 입력칸·펼친 목록이 가려지지 않게 `shared/hooks/useAutoReveal.ts`(App 공통 — 입력칸 위로·입력 뒤 아래 생긴 버튼·결과·펼친 목록 보이게·입력 중 탭 바/빠른 메뉴 숨김 `kb-open`, 계산은 `shared/lib/reveal.ts`, 아래 붙은 줄은 `data-bottom-bar`로 표시), 누른 결과로 이동 `useRevealOn`, 저장 시 빠진 칸으로 `focusField` + 시트 `useKeyboardInset.ts`, 빨간 취소 `shared/ui/CancelSaveRow.tsx`
 - **사용 통계 (ADR-0009)**: 서버 `repositories/statsRepo.ts`(저장·요약) + `routes/stats.ts`(앱이 보낸 횟수 받기·관리자 조회),
   요청·로그인 사용자는 `app.ts`의 `onResponse` 훅, 입력·삭제는 `syncRepo`의 `onApplied`. 웹은 `shared/lib/usageCount.ts`의 `countUse('이름')`로 세고
   `data/usageStats.ts`가 동기화 뒤 보낸다. 화면 `features/me/AdminStatsPage.tsx`. 이름에 입력값·id를 넣지 않는다

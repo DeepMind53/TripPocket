@@ -12,7 +12,8 @@ import { recommendLinks, type FallbackLink } from '../../shared/lib/fallbackLink
 import { FallbackLinks } from '../common/FallbackLinks';
 import { KeywordPicks, type KeywordPick } from './KeywordPicks';
 import { Bed, ChevronDown, Heart, MapPin, Plus, Sparkles, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRevealOn } from '../../shared/hooks/useRevealOn';
 import { useSearchParams } from 'react-router';
 import { api } from '../../data/api/client';
 import { useAuth } from '../../data/authStore';
@@ -87,6 +88,12 @@ export function AiPage() {
   // 한도로 막히면 직접 볼 곳 (네이버 블로그·지도)
   const [limitLinks, setLimitLinks] = useState<FallbackLink[]>([]);
   const [result, setResult] = useState<Result | null>(null);
+  // [추천 받기] 결과가 나오면 결과로 (2026-12-03) — 지난 결과를 불러올 때는 움직이지 않는다
+  const [runs, setRuns] = useState(0);
+  const resultsRef = useRef<HTMLElement>(null);
+  const limitRef = useRef<HTMLDivElement>(null);
+  useRevealOn(resultsRef, runs);
+  useRevealOn(limitRef, limitLinks.length);
   // 지역 검색·추천 기준: 여행 화면에서 열면 그 여행 나라, 아니면 지금 있는 곳(휴대폰 시간대)
   // 국내 = 네이버·카카오, 해외 = Google
   const domestic = trip ? isDomesticTrip(trip) : deviceInKorea();
@@ -145,6 +152,7 @@ export function AiPage() {
       if (res.ok) {
         setLimitLinks([]);
         setResult(res.data);
+        setRuns((n) => n + 1);
         await settingsRepo.set(LAST_KEY, res.data);
       } else if (res.reason === 'limit') {
         // 한도 → 네이버 블로그·지도에서 직접 (사용자 요청 2026-10-25)
@@ -286,13 +294,17 @@ export function AiPage() {
         <p className="text-caption text-fg-muted">{t('ai.disclaimer')}</p>
 
         {limitLinks.length > 0 && (
-          <div className="flex flex-col gap-1.5 rounded-card bg-bg-subtle p-3">
+          <div ref={limitRef} className="flex flex-col gap-1.5 rounded-card bg-bg-subtle p-3">
             <p className="text-caption text-fg-sub">{t('fallback.instead')}</p>
             <FallbackLinks links={limitLinks} />
           </div>
         )}
         {result && (
-          <section aria-label={t('ai.results')} className="flex flex-col gap-5 pt-2">
+          <section
+            ref={resultsRef}
+            aria-label={t('ai.results')}
+            className="flex flex-col gap-5 pt-2"
+          >
             <p className="text-body-1 font-semibold">
               {t('ai.resultFor', { anchor: result.anchor })}
             </p>

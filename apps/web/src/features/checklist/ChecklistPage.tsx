@@ -1,3 +1,4 @@
+import { reveal } from '../../shared/lib/reveal';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 import type { ChecklistTemplate } from '@trippocket/shared';
 import { useChecklist, useSharedPacking, useTrip } from '../../data/hooks';
@@ -314,8 +315,17 @@ function AddRow({
       toast(t('checklist.needText'));
       return;
     }
-    actions.add(list, { text, ...(list === 'packing' ? { category: selectedCategory } : {}) });
+    const key = actions.add(list, {
+      text,
+      ...(list === 'packing' ? { category: selectedCategory } : {}),
+    });
     setText('');
+    // 방금 넣은 항목이 화면 밖이면 보이게 — 입력칸은 그대로 보이게 둔다 (2026-12-03)
+    window.requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-check-key="${key}"]`);
+      const input = document.getElementById('checklist-new');
+      if (row && input) reveal(input, [row]);
+    });
   }
 
   function addCategory() {
@@ -436,6 +446,7 @@ function SaveBar({
   return (
     <div
       role="region"
+      data-bottom-bar=""
       aria-label={t('checklist.unsavedBar')}
       className="fixed inset-x-0 z-30 mx-auto flex w-full max-w-[560px] gap-2 px-4"
       style={{ bottom: 'calc(56px + env(safe-area-inset-bottom) + 12px)' }}

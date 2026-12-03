@@ -4,6 +4,7 @@ import { isDomesticTrip } from '../../domain/tripPlace';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
 import { LodgingPick } from './LodgingPick';
+import { focusField } from '../../shared/lib/reveal';
 import { MapLinkField } from '../labs/MapLinkField';
 import { PlaceHours } from './PlaceHours';
 import { useSettings } from '../../data/settingsStore';
@@ -188,16 +189,19 @@ function ItemForm({
   async function submit() {
     if (isNote && !memo.trim()) {
       toast(t('form.needMemo'));
+      focusField('item-memo');
       return;
     }
     if (!isNote && !title.trim()) {
       toast(t('form.needName'));
+      focusField('item-title');
       return;
     }
     const name = isNote ? (memo.trim().split('\n')[0] ?? '').slice(0, 100) : title;
     const link = url.trim();
     if (link && !/^https?:\/\//i.test(link)) {
       toast(t('form.invalidUrl'));
+      focusField('item-url');
       return;
     }
     // 빈 값은 필드를 아예 빼서 저장 (exactOptionalPropertyTypes)

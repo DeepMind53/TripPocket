@@ -116,6 +116,16 @@ describe('여행 설정', () => {
     }
   });
 
+  it('여행 이름을 비우고 저장하면 이름 칸으로 옮겨 바로 입력하게 (2026-12-03)', async () => {
+    const user = userEvent.setup();
+    renderAt(settingsEntries());
+    const name = await screen.findByLabelText('여행 이름');
+    await user.clear(name);
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(await screen.findByText('여행 이름을 입력해 주세요')).toBeInTheDocument();
+    expect(name).toHaveFocus();
+  });
+
   it('여행 메뉴에서 삭제하면 목록으로 가고 실행 취소할 수 있다', async () => {
     const user = userEvent.setup();
     const router = renderAt(['/trips', `/trips/${tripId}/plan`]);

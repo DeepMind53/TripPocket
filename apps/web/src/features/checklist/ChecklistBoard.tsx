@@ -256,6 +256,7 @@ function Row({
   return (
     <li
       ref={setNodeRef}
+      data-check-key={item.key}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         'flex items-center bg-surface',

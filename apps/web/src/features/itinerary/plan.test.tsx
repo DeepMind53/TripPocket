@@ -220,6 +220,8 @@ describe('일정 화면', () => {
     await user.click(screen.getByRole('button', { name: '일정에 추가' }));
     expect(await screen.findByText('이름을 입력해 주세요')).toBeInTheDocument();
     expect(await itemRepo.listByTrip(tripId)).toHaveLength(0);
+    // 빠진 이름 칸으로 옮겨 바로 입력하게 (2026-12-03)
+    expect(screen.getByLabelText('이름')).toHaveFocus();
   });
 
   it('Day 칩으로 하루만 볼 수 있다', async () => {

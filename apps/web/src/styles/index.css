@@ -391,10 +391,17 @@
   }
 }
 
-/* 입력칸을 자판 위로 올릴 때(useKeyboardScroll) 위쪽 머리·이름표가 가리지 않게 */
+/* 입력칸을 자판 위로 올릴 때(useAutoReveal) 위쪽 머리·이름표가 가리지 않게 */
 input,
 textarea {
   scroll-margin-top: calc(var(--topbar-h, 56px) + 2rem);
+}
+
+/* 휴대폰에서 입력하는 동안: 자판 위로 따라 올라와 입력칸을 가리는 아래 탭 바·빠른 메뉴 버튼·여행 모드 엄지 버튼을 숨긴다 (2026-12-03) */
+.kb-open .tp-tabbar,
+.kb-open [data-quick-fab],
+.kb-open [data-kb-hide] {
+  display: none;
 }
 
 /* 설정 검색에서 들어온 항목을 잠깐 강조 (2026-11-14) */
