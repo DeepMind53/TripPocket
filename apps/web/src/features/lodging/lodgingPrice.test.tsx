@@ -48,6 +48,28 @@ const show = (path: string) => {
 };
 
 describe('숙소 최저가 (2026-11-10 정식, docs/28)', () => {
+  it('예약번호가 있으면 [최저가 비교]는 예약번호 줄 오른쪽, 복사는 번호 바로 옆 (2026-12-03 사용자 요청)', async () => {
+    await bookingRepo.create({
+      tripId,
+      kind: 'lodging',
+      title: '하코네 료칸',
+      start: { date: '2026-11-26' },
+      end: { date: '2026-11-27' },
+      confirmationNo: 'HK777',
+    });
+    show(`/trips/${tripId}/bookings`);
+    const copy = await screen.findByRole('button', { name: /HK777/ });
+    const row = copy.parentElement!;
+    expect(row).toHaveTextContent('HK777');
+    const kids = [...row.children];
+    const price = within(row).getByRole('link', { name: /최저가 비교/ });
+    // 번호 → 복사 → 최저가 비교 순서
+    expect(kids.indexOf(copy)).toBe(1);
+    expect(kids.findIndex((k) => k.contains(price))).toBe(2);
+    // 예약번호 없는 숙소는 따로 한 줄
+    expect(screen.getAllByRole('link', { name: /최저가 비교/ })).toHaveLength(2);
+  });
+
   it('예약 카드 → 이름·날짜가 채워지고, 아고다 링크를 붙이면 경로 21곳 링크 (요청은 기록 목록 1번)', async () => {
     const fetchSpy = vi.fn(async (url: string) =>
       Response.json(String(url).startsWith('/api/lodging/reports') ? { reports: [] } : {}),
