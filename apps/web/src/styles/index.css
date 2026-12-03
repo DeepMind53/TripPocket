@@ -404,6 +404,18 @@ textarea {
   display: none;
 }
 
+/* 탭 바 위에 떠 있는 줄(준비물 [취소][저장]): 입력하는 동안은 탭 바가 숨으니 자판 바로 위로 (사용자 요청 2026-12-03) */
+.tp-above-tabbar {
+  bottom: calc(56px + env(safe-area-inset-bottom) + 12px);
+}
+.kb-open .tp-above-tabbar {
+  bottom: 8px;
+}
+/* 알림도 숨은 탭 바 높이만큼 내린다 (Toaster) */
+.kb-open {
+  --tp-kb-tabbar: 56px;
+}
+
 /* 설정 검색에서 들어온 항목을 잠깐 강조 (2026-11-14) */
 .setting-found {
   border-radius: 8px;

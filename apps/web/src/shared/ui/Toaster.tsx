@@ -44,8 +44,9 @@ function besideFab(el: HTMLElement | null) {
   }
 }
 
-/** 하단 탭 바로 위 (탭이 없는 화면은 화면 아래) */
-const TAB_BOTTOM = 'calc(var(--tp-bottom-inset) + 16px + env(safe-area-inset-bottom))';
+/** 하단 탭 바로 위 (탭이 없는 화면은 화면 아래). 입력하는 동안 탭 바가 숨으면 그만큼 내린다 (--tp-kb-tabbar, index.css) */
+const TAB_BOTTOM =
+  'max(16px, calc(var(--tp-bottom-inset) - var(--tp-kb-tabbar, 0px) + 16px + env(safe-area-inset-bottom)))';
 
 /**
  * 앱 루트에 한 번 배치. 하단 탭바 위(--tp-bottom-inset)에, 시트 버튼 줄이 있으면 그 위에. ⚡ 버튼과 겹치면 그 옆에.

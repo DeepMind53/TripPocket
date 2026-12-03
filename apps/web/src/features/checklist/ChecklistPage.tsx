@@ -448,8 +448,8 @@ function SaveBar({
       role="region"
       data-bottom-bar=""
       aria-label={t('checklist.unsavedBar')}
-      className="fixed inset-x-0 z-30 mx-auto flex w-full max-w-[560px] gap-2 px-4"
-      style={{ bottom: 'calc(56px + env(safe-area-inset-bottom) + 12px)' }}
+      // 탭 바 위 — 입력하는 동안은 탭 바가 숨으니 자판 바로 위로 (index.css tp-above-tabbar, 2026-12-03)
+      className="tp-above-tabbar fixed inset-x-0 z-30 mx-auto flex w-full max-w-[560px] gap-2 px-4"
     >
       <Button
         variant="cancel"

@@ -100,3 +100,27 @@ it('휴대폰에서 입력하는 동안 아래 탭 바·빠른 메뉴를 숨긴�
   await settle();
   expect(document.documentElement).not.toHaveClass('kb-open');
 });
+
+it('화면에 붙은 줄(알림·저장 줄)이 새로 떠도 그것을 보이려고 화면을 밀지 않는다 (2026-12-03)', async () => {
+  function WithToast() {
+    useAutoReveal();
+    const [q, setQ] = useState('');
+    return (
+      <div>
+        <input aria-label="물품" value={q} onChange={(e) => setQ(e.target.value)} />
+        {q && (
+          <ul aria-label="저장 줄" style={{ position: 'fixed', bottom: 0 }}>
+            <li>저장 안 됨</li>
+          </ul>
+        )}
+      </div>
+    );
+  }
+  render(<WithToast />);
+  const input = screen.getByLabelText('물품');
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: '여권' } });
+  await settle();
+  // 입력칸(600~644)은 보이고, 붙은 줄(660~780)은 따라 내릴 대상이 아니다
+  expect(scrollBy).not.toHaveBeenCalled();
+});

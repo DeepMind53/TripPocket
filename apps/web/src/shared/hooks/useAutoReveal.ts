@@ -5,6 +5,13 @@ const TEXT_TYPES = new Set(['text', 'search', 'tel', 'url', 'email', 'number', '
 /** 누른 뒤 아래에 생기는 것을 지켜보는 시간 (검색 결과는 서버를 다녀와서 늦게 온다) */
 const WATCH_MS = 20_000;
 
+/** 화면에 붙어 있는(position: fixed) 칸 안인지 */
+function isPinned(el: Element): boolean {
+  for (let p: Element | null = el; p && p !== document.body; p = p.parentElement)
+    if (getComputedStyle(p).position === 'fixed') return true;
+  return false;
+}
+
 const isTextInput = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
   el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && TEXT_TYPES.has(el.type));
 
@@ -34,13 +41,16 @@ export function useAutoReveal(): void {
         if (!anchor.isConnected || (keepWhile && !keepWhile())) return;
         const a = anchor.getBoundingClientRect();
         const limit = a.bottom + (window.visualViewport?.height ?? window.innerHeight);
+        let pinned = false;
         const below = pending.filter((e) => {
           if (!e.isConnected) return false;
+          // 화면에 붙어 있는 것(저장 줄·알림)은 따라 내릴 대상이 아니다 — 그것이 입력칸을 가리면 입력칸만 보이게
+          if (isPinned(e)) return !(pinned = true);
           const r = e.getBoundingClientRect();
           return r.height > 0 && r.top >= a.top && r.top <= limit;
         });
         pending = [];
-        if (below.length > 0) reveal(anchor, below);
+        if (below.length > 0 || pinned) reveal(anchor, below);
       };
       const mo = new MutationObserver((records) => {
         for (const r of records)
