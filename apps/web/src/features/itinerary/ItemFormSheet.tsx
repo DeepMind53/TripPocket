@@ -3,6 +3,7 @@ import { itemDefaultTimes, nextStartAfter, switchTimes } from '../../domain/defa
 import { isDomesticTrip } from '../../domain/tripPlace';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
+import { LodgingPick } from './LodgingPick';
 import { MapLinkField } from '../labs/MapLinkField';
 import { PlaceHours } from './PlaceHours';
 import { useSettings } from '../../data/settingsStore';
@@ -290,6 +291,24 @@ function ItemForm({
                   ...(p.naverPlaceUrl ? { naverPlaceUrl: p.naverPlaceUrl } : {}),
                 });
               }}
+              beside={
+                date && (
+                  <LodgingPick
+                    tripId={tripId}
+                    date={date}
+                    onPick={(b) => {
+                      changeKind('lodging');
+                      setTitle(b.title);
+                      setAddress(b.details?.address ?? '');
+                      setPicked({
+                        name: b.title,
+                        ...(b.details?.address ? { address: b.details.address } : {}),
+                        ...(b.start.coords ? { coords: b.start.coords } : {}),
+                      });
+                    }}
+                  />
+                )
+              }
             />
           )}
           <Field label={t('form.name')}>

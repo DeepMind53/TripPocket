@@ -3292,5 +3292,8 @@
     "snowflake": "겨울",
     "sun": "여름",
     "heart": "하트"
+  },
+  "lodgingPick": {
+    "button": "이날 숙소"
   }
 }

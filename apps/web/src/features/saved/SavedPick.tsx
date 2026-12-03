@@ -1,6 +1,6 @@
 import type { SavedPlace } from '@trippocket/shared';
 import { Heart } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSavedPlaces } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
 
@@ -11,30 +11,38 @@ import { useTranslation } from '../../i18n';
 export function SavedPick({
   countries,
   onPick,
+  beside,
 }: {
   /** 여행 목적지 나라 코드 */
   countries: readonly string[];
   onPick: (place: SavedPlace) => void;
+  /** 버튼 옆에 붙일 것 — 일정 추가의 [이날 숙소] (2026-12-03) */
+  beside?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const list = (useSavedPlaces() ?? []).filter(
     (p) => p.countryCode && countries.includes(p.countryCode),
   );
-  if (countries.length === 0) return null;
+  if (countries.length === 0) {
+    return beside ? <div className="flex flex-wrap items-center gap-2">{beside}</div> : null;
+  }
   return (
     <div className="flex flex-col gap-2">
-      {/* 0개면 눌러도 빈 목록이라 막고 저장하는 법을 한 줄로 (docs/31 C4). 하트는 글자색 (U10) */}
-      <button
-        type="button"
-        aria-expanded={open}
-        disabled={list.length === 0}
-        onClick={() => setOpen(!open)}
-        className="flex h-10 items-center gap-1.5 self-start rounded-full border border-line px-3 text-caption font-medium text-fg-sub disabled:cursor-not-allowed disabled:text-fg-muted"
-      >
-        <Heart aria-hidden="true" className="size-4" />
-        {t('saved.pick')} · {list.length}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* 0개면 눌러도 빈 목록이라 막고 저장하는 법을 한 줄로 (docs/31 C4). 하트는 글자색 (U10) */}
+        <button
+          type="button"
+          aria-expanded={open}
+          disabled={list.length === 0}
+          onClick={() => setOpen(!open)}
+          className="flex h-10 items-center gap-1.5 rounded-full border border-line px-3 text-caption font-medium text-fg-sub disabled:cursor-not-allowed disabled:text-fg-muted"
+        >
+          <Heart aria-hidden="true" className="size-4" />
+          {t('saved.pick')} · {list.length}
+        </button>
+        {beside}
+      </div>
       {list.length === 0 && (
         <p className="-mt-1 text-caption text-fg-muted">{t('saved.pickHow')}</p>
       )}

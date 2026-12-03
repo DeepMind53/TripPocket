@@ -7,6 +7,7 @@ import { resetLocalDb } from '../../data/dev';
 import { db } from '../../data/db';
 import { SavedLimitError, savedPlaceRepo } from '../../data/repositories/savedPlaceRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
+import { bookingRepo } from '../../data/repositories/bookingRepo';
 
 beforeEach(async () => {
   await resetLocalDb();
@@ -100,5 +101,53 @@ describe('저장한 장소 (일정과 따로)', () => {
     expect(within(form).getByLabelText('이름')).toHaveValue('블루보틀');
     expect(within(form).getByLabelText('주소')).toHaveValue('기요스미');
     expect(within(form).getByRole('button', { name: '카페', pressed: true })).toBeInTheDocument();
+  });
+
+  async function lodgingTrip() {
+    const trip = await tripRepo.create({
+      timezone: 'Asia/Tokyo',
+      cover: {},
+      title: '도쿄 여행',
+      destinations: [{ name: '도쿄', kind: 'city', countryCode: 'JP' }],
+      startDate: '2099-01-01',
+      endDate: '2099-01-04',
+    });
+    const lodging = (title: string, from: string, to: string, address: string) =>
+      bookingRepo.create({
+        tripId: trip.id,
+        kind: 'lodging',
+        title,
+        start: { date: from },
+        end: { date: to },
+        details: { address },
+      });
+    await lodging('신주쿠 호텔', '2099-01-01', '2099-01-03', '신주쿠 1-1');
+    await lodging('하코네 료칸', '2099-01-03', '2099-01-04', '하코네 2-2');
+    return trip;
+  }
+
+  it('일정 추가: [이날 숙소]가 하나면 누르자마자 채운다 (2026-12-03)', async () => {
+    const trip = await lodgingTrip();
+    const user = userEvent.setup();
+    renderAt(`/trips/${trip.id}/plan?day=1`);
+    await user.click(await screen.findByRole('button', { name: '일정 추가' }));
+    const form = await screen.findByRole('dialog', { name: '일정 추가' });
+    await user.click(await within(form).findByRole('button', { name: /^이날 숙소$/ }));
+    expect(within(form).getByLabelText('이름')).toHaveValue('신주쿠 호텔');
+    expect(within(form).getByLabelText('주소')).toHaveValue('신주쿠 1-1');
+    expect(within(form).getByRole('button', { name: '숙소', pressed: true })).toBeInTheDocument();
+  });
+
+  it('일정 추가: 숙소를 옮기는 날은 [이날 숙소 · 2]에서 고른다', async () => {
+    const trip = await lodgingTrip();
+    const user = userEvent.setup();
+    // 3일차: 아침에 나오는 신주쿠 + 오늘 밤 하코네
+    renderAt(`/trips/${trip.id}/plan?day=3`);
+    await user.click(await screen.findByRole('button', { name: '일정 추가' }));
+    const form = await screen.findByRole('dialog', { name: '일정 추가' });
+    await user.click(await within(form).findByRole('button', { name: /이날 숙소 · 2/ }));
+    await user.click(within(form).getByRole('button', { name: /하코네 료칸/ }));
+    expect(within(form).getByLabelText('이름')).toHaveValue('하코네 료칸');
+    expect(within(form).getByLabelText('주소')).toHaveValue('하코네 2-2');
   });
 });
