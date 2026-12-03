@@ -6,7 +6,7 @@ import { formatTemps, weatherLook } from '../../domain/weather';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
-import { Chip, DateRangePicker, type DayNote } from '../../shared/ui';
+import { Chip, DateRangePicker, TripMark, type DayNote } from '../../shared/ui';
 import { useTrips } from '../../data/hooks';
 import { useCalendarInfo } from './useCalendarInfo';
 
@@ -84,7 +84,9 @@ export function TripCalendar({
         <ul className="flex flex-col gap-0.5 px-1 pt-2 text-micro leading-4 text-fg-sub">
           {tripList.map((tr) => (
             <li key={tr.id} className="flex min-w-0 gap-1.5">
-              <span aria-hidden="true">{tr.cover.emoji ?? '🧳'}</span>
+              <span aria-hidden="true">
+                <TripMark cover={tr.cover} variant="inline" />
+              </span>
               <span className="tabular shrink-0 font-semibold">
                 {formatMonthDay(tr.startDate)}–{formatMonthDay(tr.endDate)}
               </span>

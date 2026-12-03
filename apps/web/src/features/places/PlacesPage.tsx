@@ -23,7 +23,7 @@ import { isDomesticTrip } from '../../domain/tripPlace';
 import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 import { useTranslation } from '../../i18n';
 import { openMapLink, placeLink } from '../../shared/lib/directions';
-import { BottomSheet, Button, Chip, IconButton, toast, ScrollRow } from '../../shared/ui';
+import { BottomSheet, Button, Chip, IconButton, toast, ScrollRow, TripMark } from '../../shared/ui';
 import { cn } from '../../shared/lib/cn';
 
 const CATEGORIES: { kind: ItemKind; key: 'food' | 'cafe' | 'place' | 'shopping' | 'lodging' }[] = [
@@ -280,7 +280,9 @@ export function PlacesPage() {
                 }}
                 className="flex min-h-12 w-full items-center gap-2 py-2 text-left"
               >
-                <span aria-hidden="true">{tr.cover.emoji ?? '🧳'}</span>
+                <span aria-hidden="true">
+                  <TripMark cover={tr.cover} variant="inline" />
+                </span>
                 <span className="min-w-0 flex-1 truncate text-body-1">{tr.title}</span>
                 <span className="tabular shrink-0 text-caption text-fg-muted">
                   {tr.startDate.slice(5).replace('-', '.')}~{tr.endDate.slice(5).replace('-', '.')}

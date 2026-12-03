@@ -41,6 +41,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   const [title, setTitle] = useState(trip.title);
   const [emoji, setEmoji] = useState(trip.cover.emoji ?? DEFAULT_EMOJIS[0]);
   const [color, setColor] = useState(trip.cover.color ?? COVER_COLORS[0]);
+  const [mark, setMark] = useState(trip.cover.mark);
   const [timezone, setTimezone] = useState(trip.timezone);
   const [range, setRange] = useState<DateRange>({ start: trip.startDate, end: trip.endDate });
   const [draft, setDraft] = useState<DateRange>(range);
@@ -73,7 +74,13 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
     try {
       await updateTripWithReflow(
         trip.id,
-        { title, timezone, startDate: start, endDate: end, cover: { emoji, color } },
+        {
+          title,
+          timezone,
+          startDate: start,
+          endDate: end,
+          cover: { emoji, color, ...(mark ? { mark } : {}) },
+        },
         plan.moves,
       );
       toast(t('form.saved'));
@@ -179,6 +186,10 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
             countryCodes={trip.destinations.flatMap((d) => (d.countryCode ? [d.countryCode] : []))}
             value={emoji}
             onChange={setEmoji}
+            mark={mark}
+            onMark={setMark}
+            destinations={trip.destinations}
+            color={color}
           />
         </fieldset>
 

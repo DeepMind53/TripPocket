@@ -75,6 +75,11 @@ export const TripSchema = z
     timezone: z.string().check(z.minLength(1)),
     cover: z.object({
       emoji: z.optional(z.string().check(z.maxLength(8))),
+      /**
+       * 이모지 대신 보여 줄 표시 (실험실, 2026-12-03): `icon:<이름>` 선 아이콘 · `stamp:<글자 1~3자>` 글자 도장.
+       * emoji는 그대로 남겨 글로 보낼 때·옛 앱에서 쓴다. 없어도 되는 칸이라 옛 백업·기기와 호환
+       */
+      mark: z.optional(z.string().check(z.maxLength(16))),
       color: z.optional(z.string().check(z.regex(/^#[0-9A-Fa-f]{6}$/))),
     }),
     /** 앱 안 지도 (H1: auto = 국내 네이버 / 해외 구글) */

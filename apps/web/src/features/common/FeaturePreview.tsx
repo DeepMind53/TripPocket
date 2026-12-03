@@ -30,7 +30,7 @@ import { CautionIcons } from './CautionIcons';
 import { NearbyFind } from './NearbyFind';
 import { TransitGuide } from './TransitGuide';
 import type { PreviewId } from './previewIds';
-import { NextStopCard } from '../../shared/ui';
+import { NextStopCard, TripMark } from '../../shared/ui';
 import { routeColor, routeStyle } from '../../shared/ui/routeColor';
 import { DayMiniMap } from '../itinerary/DayMiniMap';
 import { TripRouteView } from '../itinerary/TripRouteView';
@@ -575,6 +575,30 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
               {t('sample.meetupPlace')}
             </span>
           </span>
+        </div>
+      );
+    case 'tripMark':
+      // 여행 표시: 선 아이콘·글자 도장 (2026-12-03)
+      return (
+        <div className="flex flex-col gap-3">
+          <div className="flex gap-3">
+            {[
+              { mark: 'icon:plane', color: '#2F6BFF' },
+              { mark: 'stamp:도쿄', color: '#FF6B4A' },
+              { mark: 'stamp:NRT', color: '#12B5A5' },
+              { mark: 'icon:mountain', color: '#9B5CFF' },
+            ].map((c) => (
+              <span
+                key={c.mark}
+                aria-hidden="true"
+                className="grid size-14 place-items-center rounded-btn text-[28px]"
+                style={{ background: `${c.color}22`, color: c.color }}
+              >
+                <TripMark cover={c} />
+              </span>
+            ))}
+          </div>
+          <p className="text-caption whitespace-pre-line text-fg-sub">{t('sample.tripMark')}</p>
         </div>
       );
     case 'placeTips':

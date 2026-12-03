@@ -4,7 +4,7 @@ import { useChecklist, useTripBookings, useTripItems } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatTripBadge } from '../../shared/lib/dateFormat';
-import { RouteBar } from '../../shared/ui';
+import { RouteBar, TripMark } from '../../shared/ui';
 
 /**
  * 여행 중 대표 여행 한 줄 띠 (docs/29 §7.1, 사용자 결정 Q2): 이모지 · 제목 · N일차 + 노선 막대(Q7).
@@ -29,7 +29,7 @@ export function TripStrip({ trip, link = true }: { trip: Trip; link?: boolean })
           aria-hidden="true"
           className="grid size-10 shrink-0 place-items-center rounded-btn bg-mint text-[22px] leading-none"
         >
-          {trip.cover.emoji ?? '🧳'}
+          <TripMark cover={trip.cover} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-body-1 font-semibold">{trip.title}</span>

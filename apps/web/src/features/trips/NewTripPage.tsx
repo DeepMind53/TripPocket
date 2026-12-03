@@ -35,6 +35,7 @@ export function NewTripPage() {
   const [range, setRange] = useState<DateRange>({ start: null, end: null });
   const [title, setTitle] = useState<string | null>(null); // null = 아직 안 고침 → 기본 제안 사용
   const [emoji, setEmoji] = useState<string | null>(null);
+  const [mark, setMark] = useState<string | undefined>(undefined);
   const [color, setColor] = useState<string>(COVER_COLORS[0]);
   const [saving, setSaving] = useState(false);
   const createdId = useRef<string | null>(null);
@@ -82,7 +83,7 @@ export function NewTripPage() {
         startDate: range.start,
         endDate: range.end,
         timezone,
-        cover: { emoji: effectiveEmoji, color },
+        cover: { emoji: effectiveEmoji, color, ...(mark ? { mark } : {}) },
       });
       toast(t('newTrip.created'));
       createdId.current = trip.id;
@@ -206,6 +207,10 @@ export function NewTripPage() {
                 countryCodes={destinations.flatMap((d) => (d.countryCode ? [d.countryCode] : []))}
                 value={effectiveEmoji}
                 onChange={setEmoji}
+                mark={mark}
+                onMark={setMark}
+                destinations={destinations}
+                color={color}
               />
             </fieldset>
             <fieldset className="flex flex-col gap-2">

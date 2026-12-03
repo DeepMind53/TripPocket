@@ -91,6 +91,31 @@ describe('여행 설정', () => {
     expect(await screen.findByRole('heading', { name: '🗼 도쿄 3박' })).toBeInTheDocument();
   });
 
+  it('실험실 여행 아이콘·도장: 고르면 저장되고, 이모지를 다시 고르면 지워진다 (2026-12-03)', async () => {
+    const { setLab } = await import('../../data/labsStore');
+    setLab('tripMark', true, { silent: true });
+    try {
+      const user = userEvent.setup();
+      renderAt(settingsEntries());
+      await user.click(await screen.findByRole('button', { name: '도쿄 도장' }));
+      await user.click(screen.getByRole('button', { name: '저장' }));
+      await waitFor(async () =>
+        expect((await tripRepo.get(tripId))?.cover.mark).toBe('stamp:도쿄'),
+      );
+
+      renderAt(settingsEntries());
+      const stamps = await screen.findAllByRole('button', { name: '도쿄 도장' });
+      expect(stamps.at(-1)).toHaveAttribute('aria-pressed', 'true');
+      await user.click(screen.getAllByRole('button', { name: '비행기' }).at(-1)!);
+      await user.click(screen.getAllByRole('button', { name: '저장' }).at(-1)!);
+      await waitFor(async () =>
+        expect((await tripRepo.get(tripId))?.cover.mark).toBe('icon:plane'),
+      );
+    } finally {
+      setLab('tripMark', false, { silent: true });
+    }
+  });
+
   it('여행 메뉴에서 삭제하면 목록으로 가고 실행 취소할 수 있다', async () => {
     const user = userEvent.setup();
     const router = renderAt(['/trips', `/trips/${tripId}/plan`]);

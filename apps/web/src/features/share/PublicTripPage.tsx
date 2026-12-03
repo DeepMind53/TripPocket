@@ -6,7 +6,7 @@ import { shareApi } from '../../data/api/share';
 import { useTranslation } from '../../i18n';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { formatMonthDay, formatPeriod } from '../../shared/lib/dateFormat';
-import { EmptyState, RouteLine, RouteStop, Spinner, routeColor } from '../../shared/ui';
+import { EmptyState, RouteLine, RouteStop, Spinner, TripMark, routeColor } from '../../shared/ui';
 
 /**
  * S-40 보기 전용 공유 일정 — 로그인 없이, 기기에 저장하지 않고 화면에만 보여 준다
@@ -53,7 +53,7 @@ export function PublicTripPage() {
       <header className="bg-primary px-5 pt-8 pb-6 text-on-primary">
         <p className="text-caption opacity-80">{t('share.publicBadge')}</p>
         <h1 className="text-title-1">
-          {trip.cover.emoji} {trip.title}
+          <TripMark cover={trip.cover} variant="inline" fallback="" /> {trip.title}
         </h1>
         <p className="tabular text-body-2 opacity-90">
           {formatPeriod(trip.startDate, trip.endDate)}

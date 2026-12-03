@@ -609,7 +609,11 @@
     "results": "검색 결과",
     "wholeCountry": "나라 전체",
     "popular": "인기 여행지",
-    "customHint": "목록에 없는 곳 — 지도·추천 기준은 나중에 여행 설정에서 고를 수 있어요"
+    "customHint": "목록에 없는 곳 — 지도·추천 기준은 나중에 여행 설정에서 고를 수 있어요",
+    "markIcon": "선 아이콘",
+    "markStamp": "글자 도장",
+    "stampOption": "{{text}} 도장",
+    "stampInput": "직접 입력"
   },
   "date": {
     "weekdayChars": "일월화수목금토",
@@ -1531,6 +1535,10 @@
       "meetup": {
         "name": "모이는 곳·시각",
         "desc": "일정에 모이기 표시를 하면\n여행 모드 맨 위에 띄워요"
+      },
+      "tripMark": {
+        "name": "여행 아이콘·도장",
+        "desc": "이모지 대신 선 아이콘이나\n글자 도장을 여행 표시로 써요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2374,7 +2382,8 @@
     "leaveTitle": "지금 나가면 11:00 오사카성에 맞춰요",
     "leaveBody": "10:35에 나가기로 했어요",
     "todayShareText": "10.29 (목) 2일차\n09:00 츠키지 장외시장\n11:00 센소지",
-    "meetupPlace": "신주쿠역 동쪽 출구"
+    "meetupPlace": "신주쿠역 동쪽 출구",
+    "tripMark": "여행 설정에서 이모지 아래\n아이콘·도장을 골라요"
   },
   "currencyName": {
     "USD": "미국 달러",
@@ -3265,5 +3274,23 @@
     "timerHM": "{{h}}시간 {{m}}분",
     "timerStop": "타이머 끄기",
     "timerDone": "타이머가 끝났어요"
+  },
+  "tripIcon": {
+    "plane": "비행기",
+    "luggage": "캐리어",
+    "mountain": "산",
+    "palm": "야자수",
+    "waves": "바다",
+    "tent": "캠핑",
+    "camera": "카메라",
+    "ship": "배",
+    "train": "기차",
+    "car": "자동차",
+    "landmark": "명소",
+    "utensils": "맛집",
+    "coffee": "카페",
+    "snowflake": "겨울",
+    "sun": "여름",
+    "heart": "하트"
   }
 }

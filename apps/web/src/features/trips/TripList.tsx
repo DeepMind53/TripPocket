@@ -23,6 +23,7 @@ import {
   IconButton,
   RollingSlot,
   RouteBar,
+  TripMark,
 } from '../../shared/ui';
 import { deleteTripWithUndo } from './tripActions';
 
@@ -243,9 +244,16 @@ export function TripCard({
             'grid size-14 shrink-0 place-items-center rounded-btn text-[28px] tight:size-11 tight:text-[22px]',
             onColor && 'bg-white/20',
           )}
-          style={onColor ? undefined : { background: `${trip.cover.color ?? '#2F6BFF'}22` }}
+          style={
+            onColor
+              ? undefined
+              : {
+                  background: `${trip.cover.color ?? '#2F6BFF'}22`,
+                  color: trip.cover.color ?? '#2F6BFF',
+                }
+          }
         >
-          {trip.cover.emoji ?? '🧳'}
+          <TripMark cover={trip.cover} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* [D-day] 제목 👥 — D-day는 따로 칸이라 제목이 두 줄이 돼도 둘째 줄이 제목 첫 글자 아래에서 시작한다.

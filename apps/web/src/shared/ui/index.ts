@@ -33,6 +33,7 @@ export { NextStopCard } from './NextStopCard';
 export { TicketCard, type TicketCell, type TicketEnd } from './TicketCard';
 export { GateProgress } from './GateProgress';
 export { Stamp } from './Stamp';
+export { TripMark } from './TripMark';
 export { stampLook } from './stampLook';
 export { RouteBar } from './RouteBar';
 export { RollingSlot } from './RollingSlot';

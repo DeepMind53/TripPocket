@@ -54,6 +54,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`
 - **좁은 화면·큰 글씨**: Tailwind `tight:` 변형(폭 340px 이하 또는 글자 115% 이상, `html[data-big-text]`). 검사 `tests/e2e/text-fit.spec.ts`
 - **새 실험 기능**: `data/labsStore.ts`의 `LABS`에 id 추가 → `ko.json` `labs.item.<id>.name/desc` → 기능 코드에서 `useLab('<id>')`. 실험을 정식으로 옮기면 `Settings`·`PLAN_FEATURES`(묶음)·`planLabels.ts`에 넣고, 켜 둔 기기 값은 `settingsStore.migrateGraduatedLabs`로 옮긴다 (2026-11-10). 새 실험은 반드시 [샘플]도: `common/previewIds.ts` + `FeaturePreview.tsx` case.
+- **여행 표시** (이모지·선 아이콘·글자 도장, 실험실 `tripMark` 2026-12-03): 저장은 `trip.cover.emoji` + `cover.mark`(`icon:<이름>`·`stamp:<글자>`, 해석 `shared/lib/tripMark.ts`). 화면은 `shared/ui/TripMark`(아이콘 그림은 처음 쓸 때 불러옴), 고르기는 `trips/EmojiPicker`. 나라별 이모지는 `shared/lib/coverColors.ts` (나라마다 10개). 글로 보낼 때·옛 앱은 emoji를 쓴다
   정식 기능이 되면 `LABS`에서 빼고 `useLab` 분기를 지운다
   - 지금 실험 10개 (2026-11-25): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·미루기·캘린더 내보내기·지도 링크·나눠 내기·단위 바꾸기·타이머 +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
