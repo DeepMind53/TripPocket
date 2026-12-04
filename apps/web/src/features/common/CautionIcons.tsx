@@ -13,14 +13,17 @@ import type { WeatherCaution } from '../../domain/weather';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
 
-/** 날씨 주의 그림: 사진 같은 이모지 대신 작은 선 그림 + 종류별 색 (사용자 요청 2026-10-28) */
+/**
+ * 날씨 주의 그림: 사진 같은 이모지 대신 작은 선 그림 + 종류별 색 (사용자 요청 2026-10-28).
+ * 색은 앱 토큰만 (다크 모드 대비, docs/35 A13 2026-12-04)
+ */
 const ICON: Record<WeatherCaution, { Icon: LucideIcon; color: string }> = {
   rain: { Icon: Umbrella, color: 'text-primary' },
   storm: { Icon: CloudLightning, color: 'text-warning' },
-  snow: { Icon: Snowflake, color: 'text-sky-500' },
+  snow: { Icon: Snowflake, color: 'text-mint' },
   fog: { Icon: CloudFog, color: 'text-fg-muted' },
-  cold: { Icon: Shirt, color: 'text-indigo-500' },
-  freezing: { Icon: ThermometerSnowflake, color: 'text-sky-600' },
+  cold: { Icon: Shirt, color: 'text-fg-sub' },
+  freezing: { Icon: ThermometerSnowflake, color: 'text-primary' },
   hot: { Icon: ThermometerSun, color: 'text-danger' },
 };
 

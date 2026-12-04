@@ -1,9 +1,11 @@
 import { liveQuery } from 'dexie';
 import { refreshMe, useAuth } from '../authStore';
 import { needsAccountChoice, pendingCount, syncNow, useSync } from './syncEngine';
+import { isResting, periodicDelay } from './syncSchedule';
 
 /**
- * 동기화 시점 (docs/09 §6.3): 앱 시작, 온라인 복귀, 화면 복귀, 고친 뒤 3초, 앱을 보는 동안 30초마다.
+ * 동기화 시점 (docs/09 §6.3): 앱 시작, 온라인 복귀, 화면 복귀, 고친 뒤 3초, 그리고 앱을 쓰는 동안 주기적으로.
+ * 주기는 실패하면 늘어나고(최대 10분), 화면이 가려졌거나 3분 동안 만지지 않으면 쉰다 — 다시 만지면 바로 한 번 (docs/35 A4).
  * 로그인하지 않았으면 아무것도 하지 않는다
  */
 export function startSync(): void {
@@ -28,13 +30,49 @@ export function startSync(): void {
   });
   void refreshMe();
 
-  window.addEventListener('online', () => soon(500));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') soon(500);
+  // 주기 동기화: 연속 실패 횟수만큼 간격을 늘리고, 쓰지 않는 동안은 멈춘다
+  let failures = 0;
+  let lastActiveAt = Date.now();
+  let resting = false;
+  let periodic: number | undefined;
+  const visible = () => document.visibilityState === 'visible';
+  const schedule = () => {
+    window.clearTimeout(periodic);
+    periodic = window.setTimeout(tick, periodicDelay(failures));
+  };
+  const tick = () => {
+    if (isResting(visible(), lastActiveAt, Date.now())) {
+      resting = true; // 다시 만질 때까지 쉰다
+      return;
+    }
+    void syncNow().finally(schedule);
+  };
+  const wake = () => {
+    lastActiveAt = Date.now();
+    if (!resting) return;
+    resting = false;
+    soon(500);
+    schedule();
+  };
+  useSync.subscribe((s, prev) => {
+    if (prev.state !== 'syncing' || s.state === 'syncing') return;
+    failures = s.state === 'idle' ? 0 : failures + 1;
   });
-  window.setInterval(() => {
-    if (document.visibilityState === 'visible') void syncNow();
-  }, 30_000);
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const)
+    window.addEventListener(type, wake, { passive: true, capture: true });
+  window.addEventListener('scroll', wake, { passive: true, capture: true });
+
+  window.addEventListener('online', () => {
+    failures = 0;
+    soon(500);
+    wake();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!visible()) return;
+    soon(500);
+    wake();
+  });
+  schedule();
 
   // 기기에서 고친 것이 생기면 3초 뒤 올림
   liveQuery(pendingCount).subscribe({
