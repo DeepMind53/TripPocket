@@ -10,6 +10,7 @@
 - **안 바뀌는 것**: 기능·버튼 수·설정 항목·데이터·문구 키·화면 사이 이동 경로·실험실 켜고 끄기 (§12)
 - 화면마다 **"지금 들어 있는 것"** 목록을 먼저 적었다. 개편 뒤에도 이 목록이 모두 있어야 한다 (구현 PR 점검표로 쓴다)
 - 표의 `→`는 "지금 → 바뀐 뒤". "그대로"는 모양도 바꾸지 않는다는 뜻
+- 파일·부품 이름(§4·§7·§13)은 설계·구현 당시 이름이다. 그 뒤 나누거나 이름을 바꾼 것이 있으니 지금 위치는 [`code-map.md`](code-map.md)에서 찾는다 (2026-12-04 점검: 예) 홈 한 줄 띠 `OngoingStrip`·대표 카드 `UpcomingTrip` → `home/TripStrip.tsx`·`home/FeaturedTrip.tsx`, `useMinuteTick` → `useMinuteClock`, `PlanPage.tsx` 일정 줄 → `DaySection`·`ItemRow` 등으로 나뉨)
 
 ---
 

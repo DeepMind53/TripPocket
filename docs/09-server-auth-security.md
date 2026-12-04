@@ -135,6 +135,9 @@ GET  /api/sync/pull?since=<lastRev>&limit=500
 - [ ] 에러 응답에 스택트레이스·SQL 노출 금지. 로그에 토큰/쿠키/이메일 마스킹.
 - [ ] 의존성: `pnpm audit` CI, Renovate/Dependabot, lockfile 고정.
 
+- [x] 현재 위치 기준 AI 추천 결과는 서버 메모리 캐시에만 둔다 (DB `ai_cache`에 좌표가 든 열쇠를 저장하지 않음, 2026-12-04)
+- [x] 업로드 크기는 경로별 `bodyLimit`으로만 제한 (파서 상한 없음 — 로그인 전 경로는 기본 1MB, 2026-12-04)
+
 ### 7.3 비밀값(Secrets)
 - [ ] OAuth 클라이언트 시크릿, Google 서버 키, Naver 시크릿, Anthropic API 키, 카카오 REST 키, 세션 서명 키는 `apps/server/.env` (git 제외) — 파일 권한 서비스 계정 전용.
 - [ ] 키 로테이션 절차 문서화. 유출 시 즉시 폐기 가능하도록 키 목록 관리.

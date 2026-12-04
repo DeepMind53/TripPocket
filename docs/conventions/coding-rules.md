@@ -7,14 +7,14 @@
 | 훅 | `use` + camelCase | `useTripWeather.ts` |
 | 일반 모듈 | camelCase | `fractionalIndex.ts` |
 | 타입/Zod 스키마 | `Trip` 타입, `TripSchema` 스키마 | — |
-| 상수 | UPPER_SNAKE | `MAX_SHARE_URL_BYTES` |
+| 상수 | UPPER_SNAKE | `ATTACHMENT_MAX` |
 | 테스트 | 대상 옆 `*.test.ts(x)` | `dayTools.test.ts` |
 | i18n 키 | `feature.screen.element` | `itinerary.edit.titleLabel` |
 
 ## 2. TypeScript
 - `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`.
 - `any` 금지, `as` 단언 최소화. 외부 입력은 반드시 Zod `parse`.
-- 유니온은 discriminated union + `switch` 완전성 검사(`assertNever`).
+- 유니온은 discriminated union + `switch` 완전성 검사 (공용 `assertNever` 함수는 아직 없다 — 필요해지면 `packages/shared`에 둔다).
 - `enum` 대신 문자열 리터럴 유니온 + `as const`.
 
 ## 3. React
@@ -33,7 +33,7 @@
 
 ## 5. 날짜·시간
 - 일정 날짜/시간은 `LocalDate`/`LocalTime` 문자열. `new Date("2026-10-25")` 같은 파싱 금지 (UTC로 해석되어 하루 밀림).
-- 날짜 계산은 `src/domain/date/`의 함수만 사용.
+- 날짜 계산은 공용 `packages/shared/src/date/`(`@trippocket/shared`)의 함수만 사용.
 
 ## 6. 스타일
 - Tailwind 유틸리티 우선. 반복되는 조합은 컴포넌트로 추출 (`@apply` 남용 금지).

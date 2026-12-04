@@ -134,7 +134,7 @@ interface MapHandle {
 | 네이버 (앱 미설치 시) | 웹 | 네이버 지도 웹 길찾기 URL ⚠️ (공식 문서화되지 않은 형식 → 개발 시 검증, 실패하면 장소 검색 URL로 대체) |
 | 카카오 (선택) | URL 스킴 | `kakaomap://route?ep={lat},{lng}&by=PUBLICTRANSIT` |
 
-- 구현: `buildDirectionsUrl({ provider, mode, dest: { lat, lng, name, placeId } })` 순수 함수 + 단위 테스트.
+- 구현: `buildDirectionsUrl({ provider, mode, dest: { lat, lng, name, placeId } })` 순수 함수 + 단위 테스트. (현재는 `apps/web/src/shared/lib/directions.ts`의 `directionsLink`·`directionApps`)
 - 앱 스킴 실패 대비: 스킴 호출 후 일정 시간 안에 페이지가 숨겨지지 않으면 웹 URL로 이동 (iOS/Android 차이는 E2E 수동 검증).
 - 버튼 UI: [길찾기 ▾] → 대중교통 / 도보 / 자동차 · 구글 / 네이버 선택 (마지막 선택 기억).
 

@@ -6,7 +6,7 @@
 | 단위 | Vitest | `domain/` 순수 함수 (날짜, 정렬, 거리, 딥링크 생성) | 커버리지 90%+ |
 | 통합 | Vitest + fake-indexeddb | `data/` repository, 마이그레이션, 백업 import/export | 80%+ |
 | 컴포넌트 | Vitest + Testing Library | 복잡한 폼/시트 (선택) | 필요한 것만 |
-| E2E | Playwright (iPhone 13 / Pixel 7 뷰포트) | 핵심 사용자 흐름 | 마일스톤별 시나리오 |
+| E2E | Playwright (Pixel 7, 배포 빌드 `prod`·`prod-iphone`은 iPhone 13 — `playwright.config.ts`) | 핵심 사용자 흐름 | 마일스톤별 시나리오 |
 
 ## 반드시 테스트할 것
 - 타임존/날짜 경계: 여행지와 기기 타임존이 다를 때, 월말·윤년, 자정 넘는 일정

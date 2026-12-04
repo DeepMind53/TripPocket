@@ -145,7 +145,7 @@
   2. API 키를 **새로** 만들기(서버용): 애플리케이션 제한 없음 또는 IP, **API 제한 = Places API (New)만**
   3. 할당량: "Text Search requests per day" 150, "Place Details requests per day" 30 (월 무료 5천·1천 안)
   4. `apps/server/.env`의 `GOOGLE_PLACES_KEY` (브라우저용 지도 키와 다른 키 — 웹앱에 넣지 않음)
-- 서버도 하루 상한(`GOOGLE_SEARCH_DAILY`, `GOOGLE_DETAILS_DAILY`)과 사람별 한도를 지켜 무료 범위를 넘지 않게 한다
+- 서버도 API 사용량 자동 중지(`services/apiUsage.ts`, 무료 월 사용량의 95%)와 사람별 하루 한도(`routes/places.ts` `PER_USER`)를 지켜 무료 범위를 넘지 않게 한다 (예전 `GOOGLE_SEARCH_DAILY`·`GOOGLE_DETAILS_DAILY` 환경 변수는 없어짐)
 - 평점·리뷰 수·영업시간은 저장하지 않고 볼 때마다 받는다 (Google 약관)
 - **무료량이 끝났을 때 백업** (docs/23·ADR-0007, 모두 무료):
   1. Google: 같은 서버 키로 **Places API (New)** 안의 Autocomplete·Place Details를 쓰므로 추가 설정 없음 (API 제한이 "Places API (New)"면 그대로 됨)
