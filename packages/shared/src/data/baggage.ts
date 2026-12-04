@@ -17,8 +17,7 @@ export interface AirlineBaggage {
   official: boolean;
   /** 저비용 항공사 — 기내식·좌석 지정 유료 같은 공통 안내를 함께 보여 준다 */
   lcc?: boolean;
-  /** 이 항공사만의 팁 (한 줄 = 한 문장, 
-으로) */
+  /** 이 항공사만의 팁 (한 줄 = 한 문장, 줄 사이는 줄바꿈 문자) */
   tips?: string;
 }
 

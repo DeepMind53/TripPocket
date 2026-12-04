@@ -77,7 +77,9 @@ export function rankPlaces(
 }
 
 /**
- * 입력한 시간이 영업시간 밖인가 (요일 0=일). periods가 없으면 모름(null)
+ * 입력한 시간이 영업시간 밖인가 (요일 0=일). periods가 없으면 모름(null).
+ * 밤을 넘기는 영업(닫는 시각 <= 여는 시각)은 여는 날 밤과 다음 날 새벽에 걸친다.
+ * 24시간 영업은 Google이 일요일 00:00 하나만 주고(닫는 시각 없음 → 서버가 '24:00') 다른 요일은 비어 있다
  */
 export function isOutsideHours(
   periods: PlaceDetails['periods'],
@@ -85,9 +87,13 @@ export function isOutsideHours(
   time: string,
 ): boolean | null {
   if (!periods || periods.length === 0) return null;
-  const today = periods.filter((p) => p.day === weekday);
-  if (today.length === 0) return true; // 그날 휴무
-  return !today.some((p) =>
-    p.close <= p.open ? time >= p.open || time < p.close : time >= p.open && time < p.close,
-  );
+  const only = periods.length === 1 ? periods[0] : undefined;
+  if (only && only.open === '00:00' && only.close === '24:00') return false;
+  const prevDay = (weekday + 6) % 7;
+  return !periods.some((p) => {
+    const overnight = p.close <= p.open;
+    if (p.day === weekday) return overnight ? time >= p.open : time >= p.open && time < p.close;
+    // 전날 밤에 열어 오늘 새벽에 닫는 영업
+    return overnight && p.day === prevDay && time < p.close;
+  });
 }

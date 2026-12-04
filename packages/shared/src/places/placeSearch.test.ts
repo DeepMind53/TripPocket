@@ -42,4 +42,16 @@ describe('장소 검색 결과 정리', () => {
     expect(isOutsideHours(periods, 5, '23:30')).toBe(false);
     expect(isOutsideHours(undefined, 1, '12:00')).toBeNull();
   });
+
+  it('밤을 넘기는 영업은 다음 날 새벽까지, 24시간 영업은 늘 영업', () => {
+    const periods = [
+      { day: 5, open: '18:00', close: '02:00' },
+      { day: 6, open: '11:00', close: '15:00' },
+    ];
+    expect(isOutsideHours(periods, 6, '01:00')).toBe(false); // 금요일 밤 영업의 토요일 새벽
+    expect(isOutsideHours(periods, 6, '03:00')).toBe(true);
+    expect(isOutsideHours(periods, 5, '01:00')).toBe(true); // 목요일은 휴무라 금요일 새벽은 닫힘
+    const allDay = [{ day: 0, open: '00:00', close: '24:00' }];
+    expect(isOutsideHours(allDay, 3, '03:00')).toBe(false);
+  });
 });

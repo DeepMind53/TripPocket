@@ -6,16 +6,13 @@ let lastMs = -1;
 let counter = 0;
 
 export function uuidv7(now: number = Date.now()): string {
-  if (now === lastMs) {
-    counter = (counter + 1) & 0xfff;
-    // 카운터가 넘치면 다음 밀리초로 미룬다
-    if (counter === 0) now = ++lastMs;
-  } else if (now < lastMs) {
-    // 시계가 뒤로 가도 단조 증가 유지
+  if (now <= lastMs) {
+    // 같은 밀리초이거나 시계가 뒤로 가도 단조 증가 유지
     now = lastMs;
     counter = (counter + 1) & 0xfff;
+    // 카운터가 넘치면 다음 밀리초로 미룬다
+    if (counter === 0) now = lastMs + 1;
   } else {
-    lastMs = now;
     counter = 0;
   }
   lastMs = now;

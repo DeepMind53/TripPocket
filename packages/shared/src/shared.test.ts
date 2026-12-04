@@ -49,6 +49,13 @@ describe('uuidv7', () => {
     expect([...ids].sort()).toEqual(ids);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('시계가 뒤로 가거나 한 밀리초에 4096개를 넘겨도 순서가 유지된다', () => {
+    const t = Date.now() + 10_000_000;
+    const ids = [uuidv7(t), uuidv7(t - 5000)];
+    for (let i = 0; i < 5000; i++) ids.push(uuidv7(t));
+    expect([...ids].sort()).toEqual(ids);
+  });
 });
 
 describe('정렬 키', () => {

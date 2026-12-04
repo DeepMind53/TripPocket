@@ -351,11 +351,34 @@ export type PlaceHit =
   | ({ kind: 'city'; score: number } & CityInfo & { countryKo: string })
   | ({ kind: 'country'; score: number } & CountryInfo);
 
-let cache: { cities: CityInfo[]; countries: CountryInfo[] } | null = null;
+/** 검색용으로 미리 정규화한 이름 — 글자를 칠 때마다 수천 개 이름을 다시 정규화하지 않게 */
+interface SearchKey {
+  /** normalize한 [한글, 영어, ...별칭] */
+  names: string[];
+  /** 한글 이름 초성 */
+  cs: string;
+}
 
+let cache: {
+  cities: CityInfo[];
+  countries: CountryInfo[];
+  countryByCode: Map<string, CountryInfo>;
+} | null = null;
+/** 검색할 때 처음 한 번 만든다 (나라 이름만 찾는 화면은 이 비용을 내지 않게). cities·countries와 같은 순서 */
+let keys: { cityKeys: SearchKey[]; countryKeys: SearchKey[] } | null = null;
+
+/** 언어마다 한 번만 만든다 — 나라 100여 곳마다 새로 만들면 첫 로드가 느려진다 */
+const displayNames = new Map<string, Intl.DisplayNames | null>();
 function regionName(code: string, locale: 'ko' | 'en'): string {
+  if (!displayNames.has(locale)) {
+    try {
+      displayNames.set(locale, new Intl.DisplayNames([locale], { type: 'region' }));
+    } catch {
+      displayNames.set(locale, null);
+    }
+  }
   try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
+    return displayNames.get(locale)?.of(code) ?? code;
   } catch {
     return code;
   }
@@ -374,34 +397,43 @@ function genRows(): PlaceRow[] {
   );
 }
 
+const searchKey = (names: readonly string[], ko: string): SearchKey => ({
+  names: names.map(normalize),
+  cs: choseong(normalize(ko)),
+});
+
 function load() {
   if (cache) return cache;
-  const seen = new Set<string>();
-  const rows = [...ROWS, ...ASIA_ROWS, ...TRAVEL_ROWS, ...genRows()].filter(([ko, , cc]) => {
-    const key = `${ko}|${cc}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const cities = rows.map(([ko, en, countryCode, timezone, lat, lng, aliases]) => ({
-    ko,
-    en,
-    countryCode,
-    timezone,
-    lat,
-    lng,
-    aliases: aliases ? aliases.split('|') : [],
-  }));
+  // 같은 이름·나라는 앞쪽 우선 (Map은 넣은 순서 = 인기순을 지킨다)
+  const byKey = new Map<string, CityInfo>();
+  for (const [ko, en, countryCode, timezone, lat, lng, aliases] of [
+    ...ROWS,
+    ...ASIA_ROWS,
+    ...TRAVEL_ROWS,
+    ...genRows(),
+  ]) {
+    const key = `${ko}|${countryCode}`;
+    if (byKey.has(key)) continue;
+    byKey.set(key, {
+      ko,
+      en,
+      countryCode,
+      timezone,
+      lat,
+      lng,
+      aliases: aliases ? aliases.split('|') : [],
+    });
+  }
   // 구·도쿄 23구 같은 별칭을 기존 도시에 붙인다
   for (const line of `${GEN_ALIASES}\n${AIRPORT_ALIASES}`.split('\n')) {
     const [cc, ko, names = ''] = line.split(',');
-    const city = cities.find((c) => c.countryCode === cc && c.ko === ko);
-    if (city) city.aliases.push(...names.split('|'));
+    byKey.get(`${ko}|${cc}`)?.aliases.push(...names.split('|'));
   }
-  const countries: CountryInfo[] = [];
+  const cities = [...byKey.values()];
+  const countryByCode = new Map<string, CountryInfo>();
   for (const c of cities) {
-    if (countries.some((x) => x.countryCode === c.countryCode)) continue;
-    countries.push({
+    if (countryByCode.has(c.countryCode)) continue;
+    countryByCode.set(c.countryCode, {
       countryCode: c.countryCode,
       ko: regionName(c.countryCode, 'ko'),
       en: regionName(c.countryCode, 'en'),
@@ -410,8 +442,19 @@ function load() {
       lng: c.lng,
     });
   }
-  cache = { cities, countries };
+  const countries = [...countryByCode.values()];
+  cache = { cities, countries, countryByCode };
   return cache;
+}
+
+function searchKeys() {
+  if (keys) return keys;
+  const { cities, countries } = load();
+  keys = {
+    cityKeys: cities.map((c) => searchKey([c.ko, c.en, ...c.aliases], c.ko)),
+    countryKeys: countries.map((c) => searchKey([c.ko, c.en], c.ko)),
+  };
+  return keys;
 }
 
 export function allCities(): readonly CityInfo[] {
@@ -419,12 +462,15 @@ export function allCities(): readonly CityInfo[] {
 }
 
 export function findCountry(code: string): CountryInfo | undefined {
-  return load().countries.find((c) => c.countryCode === code);
+  return load().countryByCode.get(code);
 }
 
 export function findCityByName(name: string): CityInfo | undefined {
   const n = normalize(name);
-  return load().cities.find((c) => normalize(c.ko) === n || normalize(c.en) === n);
+  const { cities } = load();
+  const { cityKeys } = searchKeys();
+  // names[0] = 한글, names[1] = 영어
+  return cities.find((_, i) => cityKeys[i]!.names[0] === n || cityKeys[i]!.names[1] === n);
 }
 
 export { flagEmoji } from './flag';
@@ -453,10 +499,10 @@ export function choseong(s: string): string {
 
 const isChoseongQuery = (q: string) => /^[ㄱ-ㅎ]+$/.test(q);
 
-function scoreNames(q: string, names: readonly string[], ko: string): number {
+/** q는 normalize한 검색어 */
+function scoreNames(q: string, key: SearchKey): number {
   let best = 0;
-  names.forEach((name, i) => {
-    const n = normalize(name);
+  key.names.forEach((n, i) => {
     if (!n) return;
     // 별칭(3번째부터)이 정확히 맞으면 이름보다 조금 낮게 — "비에이"는 비에이가 후라노(별칭)보다 먼저
     if (n === q) best = Math.max(best, i < 2 ? 100 : 95);
@@ -464,9 +510,8 @@ function scoreNames(q: string, names: readonly string[], ko: string): number {
     else if (q.length >= 2 && n.includes(q)) best = Math.max(best, 50);
   });
   if (isChoseongQuery(q)) {
-    const cs = choseong(normalize(ko));
-    if (cs === q) best = Math.max(best, 70);
-    else if (cs.startsWith(q)) best = Math.max(best, 60);
+    if (key.cs === q) best = Math.max(best, 70);
+    else if (key.cs.startsWith(q)) best = Math.max(best, 60);
   }
   return best;
 }
@@ -478,20 +523,21 @@ function scoreNames(q: string, names: readonly string[], ko: string): number {
 export function searchPlaces(query: string, limit = 20): PlaceHit[] {
   const q = normalize(query);
   if (!q) return [];
-  const { cities, countries } = load();
+  const { cities, countries, countryByCode } = load();
+  const { cityKeys, countryKeys } = searchKeys();
   const hits: PlaceHit[] = [];
-  countries.forEach((c) => {
-    const score = scoreNames(q, [c.ko, c.en], c.ko);
+  countries.forEach((c, i) => {
+    const score = scoreNames(q, countryKeys[i]!);
     if (score >= 60) hits.push({ kind: 'country', score: score + 1, ...c });
   });
-  cities.forEach((c) => {
-    const score = scoreNames(q, [c.ko, c.en, ...c.aliases], c.ko);
+  cities.forEach((c, i) => {
+    const score = scoreNames(q, cityKeys[i]!);
     if (score > 0) {
       hits.push({
         kind: 'city',
         score,
         ...c,
-        countryKo: findCountry(c.countryCode)?.ko ?? c.countryCode,
+        countryKo: countryByCode.get(c.countryCode)?.ko ?? c.countryCode,
       });
     }
   });

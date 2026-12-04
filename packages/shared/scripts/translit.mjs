@@ -317,7 +317,8 @@ function pinyinSyllable(ini, fin) {
 
 /** "Tanzi" → "탄쯔", 해석 못 하면 null */
 export function pinyinToHangul(input) {
-  const s = input.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ü/g, 'v');
+  // ü → v 를 먼저 (NFD로 악센트를 지우면 ü가 u가 되어 lü·nü를 lu·nu로 잘못 읽는다)
+  const s = input.toLowerCase().replace(/ü/g, 'v').normalize('NFD').replace(/[̀-ͯ]/g, '');
   const words = s.split(/[\s'-]+/).filter(Boolean);
   let out = '';
   for (const w of words) {

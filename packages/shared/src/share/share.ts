@@ -16,11 +16,13 @@ export function toPublicTrip(
   bookings: readonly Booking[],
   includeSensitive: boolean,
 ): PublicTrip {
-  const { memo: _tripMemo, ...publicTrip } = trip;
+  // 예전 여행의 dayNotes(하루 한 줄)는 2026-11-25부터 사람마다 따로 두는 내 기록 — 옛 앱이 보내 남아 있어도 링크에는 싣지 않는다
+  const { dayNotes: _notes, ...shared } = trip;
+  const { memo: _tripMemo, ...publicTrip } = shared;
   const live = <T extends { deletedAt?: string | undefined }>(rows: readonly T[]) =>
     rows.filter((r) => !r.deletedAt);
   return {
-    trip: includeSensitive ? trip : publicTrip,
+    trip: includeSensitive ? shared : publicTrip,
     items: live(items).map((i) => {
       if (includeSensitive) return i;
       const { memo: _m, ...rest } = i;

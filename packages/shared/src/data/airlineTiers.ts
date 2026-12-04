@@ -455,13 +455,29 @@ export const AIRLINE_PROGRAMS: readonly AirlineProgram[] = [
 
 const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 
-/** 회원 항공사 이름·코드 → 프로그램 ("대한항공", "KE", "skypass" 모두) */
+/**
+ * 회원 항공사 이름·코드 → 프로그램 ("대한항공", "KE", "skypass" 모두).
+ * 코드 → 이름·별칭이 똑같은 곳 → 입력이 품은 가장 긴 별칭("Asiana Airlines") → 별칭 앞뒤 일부 순.
+ * 순서대로 보지 않으면 "ANA"가 "koreanair"에, "AA"가 다른 항공사 별칭에 먼저 걸린다
+ */
 export function airlineProgramFor(airline: string): AirlineProgram | undefined {
   const a = norm(airline);
   if (!a) return undefined;
-  return AIRLINE_PROGRAMS.find(
-    (p) => norm(p.code) === a || p.aliases.some((x) => a.includes(norm(x)) || norm(x).includes(a)),
-  );
+  const exact =
+    AIRLINE_PROGRAMS.find((p) => norm(p.code) === a) ??
+    AIRLINE_PROGRAMS.find((p) => norm(p.name) === a || p.aliases.some((x) => norm(x) === a));
+  if (exact) return exact;
+  let best: AirlineProgram | undefined;
+  let bestLen = 0;
+  for (const p of AIRLINE_PROGRAMS)
+    for (const x of p.aliases) {
+      const n = norm(x);
+      if (n.length > bestLen && a.includes(n)) {
+        best = p;
+        bestLen = n.length;
+      }
+    }
+  return best ?? AIRLINE_PROGRAMS.find((p) => p.aliases.some((x) => norm(x).includes(a)));
 }
 
 /** 입력한 글자로 항공사 추천 (이름 앞부분 → 이름·별칭 포함 순, 최대 n개) — 회원번호 칸 오른쪽 추천 */

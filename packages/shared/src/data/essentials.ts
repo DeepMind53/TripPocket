@@ -77,7 +77,7 @@ export const COMMON_ESSENTIALS: readonly EssentialItem[] = [
     id: 'card',
     level: 'recommend',
     title: '해외 결제 카드·현금',
-    desc: '해외 결제 되는 카드 1장 + 비상용 현금.\n카드 해외 결제 차단 설정을 확인하세요',
+    desc: '해외 결제 되는 카드 1장 + 비상용 현금\n카드 해외 결제 차단 설정을 확인하세요',
   },
   {
     id: 'emergency',
@@ -138,7 +138,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'taxFree',
         level: 'tip',
         title: '면세 방식 변경 (2026.11.1부터)',
-        desc: '매장 즉시 면세 → 세금 포함 결제 후 출국 때 환급.\n여권 원본을 꼭 들고 다니세요',
+        desc: '매장 즉시 면세 → 세금 포함 결제 후 출국 때 환급\n여권 원본을 꼭 들고 다니세요',
       },
       {
         id: 'transit',
@@ -160,13 +160,13 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
     visaFreeDays: 45,
     passportMonths: 6,
     items: [
-      passportItem('입국일 기준 6개월 이상 남아야 해요.\n빈 면도 2쪽 이상 남겨 두세요'),
+      passportItem('입국일 기준 6개월 이상 남아야 해요\n빈 면도 2쪽 이상 남겨 두세요'),
       visaFreeItem(45, '45일보다 길면 전자비자(e-Visa)가 필요해요'),
       {
         id: 'arrival',
         level: 'must',
         title: '사전 입국신고 (Pre-Arrival)',
-        desc: '호찌민(탄손녓)부터 의무, 다른 공항으로 넓혀지는 중.\n도착 72시간 전부터, 무료',
+        desc: '호찌민(탄손녓)부터 의무, 다른 공항으로 넓혀지는 중\n도착 72시간 전부터, 무료',
         url: 'https://prearrival.immigration.gov.vn/',
         fromDaysBefore: 3,
       },
@@ -192,7 +192,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
     passportMonths: 6,
     items: [
       passportItem('6개월 이상 남아 있는 것이 안전해요'),
-      visaFreeItem(30, '2026.12.31까지 한시 무비자예요. 그 뒤는 다시 확인하세요'),
+      visaFreeItem(30, '2026.12.31까지 한시 무비자예요\n그 뒤는 다시 확인하세요'),
       {
         id: 'arrival',
         level: 'must',
@@ -273,7 +273,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'arrival',
         level: 'must',
         title: 'eTravel 등록',
-        desc: '도착 72시간 전부터, 무료. QR을 저장해 두세요\n출국할 때도 등록해요',
+        desc: '도착 72시간 전부터, 무료\nQR을 저장해 두세요\n출국할 때도 등록해요',
         url: 'https://etravel.gov.ph/',
         fromDaysBefore: 3,
       },
@@ -325,7 +325,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (ESTA)',
-        desc: '출발 72시간 전까지 신청 (US$40.62).\n공식 사이트만 이용하세요',
+        desc: '출발 72시간 전까지 신청 (US$40.62)\n공식 사이트만 이용하세요',
         url: 'https://esta.cbp.dhs.gov/',
       },
       returnItem(),
@@ -345,7 +345,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (G-CNMI ETA 또는 ESTA)',
-        desc: 'G-CNMI ETA는 무료, 출발 5일 전까지 신청.\n이미 ESTA가 있으면 필요 없어요',
+        desc: 'G-CNMI ETA는 무료, 출발 5일 전까지 신청\n이미 ESTA가 있으면 필요 없어요',
         url: 'https://g-cnmi-eta.cbp.dhs.gov/',
       },
       returnItem(),
@@ -442,14 +442,14 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '도착비자 (e-VOA)',
-        desc: '미리 온라인으로 받으면 빨라요 (IDR 500,000, 30일).\n공식 사이트만 이용하세요',
+        desc: '미리 온라인으로 받으면 빨라요 (IDR 500,000, 30일)\n공식 사이트만 이용하세요',
         url: 'https://evisa.imigrasi.go.id/',
       },
       {
         id: 'arrival',
         level: 'must',
         title: '통합 입국신고 (All Indonesia)',
-        desc: '입국·세관·검역 신고를 한 번에, 무료.\n도착 72시간 전부터, QR 저장',
+        desc: '입국·세관·검역 신고를 한 번에, 무료\n도착 72시간 전부터, QR 저장',
         url: 'https://allindonesia.imigrasi.go.id/',
         fromDaysBefore: 3,
       },
@@ -457,7 +457,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'baliLevy',
         level: 'must',
         title: '발리 관광세 (발리만)',
-        desc: 'IDR 150,000, 방문마다 한 번.\n공식 Love Bali에서만 내세요',
+        desc: 'IDR 150,000, 방문마다 한 번\n공식 Love Bali에서만 내세요',
         url: 'https://lovebali.baliprov.go.id/',
       },
       returnItem(),
@@ -513,7 +513,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (ETA 앱)',
-        desc: 'Australian ETA 앱으로 신청 (수수료 AUD 20).\n승인까지 며칠 걸릴 수 있어요',
+        desc: 'Australian ETA 앱으로 신청 (수수료 AUD 20)\n승인까지 며칠 걸릴 수 있어요',
         url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601',
       },
       {
@@ -563,7 +563,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'ees',
         level: 'must',
         title: '출입국 시스템 (EES)',
-        desc: '처음 입국할 때 지문·얼굴을 등록해요 (무료).\n심사 줄이 길 수 있어요',
+        desc: '처음 입국할 때 지문·얼굴을 등록해요 (무료)\n심사 줄이 길 수 있어요',
         url: 'https://travel-europe.europa.eu/ees_en',
       },
       {
@@ -610,7 +610,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (UK ETA)',
-        desc: 'GOV.UK·공식 앱으로 신청 (£20, 2년).\n여권을 새로 받으면 다시 신청해요',
+        desc: 'GOV.UK·공식 앱으로 신청 (£20, 2년)\n여권을 새로 받으면 다시 신청해요',
         url: 'https://www.gov.uk/guidance/apply-for-an-electronic-travel-authorisation-eta',
       },
       {
@@ -640,7 +640,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (eTA)',
-        desc: '항공 입국 전 신청 (CAD 7, 최대 5년).\n공식 사이트만 이용하세요',
+        desc: '항공 입국 전 신청 (CAD 7, 최대 5년)\n공식 사이트만 이용하세요',
         url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta/apply.html',
       },
       { id: 'tip', level: 'tip', title: '팁', desc: '식당은 보통 15~20% 팁을 더해요' },
@@ -665,7 +665,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (ETA)',
-        desc: '도착 전 공식 사이트에서 신청 (한국인 무료, 30일).\n공식 사이트만 이용하세요',
+        desc: '도착 전 공식 사이트에서 신청 (한국인 무료, 30일)\n공식 사이트만 이용하세요',
         url: 'https://www.eta.gov.lk/slvisa/',
       },
       plug('230V, 각진 3구(G형)·둥근 3구(D형)가 섞여 있어 어댑터를 챙기세요'),
@@ -682,7 +682,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
         id: 'visa',
         level: 'must',
         title: '전자여행허가 (eTA)',
-        desc: '출발 전 공식 사이트에서 신청 (US$30~, 보통 3일).\n승인 뒤에만 출발할 수 있어요',
+        desc: '출발 전 공식 사이트에서 신청 (US$30~, 보통 3일)\n승인 뒤에만 출발할 수 있어요',
         url: 'https://www.etakenya.go.ke/',
       },
       plug('240V, 각진 3구(G형) — 어댑터가 필요해요'),
@@ -709,7 +709,7 @@ export function passportNeededUntil(endDate: string, months: number | 'stay'): s
 export const essentialKey = (country: string, id: string) => `${country}:${id}`;
 
 /**
- * 나라별 이벤트·혜택 (사용자 요청 2026-10-25): 누구나 응모·신청할 수 있는 것만.
+ * 나라별 이벤트·혜택 (사용자 요청 2026-10-25): 누구나 응모·신청할 수 있는 것만
  * until이 지나면 화면에서 안 보인다. 매달 반복 작업(docs/22)에서 새 이벤트를 찾아 더한다
  */
 export interface TravelEvent {

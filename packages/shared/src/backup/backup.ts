@@ -134,16 +134,19 @@ function splitPersonal(data: Record<BackupTable, Record<string, unknown>[]>): vo
     delete trip.dayNotes;
     const have = new Set(data.dayNotes.filter((n) => n.tripId === trip.id).map((n) => n.date));
     if (trip.deletedAt) continue;
-    for (const n of notes)
-      if (!have.has(n.date))
-        data.dayNotes.push({
-          id: uuidv7(),
-          tripId: trip.id,
-          date: n.date,
-          text: n.text,
-          createdAt: trip.updatedAt,
-          updatedAt: trip.updatedAt,
-        });
+    for (const n of notes) {
+      if (have.has(n.date)) continue;
+      // 같은 날짜가 두 번 있어도 한 줄만 (먼저 나온 것)
+      have.add(n.date);
+      data.dayNotes.push({
+        id: uuidv7(),
+        tripId: trip.id,
+        date: n.date,
+        text: n.text,
+        createdAt: trip.updatedAt,
+        updatedAt: trip.updatedAt,
+      });
+    }
   }
 }
 

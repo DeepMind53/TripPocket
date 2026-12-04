@@ -17,8 +17,7 @@ export const EMERGENCY_CHECKED_AT = '2026-10-27';
 
 /** 외교부 영사안전콜센터 (서울, 24시간, 해외에서 걸면 통화료) */
 export const CONSULAR_CALL_CENTER = '+82-2-3210-0404';
-/** 외교부 해외안전여행 (나라별 공관 연락처·안전 정보) */
-export const MOFA_SAFETY_URL = 'https://www.0404.go.kr';
+// 외교부 해외안전여행 링크(나라별 공관 연락처·안전 정보)는 alerts.ts의 MOFA_SAFETY_URL 하나만 쓴다
 
 export type EmergencyKind =
   'police' | 'ambulance' | 'fire' | 'all' | 'touristPolice' | 'visitor' | 'embassy';
