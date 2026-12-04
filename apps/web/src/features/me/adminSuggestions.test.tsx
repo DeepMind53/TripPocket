@@ -65,3 +65,23 @@ it('지우기: 확인 창에서 [삭제]를 눌러야 지운다', async () => {
   await waitFor(() => expect(screen.queryByText('새로 온 제안')).toBeNull());
   expect(calls).toContain('DELETE /api/admin/suggestions/a');
 });
+
+it('답장 보내기가 실패하면 쓴 답장을 지우지 않는다', async () => {
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    calls.push(`${method} ${url}`);
+    if (method === 'GET' && url === '/api/admin/suggestions')
+      return Response.json({ suggestions: rows });
+    return new Response('{}', { status: 500, headers: { 'content-type': 'application/json' } });
+  });
+  const user = userEvent.setup();
+  open();
+  const card = (await screen.findByText('새로 온 제안')).closest('article')!;
+  const box = within(card).getByRole('textbox');
+  await user.type(box, '고쳤어요');
+  await user.click(within(card).getByRole('button', { name: /답장/ }));
+  await waitFor(() => expect(calls.some((c) => !c.startsWith('GET'))).toBe(true));
+  // 실패 결과를 받은 뒤에도 그대로
+  await new Promise((r) => setTimeout(r, 50));
+  expect(box).toHaveValue('고쳤어요');
+});

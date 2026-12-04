@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { suggestionsApi, type Suggestion } from '../../data/api/suggestions';
 import { useTranslation } from '../../i18n';
 import { Button, IconButton, toast, TopBar } from '../../shared/ui';
-import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 import { confirmDelete } from '../../shared/ui';
+import { isoLocalDate } from '../common/isoDate';
+import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 
-const date = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
+const date = (iso: string) => isoLocalDate(iso).replaceAll('-', '.');
 
 /** 마이 → 개선 제안 (사용자 요청 2026-10-25): 글 + 사진 1장(10MB) → 관리자에게, 답장 보기 */
 export function SuggestionsPage() {
@@ -22,7 +23,7 @@ export function SuggestionsPage() {
   useEffect(load, []);
 
   async function send() {
-    if (!body.trim()) return;
+    if (busy || !body.trim()) return;
     setBusy(true);
     const r = await suggestionsApi.send(body.trim(), image ?? undefined);
     setBusy(false);
@@ -119,7 +120,12 @@ export function SuggestionsPage() {
                     icon={<Trash2 />}
                     onClick={() =>
                       void confirmDelete(t('confirm.suggestion')).then(
-                        (ok) => ok && void suggestionsApi.remove(s.id).then(load),
+                        (ok) =>
+                          ok &&
+                          void suggestionsApi.remove(s.id).then((r) => {
+                            if (!r.ok) toast(t('admin.failed'));
+                            load();
+                          }),
                       )
                     }
                   />

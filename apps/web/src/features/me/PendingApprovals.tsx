@@ -4,6 +4,7 @@ import { adminApi } from '../../data/api/admin';
 import { shareApi } from '../../data/api/share';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
+import { isoLocalDate } from '../common/isoDate';
 import { BottomSheet, Button, toast } from '../../shared/ui';
 
 interface Pending {
@@ -52,7 +53,7 @@ export function PendingApprovals() {
     toast(r.ok ? done : t('admin.failed'));
     if (r.ok) await load();
   };
-  const date = (iso: string) => formatMonthDay(iso.slice(0, 10));
+  const date = (iso: string) => formatMonthDay(isoLocalDate(iso));
 
   return (
     <BottomSheet

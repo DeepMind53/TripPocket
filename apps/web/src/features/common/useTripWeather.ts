@@ -1,5 +1,5 @@
 import { addDays, getTripDays, todayIn, type LocalDate, type Trip } from '@trippocket/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../../data/settingsStore';
 import { api } from '../../data/api/client';
 import { sidoOf } from '../../domain/sido';
@@ -44,8 +44,12 @@ export function useTripWeather(trip: Trip | undefined): Record<LocalDate, TripDa
       ? sidoOf(trip.destinations[0]?.name ?? '')
       : null;
   const krPm = useKrPm25(sido && dates.includes(today) ? sido : null);
-  if (krPm == null || !days[today]) return days;
-  return { ...days, [today]: { ...days[today], air: { ...days[today].air, pm25: krPm } } };
+  // 렌더마다 새 객체를 만들지 않게 (일정 화면 메모가 깨지지 않도록, 2026-12-04)
+  return useMemo(() => {
+    const day = days[today];
+    if (krPm == null || !day) return days;
+    return { ...days, [today]: { ...day, air: { ...day.air, pm25: krPm } } };
+  }, [days, today, krPm]);
 }
 
 /** 에어코리아 시도 평균 PM2.5 (한 번만 받는다, 실패하면 null) */
@@ -113,6 +117,8 @@ export function useWeatherDays(
         for (const d of old) if (pastW[d]) next[d] = { ...pastW[d], past: true };
         setOut(next);
       },
+      // 기기 저장소 오류 등: 지난 값을 그대로 둔다 (날씨는 없어도 일정은 그대로)
+      () => undefined,
     );
     return () => {
       alive = false;

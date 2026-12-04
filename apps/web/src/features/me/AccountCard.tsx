@@ -9,6 +9,7 @@ import {
   useAuth,
   type DeviceSession,
 } from '../../data/authStore';
+import { isoLocalDate } from '../common/isoDate';
 import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
@@ -20,7 +21,8 @@ import { reviewsApi, type PointHistory } from '../../data/api/reviews';
 /** 마이 위쪽 계정 칸: 로그인 전 = 안내·로그인 버튼, 로그인 후 = 닉네임·기기·로그아웃·탈퇴 */
 export function AccountCard() {
   const { t } = useTranslation();
-  const { status, me } = useAuth();
+  const status = useAuth((s) => s.status);
+  const me = useAuth((s) => s.me);
   const [sheet, setSheet] = useRouteSheet('account');
   const [nicknameOpen, setNicknameOpen] = useRouteSheet('nickname');
   const [kind, setKind] = useState<'devices' | 'logout' | 'delete' | 'points'>('devices');
@@ -173,7 +175,7 @@ export function AccountCard() {
                       })}
                     </span>
                     <span className="tabular text-caption text-fg-muted">
-                      {h.createdAt.slice(0, 10).replaceAll('-', '.')}
+                      {isoLocalDate(h.createdAt).replaceAll('-', '.')}
                     </span>
                   </span>
                   <span
@@ -199,7 +201,7 @@ export function AccountCard() {
                     {deviceName(s.userAgent)}
                   </span>
                   <span className="text-caption text-fg-muted">
-                    {s.current ? t('account.thisDevice') : s.lastSeenAt.slice(0, 10)}
+                    {s.current ? t('account.thisDevice') : isoLocalDate(s.lastSeenAt)}
                   </span>
                 </span>
                 {!s.current && (

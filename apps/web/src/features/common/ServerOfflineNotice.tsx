@@ -29,8 +29,11 @@ export function ServerOfflineNotice({
     );
   const retry = async () => {
     setBusy(true);
-    await refreshMe();
-    setBusy(false);
+    try {
+      await refreshMe();
+    } finally {
+      setBusy(false);
+    }
   };
   if (inline) return <OfflineNote text={t('offline.inline')} />;
   if (band)

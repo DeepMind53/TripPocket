@@ -6,6 +6,7 @@ import { useSavedPlaces, useSetting, useTrips } from '../../data/hooks';
 import { LAST_BACKUP_KEY } from '../../data/repositories/backupMeta';
 import { useTranslation } from '../../i18n';
 import { formatPeriod } from '../../shared/lib/dateFormat';
+import { isoLocalDate } from './isoDate';
 import { SHORTCUT_ICON, shortcutPath, type ShortcutId } from './quickShortcuts';
 
 type Tab = 'home' | 'records' | 'saved' | 'me';
@@ -82,7 +83,7 @@ export function TabQuickInfo() {
     info = {
       title: me ? t('quickTab.hello', { name: me.nickname }) : t('quickTab.me'),
       sub: backupAt
-        ? t('quickTab.backupAt', { date: backupAt.slice(0, 10) })
+        ? t('quickTab.backupAt', { date: isoLocalDate(backupAt) })
         : t('quickTab.noBackup'),
       to: '/backup',
     };

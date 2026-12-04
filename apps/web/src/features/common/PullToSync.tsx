@@ -32,19 +32,22 @@ export function PullToSync() {
     };
     const end = () => {
       if (y0 !== null && dist >= PULL_PX)
-        void import('../../data/sync/syncEngine').then(async (m) => {
-          await m.syncNow();
-          const s = useSync.getState().state;
-          toast(
-            t(
-              s === 'idle'
-                ? 'labs.synced'
-                : s === 'offline'
-                  ? 'labs.syncOffline'
-                  : 'labs.syncFailed',
-            ),
-          );
-        });
+        void import('../../data/sync/syncEngine')
+          .then(async (m) => {
+            await m.syncNow();
+            const s = useSync.getState().state;
+            toast(
+              t(
+                s === 'idle'
+                  ? 'labs.synced'
+                  : s === 'offline'
+                    ? 'labs.syncOffline'
+                    : 'labs.syncFailed',
+              ),
+            );
+          })
+          // 동기화 파일을 못 받았거나(오프라인 첫 실행) 동기화가 던져도 조용히 끝나지 않게
+          .catch(() => toast(t('labs.syncFailed')));
       y0 = null;
       setPull(0);
     };

@@ -40,8 +40,12 @@ export function TrashPage() {
   };
 
   async function restore(e: TrashEntry) {
-    await trashRepo.restore(e);
-    toast(t('trash.restored', { name: e.title }));
+    try {
+      await trashRepo.restore(e);
+      toast(t('trash.restored', { name: e.title }));
+    } catch {
+      toast(t('backup.error.failed'));
+    }
   }
 
   return (

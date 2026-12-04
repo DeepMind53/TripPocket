@@ -16,7 +16,7 @@ export function statLabel(name: string): string {
   }
   if (name.startsWith('sheet:')) {
     const key = name.slice(6);
-    return `${pick(N.sheets, key) ?? key} (창)`;
+    return t('stats.names.sheetSuffix', { name: pick(N.sheets, key) ?? key });
   }
   if (name.startsWith('setting.')) return t('stats.names.setting', { key: name.slice(8) });
   const lab = /^lab\.(.+)\.(on|off)$/.exec(name);

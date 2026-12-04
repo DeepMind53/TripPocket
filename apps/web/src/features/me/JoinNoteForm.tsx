@@ -40,7 +40,12 @@ export function JoinNoteForm({ token }: { token: string }) {
           if (res.ok) {
             setState('sent');
             toast(t('login.joinNote.sent'));
-          } else setState(res.status === 404 ? 'expired' : 'idle');
+          } else if (res.status === 404) setState('expired');
+          else {
+            // 서버에 닿지 않음 등: 쓴 말은 그대로 두고 다시 보내게
+            setState('idle');
+            toast(t('suggest.failed'));
+          }
         });
       }}
     >

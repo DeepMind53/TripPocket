@@ -34,7 +34,8 @@ export function FlightReminder() {
 
   useEffect(() => {
     if (!first) return;
-    const today = new Date().toISOString().slice(0, 10);
+    // 이 기기 날짜 (UTC 날짜로 세면 한국에서는 오전 9시에 하루가 바뀌어 하루 두 번 알렸다)
+    const today = todayIn();
     try {
       if (localStorage.getItem(KEY) === today) return;
       localStorage.setItem(KEY, today);

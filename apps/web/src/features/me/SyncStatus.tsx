@@ -7,7 +7,9 @@ import { cn } from '../../shared/lib/cn';
 export function SyncStatus() {
   const { t } = useTranslation();
   const loggedIn = useAuth((s) => s.status === 'user');
-  const { state, pending } = useSync();
+  // 필요한 값만 구독 (동기화 스토어의 다른 값이 바뀔 때 다시 그리지 않게)
+  const state = useSync((s) => s.state);
+  const pending = useSync((s) => s.pending);
   if (!loggedIn) return null;
   const text =
     state === 'syncing'

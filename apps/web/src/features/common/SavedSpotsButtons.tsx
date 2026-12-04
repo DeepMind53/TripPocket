@@ -47,7 +47,8 @@ export function SavedSpotsButtons({
   );
 
   function save() {
-    if (!name.trim()) return;
+    // 위치를 찾는 중 Enter를 또 누르면 두 번 저장되지 않게
+    if (busy || !name.trim()) return;
     if (!('geolocation' in navigator)) {
       setGpsFail(true);
       return;

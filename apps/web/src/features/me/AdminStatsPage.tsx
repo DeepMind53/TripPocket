@@ -20,7 +20,14 @@ export function AdminStatsPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    void statsApi.report(Number(range)).then((r) => setData(r.ok ? r.data : null));
+    // 기간을 빨리 바꾸면 늦게 온 예전 기간 결과가 덮어쓰지 않게
+    let alive = true;
+    void statsApi.report(Number(range)).then((r) => {
+      if (alive) setData(r.ok ? r.data : null);
+    });
+    return () => {
+      alive = false;
+    };
   }, [isAdmin, range]);
 
   const shell = (body: ReactNode) => (
@@ -180,7 +187,10 @@ export function AdminStatsPage() {
 
           <Section title={t('stats.hours')} desc={t('stats.help.hours')}>
             <Bars
-              rows={data.users.hours.map((r) => ({ name: `${r.name}시`, n: r.n }))}
+              rows={data.users.hours.map((r) => ({
+                name: t('stats.hour', { h: r.name }),
+                n: r.n,
+              }))}
               limit={24}
             />
           </Section>

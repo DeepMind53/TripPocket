@@ -52,15 +52,20 @@ export function PlaceAutocomplete({
   // 해외: [검색]을 누른 검색어
   const [asked, setAsked] = useState('');
   const term = domestic ? query.trim() : asked;
+  // 기준 좌표는 값으로 비교 — 부르는 쪽이 그릴 때마다 새 객체를 넘겨도 다시 검색하지 않게
+  const nearLat = near?.lat;
+  const nearLng = near?.lng;
 
   useEffect(() => {
     const q = term;
     if (!loggedIn || q.length < 2 || q === picked) return;
     let alive = true;
+    const at =
+      nearLat !== undefined && nearLng !== undefined ? { lat: nearLat, lng: nearLng } : undefined;
     const id = window.setTimeout(
       () => {
         setState('loading');
-        void placesApi.search(q, domestic ? 'domestic' : 'overseas', near).then((r) => {
+        void placesApi.search(q, domestic ? 'domestic' : 'overseas', at).then((r) => {
           if (!alive) return;
           if (r.ok) {
             setResults(r.data.places);
@@ -80,7 +85,7 @@ export function PlaceAutocomplete({
       alive = false;
       window.clearTimeout(id);
     };
-  }, [term, loggedIn, domestic, near, picked]);
+  }, [term, loggedIn, domestic, nearLat, nearLng, picked]);
 
   const q = query.trim();
   // 로그인했던 기기가 서버에 닿지 않을 때 — 직접 입력은 그대로.

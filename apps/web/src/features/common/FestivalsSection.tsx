@@ -76,7 +76,10 @@ function List({ trip, near }: { trip: Trip; near: { lat: number; lng: number } }
                       coordsSource: 'user',
                     },
                   })
-                  .then(() => toast(t('festivals.added', { name: f.title })))
+                  .then(
+                    () => toast(t('festivals.added', { name: f.title })),
+                    () => toast(t('form.failed')),
+                  )
               }
             />
           </li>

@@ -9,16 +9,8 @@ import {
 import { ExternalLink, Phone } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
+import { countryName } from './countryName';
 import { MySafetyInfo } from './MySafetyInfo';
-
-/** 나라 이름 (기기 글꼴·데이터 없이 브라우저가 아는 이름) */
-function countryName(code: string): string {
-  try {
-    return new Intl.DisplayNames(['ko'], { type: 'region' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
 
 /**
  * 실험실 "긴급 연락처 카드" (사용자 요청 2026-10-26): 여행 나라의 경찰·구급 번호와 영사안전콜센터.

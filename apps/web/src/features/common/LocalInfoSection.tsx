@@ -22,18 +22,11 @@ import { transitGuideFor, type CountryTransit } from '../../data/transitGuide';
 import { t as tr, useTranslation, type TKey } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { ArrivalRoute } from './ArrivalRoute';
+import { countryName } from './countryName';
 import { FestivalsSection } from './FestivalsSection';
 import { NearbyFind } from './NearbyFind';
 import { TransitCardList } from './TransitCardList';
 import { TransitGuide } from './TransitGuide';
-
-const countryName = (cc: string) => {
-  try {
-    return new Intl.DisplayNames(['ko'], { type: 'region' }).of(cc) ?? cc;
-  } catch {
-    return cc;
-  }
-};
 
 interface LocalGroup {
   key: string;
@@ -61,10 +54,7 @@ const localText = (group: 'transit' | 'pay', cc: string): string | null => {
  */
 export function LocalInfoSection({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
-  // 교통카드·결제 팁·바우처는 정식 기능 (2026-11-03, 예전 실험실)
-  const transitOn = true;
-  const payOn = true;
-  const voucherOn = true;
+  // 교통카드·결제 팁·바우처는 늘 켜짐 (2026-11-03 실험실에서 정식). 대중교통 안내·근처 찾기 등은 설정
   const trip = useTrip(tripId);
   const bookings = useTripBookings(tripId) ?? [];
   // 붙인 예약 문서 (기기에 있는 것)
@@ -73,7 +63,7 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
   const nearbyOn = useSettings((s) => s.nearbyFind);
   const arrivalOn = useSettings((s) => s.arrivalRoute);
   const festivalsOn = useSettings((s) => s.festivals);
-  if (!trip || (!transitOn && !payOn && !voucherOn)) return null;
+  if (!trip) return null;
   const all = tripCountries(trip);
   const countries = all.filter((c) => c !== 'KR');
   const arrival = arrivalOn ? arrivalToStay(bookings) : null;
@@ -98,8 +88,8 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
         guide: city,
       });
     } else if (cc) {
-      const card = transitOn ? localText('transit', cc) : null;
-      const pay = payOn ? localText('pay', cc) : null;
+      const card = localText('transit', cc);
+      const pay = localText('pay', cc);
       if (card || pay || transitGuideFor(cc))
         groups.push({
           key,
@@ -121,9 +111,10 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
       card: null,
       pay: null,
     });
-  const vouchers = voucherOn
-    ? voucherBookings(bookings, new Set(docs.filter((d) => d.blob).map((d) => d.bookingId)))
-    : [];
+  // 예약마다 기기에 있는 첫 문서 (목록 안에서 매번 찾지 않게)
+  const docOf = new Map<string, (typeof docs)[number]>();
+  for (const d of docs) if (d.blob && !docOf.has(d.bookingId)) docOf.set(d.bookingId, d);
+  const vouchers = voucherBookings(bookings, new Set(docOf.keys()));
   if (!groups.length && !vouchers.length && !nearbyOn && !arrival && !festivalsOn) return null;
   return (
     <section className="flex flex-col gap-2">
@@ -173,7 +164,7 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
             {t('labs.voucherTitle')}
           </span>
           {vouchers.map((b) => {
-            const doc = docs.find((d) => d.bookingId === b.id && d.blob);
+            const doc = docOf.get(b.id);
             return (
               <div key={b.id} className="flex min-h-11 items-center gap-1">
                 {/* 날짜·시각 — 이름을 누르면 예약 탭의 그 예약으로 (사용자 요청 2026-11-02) */}

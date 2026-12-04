@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../data/authStore';
-import { db } from '../../data/db';
+import { tripRepo } from '../../data/repositories/tripRepo';
 import { chooseAccountData, syncNow, useSync } from '../../data/sync/syncEngine';
 import { useTranslation } from '../../i18n';
 import { BottomSheet, Button } from '../../shared/ui';
@@ -19,13 +19,11 @@ export function AccountChoiceSheet() {
 
   useEffect(() => {
     if (!choiceFor) return;
-    void db.trips
-      .filter((tr) => !tr.deletedAt)
-      .count()
-      .then((n) => {
-        setTrips(n);
-        setOpen(true);
-      });
+    // DB는 저장소(repository)로만 (CLAUDE.md)
+    void tripRepo.listActive().then((list) => {
+      setTrips(list.length);
+      setOpen(true);
+    });
   }, [choiceFor]);
 
   async function choose(mode: 'upload' | 'replace') {

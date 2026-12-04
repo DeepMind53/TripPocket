@@ -3,9 +3,10 @@ import { suggestionsApi, type Suggestion } from '../../data/api/suggestions';
 import { useTranslation } from '../../i18n';
 import { Trash2 } from 'lucide-react';
 import { Button, Chip, confirmDelete, IconButton, toast, TopBar } from '../../shared/ui';
+import { isoLocalDate } from '../common/isoDate';
 import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 
-const date = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
+const date = (iso: string) => isoLocalDate(iso).replaceAll('-', '.');
 
 /**
  * 관리자 → 개선 제안: 읽음·완료 표시, 답장(제안한 사람에게 알림), 지우기.
@@ -20,14 +21,19 @@ export function AdminSuggestionsPage() {
     void suggestionsApi.adminList().then((r) => setList(r.ok ? r.data.suggestions : 'offline'));
   useEffect(load, []);
 
+  /** 처리했으면 true — 실패하면 쓴 답장을 지우지 않는다 */
   const update = async (
     s: Suggestion,
     patch: { status?: Suggestion['status']; reply?: string },
-  ) => {
+  ): Promise<boolean> => {
     const r = await suggestionsApi.adminUpdate(s.id, patch);
-    if (!r.ok) return toast(t('admin.failed'));
+    if (!r.ok) {
+      toast(t('admin.failed'));
+      return false;
+    }
     if (patch.reply) toast(t('suggest.replied'));
     load();
+    return true;
   };
   const remove = async (s: Suggestion) => {
     if (!(await confirmDelete(t('confirm.adminSuggestion')))) return;
@@ -115,7 +121,7 @@ export function AdminSuggestionsPage() {
                   disabled={!(drafts[s.id] ?? '').trim()}
                   onClick={() =>
                     void update(s, { status: 'done', reply: (drafts[s.id] ?? '').trim() }).then(
-                      () => setDrafts((d) => ({ ...d, [s.id]: '' })),
+                      (ok) => ok && setDrafts((d) => ({ ...d, [s.id]: '' })),
                     )
                   }
                 >

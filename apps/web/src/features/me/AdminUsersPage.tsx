@@ -3,6 +3,7 @@ import { adminApi, type JoinRequest, type ManagedUser } from '../../data/api/adm
 import { useAuth } from '../../data/authStore';
 import { useTranslation } from '../../i18n';
 import { X, Lock } from 'lucide-react';
+import { isoLocalDate } from '../common/isoDate';
 import { Button, EmptyState, IconButton, Spinner, TopBar, toast } from '../../shared/ui';
 
 type Data = { requests: JoinRequest[]; users: ManagedUser[] };
@@ -19,8 +20,8 @@ export function AdminUsersPage() {
     [],
   );
   useEffect(() => {
-    if (isAdmin) void adminApi.list().then((res) => setData(res.ok ? res.data : null));
-  }, [isAdmin]);
+    if (isAdmin) void load();
+  }, [isAdmin, load]);
 
   async function act(key: string, run: () => ReturnType<typeof adminApi.approve>, done: string) {
     setBusy(key);
@@ -43,7 +44,7 @@ export function AdminUsersPage() {
   const pending = data.requests.filter((r) => r.status === 'pending');
   const rejected = data.requests.filter((r) => r.status === 'rejected');
   const provider = (p: string) => t(`login.name.${p}` as 'login.name.kakao');
-  const date = (iso: string) => iso.slice(0, 10).replace(/-/g, '.');
+  const date = (iso: string) => isoLocalDate(iso).replaceAll('-', '.');
 
   return shell(
     <>

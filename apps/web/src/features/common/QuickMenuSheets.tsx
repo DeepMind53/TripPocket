@@ -46,7 +46,7 @@ import { LodgingCompass } from './LodgingCompass';
 import { QuickTimer } from '../labs/QuickTimer';
 import { UnitConverter } from '../labs/UnitConverter';
 import { openDirectionsDirect } from './openDirections';
-import { isDomesticTrip } from '../../domain/tripPlace';
+import { isDomesticTrip, tripCountries } from '../../domain/tripPlace';
 
 /**
  * 빠른 메뉴 시트들 (docs/12 §1) — ⚡ 버튼(QuickMenu.tsx)을 처음 누를 때 불러온다 (첫 화면 크기).
@@ -81,18 +81,13 @@ export function QuickMenuSheets({
       >
         <QuickMenuContent onEmergency={() => setSosOpen(true)} />
       </BottomSheet>
-      <EmergencySheet open={sosOpen} onOpenChange={setSosOpen} countries={tripCountries(soon)} />
+      <EmergencySheet
+        open={sosOpen}
+        onOpenChange={setSosOpen}
+        countries={soon ? tripCountries(soon) : []}
+      />
     </>
   );
-}
-
-/** 여행 목적지 나라 코드 (중복 없이, 적힌 순서) */
-function tripCountries(trip: Trip | null | undefined): string[] {
-  return [
-    ...new Set(
-      (trip?.destinations ?? []).map((d) => d.countryCode).filter((c): c is string => !!c),
-    ),
-  ];
 }
 
 /**
@@ -201,7 +196,11 @@ function TripQuickMenu({
         )}
       </BottomSheet>
       <CarCard car={car} open={carOpen} onClose={() => setCarOpen(false)} />
-      <EmergencySheet open={sosOpen} onOpenChange={setSosOpen} countries={tripCountries(trip)} />
+      <EmergencySheet
+        open={sosOpen}
+        onOpenChange={setSosOpen}
+        countries={trip ? tripCountries(trip) : []}
+      />
       <DirectionsSheet
         open={dirOpen}
         onOpenChange={setDirOpen}

@@ -35,9 +35,23 @@ export function TranslateCardsButton() {
       return;
     }
     const tr = res.data.translations;
+    // 번역을 기다리는 동안 목록·약을 고쳤을 수 있다 — 지금 값에서, 보낸 것과 같은 음식·약에만 붙인다
+    // (보낼 때의 목록으로 덮으면 그사이 더한 음식이 사라졌다)
+    const sent = new Map(
+      foods.map((c, i) => [
+        `${c.ko}
+${c.en}`,
+        tr[`f${i}`],
+      ]),
+    );
+    const now = useTravelProfile.getState();
     updateTravelProfile({
-      customFoods: foods.map((c, i) => (tr[`f${i}`] ? { ...c, tr: tr[`f${i}`] } : c)),
-      ...(tr.m ? { medsTr: tr.m } : {}),
+      customFoods: now.customFoods.map((c) => {
+        const got = sent.get(`${c.ko}
+${c.en}`);
+        return got ? { ...c, tr: got } : c;
+      }),
+      ...(tr.m && now.meds.trim() === meds ? { medsTr: tr.m } : {}),
     });
     toast(t('profile.translated'));
   }

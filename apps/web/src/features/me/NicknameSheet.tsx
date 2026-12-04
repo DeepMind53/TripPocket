@@ -27,7 +27,8 @@ export function NicknameSheet({
 
   async function save() {
     const nickname = normalizeNickname(value);
-    if (!nickname) return;
+    // 저장 중 Enter를 또 누르면 두 번 보내지 않게
+    if (!nickname || busy) return;
     setBusy(true);
     const ok = await updateNickname(nickname);
     setBusy(false);
