@@ -25,7 +25,6 @@ export function weekdayChar(date: LocalDate): string {
   return i18n.t('date.weekdayChars').charAt(weekday(date));
 }
 
-/** "10.24 (금)" */
 /** "09:30" → 24시간이면 그대로, 12시간이면 "오전 9:30" */
 export function formatTime(time: string, format: '24h' | '12h'): string {
   if (format === '24h') return time;

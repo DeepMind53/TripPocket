@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * WMO 날씨 코드(Open-Meteo) → 그림 종류·한국어 (https://open-meteo.com/en/docs 의 weather_code 표)
  */
@@ -10,17 +11,17 @@ export interface WeatherLook {
 }
 
 export function weatherLook(code: number): WeatherLook {
-  if (code === 0) return { kind: 'sun', label: '맑음' };
-  if (code === 1 || code === 2) return { kind: 'partly', label: '구름 조금' };
-  if (code === 3) return { kind: 'cloud', label: '흐림' };
-  if (code === 45 || code === 48) return { kind: 'fog', label: '안개' };
-  if (code >= 51 && code <= 57) return { kind: 'drizzle', label: '이슬비' };
+  if (code === 0) return { kind: 'sun', label: t('weatherKind.sun') };
+  if (code === 1 || code === 2) return { kind: 'partly', label: t('weatherKind.partly') };
+  if (code === 3) return { kind: 'cloud', label: t('weatherKind.cloud') };
+  if (code === 45 || code === 48) return { kind: 'fog', label: t('weatherKind.fog') };
+  if (code >= 51 && code <= 57) return { kind: 'drizzle', label: t('weatherKind.drizzle') };
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82))
-    return { kind: 'rain', label: '비' };
+    return { kind: 'rain', label: t('weatherKind.rain') };
   if ((code >= 71 && code <= 77) || code === 85 || code === 86)
-    return { kind: 'snow', label: '눈' };
-  if (code >= 95) return { kind: 'storm', label: '뇌우' };
-  return { kind: 'unknown', label: '날씨' };
+    return { kind: 'snow', label: t('weatherKind.snow') };
+  if (code >= 95) return { kind: 'storm', label: t('weatherKind.storm') };
+  return { kind: 'unknown', label: t('weatherKind.unknown') };
 }
 
 export interface DayWeather {

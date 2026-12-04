@@ -2,6 +2,7 @@
 
 - 상태: 확정
 - 날짜: 2026-10-22 (0단계 결정)
+- 현재는 (2026-12-04, 실제 스택은 `03-architecture.md` §2): 아래 표 가운데 **쓰지 않게 된 것** — React Hook Form(5단계), date-fns(자체 날짜 유틸), vite-plugin-pwa(직접 만든 서비스 워커, 11단계), i18next(자체 경량 i18n, 8단계), Drizzle ORM(repository에서 SQL, `node:sqlite`), Cloudflare Tunnel(Tailscale Funnel, ADR-0006). 더한 것 — `maplibre-gl`(ADR-0007)·`tesseract.js`(ADR-0012)·`web-push`
 
 ## 배경
 1단계 스캐폴딩 전에 웹·서버·공용 패키지의 기술 스택을 확정해야 한다. 후보와 이유는 `03-architecture.md` §2, `08-open-decisions.md` B 그룹 참고.

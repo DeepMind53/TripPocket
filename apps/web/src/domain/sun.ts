@@ -34,13 +34,30 @@ function sunUtc(date: string, lat: number, lng: number): { rise: number; set: nu
   return { rise: day0 + (noon - 4 * ha) * 60_000, set: day0 + (noon + 4 * ha) * 60_000 };
 }
 
-const hm = (ms: number, timeZone: string) =>
-  new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(ms);
+/** 시간대별 날짜 형식기 — 만들기가 비싸서 날짜마다 새로 만들지 않는다 */
+const hmFormat = new Map<string, Intl.DateTimeFormat>();
+const dayFormat = new Map<string, Intl.DateTimeFormat>();
+const hm = (ms: number, timeZone: string) => {
+  let f = hmFormat.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    hmFormat.set(timeZone, f);
+  }
+  return f.format(ms);
+};
+const localDayOf = (ms: number, timeZone: string) => {
+  let f = dayFormat.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', { timeZone });
+    dayFormat.set(timeZone, f);
+  }
+  return f.format(ms);
+};
 
 export function sunTimes(
   date: string,
@@ -53,7 +70,7 @@ export function sunTimes(
     const day = new Date(Date.UTC(y, m - 1, d + shift)).toISOString().slice(0, 10);
     const s = sunUtc(day, coords.lat, coords.lng);
     if (!s) return null;
-    const localDay = new Intl.DateTimeFormat('en-CA', { timeZone }).format(s.rise);
+    const localDay = localDayOf(s.rise, timeZone);
     if (localDay === date) return { rise: hm(s.rise, timeZone), set: hm(s.set, timeZone) };
   }
   return null;

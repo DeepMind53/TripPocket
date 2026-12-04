@@ -3,7 +3,8 @@ import { useLayoutEffect, type RefObject } from 'react';
 /**
  * 노선 선 한 줄 (사용자 요청 2026-11-10): 첫 역 점 가운데 → 마지막 역 점 가운데까지 선을 하나로 긋고, 점이 그 위를 덮는다.
  * 줄마다 토막을 그리면 이음새가 끊기고 점 가운데와 어긋나서, 실제 점 위치를 재서 목록(ol)에 CSS 변수로 적는다.
- * 점에는 data-route-dot, 지난 역 점에는 data-route-past. 선 모양은 ROUTE_LINE_CLASS
+ * 점에는 data-route-dot, 지난 역 점에는 data-route-past. 선 모양은 ROUTE_LINE_CLASS.
+ * 다시 그릴 때마다 재지 않고, 목록 크기·내용이 바뀔 때만 잰다 (관찰자는 한 번만 — 일정이 많은 화면의 레이아웃 계산 줄이기)
  */
 export function useRouteLine(ref: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -29,11 +30,22 @@ export function useRouteLine(ref: RefObject<HTMLElement | null>): void {
       el.style.setProperty('--route-past', `${pastDot ? center(pastDot).y - first.y : 0}px`);
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    // 줄이 더해지고 빠지거나 지난 역·글자가 바뀌면 (그리기 전 마이크로태스크라 선이 깜빡이지 않는다)
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
+    mo?.observe(el, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-route-past', 'data-route-dot', 'class'],
+    });
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+    };
+  }, [ref]);
 }
 
 /**

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Button } from './Button';
 import { Chip } from './Chip';
+import { IconButton } from './IconButton';
 import { SegmentedControl } from './SegmentedControl';
 import { Stepper } from './Stepper';
 import { Switch } from './Switch';
@@ -174,5 +175,14 @@ describe('toast / snackbar', () => {
     ]);
     useToastStore.getState().dismissPlain();
     expect(useToastStore.getState().items.map((t) => t.message)).toEqual(['삭제했어요']);
+  });
+});
+
+describe('IconButton', () => {
+  it('취소 버튼은 회색 — 빨강은 삭제에만 (Button 색 규칙과 같게, 2026-11-23)', () => {
+    render(<IconButton label="취소" icon={<span />} tone="cancel" />);
+    const b = screen.getByRole('button', { name: '취소' });
+    expect(b.className).toContain('bg-bg-subtle');
+    expect(b.className).not.toContain('text-danger');
   });
 });

@@ -64,26 +64,33 @@ export function setupPwa(): void {
     reloading = true;
     window.location.reload();
   });
-  void navigator.serviceWorker.register('/sw.js').then((reg) => {
-    const offer = (worker: ServiceWorker) => {
-      // 처음 설치(이전 버전 없음)면 알릴 필요 없음
-      if (!navigator.serviceWorker.controller) return;
-      useToastStore.getState().show({
-        message: i18n.t('pwa.updateReady'),
-        action: { label: i18n.t('pwa.update'), onAction: () => worker.postMessage('SKIP_WAITING') },
-        duration: 10 * 60_000,
-        // 하단 탭 바로 위에 고정 (2026-11-26 사용자 요청 — 처음 뜬 높이에 남아 엉뚱한 자리에 보였다)
-        pinned: true,
+  // 오프라인·저장 공간 부족 등으로 등록·확인이 실패해도 처리 안 된 거절로 남기지 않는다 (다음 실행에서 다시)
+  void navigator.serviceWorker
+    .register('/sw.js')
+    .then((reg) => {
+      const offer = (worker: ServiceWorker) => {
+        // 처음 설치(이전 버전 없음)면 알릴 필요 없음
+        if (!navigator.serviceWorker.controller) return;
+        useToastStore.getState().show({
+          message: i18n.t('pwa.updateReady'),
+          action: {
+            label: i18n.t('pwa.update'),
+            onAction: () => worker.postMessage('SKIP_WAITING'),
+          },
+          duration: 10 * 60_000,
+          // 하단 탭 바로 위에 고정 (2026-11-26 사용자 요청 — 처음 뜬 높이에 남아 엉뚱한 자리에 보였다)
+          pinned: true,
+        });
+      };
+      if (reg.waiting) offer(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        worker?.addEventListener('statechange', () => {
+          if (worker.state === 'installed') offer(worker);
+        });
       });
-    };
-    if (reg.waiting) offer(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const worker = reg.installing;
-      worker?.addEventListener('statechange', () => {
-        if (worker.state === 'installed') offer(worker);
-      });
-    });
-    // 앱을 오래 켜 두어도 새 버전을 확인 (1시간마다)
-    setInterval(() => void reg.update(), 3_600_000);
-  });
+      // 앱을 오래 켜 두어도 새 버전을 확인 (1시간마다)
+      setInterval(() => void reg.update().catch(() => {}), 3_600_000);
+    })
+    .catch(() => {});
 }

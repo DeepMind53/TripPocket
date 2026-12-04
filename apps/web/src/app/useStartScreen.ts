@@ -44,7 +44,9 @@ export function useStartScreen(): void {
       } catch {
         // 기억이 없으면 홈
       }
-      if (last && last.startsWith('/')) void navigate(last, { replace: true });
+      // 앱 안 주소만 ("//다른 사이트"는 아님)
+      if (last && last.startsWith('/') && !last.startsWith('//'))
+        void navigate(last, { replace: true });
       return;
     }
     // 진행 중인 여행 (여럿이면 먼저 시작한 것)
@@ -52,7 +54,9 @@ export function useStartScreen(): void {
       const trip = trips
         .filter((t) => getTripStatus(t.startDate, t.endDate, todayIn(t.timezone)) === 'ongoing')
         .sort((x, y) => x.startDate.localeCompare(y.startDate))[0];
-      if (trip) void navigate(`/trips/${trip.id}/plan`, { replace: true });
+      // 기기 DB를 읽는 사이 사용자가 다른 화면으로 갔으면 끌고 가지 않는다
+      if (trip && window.location.pathname === '/')
+        void navigate(`/trips/${trip.id}/plan`, { replace: true });
     });
     // 처음 한 번만 — 설정이 불러와졌을 때
     // eslint-disable-next-line react-hooks/exhaustive-deps

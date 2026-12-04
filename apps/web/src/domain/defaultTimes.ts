@@ -31,6 +31,8 @@ export function switchTimes(cur: DefaultTimes, from: DefaultTimes, to: DefaultTi
 }
 
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const hm = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /**
  * 새 일정의 시작 시각 (docs/31 C3, 2026-11-25): 그날 일정이 모두 끝나는 시각 (종료가 없는 일정은 시작 + 1시간).
@@ -51,11 +53,8 @@ export function nextStartAfter(
   const step = Math.max(1, stepMin);
   const m = Math.ceil(last / step) * step;
   if (m >= 24 * 60) return '';
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return hm(m);
 }
-
-const hm = (m: number) =>
-  `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /**
  * [숙소 일정 추가]의 기본 시각 (2026-11-25 사용자 요청): 출발 = 그날 첫 일정 1시간 전(없으면 09:00),

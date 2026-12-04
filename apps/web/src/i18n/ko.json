@@ -22,7 +22,7 @@
     "home": "홈으로"
   },
   "common": {
-    "comingInStep": "{{step}}단계에서 만들어요",
+    "failed": "처리하지 못했어요\n잠시 뒤 다시 해 주세요",
     "goHome": "홈으로",
     "undo": "실행 취소",
     "next": "다음",
@@ -346,6 +346,8 @@
     },
     "transferName": "이름 (비우면 \"공항 픽업\"·\"공항 드랍\")",
     "site": "예약 사이트",
+    "transferSites": "KKday|Klook|아고다|마이리얼트립|네이버",
+    "sitePlaceholder": "KKday, Klook, 아고다…",
     "transferFrom": "타는 곳",
     "transferTo": "내리는 곳",
     "airportHint": "예: 나리타공항 T1",
@@ -617,6 +619,7 @@
     "stampInput": "직접 입력"
   },
   "date": {
+    "monthDayLong": "{{m}}월{{d}}일 ({{w}})",
     "weekdayChars": "일월화수목금토",
     "monthDay": "{{m}}.{{d}} ({{w}})",
     "fullDate": "{{y}}.{{m}}.{{d}}",
@@ -796,7 +799,8 @@
       "notBackup": "트립포켓 백업 파일이 아니에요",
       "tooNew": "더 새 버전 앱에서 만든 파일이에요\n앱을 업데이트해 주세요",
       "invalid": "파일 내용이 손상됐어요",
-      "failed": "복원하지 못했어요\n데이터는 그대로예요"
+      "failed": "복원하지 못했어요\n데이터는 그대로예요",
+      "createFailed": "백업 파일을 만들지 못했어요\n다시 해 주세요"
     },
     "reminder": "마지막 백업이 {{n}}일 전이에요",
     "reminderNever": "아직 백업한 적이 없어요",
@@ -1124,6 +1128,7 @@
     "backup": "먼저 백업하기"
   },
   "stats": {
+    "hour": "{{h}}시",
     "title": "사용 통계",
     "range": "기간",
     "d1": "오늘",
@@ -1187,6 +1192,7 @@
     "search": "장소 검색 결과",
     "aiTitle": "AI 추천 결과",
     "names": {
+      "sheetSuffix": "{{name}} (창)",
       "screens": {
         "/": "홈",
         "/trips": "여행 목록",
@@ -1969,6 +1975,35 @@
     "remove": "{{app}} 링크 빼기",
     "unknownLink": "네이버·캐치테이블·테이블링\n링크만 붙일 수 있어요",
     "saveFailed": "저장하지 못했어요"
+  },
+  "weatherKind": {
+    "sun": "맑음",
+    "partly": "구름 조금",
+    "cloud": "흐림",
+    "fog": "안개",
+    "drizzle": "이슬비",
+    "rain": "비",
+    "snow": "눈",
+    "storm": "뇌우",
+    "unknown": "날씨"
+  },
+  "essentialsAuto": {
+    "permitOk": "허가 만료 {{date}}\n귀국일까지 유효해요",
+    "permitShort": "허가가 귀국일({{end}}) 전에 끝나요\n만료 {{date}}",
+    "visaFreeOk": "무비자 {{free}}일 · 여행 {{days}}일\n비자 필요 없음",
+    "visaFreeLong": "여행이 {{days}}일이라\n무비자 {{free}}일보다 길어요",
+    "passportOk": "여권 만료 {{date}}\n{{until}}까지 필요, 충분해요",
+    "passportShort": "여권이 {{until}}까지는 남아야 해요\n만료 {{date}}",
+    "passportNeed": "{{until}}까지 유효해야 해요",
+    "transfer": "픽업·드랍·렌터카 예약이 있어요",
+    "checkin": "{{name}} 체크인 {{time}}",
+    "returnFlight": "돌아오는 항공 예약이 있어요"
+  },
+  "shareText": {
+    "arrive": "(도착)",
+    "dayHead": "{{n}}일차",
+    "outside": "[여행 기간 밖 일정]",
+    "wish": "[가고 싶은 곳]"
   },
   "docs": {
     "title": "문서 (이티켓·바우처)",

@@ -66,7 +66,12 @@ export function Toaster() {
     box.current?.style.setProperty('--toast-pin', `${h ? h + GAP : 0}px`);
     besideFab(pinBox.current);
     // 시트 버튼 줄을 피해 올라간 때는 ⚡ 버튼과 겹칠 일이 없다
-    if (!box.current?.style.getPropertyValue('--toast-lift').startsWith('0')) return;
+    if (!box.current?.style.getPropertyValue('--toast-lift').startsWith('0')) {
+      // 전에 ⚡ 옆으로 비켜 둔 여백이 남지 않게
+      box.current?.style.removeProperty('padding-left');
+      box.current?.style.removeProperty('padding-right');
+      return;
+    }
     besideFab(box.current);
   }, [items]);
   return (

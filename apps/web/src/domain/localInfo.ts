@@ -1,4 +1,4 @@
-import type { Booking, ItineraryItem, LocalDate } from '@trippocket/shared';
+import { addDays, type Booking, type ItineraryItem, type LocalDate } from '@trippocket/shared';
 
 /**
  * 실험실 (2026-11-03, 사용자 요청 — 예전 실험 7개는 뺐다) — 기기 안 데이터로만 계산하는 순수 함수
@@ -14,13 +14,12 @@ export function nightsWithoutStay(
   for (let t = Date.parse(trip.startDate); t < Date.parse(trip.endDate); t += 86_400_000) {
     const night = new Date(t).toISOString().slice(0, 10);
     const covered = stays.some(
-      (b) => b.start.date <= night && night < (b.end?.date ?? addDay(b.start.date)),
+      (b) => b.start.date <= night && night < (b.end?.date ?? addDays(b.start.date, 1)),
     );
     if (!covered) out.push(night);
   }
   return out;
 }
-const addDay = (d: LocalDate) => new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10);
 
 /** 도착 공항 → 첫 숙소: 도착지(end.place)가 있는 첫 항공편과 그날(없으면 그 뒤) 첫 숙소 */
 export function arrivalToStay(

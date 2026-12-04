@@ -21,21 +21,37 @@ export function ScrollRow({ ref, className, outerClassName, children, ...rest }:
     if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
   }, []);
 
+  // 줄·칩 크기가 바뀌거나 칩이 더해지고 빠지면 다시 잰다. 관찰자는 한 번만 만든다
+  // (전에는 부모가 다시 그릴 때마다 children이 바뀌어 관찰자를 새로 만들었다)
   useEffect(() => {
     const el = inner.current;
     if (!el) return;
     measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
-    for (const c of el.children) ro?.observe(c);
-    return () => ro?.disconnect();
-  }, [measure, children]);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    const observeAll = () => {
+      ro.disconnect();
+      ro.observe(el);
+      for (const c of el.children) ro.observe(c);
+      measure();
+    };
+    observeAll();
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(observeAll);
+    mo?.observe(el, { childList: true });
+    return () => {
+      ro.disconnect();
+      mo?.disconnect();
+    };
+  }, [measure]);
 
-  const setRefs = (el: HTMLDivElement | null) => {
-    inner.current = el;
-    if (typeof ref === 'function') ref(el);
-    else if (ref) ref.current = el;
-  };
+  const setRefs = useCallback(
+    (el: HTMLDivElement | null) => {
+      inner.current = el;
+      if (typeof ref === 'function') ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref],
+  );
 
   return (
     <div className={cn('relative', outerClassName)}>

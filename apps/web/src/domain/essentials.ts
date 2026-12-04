@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   COMMON_ESSENTIALS,
   daysUntil,
@@ -99,45 +100,45 @@ export function buildEssentials(input: {
     if (permitUntil) {
       if (permitUntil >= trip.endDate) {
         auto = true;
-        note = `허가 만료 ${permitUntil} — 귀국일까지 유효해요`;
-      } else warn = `허가가 귀국일(${trip.endDate}) 전에 끝나요 (만료 ${permitUntil})`;
+        note = t('essentialsAuto.permitOk', { date: permitUntil });
+      } else warn = t('essentialsAuto.permitShort', { end: trip.endDate, date: permitUntil });
     }
     switch (item.auto) {
       case 'visaFree':
         if (country?.visaFreeDays && tripDays <= country.visaFreeDays) {
           auto = true;
-          note = `무비자 ${country.visaFreeDays}일 · 여행 ${tripDays}일 — 비자 필요 없음`;
+          note = t('essentialsAuto.visaFreeOk', { free: country.visaFreeDays, days: tripDays });
         } else if (country?.visaFreeDays)
-          warn = `여행이 ${tripDays}일이라 무비자 ${country.visaFreeDays}일보다 길어요`;
+          warn = t('essentialsAuto.visaFreeLong', { days: tripDays, free: country.visaFreeDays });
         break;
       case 'passport': {
         const until = passportNeededUntil(trip.endDate, country?.passportMonths ?? 'stay');
         if (passportExpiry) {
           if (passportExpiry >= until) {
             auto = true;
-            note = `여권 만료 ${passportExpiry} — ${until}까지 필요, 충분해요`;
-          } else warn = `여권이 ${until}까지는 남아야 해요 (만료 ${passportExpiry})`;
-        } else note = `${until}까지 유효해야 해요`;
+            note = t('essentialsAuto.passportOk', { date: passportExpiry, until });
+          } else warn = t('essentialsAuto.passportShort', { until, date: passportExpiry });
+        } else note = t('essentialsAuto.passportNeed', { until });
         break;
       }
       case 'transfer':
         if (live.some((b) => b.kind === 'transfer' || b.kind === 'car')) {
           auto = true;
-          note = '픽업·드랍·렌터카 예약이 있어요';
+          note = t('essentialsAuto.transfer');
         }
         break;
       case 'checkin': {
         const stay = live.find((b) => b.kind === 'lodging' && b.start.time);
         if (stay) {
           auto = true;
-          note = `${stay.title} 체크인 ${stay.start.time}`;
+          note = t('essentialsAuto.checkin', { name: stay.title, time: stay.start.time ?? '' });
         }
         break;
       }
       case 'returnFlight':
         if (live.some((b) => b.kind === 'flight' && b.start.date > trip.startDate)) {
           auto = true;
-          note = '돌아오는 항공 예약이 있어요';
+          note = t('essentialsAuto.returnFlight');
         }
         break;
     }

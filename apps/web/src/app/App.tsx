@@ -24,11 +24,11 @@ const ConditionCheck = lazy(() => import('../features/itinerary/ConditionCheck')
 const SunsetDark = lazy(async () => ({
   default: (await import('../features/travel/SunsetDark')).SunsetDark,
 }));
-// 첫 로그인 때만 필요 → 그때 불러온다
 // 사용량 한도 안내 — 한도에 걸렸을 때만
 const LimitNoticeSheet = lazy(async () => ({
   default: (await import('../features/common/LimitNoticeSheet')).LimitNoticeSheet,
 }));
+// 첫 로그인 때만 필요 → 그때 불러온다
 const NicknameSheet = lazy(async () => ({
   default: (await import('../features/me/NicknameSheet')).NicknameSheet,
 }));

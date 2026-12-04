@@ -24,17 +24,30 @@ import { BottomSheet, Chip, TopBar } from '../../shared/ui';
  * 통화 한국어 이름 (2026-10-28): 문구 파일의 이름표 → 없으면 브라우저 이름. 기기에 따라 브라우저가 약어만 돌려줘
  * "TWD TWD"처럼 보이거나 "신 타이완 달러"처럼 낯선 이름이 나와 이름표를 먼저 쓴다. 이름이 없으면 ''
  */
-const currencyName = (code: string): string => {
+/**
+ * 같은 코드는 한 번만 계산해 둔다 — 통화 고르기 시트가 글자를 칠 때마다 통화 160여 개의 이름을 다시 찾고,
+ * 계산기는 키를 누를 때마다 기호·자릿수를 Intl로 새로 만들었다
+ */
+const memo = <T,>(fn: (code: string) => T) => {
+  const cache = new Map<string, T>();
+  return (code: string): T => {
+    if (!cache.has(code)) cache.set(code, fn(code));
+    return cache.get(code)!;
+  };
+};
+let currencyNames: Intl.DisplayNames | null | undefined;
+const currencyName = memo((code: string): string => {
   const key = `currencyName.${code}` as TKey;
   const named = t(key);
   if (named !== key) return named;
   try {
-    const intl = new Intl.DisplayNames(['ko'], { type: 'currency' }).of(code);
+    currencyNames ??= new Intl.DisplayNames(['ko'], { type: 'currency' });
+    const intl = currencyNames.of(code);
     return intl && intl !== code ? intl : '';
   } catch {
     return '';
   }
-};
+});
 /** "대만 달러 TWD" — 이름이 없으면 약어 한 번만 */
 const currencyLabel = (code: string) => {
   const name = currencyName(code);
@@ -53,19 +66,25 @@ const naverQuery = (code: string) =>
   `${NAVER_FX.has(code) ? code : currencyName(code) || code} 환율`;
 /** 이보다 오래된 환율이면 그 통화를 고를 때 바로 새로 받는다 (주말 고시 공백은 넘김) */
 const OLD_MS = 3 * 24 * 3600 * 1000;
-const symbol = (code: string) =>
-  new Intl.NumberFormat('ko', {
-    style: 'currency',
-    currency: code,
-    currencyDisplay: 'narrowSymbol',
-  })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency')?.value ?? code;
-const digits = (code: string) =>
-  new Intl.NumberFormat('ko', { style: 'currency', currency: code }).resolvedOptions()
-    .maximumFractionDigits ?? 2;
-const fmt = (n: number, max: number) =>
-  new Intl.NumberFormat('ko', { maximumFractionDigits: max }).format(n);
+const symbol = memo(
+  (code: string) =>
+    new Intl.NumberFormat('ko', {
+      style: 'currency',
+      currency: code,
+      currencyDisplay: 'narrowSymbol',
+    })
+      .formatToParts(0)
+      .find((p) => p.type === 'currency')?.value ?? code,
+);
+const digits = memo(
+  (code: string) =>
+    new Intl.NumberFormat('ko', { style: 'currency', currency: code }).resolvedOptions()
+      .maximumFractionDigits ?? 2,
+);
+const numberFormat = memo(
+  (max: string) => new Intl.NumberFormat('ko', { maximumFractionDigits: Number(max) }),
+);
+const fmt = (n: number, max: number) => numberFormat(String(max)).format(n);
 
 /** S-51 환율 계산기 (docs/12 §2.4) — 조회·계산만, 금액은 저장하지 않는다 */
 export function FxPage() {
@@ -93,8 +112,8 @@ export function FxPage() {
   const [input, setInput] = useState('');
   const [krwFirst, setKrwFirst] = useState(false);
   const [pickerOpen, setPickerOpen] = useRouteSheet('currency');
-  const { fxFeeEnabled, fxFeePercent } = useSettings();
-  const fee = fxFeeEnabled ? fxFeePercent : 0;
+  // 수수료 설정만 본다 (다른 설정이 바뀌어도 계산기를 다시 그리지 않게)
+  const fee = useSettings((s) => (s.fxFeeEnabled ? s.fxFeePercent : 0));
 
   useEffect(() => {
     void cachedFx().then((c) => c && setFx((cur) => cur ?? { ...c, stale: true }));
@@ -343,6 +362,8 @@ function Keypad({
 }) {
   const { t } = useTranslation();
   const hold = useRef<number | undefined>(undefined);
+  // ⌫를 누른 채 화면을 떠나면 남은 길게 누르기 타이머를 지운다
+  useEffect(() => () => window.clearTimeout(hold.current), []);
   return (
     <div className="mt-auto grid grid-cols-3 gap-2">
       {keys.map((k) => (

@@ -53,6 +53,23 @@ const SUFFIX: [string, string][] = [
 const DOLLARS = new Set(['USD', 'TWD', 'HKD', 'SGD', 'AUD', 'CAD', 'NZD']);
 
 /**
+ * 찾는 순서대로 미리 만든 모양 (메모마다 정규식을 새로 만들지 않게). code가 '$'·'¥'면 여행 나라 통화로 정한다.
+ * 앞에 붙는 기호 → ¥ → $ → ₩ → 뒤에 붙는 단위 + 원
+ */
+const SCANS: { re: RegExp; code: string; word?: string }[] = [
+  ...PREFIX.map(([sym, code]) => ({ re: new RegExp(`${sym}\\s?${N}`, 'g'), code })),
+  { re: new RegExp(`¥\\s?${N}`, 'g'), code: '¥' },
+  { re: new RegExp(`(?<![A-Za-z])\\$\\s?${N}`, 'g'), code: '$' },
+  // 원화 (2026-11-10): 해외 여행이면 여행 나라 돈으로 바꿔 보여 준다
+  { re: new RegExp(`₩\\s?${N}`, 'g'), code: 'KRW' },
+  ...[...SUFFIX, ['원', 'KRW'] as [string, string]].map(([word, code]) => ({
+    re: new RegExp(`${N}\\s?${word}(?![가-힣])`, 'g'),
+    code: word === '달러' ? '$' : code,
+    word,
+  })),
+];
+
+/**
  * tripCurrency = 여행 나라 통화 — 기호가 겹칠 때(¥ = 엔/위안, $·달러 = 여러 달러) 그 나라 것으로 본다
  */
 export function memoAmounts(text: string, tripCurrency?: string): MemoAmount[] {
@@ -60,8 +77,9 @@ export function memoAmounts(text: string, tripCurrency?: string): MemoAmount[] {
   const yen = tripCurrency === 'CNY' ? 'CNY' : 'JPY';
   const found: (MemoAmount & { at: number })[] = [];
   const taken: [number, number][] = [];
-  const scan = (pattern: string, code: string) => {
-    for (const m of text.matchAll(new RegExp(pattern, 'g'))) {
+  const scan = (re: RegExp, code: string) => {
+    // matchAll은 정규식을 복사해 쓰므로 미리 만든 것을 같이 써도 된다
+    for (const m of text.matchAll(re)) {
       const start = m.index;
       const end = start + m[0].length;
       if (taken.some(([a, b]) => start < b && end > a)) continue;
@@ -71,15 +89,10 @@ export function memoAmounts(text: string, tripCurrency?: string): MemoAmount[] {
       found.push({ text: m[0].trim(), code, amount, at: start });
     }
   };
-  for (const [sym, code] of PREFIX) scan(`${sym}\\s?${N}`, code);
-  scan(`¥\\s?${N}`, yen);
-  scan(`(?<![A-Za-z])\\$\\s?${N}`, dollar);
-  // 원화 (2026-11-10): 해외 여행이면 여행 나라 돈으로 바꿔 보여 준다
-  scan(`₩\\s?${N}`, 'KRW');
-  for (const [word, code] of [...SUFFIX, ['원', 'KRW'] as [string, string]]) {
+  for (const { re, code, word } of SCANS) {
     // "동"은 아파트·건물 동(101동)과 겹친다 → 베트남 여행일 때만
     if (word === '동' && tripCurrency !== 'VND') continue;
-    scan(`${N}\\s?${word}(?![가-힣])`, word === '달러' ? dollar : code);
+    scan(re, code === '$' ? dollar : code === '¥' ? yen : code);
   }
   return found
     .filter((f) => !(f.text.endsWith('동') && f.amount < 1000))

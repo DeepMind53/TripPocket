@@ -18,8 +18,11 @@ export function loadScript(src: string, ready: () => boolean): Promise<void> {
         const started = Date.now();
         const wait = () => {
           if (ready()) resolve();
-          else if (Date.now() - started > 10_000) reject(new Error('지도 준비 시간이 지났어요'));
-          else setTimeout(wait, 50);
+          else if (Date.now() - started > 10_000) {
+            // 실패한 약속을 남겨 두면 다음에 열 때도 바로 실패한다 → 다시 시도할 수 있게 지운다
+            loading.delete(src);
+            reject(new Error('지도 준비 시간이 지났어요'));
+          } else setTimeout(wait, 50);
         };
         wait();
       };

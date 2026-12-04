@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { haptic } from '../../data/settingsStore';
 import { copyText } from '../lib/clipboard';
 
@@ -14,6 +14,8 @@ export function useLongPressCopy(text: string | undefined, done: string) {
   const timer = useRef<number | undefined>(undefined);
   const start = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
+  // 누르는 중에 줄이 사라지면(목록 바뀜) 복사·진동이 뒤늦게 나지 않게
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const clear = () => {
     window.clearTimeout(timer.current);
     start.current = null;

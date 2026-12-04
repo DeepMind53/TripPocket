@@ -36,7 +36,10 @@ export function CityIntro({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let alive = true;
-    void loadSummary(name).then((s) => alive && setSummary(s));
+    void loadSummary(name)
+      .then((s) => alive && setSummary(s))
+      // 기기 저장소 오류면 소개 줄만 안 보인다
+      .catch(() => undefined);
     return () => {
       alive = false;
     };

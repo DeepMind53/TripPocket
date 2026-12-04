@@ -28,8 +28,12 @@ self.addEventListener('install', (event) => {
 async function brokenOldShell() {
   for (const key of await caches.keys()) {
     if (key === SHELL || !key.startsWith('tp-shell-')) continue;
-    const old = await (await caches.open(key)).match('/index.html', MATCH);
-    if (old && old.redirected) return true;
+    const c = await caches.open(key);
+    // 예전 판은 /index.html, 지금 판은 / 에 앱 화면을 저장한다
+    for (const path of [SHELL_HTML, '/index.html']) {
+      const old = await c.match(path, MATCH);
+      if (old && old.redirected) return true;
+    }
   }
   return false;
 }
@@ -149,7 +153,10 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  // 앱 안 주소만 연다 (다른 사이트 주소가 오면 첫 화면)
+  let url = new URL(event.notification.data?.url || '/', self.location.origin);
+  if (url.origin !== self.location.origin) url = new URL('/', self.location.origin);
+  url = url.href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => c.url.startsWith(self.location.origin));

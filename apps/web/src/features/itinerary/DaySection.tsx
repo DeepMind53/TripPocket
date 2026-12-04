@@ -169,7 +169,6 @@ export function DaySection({
   const endsOf = (i: ItineraryItem) =>
     stationEnds(i, i.bookingId ? bookingById.get(i.bookingId) : undefined);
   const legTo = legs ? dayLegs(items, endsOf) : null;
-  // 실험실 "일정 사이 빈 시간" (2026-11-13)
   // 2026-10-27 정식: 하루 일정 글로 복사·하루 동선 지도
   const copyDayOn = true;
   const dayRouteOn = true;
@@ -194,8 +193,9 @@ export function DaySection({
   const visitOn = canEdit;
   // 출발 전날~출발 날 항공편은 [확인]을 누를 때까지 빨갛게 (이 기기 기록)
   const flightChecks = useFlightChecks();
-  const airportColors = airportColorIndex([...bookingById.values()]);
-  const dayLodgings = date ? lodgingsOfDay([...bookingById.values()], date) : [];
+  const allBookings = [...bookingById.values()];
+  const airportColors = airportColorIndex(allBookings);
+  const dayLodgings = date ? lodgingsOfDay(allBookings, date) : [];
   /** 항공 예약에서 온 "○○ 도착" 일정이면 그 도착 공항 색 */
   const arrivalColorOf = (item: ItineraryItem) => {
     const b = item.bookingId ? bookingById.get(item.bookingId) : undefined;
@@ -203,19 +203,18 @@ export function DaySection({
     const i = airportColors.get(b.end.place.trim().toUpperCase());
     return i === undefined ? undefined : routeColor(i).line;
   };
-  const recheck = new Set(
-    flightsToReconfirm([...bookingById.values()], todayIn(timezone), flightChecks).map((b) => b.id),
-  );
   const today = todayIn(timezone);
-  const past = visitOn ? pastItemIds(items, today, timeIn(timezone, now) ?? '00:00') : null;
+  const recheck = new Set(flightsToReconfirm(allBookings, today, flightChecks).map((b) => b.id));
+  const nowAt = timeIn(timezone, now) ?? '00:00';
+  // 지난 일정 (방문 표시·오늘 접기가 같이 쓴다 — 한 번만 계산)
+  const pastIds = visitOn || isToday ? pastItemIds(items, today, nowAt) : null;
+  const past = visitOn ? pastIds : null;
   // 방문·미방문 버튼: 지난 일정 + 지금 진행 중인 일정과 그 앞 일정 (사용자 요청 2026-11-17)
-  const visitable = visitOn
-    ? visitableItemIds(items, today, timeIn(timezone, now) ?? '00:00')
-    : null;
+  const visitable = visitOn ? visitableItemIds(items, today, nowAt) : null;
   const miniMapOn = useSettings((st) => st.routeMap);
   // 여행 중 오늘: 지난 일정은 여행 모드처럼 접어 둔다 — [지난 일정 N]으로 펼침 (사용자 요청 2026-11-10)
   const [pastOpen, setPastOpen] = useState(false);
-  const todayPast = isToday ? pastItemIds(items, today, timeIn(timezone, now) ?? '00:00') : null;
+  const todayPast = isToday ? pastIds : null;
   const folded = todayPast && !pastOpen ? todayPast : null;
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
   const routeRef = useRef<HTMLOListElement | null>(null);
@@ -225,7 +224,7 @@ export function DaySection({
   const tracked = items.filter((i) => i.kind !== 'note');
   const nearby = nearbyOn && wishes ? nearbyWishes(items, wishes) : [];
   const outs = checkoutOn ? (checkouts ?? []) : [];
-  const recap = recapOn && date && date <= todayIn(timezone) ? dayRecap(items) : null;
+  const recap = recapOn && date && date <= today ? dayRecap(items) : null;
   // 날씨 주의: 예보(작년 기록 아님)가 있는 날만, 일정 시각마다 시간별 예보로 (2026-10-28)
   const forecast = weatherOn && date && weather && !weather.year ? weather : null;
   const lateAt = lateOn && date ? lateNightAt(items) : null;
@@ -233,6 +232,39 @@ export function DaySection({
   // 그날 마지막 장소 → 숙소 (직선거리)
   // 기차로 끝나면 도착역에서 (2026-12-03)
   const lastCoords = routePoints(tracked, endsOf).at(-1);
+  const toLodgingKm =
+    lodging && lodgingCoords && lastCoords ? distanceKm(lastCoords, lodgingCoords) : null;
+  // 일출·일몰이 들어갈 자리 (일정 번호 앞, items.length면 맨 끝)
+  const riseAt = sun ? sunSlot(items, sun.rise) : -1;
+  const setAt = sun ? sunSlot(items, sun.set) : -1;
+  // 날씨·오늘·Plan B 번갈아 보이는 칸 (날씨를 누를 수 있으면 버튼 안에)
+  const rolling = (
+    <RollingSlot
+      reserve={!plan?.plan}
+      items={[
+        weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
+        weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
+        isToday && (
+          <span
+            key="today"
+            className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
+          >
+            {t('date.today')}
+          </span>
+        ),
+        plan?.plan && (
+          <span
+            key="plan"
+            className="max-w-36 truncate rounded-full bg-warning/15 px-2 py-0.5 text-micro whitespace-nowrap text-fg"
+          >
+            {t(plan.by === 'auto' ? 'planB.badgeAuto' : 'planB.badgePick', {
+              name: plan.plan.name,
+            })}
+          </span>
+        ),
+      ].filter(Boolean)}
+    />
+  );
   const visited = tracked.filter((i) => i.visit === 'visited' || i.done).length;
   const skipped = tracked.filter((i) => i.visit === 'skipped').length;
   const dayRoll = date ? <DayRoll date={date} index={index} /> : null;
@@ -298,65 +330,17 @@ export function DaySection({
               aria-label={t('weatherPage.openHours', { date: formatMonthDay(date) })}
               className="flex min-h-11 shrink-0 items-center"
             >
-              <RollingSlot
-                reserve={!plan?.plan}
-                items={[
-                  weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
-                  weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
-                  isToday && (
-                    <span
-                      key="today"
-                      className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
-                    >
-                      {t('date.today')}
-                    </span>
-                  ),
-                  plan?.plan && (
-                    <span
-                      key="plan"
-                      className="max-w-36 truncate rounded-full bg-warning/15 px-2 py-0.5 text-micro whitespace-nowrap text-fg"
-                    >
-                      {t(plan.by === 'auto' ? 'planB.badgeAuto' : 'planB.badgePick', {
-                        name: plan.plan.name,
-                      })}
-                    </span>
-                  ),
-                ].filter(Boolean)}
-              />
+              {rolling}
             </button>
           ) : (
-            <RollingSlot
-              reserve={!plan?.plan}
-              items={[
-                weather?.year && <DayWeatherBadge key="wp" weather={weather} part="past" />,
-                weather && <DayWeatherBadge key="w" weather={weather} part="info" />,
-                isToday && (
-                  <span
-                    key="today"
-                    className="rounded-full bg-primary-weak px-2 py-0.5 text-micro whitespace-nowrap text-primary"
-                  >
-                    {t('date.today')}
-                  </span>
-                ),
-                plan?.plan && (
-                  <span
-                    key="plan"
-                    className="max-w-36 truncate rounded-full bg-warning/15 px-2 py-0.5 text-micro whitespace-nowrap text-fg"
-                  >
-                    {t(plan.by === 'auto' ? 'planB.badgeAuto' : 'planB.badgePick', {
-                      name: plan.plan.name,
-                    })}
-                  </span>
-                ),
-              ].filter(Boolean)}
-            />
+            rolling
           )}
           {((canEdit && items.length > 1) ||
             ((copyDayOn || dayRouteOn || (dupOn && canEdit)) && items.length > 0) ||
             // 실험실 "여러 일정 붙여 넣기": 빈 날에도 메뉴
             (bulkOn && canEdit && !!date) ||
             // [숙소 일정 추가]: 그날 숙소가 있으면 빈 날에도 메뉴 (2026-11-25)
-            (canEdit && !!date && lodgingsOfDay([...bookingById.values()], date).length > 0)) && (
+            (canEdit && dayLodgings.length > 0)) && (
             <IconButton
               label={t('plan.dayMenu', { day: title })}
               icon={<Ellipsis />}
@@ -501,10 +485,10 @@ export function DaySection({
           <Fragment key={item.id}>
             {folded?.has(item.id) ? null : (
               <>
-                {sun && sunSlot(items, sun.rise) === i && (
+                {sun && riseAt === i && (
                   <SunLine kind="rise" label={t('plan.sunrise')} time={sun.rise} />
                 )}
-                {sun && sunSlot(items, sun.set) === i && (
+                {sun && setAt === i && (
                   <SunLine kind="set" label={t('plan.sunset')} time={sun.set} />
                 )}
                 <ItemRow
@@ -556,10 +540,10 @@ export function DaySection({
             )}
           </Fragment>
         ))}
-        {sun && items.length > 0 && sunSlot(items, sun.rise) === items.length && (
+        {sun && items.length > 0 && riseAt === items.length && (
           <SunLine kind="rise" label={t('plan.sunrise')} time={sun.rise} />
         )}
-        {sun && items.length > 0 && sunSlot(items, sun.set) === items.length && (
+        {sun && items.length > 0 && setAt === items.length && (
           <SunLine kind="set" label={t('plan.sunset')} time={sun.set} />
         )}
         {/* 늦은 귀가 안내 (설정 "일정") */}
@@ -576,19 +560,15 @@ export function DaySection({
           </li>
         )}
         {/* 마지막 장소에서 숙소까지 */}
-        {lodging &&
-          lodgingCoords &&
-          lastCoords &&
-          distanceKm(lastCoords, lodgingCoords) > 0.05 &&
-          distanceKm(lastCoords, lodgingCoords) <= FAR_LEG_KM && (
-            <li className="flex items-center gap-1.5 py-1 pl-9 text-micro text-fg-muted">
-              <BedDouble aria-hidden="true" className="size-3" />
-              {t('labs.toLodging', {
-                distance: formatDistance(distanceKm(lastCoords, lodgingCoords)),
-                min: walkMinutes(distanceKm(lastCoords, lodgingCoords)),
-              })}
-            </li>
-          )}
+        {toLodgingKm !== null && toLodgingKm > 0.05 && toLodgingKm <= FAR_LEG_KM && (
+          <li className="flex items-center gap-1.5 py-1 pl-9 text-micro text-fg-muted">
+            <BedDouble aria-hidden="true" className="size-3" />
+            {t('labs.toLodging', {
+              distance: formatDistance(toLodgingKm),
+              min: walkMinutes(toLodgingKm),
+            })}
+          </li>
+        )}
       </ol>
       {/* 더 짧은 순서 (설정 "일정", 2026-11-13 실험실에서 정식) */}
       {date && items.length > 2 && <ShorterOrderHint items={items} />}

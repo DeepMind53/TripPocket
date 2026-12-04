@@ -48,14 +48,22 @@ export function nextItem(dayItems: readonly ItineraryItem[], now: LocalTime): It
   );
 }
 
+/** 시간대별 시각 형식기 (만들기가 비싸 한 번만) */
+const clockFormat = new Map<string, Intl.DateTimeFormat>();
+
 /** 여행지 시간대의 지금 시각 "HH:mm" */
 export function nowTimeIn(timezone: string, now: Date = new Date()): LocalTime {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: timezone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(now);
+  let f = clockFormat.get(timezone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    clockFormat.set(timezone, f);
+  }
+  return f.format(now);
 }
 
 /** "HH:mm"까지 남은 분 (지났으면 음수) */

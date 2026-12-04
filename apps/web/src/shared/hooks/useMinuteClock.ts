@@ -34,16 +34,24 @@ export function useMinuteClock(enabled: boolean): Date {
   return now;
 }
 
+/** 시간대별 시각 형식기 (만들기가 비싸 한 번만, 알 수 없는 시간대는 null) */
+const formats = new Map<string, Intl.DateTimeFormat | null>();
+
 /** 그 시간대의 지금 "HH:MM" (24시간). 알 수 없는 시간대면 null */
 export function timeIn(timezone: string, now: Date): string | null {
-  try {
-    return new Intl.DateTimeFormat('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-      timeZone: timezone,
-    }).format(now);
-  } catch {
-    return null;
+  let f = formats.get(timezone);
+  if (f === undefined) {
+    try {
+      f = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: timezone,
+      });
+    } catch {
+      f = null;
+    }
+    formats.set(timezone, f);
   }
+  return f ? f.format(now) : null;
 }

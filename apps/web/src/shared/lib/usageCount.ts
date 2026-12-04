@@ -23,11 +23,18 @@ export function saveUsage(c: Counts): void {
   }
 }
 
+/** 공유 링크·초대 주소 뒤 조각은 비밀 토큰이다 — 통계 이름에 넣지 않는다 (/s/:shareId, /invite/:token) */
+const TOKEN_AFTER = new Set(['s', 'invite']);
+
 /** 화면 경로 → 통계 이름 ("/trips/0192…/day" → "screen:/trips/:id/day") */
 export function screenName(pathname: string): string {
-  const path = pathname
-    .split('/')
-    .map((s) => (/^[0-9a-f-]{16,}$/i.test(s) || /^\d+$/.test(s) ? ':id' : s))
+  const segs = pathname.split('/');
+  const path = segs
+    .map((s, i) =>
+      /^[0-9a-f-]{16,}$/i.test(s) || /^\d+$/.test(s) || (i === 2 && TOKEN_AFTER.has(segs[1] ?? ''))
+        ? ':id'
+        : s,
+    )
     .join('/');
   return `screen:${path === '' ? '/' : path}`.slice(0, 60);
 }

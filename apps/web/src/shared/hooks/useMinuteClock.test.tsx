@@ -19,3 +19,9 @@ it('현지 시각: 연 시점이 아니라 실제 분이 바뀔 때, 앱으로 �
   });
   expect(shown()).toBe('10:06');
 });
+
+it('알 수 없는 시간대는 몇 번을 물어도 null', () => {
+  expect(timeIn('Not/AZone', new Date())).toBeNull();
+  expect(timeIn('Not/AZone', new Date())).toBeNull();
+  expect(timeIn('Asia/Seoul', new Date('2026-11-13T00:05:00Z'))).toBe('09:05');
+});

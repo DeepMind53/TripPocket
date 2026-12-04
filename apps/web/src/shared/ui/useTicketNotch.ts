@@ -29,19 +29,25 @@ export function useTicketNotch<C extends HTMLElement, P extends HTMLElement>() {
   const perfRef = useRef<P | null>(null);
   useLayoutEffect(() => {
     const card = cardRef.current;
-    const perf = perfRef.current;
-    if (!card || !perf) return;
-    // 절취선이 숨겨져 있으면(아래 내용이 없어 :last-child) 홈도 없앤다 — 카드 밖 위쪽으로 보낸다
-    const measure = () =>
+    if (!card) return;
+    // 절취선이 없거나 숨겨져 있으면(아래 내용이 없어 :last-child) 홈도 없앤다 — 카드 밖 위쪽으로 보낸다
+    const measure = () => {
+      const perf = perfRef.current;
       card.style.setProperty(
         '--perf-y',
-        perf.offsetParent === null ? '-20px' : `${perf.offsetTop}px`,
+        !perf || perf.offsetParent === null ? '-20px' : `${perf.offsetTop}px`,
       );
+    };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(card);
-    return () => ro.disconnect();
-  });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(card);
+    // 절취선이 생기거나 없어지면(탑승권 ↔ 안내표) 다시 잰다. 관찰자는 한 번만 만든다
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
+    mo?.observe(card, { childList: true, subtree: true });
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+    };
+  }, []);
   return { cardRef, perfRef };
 }

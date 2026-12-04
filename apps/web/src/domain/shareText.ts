@@ -6,6 +6,7 @@ import {
   type Trip,
 } from '@trippocket/shared';
 import { formatMonthDay, formatPeriod } from '../shared/lib/dateFormat';
+import { t } from '../i18n';
 import { bookingRowsForDay } from './lodging';
 import { weatherText, type PrintWeather } from './dayPrint';
 
@@ -49,7 +50,7 @@ export function tripToText(
         time(r.time),
         bookingIcon(r.booking.kind),
         r.booking.title,
-        r.part === 'arrive' ? '(도착)' : '',
+        r.part === 'arrive' ? t('shareText.arrive') : '',
       ]
         .filter(Boolean)
         .join(' '),
@@ -64,7 +65,11 @@ export function tripToText(
     );
     if (day.length === 0 && !lodging) return;
     const w = weatherText(weather[date]);
-    lines.push('', `[${i + 1}일차 ${formatMonthDay(date)}]${w ? ` ${w}` : ''}`, ...day);
+    lines.push(
+      '',
+      `[${t('shareText.dayHead', { n: i + 1 })} ${formatMonthDay(date)}]${w ? ` ${w}` : ''}`,
+      ...day,
+    );
     if (lodging) lines.push(`🛏 ${lodging.title}`);
   });
   // 여행 기간 밖 날짜에 남은 일정도 빠뜨리지 않는다 (기간을 줄인 경우)
@@ -76,9 +81,9 @@ export function tripToText(
       (it) =>
         `${formatMonthDay(it.date!)} ${[time(it.startTime), it.title].filter(Boolean).join(' ')}`,
     );
-  if (outside.length) lines.push('', '[여행 기간 밖 일정]', ...outside);
+  if (outside.length) lines.push('', t('shareText.outside'), ...outside);
   const wish = live.filter((it) => it.date === null).map((it) => `· ${it.title}`);
-  if (wish.length) lines.push('', '[가고 싶은 곳]', ...wish);
+  if (wish.length) lines.push('', t('shareText.wish'), ...wish);
   return lines.join('\n');
 }
 

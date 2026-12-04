@@ -21,10 +21,16 @@ export async function mountOsm(el: HTMLElement, opts: MapOptions): Promise<MapHa
     attributionControl: { compact: true },
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  await new Promise<void>((resolve, reject) => {
-    map.once('load', () => resolve());
-    map.once('error', () => reject(new Error('osm map failed')));
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      map.once('load', () => resolve());
+      map.once('error', () => reject(new Error('osm map failed')));
+    });
+  } catch (e) {
+    // 그리기 판(WebGL)을 놓아 준다 — 실패할 때마다 쌓이면 브라우저가 지도를 더 못 그린다
+    map.remove();
+    throw e;
+  }
   map.addSource('paths', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'paths',

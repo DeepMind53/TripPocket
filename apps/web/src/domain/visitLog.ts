@@ -95,12 +95,19 @@ export function groupByTrip<T extends VisitItem>(
   trips: ReadonlyMap<string, Trip>,
 ): TripVisitGroup<T>[] {
   const map = new Map<string, T[]>();
-  for (const i of items) map.set(i.tripId, [...(map.get(i.tripId) ?? []), i]);
+  for (const i of items) {
+    const list = map.get(i.tripId);
+    if (list) list.push(i);
+    else map.set(i.tripId, [i]);
+  }
   return [...map]
     .map(([tripId, list]) => {
       const days = new Map<LocalDate | null, T[]>();
-      for (const i of [...list].sort(byDateThenOrder))
-        days.set(i.date, [...(days.get(i.date) ?? []), i]);
+      for (const i of [...list].sort(byDateThenOrder)) {
+        const day = days.get(i.date);
+        if (day) day.push(i);
+        else days.set(i.date, [i]);
+      }
       return {
         tripId,
         trip: trips.get(tripId),

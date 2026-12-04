@@ -1,4 +1,4 @@
-import type { ItineraryItem } from '@trippocket/shared';
+import { distanceKm, type ItineraryItem } from '@trippocket/shared';
 
 export type Visit = NonNullable<ItineraryItem['visit']>;
 type VisitFields = Pick<ItineraryItem, 'done' | 'visit'>;
@@ -38,14 +38,7 @@ export function samePlace(
   const ca = a.place?.coords;
   const cb = b.place?.coords;
   if (!ca || !cb) return true;
-  const dLat = ((ca.lat - cb.lat) * Math.PI) / 180;
-  const dLng = ((ca.lng - cb.lng) * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((ca.lat * Math.PI) / 180) *
-      Math.cos((cb.lat * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h)) <= SAME_PLACE_KM;
+  return distanceKm(ca, cb) <= SAME_PLACE_KM;
 }
 
 /**

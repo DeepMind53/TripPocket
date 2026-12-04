@@ -13,12 +13,19 @@ type Leaves<T, P extends string = ''> = {
 export type TKey = Leaves<typeof ko>;
 export type TVars = Record<string, string | number>;
 
+/** 찾은 문구 기억 — 화면마다 같은 키를 수백 번 찾는다 */
+const found = new Map<string, string>();
+
 function lookup(key: string): string {
+  const hit = found.get(key);
+  if (hit !== undefined) return hit;
   let node: unknown = ko;
   for (const part of key.split('.')) {
     node = (node as Record<string, unknown> | undefined)?.[part];
   }
-  return typeof node === 'string' ? node : key;
+  const text = typeof node === 'string' ? node : key;
+  found.set(key, text);
+  return text;
 }
 
 export function t(key: TKey, vars?: TVars): string {

@@ -65,7 +65,9 @@ export function travelStats(
   for (const i of mine) {
     if (!i.date) continue;
     const k = `${i.tripId}|${i.date}`;
-    byDay.set(k, [...(byDay.get(k) ?? []), i]);
+    const day = byDay.get(k);
+    if (day) day.push(i);
+    else byDay.set(k, [i]);
   }
   for (const list of byDay.values()) {
     const sorted = [...list].sort((a, b) => compareKeys(a.order, b.order));
