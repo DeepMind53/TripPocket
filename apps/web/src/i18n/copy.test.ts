@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import ko from './ko.json';
 
 /**
@@ -21,13 +21,22 @@ it('ko.json: 문장 사이는 줄바꿈, 줄 끝 마침표 없음', () => {
   expect(bad.map(([k, s]) => `${k}: ${s}`)).toEqual([]);
 });
 
-it('나라별 필수 항목 문구도 같은 규칙', () => {
-  const src = readFileSync('../../packages/shared/src/data/essentials.ts', 'utf8');
-  const texts = [...src.matchAll(/(?:desc|title): ['`]([^'`]*)['`]/g)].map((m) =>
-    m[1]!.replaceAll('\n', '\n'),
+it('공용 데이터 문구(필수 항목·수하물·건강 카드·교통·항공 등)도 같은 규칙 (docs/35 A12)', () => {
+  const dir = '../../packages/shared/src/data/';
+  // 자동 생성 도시 목록은 이름뿐이라 뺀다
+  const files = readdirSync(dir).filter(
+    (f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'placesGen.ts',
   );
-  expect(texts.length).toBeGreaterThan(50);
-  expect(texts.filter((s) => midSentence.test(s) || trailingPeriod.test(s))).toEqual([]);
+  expect(files).toContain('essentials.ts');
+  const bad = files.flatMap((f) => {
+    const src = readFileSync(dir + f, 'utf8');
+    // 소스 안의 "\n"(두 글자)을 실제 줄바꿈으로 바꿔 줄마다 본다
+    return [...src.matchAll(/['`]([^'`\n]*[가-힣][^'`\n]*)['`]/g)]
+      .map((m) => m[1]!.replaceAll('\\n', '\n'))
+      .filter((s) => midSentence.test(s) || trailingPeriod.test(s))
+      .map((s) => `${f}: ${s}`);
+  });
+  expect(bad).toEqual([]);
 });
 
 it('가운뎃점: 같은 종류 묶음은 붙이고, 다른 정보 나열만 띄운다 (docs/31 U7)', () => {
