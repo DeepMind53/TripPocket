@@ -1,9 +1,10 @@
 import type { ReserveLinks } from '@trippocket/shared';
-import { ExternalLink, X } from 'lucide-react';
+import { Link2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   firstUrl,
   RESERVE_APPS,
+  RESERVE_LOGO,
   reserveAppOf,
   reserveLink,
   withReserveLink,
@@ -15,8 +16,8 @@ import { BottomSheet, Button, IconButton, toast } from '../../shared/ui';
 
 /**
  * 음식점 예약 앱 고르기 (실험실 "음식점 예약 앱", 2026-12-04).
- * 네이버 예약·캐치테이블·테이블링 — 붙여 둔 가게 링크가 있으면 예약 화면을 바로, 없으면 이름으로 찾기.
- * onSave가 없으면(보기 전용) 링크 붙이기를 숨긴다
+ * 한 줄에 로고 버튼 셋 (네이버·캐치테이블·테이블링, 사용자 요청 2026-12-04) — 붙여 둔 가게 링크가 있으면 예약 화면을 바로
+ * (테두리 강조), 없으면 가게 이름으로 찾기. onSave가 없으면(보기 전용) 링크 붙이기·빼기를 숨긴다
  */
 export function ReserveSheet({
   open,
@@ -50,6 +51,7 @@ export function ReserveSheet({
     save(withReserveLink(links, app, url), t('reserve.saved', { app: t(`reserve.app.${app}`) }));
     setText('');
   };
+  const saved = RESERVE_APPS.filter((app) => links?.[app]);
   return (
     <BottomSheet
       open={open}
@@ -59,30 +61,51 @@ export function ReserveSheet({
       autoFocusInput={false}
     >
       <div className="flex flex-col gap-4 pb-2">
-        <ul className="flex flex-col gap-2">
+        <ul className="grid grid-cols-3 gap-2">
           {RESERVE_APPS.map((app) => {
             const link = reserveLink(app, name, links, window.location.hostname);
             const direct = link.how === 'direct';
             const label = t(`reserve.app.${app}`);
             return (
-              <li key={app} className="flex items-center gap-2">
+              <li key={app}>
                 <button
                   type="button"
+                  aria-label={`${label}, ${t(`reserve.how.${link.how}`)}`}
                   onClick={() => openMapLink(link)}
                   className={cn(
-                    'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-card border px-4 text-left',
-                    direct ? 'border-primary bg-primary-weak/40' : 'border-line bg-surface',
+                    'relative flex w-full flex-col items-center gap-1.5 rounded-card border px-1 py-3 active:bg-bg-subtle',
+                    direct ? 'border-primary ring-1 ring-primary' : 'border-line bg-surface',
                   )}
                 >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-body-1 font-medium">{label}</span>
-                    <span className={cn('text-caption', direct ? 'text-primary' : 'text-fg-muted')}>
-                      {t(`reserve.how.${link.how}`)}
-                    </span>
-                  </span>
-                  <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-fg-sub" />
+                  <img
+                    src={RESERVE_LOGO[app]}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="size-10 rounded-[10px]"
+                  />
+                  <span className="text-caption font-medium">{label}</span>
+                  {direct && (
+                    <Link2
+                      aria-hidden="true"
+                      className="absolute top-1.5 right-1.5 size-3.5 text-primary"
+                    />
+                  )}
                 </button>
-                {direct && onSave && (
+              </li>
+            );
+          })}
+        </ul>
+        {onSave && saved.length > 0 && (
+          <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
+            {saved.map((app) => {
+              const label = t(`reserve.app.${app}`);
+              return (
+                <li key={app} className="flex items-center gap-2 pl-3">
+                  <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1 truncate text-body-2">
+                    {t('reserve.savedLine', { app: label })}
+                  </span>
                   <IconButton
                     label={t('reserve.remove', { app: label })}
                     icon={<X />}
@@ -90,11 +113,11 @@ export function ReserveSheet({
                       save(withReserveLink(links, app, null), t('reserve.removed', { app: label }))
                     }
                   />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {onSave && (
           <form onSubmit={submit} className="flex flex-col gap-2">
             <label htmlFor="reserve-link" className="text-body-2 font-medium">

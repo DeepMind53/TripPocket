@@ -35,8 +35,8 @@ describe('reserveLinks', () => {
       'keyword=%EB%A9%B4%EC%98%A5',
     );
     expect(reserveLink('tabling', '면옥', undefined, 'x')).toEqual({
-      web: 'https://www.tabling.co.kr/',
-      how: 'home',
+      web: 'https://www.tabling.co.kr/search?keyword=%EB%A9%B4%EC%98%A5',
+      how: 'search',
     });
   });
 

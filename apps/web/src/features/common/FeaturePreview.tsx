@@ -20,9 +20,9 @@ import {
   Users,
   Volume2,
   type LucideIcon,
-  ExternalLink,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { RESERVE_LOGO } from '../../domain/reserveLinks';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import type { WeatherCaution } from '../../domain/weather';
@@ -603,31 +603,26 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
         </div>
       );
     case 'restaurantReserve':
-      // 음식점 예약 앱 (2026-12-04): 붙여 둔 링크는 바로, 없으면 이름으로 찾기
+      // 음식점 예약 앱 (2026-12-04): 로고 버튼 셋, 링크를 붙여 둔 앱은 테두리 강조
       return (
         <div className="flex flex-col gap-2">
-          {(
-            [
-              ['naver', 'direct'],
-              ['catchtable', 'search'],
-              ['tabling', 'home'],
-            ] as const
-          ).map(([app, how]) => (
-            <div
-              key={app}
-              className={`flex items-center gap-3 rounded-card border px-4 py-2.5 ${how === 'direct' ? 'border-primary bg-primary-weak/40' : 'border-line bg-surface'}`}
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body-2 font-medium">{t(`reserve.app.${app}`)}</span>
-                <span
-                  className={`text-caption ${how === 'direct' ? 'text-primary' : 'text-fg-muted'}`}
-                >
-                  {t(`reserve.how.${how}`)}
-                </span>
-              </span>
-              <ExternalLink aria-hidden="true" className="size-4 text-fg-sub" />
-            </div>
-          ))}
+          <div className="grid grid-cols-3 gap-2">
+            {(['naver', 'catchtable', 'tabling'] as const).map((app, i) => (
+              <div
+                key={app}
+                className={`flex flex-col items-center gap-1.5 rounded-card border px-1 py-3 ${i === 0 ? 'border-primary ring-1 ring-primary' : 'border-line bg-surface'}`}
+              >
+                <img
+                  src={RESERVE_LOGO[app]}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="size-10 rounded-[10px]"
+                />
+                <span className="text-caption font-medium">{t(`reserve.app.${app}`)}</span>
+              </div>
+            ))}
+          </div>
           <p className="text-caption whitespace-pre-line text-fg-sub">
             {t('sample.restaurantReserve')}
           </p>

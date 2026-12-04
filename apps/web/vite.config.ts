@@ -23,6 +23,10 @@ function serviceWorker(): Plugin {
       const transit = readdirSync('public/transit')
         .filter((f) => f.endsWith('.jpg'))
         .map((f) => `/transit/${f}`);
+      // 음식점 예약 앱 로고 (약 7KB, 2026-12-04)
+      const reserve = readdirSync('public/reserve')
+        .filter((f) => f.endsWith('.png'))
+        .map((f) => `/reserve/${f}`);
       const files = Object.keys(bundle)
         .filter(
           (f) =>
@@ -36,7 +40,7 @@ function serviceWorker(): Plugin {
         .filter((f) => !/(^|\/)(deviceOcr|worker\.min|tesseract-core)/.test(f))
         .map((f) => `/${f}`)
         .filter((f) => f !== '/index.html')
-        .concat('/', '/boot.js', '/manifest.webmanifest', ...icons, ...transit)
+        .concat('/', '/boot.js', '/manifest.webmanifest', ...icons, ...transit, ...reserve)
         .sort();
       const version = createHash('sha256').update(files.join(' ')).digest('hex').slice(0, 12);
       const source = readFileSync('src/sw/sw-template.js', 'utf8')

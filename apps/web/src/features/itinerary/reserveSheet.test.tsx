@@ -52,10 +52,10 @@ it('음식점 예약 앱 (실험실, 2026-12-04): 실험실을 켜야 보이고,
   await user.click(await screen.findByRole('button', { name: '예약하기' }));
   const sheet = await screen.findByRole('dialog', { name: '예약 앱 고르기' });
   expect(
-    within(sheet).getByRole('button', { name: /네이버 예약\s*가게 이름으로 찾기/ }),
+    within(sheet).getByRole('button', { name: '네이버, 가게 이름으로 찾기' }),
   ).toBeInTheDocument();
   expect(
-    within(sheet).getByRole('button', { name: /테이블링\s*앱 첫 화면 열기/ }),
+    within(sheet).getByRole('button', { name: '테이블링, 가게 이름으로 찾기' }),
   ).toBeInTheDocument();
 
   // 모르는 주소는 거절
@@ -73,8 +73,9 @@ it('음식점 예약 앱 (실험실, 2026-12-04): 실험실을 켜야 보이고,
     }),
   );
   expect(
-    await within(sheet).findByRole('button', { name: /캐치테이블\s*예약 화면 바로 열기/ }),
+    await within(sheet).findByRole('button', { name: '캐치테이블, 예약 화면 바로 열기' }),
   ).toBeInTheDocument();
+  expect(within(sheet).getByText('캐치테이블 링크를 붙여 뒀어요')).toBeInTheDocument();
   await user.click(within(sheet).getByRole('button', { name: '캐치테이블 링크 빼기' }));
   await waitFor(async () => expect((await bookingRepo.get(b.id))?.reserveLinks).toBeUndefined());
 });

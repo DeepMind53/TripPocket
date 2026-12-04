@@ -1958,15 +1958,15 @@
     "button": "예약하기",
     "title": "예약 앱 고르기",
     "app": {
-      "naver": "네이버 예약",
+      "naver": "네이버",
       "catchtable": "캐치테이블",
       "tabling": "테이블링"
     },
     "how": {
       "direct": "예약 화면 바로 열기",
-      "search": "가게 이름으로 찾기",
-      "home": "앱 첫 화면 열기"
+      "search": "가게 이름으로 찾기"
     },
+    "savedLine": "{{app}} 링크를 붙여 뒀어요",
     "linkLabel": "가게 링크 붙이기",
     "linkHelp": "앱에서 가게 공유 링크를 복사해요\n붙여 두면 예약 화면이 바로 열려요",
     "linkSave": "저장",

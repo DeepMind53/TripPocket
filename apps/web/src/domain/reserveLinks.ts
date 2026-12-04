@@ -11,9 +11,16 @@ export interface ReserveLink {
   /** 앱 전용 주소 (네이버 지도 앱) */
   app?: string;
   web: string;
-  /** direct = 붙여 둔 가게 링크, search = 이름으로 찾기, home = 첫 화면 (테이블링은 검색 주소가 없다) */
-  how: 'direct' | 'search' | 'home';
+  /** direct = 붙여 둔 가게 링크, search = 이름으로 찾기 */
+  how: 'direct' | 'search';
 }
+
+/** 앱 로고 (각 서비스 아이콘, public/reserve — 오프라인에도 보이게 서비스 워커가 미리 받는다) */
+export const RESERVE_LOGO: Record<ReserveApp, string> = {
+  naver: '/reserve/naver.png',
+  catchtable: '/reserve/catchtable.png',
+  tabling: '/reserve/tabling.png',
+};
 
 const HOSTS: Record<ReserveApp, RegExp> = {
   naver: /(^|\.)naver\.(com|me)$/,
@@ -67,7 +74,8 @@ export function reserveLink(
         how: 'search',
       };
     case 'tabling':
-      return { web: 'https://www.tabling.co.kr/', how: 'home' };
+      // 테이블링 웹 검색 화면 (2026-12-04 사이트에서 확인한 keyword 주소, 공식 문서는 없다)
+      return { web: `https://www.tabling.co.kr/search?keyword=${enc(q)}`, how: 'search' };
   }
 }
 
