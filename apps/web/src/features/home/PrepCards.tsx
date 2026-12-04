@@ -18,19 +18,6 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-
-/** 준비 현황 펼침 상태 (이 기기) */
-const OPEN_KEY = 'tp-prep-open';
-/** 출발 7일 전 자동 펼침을 사용자가 접은 여행 id들 (docs/31 E1) */
-const CLOSED_KEY = 'tp-prep-closed';
-function closedTrips(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useChecklist, useTripBookings } from '../../data/hooks';
@@ -47,6 +34,19 @@ import { useTripAlerts } from '../weather/useTripAlerts';
 import { HomeLabs } from './HomeLabs';
 import { useTranslation } from '../../i18n';
 import { WeatherIcon } from '../../shared/ui';
+
+/** 준비 현황 펼침 상태 (이 기기) */
+const OPEN_KEY = 'tp-prep-open';
+/** 출발 7일 전 자동 펼침을 사용자가 접은 여행 id들 (docs/31 E1) */
+const CLOSED_KEY = 'tp-prep-closed';
+function closedTrips(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * 여행 전 홈 "준비 현황" (docs/16 B1, 사용자 결정 2026-10-24: 4장 + AI 추천 버튼).
@@ -80,7 +80,13 @@ export function PrepCards({
     .find((c) => c && c !== 'KRW');
 
   useEffect(() => {
-    void cachedFx().then(setFx);
+    let alive = true;
+    void cachedFx()
+      .then((v) => alive && setFx(v))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const live = bookings.filter((b) => !b.deletedAt);
@@ -132,7 +138,7 @@ export function PrepCards({
 
   return (
     <section aria-label={t('prep.title')} className="flex flex-col gap-2">
-      {/* 시차(설정)·연차·처음 가는 나라·무료 취소 마감(실험실) */}
+      {/* 출발 전 시차·오프라인 준비·여행지 소개 (HomeLabs) */}
       {/* 여행 중에는 아래 오늘 일정 묶음에 같은 줄이 있어 뺀다 */}
       {!collapsed && <HomeLabs trip={trip} bookings={bookings} ongoing={false} />}
       {/* 기본은 한 줄 요약, 누르면 펼침 (docs/20 U3) — 펼침 상태는 이 기기에 기억 */}

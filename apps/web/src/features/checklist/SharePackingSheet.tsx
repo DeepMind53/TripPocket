@@ -87,11 +87,14 @@ export function SharePackingSheet({
         <Button
           fullWidth
           onClick={() =>
-            void checklistRepo.setShared(tripId, chosen).then(() => {
-              toast(t('checklist.share.saved', { n: chosen.size }));
-              setPicked(null);
-              onOpenChange(false);
-            })
+            void checklistRepo.setShared(tripId, chosen).then(
+              () => {
+                toast(t('checklist.share.saved', { n: chosen.size }));
+                setPicked(null);
+                onOpenChange(false);
+              },
+              () => toast(t('form.failed')),
+            )
           }
         >
           {t('checklist.share.save', { n: chosen.size })}

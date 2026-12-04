@@ -7,8 +7,6 @@ import {
   phraseLangFor,
   type PhraseId,
 } from '@trippocket/shared';
-
-const EN = PHRASE_LANGS.find((l) => l.code === 'en')!;
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { PhraseAudioRow } from './PhraseAudioRow';
@@ -21,6 +19,8 @@ import { HealthCardButton } from './HealthCardButton';
 import { PhotoTranslate } from './PhotoTranslate';
 import { SoundHelp } from './SoundHelp';
 import { SpeakButton } from './SpeakButton';
+
+const EN = PHRASE_LANGS.find((l) => l.code === 'en')!;
 
 /**
  * 번역·회화 (docs/20 G7): 여행지 말로 자주 쓰는 10문장 — 누르면 크게 보여 주기.

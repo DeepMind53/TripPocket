@@ -73,10 +73,14 @@ export function HomePage() {
                 onClick={() =>
                   void import('../../data/dev')
                     .then((m) => m.seedSampleTrip())
-                    .then((id) => {
-                      toast(t('home.sampleCreated'));
-                      void navigate(`/trips/${id}/plan`);
-                    })
+                    .then(
+                      (id) => {
+                        toast(t('home.sampleCreated'));
+                        void navigate(`/trips/${id}/plan`);
+                      },
+                      // 오프라인에서 코드를 못 받았거나 저장에 실패하면 알린다
+                      () => toast(t('common.failed')),
+                    )
                 }
               >
                 {t('home.sampleCta')}

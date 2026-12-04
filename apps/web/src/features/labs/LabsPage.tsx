@@ -102,6 +102,8 @@ function SampleTest() {
               toast(t('labs.sample.created'));
               void navigate(`/trips/${id}/plan`);
             })
+            // 오프라인에서 코드를 못 받았거나 저장에 실패하면 알린다
+            .catch(() => toast(t('common.failed')))
             .finally(() => setBusy(false));
         }}
       >
@@ -116,6 +118,7 @@ function SampleTest() {
           void import('../../data/labSample')
             .then((m) => m.removeLabSample())
             .then((n) => toast(t('labs.sample.removed', { n })))
+            .catch(() => toast(t('common.failed')))
             .finally(() => setBusy(false));
         }}
       >

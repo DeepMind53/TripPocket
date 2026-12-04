@@ -210,7 +210,7 @@ export function OngoingTrip({
           <Suspense fallback={null}>
             <TripAlertBanner trip={trip} />
           </Suspense>
-          {/* 무료 취소 마감 (실험실) */}
+          {/* 여행지 소개 (설정 "일정") — 시차·오프라인 준비 줄은 출발 전에만이라 여기서는 안 보인다 */}
           <Suspense fallback={null}>
             <HomeLabs trip={trip} bookings={bookings} ongoing />
           </Suspense>

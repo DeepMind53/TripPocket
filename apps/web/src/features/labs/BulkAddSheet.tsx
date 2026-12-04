@@ -31,6 +31,9 @@ export function BulkAddSheet({
       toast(t('tool.bulkAdded', { n: rows.length }));
       setText('');
       onOpenChange(false);
+    } catch {
+      // 저장 실패 — 글은 그대로 두어 다시 누를 수 있게
+      toast(t('form.failed'));
     } finally {
       setBusy(false);
     }

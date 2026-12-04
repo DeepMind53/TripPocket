@@ -20,12 +20,21 @@ export function DeviceDataGroup() {
 
   useEffect(() => {
     if (!trips) return;
-    void attachmentRepo.pastTripDocs(trips).then((rows) =>
-      setDocs({
-        ids: rows.map((r) => r.id),
-        bytes: rows.reduce((s, r) => s + (r.blob ? r.size : 0), 0),
-      }),
-    );
+    // 여행 목록이 빨리 바뀌면 늦게 온 옛 결과가 새 결과를 덮지 않게
+    let alive = true;
+    void attachmentRepo
+      .pastTripDocs(trips)
+      .then((rows) => {
+        if (!alive) return;
+        setDocs({
+          ids: rows.map((r) => r.id),
+          bytes: rows.reduce((s, r) => s + (r.blob ? r.size : 0), 0),
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
   }, [trips]);
 
   // 두 번 눌러야 지움 (3초 안에)
@@ -37,7 +46,12 @@ export function DeviceDataGroup() {
   const confirm = (key: string, run: () => void | Promise<void>) => {
     if (armed !== key) return setArmed(key);
     setArmed(null);
-    void Promise.resolve(run()).then(() => toast(t('deviceData.cleared')));
+    void Promise.resolve()
+      .then(run)
+      .then(
+        () => toast(t('deviceData.cleared')),
+        () => toast(t('common.failed')),
+      );
   };
 
   const rows = [

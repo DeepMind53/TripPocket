@@ -21,10 +21,13 @@ const DEFAULT_PREFS: CalendarInfoPrefs = { weather: true, holidays: true };
 // 칩을 빨리 연달아 눌러도 앞의 저장이 끝난 뒤 최신 값을 읽어 바꾼다 (덮어쓰기 방지)
 let saving = Promise.resolve();
 function toggle(key: keyof CalendarInfoPrefs) {
-  saving = saving.then(async () => {
-    const cur = await settingsRepo.get(PREFS_KEY, DEFAULT_PREFS);
-    await settingsRepo.set(PREFS_KEY, { ...cur, [key]: !cur[key] });
-  });
+  // 한 번 실패해도 줄이 막히지 않게 실패는 삼킨다 (실패한 누름만 반영 안 됨)
+  saving = saving
+    .then(async () => {
+      const cur = await settingsRepo.get(PREFS_KEY, DEFAULT_PREFS);
+      await settingsRepo.set(PREFS_KEY, { ...cur, [key]: !cur[key] });
+    })
+    .catch(() => undefined);
 }
 
 export interface CalendarInfo {

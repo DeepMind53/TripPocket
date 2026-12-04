@@ -30,7 +30,9 @@ export function NewTripPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const step = (Number(params.get('step')) || 1) as Step;
+  // 주소를 손으로 고쳐 ?step=9처럼 들어와도 빈 화면이 되지 않게 1~3으로 맞춘다
+  const rawStep = Number(params.get('step'));
+  const step: Step = rawStep === 2 || rawStep === 3 ? rawStep : 1;
 
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [range, setRange] = useState<DateRange>({ start: null, end: null });
@@ -92,8 +94,9 @@ export function NewTripPage() {
       if (step > 1) void navigate(-(step - 1));
       else void navigate(`/trips/${trip.id}/plan`, { replace: true });
     } catch {
+      // 저장 실패 (기기 저장 공간 등) — 이름 문제가 아니므로 저장 실패 안내
       setSaving(false);
-      toast(t('newTrip.needTitle'));
+      toast(t('form.failed'));
     }
   }
 

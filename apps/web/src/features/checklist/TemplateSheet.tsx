@@ -8,9 +8,8 @@ import type {
 } from '../../data/repositories/checklistRepo';
 import { templateRepo } from '../../data/repositories/templateRepo';
 import { useTranslation } from '../../i18n';
-import { BottomSheet, Button, IconButton, snackbar, toast } from '../../shared/ui';
+import { BottomSheet, Button, confirmDelete, IconButton, snackbar, toast } from '../../shared/ui';
 import { TEMPLATE_SEEDS } from './templates';
-import { confirmDelete } from '../../shared/ui';
 
 export interface TemplateSheetProps {
   open: boolean;

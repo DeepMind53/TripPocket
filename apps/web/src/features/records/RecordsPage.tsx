@@ -28,11 +28,7 @@ export function RecordsPage() {
   for (const tr of past)
     for (const c of new Set(tr.destinations.flatMap((d) => (d.countryCode ? [d.countryCode] : []))))
       countryTrips.set(c, (countryTrips.get(c) ?? 0) + 1);
-  const countries = [
-    ...new Set(
-      past.flatMap((tr) => tr.destinations.flatMap((d) => (d.countryCode ? [d.countryCode] : []))),
-    ),
-  ];
+  const countries = [...countryTrips.keys()];
 
   // 다녀온 여행이 없으면 0만 있는 숫자 카드·방문 줄을 숨기고 빈 화면 안내 하나만 (docs/31 U9)
   const none = !!trips && past.length === 0;

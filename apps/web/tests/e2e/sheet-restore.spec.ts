@@ -1,16 +1,12 @@
 import { expect, test } from './fixtures';
+import { openSampleTrip } from './helpers';
 
 /**
  * 시트를 연 채 화면이 새로 열려도(휴대폰이 뒤로 간 앱을 다시 그림·새로고침) 같은 대상으로 다시 열린다.
  * 시트 열림과 대상(날짜·일정)을 브라우저 기록에 함께 저장 (2026-11-17 상태 머신 정리)
  */
 test.beforeEach(async ({ page }) => {
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
-  await page.goto('/trips');
-  await page.getByText('도쿄 가을여행').click();
-  await expect(page).toHaveURL(/\/plan/);
+  await openSampleTrip(page);
 });
 
 test('날짜 메뉴: 새로고침해도 그 날의 메뉴', async ({ page }) => {

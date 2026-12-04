@@ -31,6 +31,11 @@ afterEach(() => {
 });
 
 describe('여행 만들기', () => {
+  it('주소의 단계가 1~3 밖이면 첫 단계(어디로)를 보여 준다', async () => {
+    renderAt('/trips/new?step=9');
+    expect(await screen.findByRole('heading', { name: '어디로 떠나세요?' })).toBeInTheDocument();
+  });
+
   it('도시 → 날짜 → 이름 순으로 만들고 일정 화면으로 이동한다', async () => {
     const user = userEvent.setup();
     const router = renderAt('/trips/new');

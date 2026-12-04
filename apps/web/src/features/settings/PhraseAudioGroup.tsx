@@ -49,10 +49,13 @@ export function PhraseAudioGroup() {
     setArmed(false);
     void clearPhraseAudio()
       .then(() => phraseAudioStatus())
-      .then((s) => {
-        setStatus(s);
-        toast(t('deviceData.cleared'));
-      });
+      .then(
+        (s) => {
+          setStatus(s);
+          toast(t('deviceData.cleared'));
+        },
+        () => toast(t('common.failed')),
+      );
   };
   return (
     <section aria-label={t('phrases.audioDataTitle')} className="flex flex-col gap-2">

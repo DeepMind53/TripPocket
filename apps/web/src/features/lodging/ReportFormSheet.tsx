@@ -1,5 +1,6 @@
 import {
   LODGING_TAGS,
+  nightsBetween,
   POPULAR_CURRENCIES,
   type LodgingReportInput,
   type LodgingSite,
@@ -9,7 +10,6 @@ import { useState } from 'react';
 import type { ReportQuery } from '../../data/api/lodging';
 import { saveReport, type ReportsResult } from '../../data/lodgingReports';
 import type { StayQuery } from '../../domain/lodgingLinks';
-import { nightsBetween } from '@trippocket/shared';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { countUse } from '../../shared/lib/usageCount';

@@ -1,4 +1,4 @@
-import type { Trip } from '@trippocket/shared';
+import type { DayNote, Trip } from '@trippocket/shared';
 import { Link } from 'react-router';
 import { useAllDayNotes } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
@@ -9,10 +9,16 @@ import { useTranslation } from '../../i18n';
  */
 export function DayNoteLog({ trips }: { trips: readonly Trip[] }) {
   const { t } = useTranslation();
-  const notes = useAllDayNotes() ?? [];
-  const byTrip = (id: string) => notes.filter((n) => n.tripId === id);
-  const withNotes = [...trips]
-    .filter((tr) => byTrip(tr.id).length > 0)
+  const notes = useAllDayNotes();
+  // 여행별로 한 번에 묶는다 (날짜 순은 저장소가 맞춰 준다)
+  const byTrip = new Map<string, DayNote[]>();
+  for (const n of notes ?? []) {
+    const list = byTrip.get(n.tripId);
+    if (list) list.push(n);
+    else byTrip.set(n.tripId, [n]);
+  }
+  const withNotes = trips
+    .filter((tr) => byTrip.has(tr.id))
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
   if (withNotes.length === 0) return null;
   return (
@@ -26,7 +32,7 @@ export function DayNoteLog({ trips }: { trips: readonly Trip[] }) {
         >
           <span className="text-body-2 font-semibold">{tr.title}</span>
           <ul className="flex flex-col gap-1">
-            {byTrip(tr.id).map((n) => (
+            {(byTrip.get(tr.id) ?? []).map((n) => (
               <li key={n.date} className="flex gap-3 text-body-2">
                 <span className="tabular shrink-0 font-mono text-caption leading-6 text-fg-muted">
                   {n.date.slice(5).replace('-', '.')}

@@ -15,7 +15,6 @@ export function TripCardSave({ pastTrips }: { pastTrips: readonly Trip[] }) {
   const { t } = useTranslation();
   const data = useTripsData(pastTrips.map((tr) => tr.id));
   const [busy, setBusy] = useState<string | null>(null);
-  // 실험실 "여행기 글로 복사" (2026-11-13)
   if (pastTrips.length === 0) return null;
   const recent = [...pastTrips].sort((a, b) => b.startDate.localeCompare(a.startDate));
 

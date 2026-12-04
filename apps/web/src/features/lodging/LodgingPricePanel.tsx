@@ -133,6 +133,9 @@ export function LodgingPricePanel({
     setAgodaText(s.agoda ?? '');
     if (s.domestic !== undefined) setDomestic(s.domestic);
     setResult(null);
+    // 진행 중인 검색도 멈춘다 — 늦게 온 옛 결과가 새 칸 아래에 뜨거나 [검색]이 '검색 중'에 묶이지 않게
+    abort.current?.abort();
+    setReports({ status: 'idle' });
     pricesAbort.current?.abort();
     setGoogle(null);
   };
@@ -179,26 +182,31 @@ export function LodgingPricePanel({
     // 아고다: 붙여 넣은 링크 → 없으면 이름으로 자동 찾기 (서버 1번, 못 찾으면 링크 칸을 연다)
     let agoda = parseAgodaLink(agodaText);
     let found: { candidates: AgodaCandidate[]; failed: LookupFail | null } | undefined;
-    if (!agoda) {
-      const res = await lookupAgoda(q.name, ctrl.signal);
-      if (ctrl.signal.aborted) return;
-      found = res.ok
-        ? { candidates: res.candidates, failed: res.candidates.length ? null : 'none' }
-        : { candidates: [], failed: res.reason };
-      const first = found.candidates[0];
-      agoda = first ? { hid: first.hid } : null;
-      if (!first) setManual(true);
+    try {
+      if (!agoda) {
+        const res = await lookupAgoda(q.name, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        found = res.ok
+          ? { candidates: res.candidates, failed: res.candidates.length ? null : 'none' }
+          : { candidates: [], failed: res.reason };
+        const first = found.candidates[0];
+        agoda = first ? { hid: first.hid } : null;
+        if (!first) setManual(true);
+      }
+      setResult({ q, agoda, domestic, ...(found ? { found } : {}) });
+      setSearches((n) => n + 1);
+      setRecent(
+        saveRecentStay({
+          ...q,
+          domestic,
+          ...(agoda ? { agoda: agodaText.trim() || agodaLinkOf(agoda) } : {}),
+        }),
+      );
+      await loadList(q, agoda, ctrl);
+    } catch {
+      // 예상 못 한 오류에도 [검색]이 '검색 중'에 묶이지 않게
+      if (!ctrl.signal.aborted) setReports({ status: 'error' });
     }
-    setResult({ q, agoda, domestic, ...(found ? { found } : {}) });
-    setSearches((n) => n + 1);
-    setRecent(
-      saveRecentStay({
-        ...q,
-        domestic,
-        ...(agoda ? { agoda: agodaText.trim() || agodaLinkOf(agoda) } : {}),
-      }),
-    );
-    await loadList(q, agoda, ctrl);
   };
 
   /** 자동으로 찾은 후보 중 다른 숙소를 고르면 그 숙소로 링크·기록을 다시 (누를 때 한 번) */
@@ -210,7 +218,9 @@ export function LodgingPricePanel({
     const agoda = { hid: c.hid };
     setResult({ ...result, agoda });
     setReports({ status: 'loading' });
-    void loadList(result.q, agoda, ctrl);
+    void loadList(result.q, agoda, ctrl).catch(() => {
+      if (!ctrl.signal.aborted) setReports({ status: 'error' });
+    });
   };
 
   const paste = async () => {

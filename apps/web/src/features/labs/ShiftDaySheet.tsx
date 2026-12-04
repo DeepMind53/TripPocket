@@ -30,8 +30,14 @@ export function ShiftDaySheet({
     const before = items
       .filter((i) => patches.some((p) => p.id === i.id))
       .map((i) => ({ id: i.id, startTime: i.startTime, endTime: i.endTime }));
-    for (const p of patches)
-      await itemRepo.update(p.id, { startTime: p.startTime, endTime: p.endTime });
+    try {
+      await Promise.all(
+        patches.map((p) => itemRepo.update(p.id, { startTime: p.startTime, endTime: p.endTime })),
+      );
+    } catch {
+      toast(t('form.failed'));
+      return;
+    }
     onOpenChange(false);
     snackbar(
       t(delta > 0 ? 'tool.shiftedLater' : 'tool.shiftedEarlier', {

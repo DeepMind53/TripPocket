@@ -68,6 +68,8 @@ export function PhotoAlbum() {
         await photoRepo.setTag(p.id, photoTag(r.names));
       }
       toast(t('album.done'));
+    } catch {
+      toast(t('album.failed'));
     } finally {
       setBusy(false);
     }

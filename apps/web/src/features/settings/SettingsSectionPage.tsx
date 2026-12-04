@@ -338,6 +338,8 @@ function SectionBody({ id }: { id: string }) {
               </span>
               <span className="flex items-center gap-1">
                 <input
+                  // [기본값으로 되돌리기]로 값이 바뀌면 칸도 새 값으로 (defaultValue는 처음 한 번만 읽힌다)
+                  key={s.fxFeePercent}
                   type="number"
                   inputMode="decimal"
                   min={0}

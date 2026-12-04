@@ -33,6 +33,9 @@ export function PhotoTranslate() {
         setView('photo');
         setResult(r);
       }
+    } catch {
+      // 사진을 줄이지 못했거나(읽을 수 없는 파일) 보내다 끊긴 경우
+      toast(t('photoTranslate.failed'));
     } finally {
       setBusy(false);
     }

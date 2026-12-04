@@ -1,6 +1,6 @@
 import { allCities, todayIn, type ItineraryItem, type Trip } from '@trippocket/shared';
 import { CalendarRange, Check, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { useNavigate, useParams } from 'react-router';
 import { planReflow, type ReflowMode } from '../../domain/schedule';
@@ -58,11 +58,19 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   // 지난 여행도 고칠 수 있게 달력은 여행 시작 달과 오늘 중 이른 달부터
   const calendarFrom = trip.startDate < today ? trip.startDate : today;
 
-  const timezones = [...new Set([trip.timezone, ...allCities().map((c) => c.timezone)])];
+  // 시간대 → 도시 이름 (시간대마다 도시 목록 전체를 다시 훑지 않게 한 번만 묶는다)
+  const cityNamesByTz = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const c of allCities()) {
+      const names = map.get(c.timezone);
+      if (names) names.push(c.ko);
+      else map.set(c.timezone, [c.ko]);
+    }
+    return map;
+  }, []);
+  const timezones = [...new Set([trip.timezone, ...cityNamesByTz.keys()])];
   const tzLabel = (tz: string) => {
-    const names = allCities()
-      .filter((c) => c.timezone === tz)
-      .map((c) => c.ko);
+    const names = cityNamesByTz.get(tz) ?? [];
     return names.length ? `${names.slice(0, 3).join('·')} (${tz})` : tz;
   };
 

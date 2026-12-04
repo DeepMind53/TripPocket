@@ -53,6 +53,22 @@ describe('설정 화면', () => {
   });
 });
 
+describe('환전 수수료 칸 (2026-12-04)', () => {
+  it('기본값으로 되돌리면 수수료율 칸도 기본값으로 바뀐다', async () => {
+    const user = userEvent.setup();
+    updateSettings({ fxFeeEnabled: true, fxFeePercent: 3 });
+    render(
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/settings/fx'] })} />,
+    );
+    const box = await screen.findByRole('region', { name: '환율' });
+    expect(within(box).getByRole('spinbutton')).toHaveValue(3);
+    // 되돌리면 스위치도 꺼지니 다시 켜서 칸을 본다
+    await user.click(screen.getByRole('button', { name: '기본값으로 되돌리기' }));
+    updateSettings({ fxFeeEnabled: true });
+    await waitFor(() => expect(within(box).getByRole('spinbutton')).toHaveValue(1.75));
+  });
+});
+
 describe('설정 저장소', () => {
   it('예전 길찾기 이동수단 설정을 옮겨 오고, 잘못된 값은 기본값', async () => {
     await settingsRepo.set('directions', { mode: 'walk' });
