@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { openSampleTrip } from './helpers';
 
 const place = (id: string, name: string) => ({ id, name, source: 'osm', address: '도쿄' });
 
@@ -29,11 +30,7 @@ test('장소 검색: 늦게 도착한 이전 결과가 새 결과를 덮어쓰�
     return r.fulfill({ json: { places: [place('b', '빠른 카페')], google: false } });
   });
 
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
-  await page.goto('/trips');
-  await page.getByText('도쿄 가을여행').click();
+  await openSampleTrip(page);
   await page.getByRole('link', { name: '장소' }).click();
 
   await page.getByRole('button', { name: '맛집' }).click();

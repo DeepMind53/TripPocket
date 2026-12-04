@@ -7,10 +7,8 @@ import { DomesticMapChoice } from '../common/DomesticMapChoice';
 import { chooseProvider, mountMap } from '../../shared/maps';
 import { OfflineNote } from '../common/OfflineNote';
 
-/** 한국 안 좌표면 국내 (네이버 지도 우선) */
-
 /**
- * 저장한 장소 한 묶음(도시)을 지도에 번호 핀으로 (docs/16 E2).
+ * 저장한 장소 한 묶음(나라)을 지도에 번호 핀으로 (docs/16 E2). 모두 한국 안 좌표면 국내 지도(설정, 기본 네이버).
  * Google 약관: Google에서 받은 좌표는 네이버 지도에 올리지 않는다 (docs/10 §2.1)
  */
 export function SavedMap({

@@ -157,16 +157,17 @@ export function AiPage() {
       } else if (res.reason === 'limit') {
         // 한도 → 네이버 블로그·지도에서 직접 (사용자 요청 2026-10-25)
         const name = (where.anchor as { name?: string }).name;
+        // 한도는 안내 팝업(LimitNoticeSheet)이 따로 뜨고, 같은 링크를 화면 아래에도 둔다
         const q = [
           name,
           ...cats.map((c) => (c === 'custom' ? keyword.trim() : t(`ai.cat.${c}` as 'ai.cat.food'))),
         ]
           .filter(Boolean)
           .join(' ');
-        setLimitLinks(recommendLinks(q, where.domestic));
-        attachFallback(recommendLinks(q, where.domestic));
+        const links = recommendLinks(q, where.domestic);
+        setLimitLinks(links);
+        attachFallback(links);
       } else
-        // 한도는 안내 팝업이 따로 뜬다 (LimitNoticeSheet)
         toast(
           t(
             res.status === 429
@@ -179,7 +180,8 @@ export function AiPage() {
           ),
         );
     } catch {
-      toast(t('ai.noLocation'));
+      // 현재 위치를 못 받은 경우만 위치 안내, 그 밖(기기 저장 실패 등)은 일반 실패
+      toast(t(mode === 'coords' ? 'ai.noLocation' : 'ai.failed'));
     } finally {
       setBusy(false);
     }

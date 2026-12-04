@@ -1,11 +1,10 @@
 import { expect, test } from './fixtures';
+import { seedSample } from './helpers';
 
 test('설정: 다크 테마·글자 크기는 새로고침해도 바로 적용, 12시간 표기는 일정에 반영', async ({
   page,
 }) => {
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
+  await seedSample(page);
 
   await page.goto('/settings/display');
   const display = page.getByRole('region', { name: '화면', exact: true });

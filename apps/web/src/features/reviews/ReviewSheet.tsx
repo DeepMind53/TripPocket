@@ -126,6 +126,9 @@ function ReviewForm({
               : 'review.failed',
         ),
       );
+    } catch {
+      // 동기화 모듈을 못 불러오는 등 — 누른 결과 없이 끝나지 않게
+      toast(t('review.failed'));
     } finally {
       setBusy(false);
     }

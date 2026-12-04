@@ -21,7 +21,11 @@ export function PublicTripPage() {
   const [data, setData] = useState<PublicTrip | null | undefined>(undefined);
 
   useEffect(() => {
-    void shareApi.view(shareId).then((r) => setData(r.ok ? r.data : null));
+    let alive = true;
+    void shareApi.view(shareId).then((r) => alive && setData(r.ok ? r.data : null));
+    return () => {
+      alive = false;
+    };
   }, [shareId]);
 
   if (data === undefined)

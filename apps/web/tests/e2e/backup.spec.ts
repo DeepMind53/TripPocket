@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
+import { clearLocalData, seedSample } from './helpers';
 
 test('백업 파일을 만들고, 데이터를 지운 뒤 그 파일로 복원한다', async ({ page }) => {
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
+  await seedSample(page);
 
   await page.goto('/me');
   await page.getByRole('link', { name: '백업·복원' }).click();
@@ -16,8 +15,7 @@ test('백업 파일을 만들고, 데이터를 지운 뒤 그 파일로 복원�
   await expect(page.getByText('마지막 백업: 오늘')).toBeVisible();
 
   // 데이터 지우기 (개발용 화면)
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: /모두 지우기|전체 삭제|초기화/ }).click();
+  await clearLocalData(page);
 
   await page.goto('/backup');
   const chooser = page.waitForEvent('filechooser');
@@ -35,9 +33,7 @@ test('백업 파일을 만들고, 데이터를 지운 뒤 그 파일로 복원�
 test('백업하면 이 기기에도 한 벌 남아, 파일을 찾지 않고 바로 복원한다 (2026-11-12)', async ({
   page,
 }) => {
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
+  await seedSample(page);
   await page.goto('/backup');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '지금 백업 파일 만들기' }).click();
@@ -49,8 +45,7 @@ test('백업하면 이 기기에도 한 벌 남아, 파일을 찾지 않고 바�
     page.getByText(/마지막 파일 trippocket-backup-\d{4}-\d{2}-\d{2}\.json/),
   ).toBeVisible();
 
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: /모두 지우기|전체 삭제|초기화/ }).click();
+  await clearLocalData(page);
   await page.goto('/backup');
   await recent.getByRole('button', { name: /복원/ }).first().click();
   await expect(page.getByText(/여행 1개/)).toBeVisible();

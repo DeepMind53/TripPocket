@@ -1,16 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openSampleTrip } from './helpers';
 
 /**
  * 입력 시트 닫힘 보호 (docs/31 A1, 2026-11-23 사용자 결정 §9 Q8 ①: 바뀐 내용이 있을 때만 확인 창)
  */
 test.beforeEach(async ({ page }) => {
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
-  await page.goto('/trips');
-  await page.getByText('도쿄 가을여행').click();
-  await expect(page).toHaveURL(/\/plan/);
+  await openSampleTrip(page);
 });
 
 const openAdd = async (page: Page) => {

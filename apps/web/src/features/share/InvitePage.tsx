@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, Link } from 'react-router';
 import { shareApi } from '../../data/api/share';
 import { refreshMe, useAuth } from '../../data/authStore';
-import { db } from '../../data/db';
 import { useTranslation } from '../../i18n';
 import { EmptyState, Spinner } from '../../shared/ui';
 
@@ -28,10 +27,14 @@ export function InvitePage() {
       if (!alive) return;
       if (!r.ok) return setFailed(true);
       if (r.data.status === 'pending') return setPending(true);
-      await db.syncState.delete('lastRev');
-      const { syncNow } = await import('../../data/sync/syncEngine');
-      await syncNow();
-      void navigate(`/trips/${r.data.tripId}/plan`, { replace: true });
+      try {
+        const { resyncFromStart, syncNow } = await import('../../data/sync/syncEngine');
+        await resyncFromStart();
+        await syncNow();
+      } catch {
+        // 받기가 실패해도 멤버는 됐다 — 그 여행으로 가면 다음 동기화 때 채워진다 (빙빙 도는 화면에 멈추지 않게)
+      }
+      if (alive) void navigate(`/trips/${r.data.tripId}/plan`, { replace: true });
     });
     return () => {
       alive = false;

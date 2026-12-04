@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openSampleTrip } from './helpers';
 
 /**
  * 접근성 기본 점검 (23단계): 화면 읽기 프로그램이 읽을 이름이 없는 버튼·링크·입력이 없는지, id 중복, 언어 표시.
@@ -44,12 +45,7 @@ async function audit(page: Page) {
 
 test('주요 화면 접근성 기본 점검', async ({ page }) => {
   test.slow(); // 화면을 많이 돌아 기본 30초에 걸린다
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
-  await page.goto('/trips');
-  await page.getByText('도쿄 가을여행').click();
-  const trip = page.url().replace(/\/plan.*$/, '');
+  const trip = await openSampleTrip(page);
   const pages = [
     '/',
     '/trips',

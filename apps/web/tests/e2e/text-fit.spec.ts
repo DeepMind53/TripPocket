@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { openSampleTrip, setLargestText } from './helpers';
 
 /**
  * 작은 화면·큰 글씨에서 글자가 단어 중간에서 끊기지 않는다 (사용자 요청 2026-11-02).
@@ -38,23 +39,8 @@ for (const [width, scale] of [
   test(`${width}px·글자 ${scale}%: 단어 중간에서 끊기지 않는다`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 760 });
-    await page.goto('/dev/db');
-    await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-    await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
-    await page.goto('/trips');
-    await page.getByText('도쿄 가을여행').click();
-    await expect(page).toHaveURL(/\/plan/);
-    const trip = page.url().replace(/\/plan.*$/, '');
-    if (scale === 99) {
-      await page.goto('/settings/display');
-      await page.getByRole('slider', { name: '글자 크기' }).focus();
-      await page.keyboard.press('End');
-      await expect
-        .poll(() =>
-          page.evaluate(() => document.documentElement.style.getPropertyValue('--tp-font')),
-        )
-        .toBe('0.99');
-    }
+    const trip = await openSampleTrip(page);
+    if (scale === 99) await setLargestText(page);
     const found: Record<string, string[]> = {};
     for (const path of [
       '/',

@@ -34,18 +34,20 @@ const CATEGORIES: { kind: ItemKind; key: 'food' | 'cafe' | 'place' | 'shopping' 
   { kind: 'lodging', key: 'lodging' },
 ];
 
-/**
- * S-14 장소 찾기 (18단계): 카테고리 + 검색 → 일정의 '가고 싶은 곳'에 담기 / 저장 / 지도.
- * 평점·영업시간은 일정에 담은 뒤 일정 편집에서 [영업시간·평점 보기] (Google 무료 사용량 아끼기, docs/10 §6.2)
- * 2026-10-27 사용자 요청:
- * - 하트 = 저장 탭에 바로 반영(채운 하트), 한 번 더 누르면 저장 취소
- * - [+]는 이 나라로 가는(끝나지 않은·고칠 수 있는) 여행이 있을 때만. 여럿이면 여행을 골라 그 여행의 '가고 싶은 곳'에
- */
 /** 장소 탭 검색 상태 — 시작 전 / 찾는 중 / 결과 / 한도(바로가기 링크) / 실패 */
 type SearchState =
   | { status: 'idle' }
   | { status: 'loading' | 'error' | 'done'; results: PlaceSummary[] | null }
   | { status: 'limit'; links: FallbackLink[] };
+
+/**
+ * S-14 장소 찾기 (18단계): 카테고리 + 검색 → 일정의 '가고 싶은 곳'에 담기 / 저장 / 지도.
+ * 평점·영업시간은 일정에 담은 뒤 일정 편집에서 [영업시간·평점 보기] (Google 무료 사용량 아끼기, docs/10 §6.2)
+ * 한도로 검색이 막히면 지도 서비스에서 직접 찾는 링크 (사용자 요청 2026-10-25)
+ * 2026-10-27 사용자 요청:
+ * - 하트 = 저장 탭에 바로 반영(채운 하트), 한 번 더 누르면 저장 취소
+ * - [+]는 이 나라로 가는(끝나지 않은·고칠 수 있는) 여행이 있을 때만. 여럿이면 여행을 골라 그 여행의 '가고 싶은 곳'에
+ */
 
 export function PlacesPage() {
   const { t } = useTranslation();
@@ -66,7 +68,6 @@ export function PlacesPage() {
   const results = 'results' in search ? search.results : null;
   const limitLinks = search.status === 'limit' ? search.links : [];
 
-  // 한도로 검색이 막히면 지도 서비스에서 직접 (사용자 요청 2026-10-25)
   if (!trip) return null;
   const city = trip.destinations[0]?.name ?? '';
   // 저장할 때 나라도 같이 (저장 탭 나라 칸·일정 추가에서 그 나라만 보여 주기)
@@ -216,47 +217,53 @@ export function PlacesPage() {
         <p className="text-body-2 text-fg-sub">{t('placeSearch.none')}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
-          {results.map((p) => (
-            <li key={`${p.source}:${p.id}`} className="flex items-center gap-1 py-2">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-body-2 font-medium">{p.name}</span>
-                <span className="truncate text-caption text-fg-muted">
-                  {[p.category, p.address].filter(Boolean).join(' · ')}
+          {results.map((p) => {
+            // 줄마다 저장 여부는 한 번만 찾는다 (저장 목록 × 결과 수만큼 세 번씩 돌던 것)
+            const had = !!savedOf(p);
+            return (
+              <li key={`${p.source}:${p.id}`} className="flex items-center gap-1 py-2">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-body-2 font-medium">{p.name}</span>
+                  <span className="truncate text-caption text-fg-muted">
+                    {[p.category, p.address].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
-              </span>
-              <IconButton
-                label={t('placeSearch.openMap', { name: p.name })}
-                icon={<MapPin />}
-                onClick={() =>
-                  openMapLink(
-                    placeLink(
-                      p.source === 'osm' ? 'google' : p.source,
-                      {
-                        name: p.name,
-                        address: p.address,
-                        ...(p.coords ? { coords: p.coords } : {}),
-                        ...(p.source === 'google' ? { googlePlaceId: p.id } : {}),
-                      },
-                      window.location.hostname,
-                    ),
-                  )
-                }
-              />
-              <IconButton
-                label={t(savedOf(p) ? 'places.unsave' : 'places.save', { name: p.name })}
-                aria-pressed={!!savedOf(p)}
-                icon={<Heart className={cn(savedOf(p) && 'fill-danger text-danger')} />}
-                onClick={() => void toggleSave(p)}
-              />
-              <IconButton
-                label={t('places.addToTrip', { name: p.name })}
-                icon={<Plus />}
-                tone="tint"
-                disabled={targets.length === 0}
-                onClick={() => (targets.length === 1 ? void addTo(targets[0]!, p) : setPicking(p))}
-              />
-            </li>
-          ))}
+                <IconButton
+                  label={t('placeSearch.openMap', { name: p.name })}
+                  icon={<MapPin />}
+                  onClick={() =>
+                    openMapLink(
+                      placeLink(
+                        p.source === 'osm' ? 'google' : p.source,
+                        {
+                          name: p.name,
+                          address: p.address,
+                          ...(p.coords ? { coords: p.coords } : {}),
+                          ...(p.source === 'google' ? { googlePlaceId: p.id } : {}),
+                        },
+                        window.location.hostname,
+                      ),
+                    )
+                  }
+                />
+                <IconButton
+                  label={t(had ? 'places.unsave' : 'places.save', { name: p.name })}
+                  aria-pressed={had}
+                  icon={<Heart className={cn(had && 'fill-danger text-danger')} />}
+                  onClick={() => void toggleSave(p)}
+                />
+                <IconButton
+                  label={t('places.addToTrip', { name: p.name })}
+                  icon={<Plus />}
+                  tone="tint"
+                  disabled={targets.length === 0}
+                  onClick={() =>
+                    targets.length === 1 ? void addTo(targets[0]!, p) : setPicking(p)
+                  }
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       {results !== null && targets.length === 0 && (

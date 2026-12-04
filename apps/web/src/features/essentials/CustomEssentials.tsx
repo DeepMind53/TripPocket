@@ -1,6 +1,6 @@
 import type { ChecklistItem } from '@trippocket/shared';
 import { Check, Trash2, Users } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
@@ -54,10 +54,22 @@ export function CustomEssentials({ tripId, items }: { tripId: string; items: Che
 function CustomLine({ item }: { item: ChecklistItem }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<string | null>(null);
+  // Enter·Esc로 끝낸 뒤 칸이 사라지며 blur가 한 번 더 와도 다시 저장하지 않게 (Esc는 취소)
+  const finished = useRef(false);
   const shared = item.shared === true;
+  const start = () => {
+    finished.current = false;
+    setEditing(item.text);
+  };
   const save = () => {
+    if (finished.current) return;
+    finished.current = true;
     if (editing !== null && editing.trim() && editing.trim() !== item.text)
       void checklistRepo.renameItem(item.id, editing);
+    setEditing(null);
+  };
+  const cancel = () => {
+    finished.current = true;
     setEditing(null);
   };
   return (
@@ -90,14 +102,14 @@ function CustomLine({ item }: { item: ChecklistItem }) {
           onBlur={save}
           onKeyDown={(e) => {
             if (e.key === 'Enter') save();
-            if (e.key === 'Escape') setEditing(null);
+            if (e.key === 'Escape') cancel();
           }}
           className="h-10 min-w-0 flex-1 rounded-btn border border-line bg-surface px-2 text-body-2"
         />
       ) : (
         <button
           type="button"
-          onClick={() => setEditing(item.text)}
+          onClick={start}
           aria-label={t('essentials.custom.rename', { name: item.text })}
           className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center text-left"
         >

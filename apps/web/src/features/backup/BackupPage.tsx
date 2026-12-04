@@ -3,6 +3,7 @@ import { Download, History, ShieldCheck, ShieldAlert, Upload } from 'lucide-reac
 import { useEffect, useRef, useState } from 'react';
 import {
   backupFileName,
+  backupFileNameAt,
   createBackup,
   lastBackupAt,
   markBackedUp,
@@ -42,11 +43,27 @@ export function BackupPage() {
   const [photos, setPhotos] = useState<{ count: number; bytes: number } | null>(null);
 
   useEffect(() => {
-    void lastBackupAt().then(setLast);
-    void photoStats().then(setPhotos);
-    void listLocalBackups().then(setRecent);
-    void navigator.storage?.estimate?.().then((e) => setUsage(e.usage ?? null));
-    void navigator.storage?.persisted?.().then(setPersisted);
+    // 화면을 떠난 뒤 늦게 온 값은 버린다. 저장공간 API는 브라우저에 따라 거절할 수 있어 조용히 넘긴다
+    let alive = true;
+    const keep =
+      <T,>(set: (v: T) => void) =>
+      (v: T) => {
+        if (alive) set(v);
+      };
+    void lastBackupAt().then(keep(setLast));
+    void photoStats().then(keep(setPhotos));
+    void listLocalBackups().then(keep(setRecent));
+    void navigator.storage
+      ?.estimate?.()
+      .then((e) => keep(setUsage)(e.usage ?? null))
+      .catch(() => {});
+    void navigator.storage
+      ?.persisted?.()
+      .then(keep(setPersisted))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   async function backup() {
@@ -69,6 +86,9 @@ export function BackupPage() {
         setLast(await lastBackupAt());
         toast(t('backup.done'));
       }
+    } catch {
+      // 기기 DB 읽기·파일 저장이 실패해도 누른 결과 없이 끝나지 않게
+      toast(t('backup.error.createFailed'));
     } finally {
       setBusy(false);
     }
@@ -115,7 +135,7 @@ export function BackupPage() {
   }
 
   async function protect() {
-    const ok = (await navigator.storage?.persist?.()) ?? false;
+    const ok = (await navigator.storage?.persist?.().catch(() => false)) ?? false;
     setPersisted(ok);
     toast(ok ? t('backup.protected') : t('backup.protectDenied'));
   }
@@ -169,7 +189,7 @@ export function BackupPage() {
           {last && (
             // 휴대폰 파일 창에서 찾기 쉽게 마지막 파일 이름 (보통 다운로드 폴더)
             <p className="text-caption break-all text-fg-muted">
-              {t('backup.lastFile', { name: `trippocket-backup-${last.slice(0, 10)}.json` })}
+              {t('backup.lastFile', { name: backupFileNameAt(last) })}
             </p>
           )}
         </section>

@@ -1,17 +1,5 @@
-import { type Locator, type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { createTrip } from './helpers';
-
-async function drag(page: Page, handle: Locator, target: Locator) {
-  const s = await handle.boundingBox();
-  const t = await target.boundingBox();
-  if (!s || !t) throw new Error('끌 대상이 화면에 없어요');
-  await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2 + 8, { steps: 4 });
-  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 20 });
-  await page.mouse.up();
-}
+import { createTrip, drag } from './helpers';
 
 test('준비물: 템플릿 → 그룹 사이 드래그 → 저장 → 새로고침해도 유지', async ({ page }) => {
   await createTrip(page, '준비물 확인 여행');

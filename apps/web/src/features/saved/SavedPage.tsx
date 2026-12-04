@@ -46,11 +46,14 @@ const openPlace = (p: SavedPlace) =>
     ),
   );
 
-/** 나라 이름 (브라우저가 아는 이름) */
+/** 나라 이름 (브라우저가 아는 이름). 나라 칸마다 그릴 때 부르니 이름표 도구는 한 번만 만든다 */
+let regionNames: Intl.DisplayNames | null | undefined;
 function countryName(code: string): string {
   try {
-    return new Intl.DisplayNames(['ko'], { type: 'region' }).of(code) ?? code;
+    regionNames ??= new Intl.DisplayNames(['ko'], { type: 'region' });
+    return regionNames.of(code) ?? code;
   } catch {
+    regionNames = null;
     return code;
   }
 }

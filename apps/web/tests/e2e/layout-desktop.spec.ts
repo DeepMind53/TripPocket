@@ -1,6 +1,5 @@
-import { type Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { createTrip } from './helpers';
+import { box, createTrip } from './helpers';
 
 // 실제 PC처럼 스크롤바를 보이게 띄운다 (Playwright 기본값은 스크롤바 숨김이라 화면 밀림을 재현 못 함)
 test.use({
@@ -9,17 +8,6 @@ test.use({
   hasTouch: false,
   launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
 });
-
-async function box(locator: Locator) {
-  const b = await locator.boundingBox();
-  if (!b) throw new Error('요소가 화면에 없어요');
-  return {
-    x: Math.round(b.x),
-    y: Math.round(b.y),
-    w: Math.round(b.width),
-    h: Math.round(b.height),
-  };
-}
 
 test('PC 화면: 도시 검색 결과가 길어져도(스크롤바 생김) 검색창이 옆으로 밀리지 않는다', async ({
   page,
@@ -80,8 +68,8 @@ test('넓은 화면에서 ⚡ 버튼은 앱 영역 안쪽에 붙는다', async (
   await page.goto('/');
   const fab = page.getByRole('button', { name: '빠른 메뉴' });
   await expect(fab).toBeVisible();
-  const box = (await fab.boundingBox())!;
+  const b = await box(fab);
   const appRight = (1024 + 560) / 2;
-  expect(box.x + box.width).toBeLessThanOrEqual(appRight);
-  expect(box.x + box.width).toBeGreaterThan(appRight - 40);
+  expect(b.x + b.w).toBeLessThanOrEqual(appRight);
+  expect(b.x + b.w).toBeGreaterThan(appRight - 40);
 });

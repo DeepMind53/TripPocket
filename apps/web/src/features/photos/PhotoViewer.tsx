@@ -38,11 +38,12 @@ export function PhotoViewer({
   const [draft, setDraft] = useState(photo.text ?? '');
   const items = useLiveQuery(() => itemRepo.listByTrip(tripId), [tripId]) ?? [];
   const current = items.find((i) => i.id === photo.itemId);
-  const [date, setDate] = useState<string>(current?.date ?? '');
+  // 고른 날짜 (null = 아직 안 고름 → 지금 일정의 날짜). ''는 "가고 싶은 곳"이라 따로 둔다
+  const [date, setDate] = useState<string | null>(null);
   const dates = [...new Set(items.map((i) => i.date ?? ''))].sort((a, b) =>
     a === '' ? 1 : b === '' ? -1 : a.localeCompare(b),
   );
-  const pick = date || (current?.date ?? '');
+  const pick = date ?? current?.date ?? '';
   const sameDay = items.filter((i) => (i.date ?? '') === pick && i.kind !== 'note');
   const parsed = photo.text !== undefined ? parseReceipt(draft) : null;
   const sum = parsed?.lines.reduce((a, l) => a + l.price, 0) ?? 0;
@@ -100,7 +101,9 @@ export function PhotoViewer({
             loading={busy}
             onClick={() => {
               setBusy(true);
-              void translate(rows).finally(() => setBusy(false));
+              void translate(rows)
+                .catch(() => toast(t('photos.translateFailed')))
+                .finally(() => setBusy(false));
             }}
           >
             {t('photos.translate')}
@@ -176,7 +179,7 @@ export function PhotoViewer({
           </section>
         )}
 
-        {/* 실험실 "사진 속 장소" (2026-11-11) */}
+        {/* 사진 속 장소 (2026-11-11, 11-13부터 늘 켜짐) */}
         <LandmarkFinder photo={photo} />
 
         {/* 다른 일정으로 옮기기: 날짜 → 그날 일정 */}

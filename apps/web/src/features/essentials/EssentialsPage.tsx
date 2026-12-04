@@ -1,6 +1,5 @@
 import { diffDays, ESSENTIALS_CHECKED_AT, eventsFor, flagEmoji, todayIn } from '@trippocket/shared';
-import { Gift, IdCard } from 'lucide-react';
-import { Check, ExternalLink, TriangleAlert } from 'lucide-react';
+import { Check, ExternalLink, Gift, IdCard, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useTrip } from '../../data/hooks';
@@ -233,11 +232,13 @@ function EssentialLine({ row, tripId }: { row: EssentialRow; tripId: string }) {
             {t('essentials.fromDays', { n: item.fromDaysBefore })}
           </span>
         )}
-        {row.note && <span className="text-caption text-success">{row.note}</span>}
+        {row.note && (
+          <span className="text-caption whitespace-pre-line text-success">{row.note}</span>
+        )}
         {row.warn && (
           <span
             role="alert"
-            className="flex items-center gap-1 text-caption font-semibold text-warning"
+            className="flex items-start gap-1 text-caption font-semibold whitespace-pre-line text-warning"
           >
             <TriangleAlert aria-hidden="true" className="size-3.5" />
             {row.warn}
