@@ -55,6 +55,11 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **역·터미널 예약 동선**: `domain/dayTools.ts` `stationEnds`·`dayLegs`·`routePoints` — 기차·버스·픽업 예약 일정은 이전 장소 → 출발역, 도착역(예약 `end.coords`) → 다음 장소. 걷는 거리 알약(`LegLine`)·지도 순서선과 도착역 핀(`TripMap`, `domain/dayRoute.ts` `exitOf`)·미니맵·하루 동선 길찾기·숙소까지 거리에 씀 (2026-12-03)
 - **일정 메모 사진·문서**: 예약 문서와 같은 저장소·부품(`BookingDocs` `ownerKey`). 붙인 곳 칸에 `item:<일정 id>`(`attachmentRepo.itemDocKey`), 서버 `POST /api/trips/:tripId/items/:itemId/attachments`. 붙이기는 일정 고치기, 상세에서는 열기만 (2026-12-03)
 - **음식점 예약 앱 (실험실 `restaurantReserve`)**: `domain/reserveLinks.ts`(링크 판별·찾기 주소) + `features/itinerary/ReserveSheet.tsx`. 국내 여행의 음식점 예약 카드(`BookingCard`)·맛집 일정 상세(`ItemDetailSheet`)의 [예약하기] → 네이버 예약·캐치테이블·테이블링. 붙여 둔 링크(`reserveLinks`, 일정 또는 연결된 음식점 예약에)는 예약 화면을 바로, 없으면 이름으로 찾기(테이블링은 웹 검색 `tabling.co.kr/search?keyword=`). 한 줄에 로고 버튼 셋, 로고는 `public/reserve/*.png`(서비스 워커가 미리 받음). 가게 등록 여부를 알려 주는 공개 API가 없어 외부 호출 없음 (2026-12-04)
+- **동기화 주기 (docs/35 A4)**: `data/sync/syncSchedule.ts`(간격·쉬기 계산) + `syncTriggers.ts` — 실패하면 30초→최대 10분, 화면이 가려졌거나 3분 동안 만지지 않으면 주기 동기화를 쉬고 다시 만지면 바로. 고친 직후(3초)·온라인·화면 복귀는 그대로
+- **실패 안내 (docs/35 A5)**: 누르는 동작은 `shared/lib/runWithToast.ts`로 감싼다 — 예외나 `{ok:false}`면 실패 문구
+- **하루 한도 (docs/35 A6)**: 서버의 사람별 하루 한도는 모두 `repositories/userDailyRepo.ts`의 `seoulToday`(한국 자정) 기준·DB 저장 (AI·장소 검색·번역·후기 포인트·길 조회·영수증)
+- **시계 (docs/35 A9)**: `useMinuteClock`은 앱 전체가 타이머 하나를 함께 쓴다. 여행 카드 일정 수는 `itemRepo.countByTrip`
+- **그림 카드 글자 맞추기**: `shared/lib/svgText.ts` `fitText` — 여행 카드·도장 이미지의 긴 이름을 줄이고 …로 자름
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`
