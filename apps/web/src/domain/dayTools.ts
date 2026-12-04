@@ -1,4 +1,4 @@
-import type { Booking, Coords, ItineraryItem } from '@trippocket/shared';
+import { distanceKm, type Booking, type Coords, type ItineraryItem } from '@trippocket/shared';
 
 /** 이보다 먼 구간은 걷거나 대중교통으로 가는 거리가 아니다 (비행기·다른 나라) — 거리·이동 시간 표시에서 뺀다 (km) */
 export const FAR_LEG_KM = 200;
@@ -220,3 +220,29 @@ export function nextStop<T extends Pick<ItineraryItem, 'startTime' | 'kind'>>(
 
 /** 출발 시각 여유 (분) — 길 찾기·환승·입장 대기 (사용자 요청 2026-10-27 "마진을 조금 더") */
 export const LEAVE_MARGIN_MIN = 10;
+
+/** 많이 걷는 날 기준 (직선거리 합, docs/35 B6) */
+export const HEAVY_WALK_KM = 10;
+
+/**
+ * 하루 이동 거리 (실험실 "하루 이동 거리", docs/35 B6): 걷는 구간 합 + 기차·버스 구간 합 (모두 직선거리).
+ * 다른 나라로 건너가는 먼 구간(FAR_LEG_KM 넘음)은 걷기에서 뺀다
+ */
+export function dayDistance<
+  T extends Pick<ItineraryItem, 'id' | 'kind' | 'place' | 'transport' | 'bookingId'>,
+>(
+  items: readonly T[],
+  endsOf: (item: T) => StationEnds | null,
+): { walkKm: number; rideKm: number } {
+  let walkKm = 0;
+  for (const leg of dayLegs(items, endsOf).values()) {
+    const km = distanceKm(leg.from, leg.to);
+    if (km <= FAR_LEG_KM) walkKm += km;
+  }
+  let rideKm = 0;
+  for (const i of items) {
+    const ends = endsOf(i);
+    if (ends?.enter && ends.exit) rideKm += distanceKm(ends.enter, ends.exit);
+  }
+  return { walkKm, rideKm };
+}

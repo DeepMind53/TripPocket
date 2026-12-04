@@ -703,3 +703,56 @@ it('기존 장소에 연결한 티켓은 사라지지 않고 그 장소 카드 �
   // 위쪽 "이날 예약" 줄에는 따로 없다
   expect(screen.queryByRole('list', { name: '이날 예약' })).toBeNull();
 });
+
+describe('3단계 실험실 (docs/35)', () => {
+  afterEach(async () => {
+    const { setLab } = await import('../../data/labsStore');
+    for (const id of ['bookingDrift', 'dayDistance'] as const) setLab(id, false, { silent: true });
+  });
+
+  it('예약 시각 맞추기 (B5): 연결한 예약 시각이 다르면 알리고 [맞추기]로 일정 시각을 바꾼다', async () => {
+    const { setLab } = await import('../../data/labsStore');
+    setLab('bookingDrift', true, { silent: true });
+    const item = await itemRepo.create({
+      tripId,
+      date: '2026-10-24',
+      kind: 'activity',
+      title: '인력거 투어',
+      startTime: '10:00',
+    });
+    const b = await bookingRepo.create({
+      tripId,
+      kind: 'tour',
+      title: '인력거 투어',
+      start: { date: '2026-10-24', time: '14:00' },
+      attachedItemId: item.id,
+    });
+    await itemRepo.update(item.id, { bookingId: b.id });
+    await renderPlan('?day=all');
+    expect(await screen.findByText('예약은 14:00이에요')).toBeInTheDocument();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole('button', { name: '맞추기' }));
+    await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBe('14:00'));
+    await waitFor(() => expect(screen.queryByText('예약은 14:00이에요')).not.toBeInTheDocument());
+  });
+
+  it('하루 이동 거리 (B6): 날짜 아래 걷는 거리 한 줄', async () => {
+    const { setLab } = await import('../../data/labsStore');
+    setLab('dayDistance', true, { silent: true });
+    for (const [title, lat] of [
+      ['A', 35.68],
+      ['B', 35.7],
+    ] as const)
+      await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'place',
+        title,
+        place: { name: title, coords: { lat, lng: 139.7 } },
+      });
+    await renderPlan('?day=all');
+    expect(
+      await within(day('1일차 · 10.24 (토)')).findByText(/^걷기 2\.\dkm · 약/),
+    ).toBeInTheDocument();
+  });
+});

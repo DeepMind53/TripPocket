@@ -1,3 +1,4 @@
+import { distanceKm } from '@trippocket/shared';
 import {
   currentItemId,
   dayText,
@@ -6,6 +7,7 @@ import {
   legSources,
   routePoints,
   stationEnds,
+  dayDistance,
   nextStop,
   pastItemIds,
   visitableItemIds,
@@ -208,6 +210,13 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     expect(stationEnds(flight, booking)).toBeNull();
     const m = dayLegs([place('a', A), { ...train, bookingId: undefined }, place('b', B)], endsOf);
     expect(m.get('b')).toEqual({ from: A, to: B });
+  });
+
+  it('하루 이동 거리: 걷는 구간 합과 기차 구간 합 (docs/35 B6)', () => {
+    const d = dayDistance([place('a', A), train, place('b', B)], endsOf);
+    expect(d.walkKm).toBeCloseTo(distanceKm(A, KYOTO) + distanceKm(OSAKA, B), 5);
+    expect(d.rideKm).toBeCloseTo(distanceKm(KYOTO, OSAKA), 5);
+    expect(dayDistance([place('a', A)], endsOf)).toEqual({ walkKm: 0, rideKm: 0 });
   });
 
   it('지도·동선 점: 출발역 다음에 도착역', () => {

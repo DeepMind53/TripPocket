@@ -14,9 +14,12 @@ export function DayHoursSheet({
   hours,
   open,
   onOpenChange,
+  itemsAt,
 }: {
   date: LocalDate | null | undefined;
   hours: Hours | undefined;
+  /** 비 오는 시간 줄에 그 시간 일정 이름 (실험실 "비 오는 시간 일정", docs/35 B18) */
+  itemsAt?: ReadonlyMap<number, string[]> | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -28,13 +31,19 @@ export function DayHoursSheet({
       title={date ? t('weatherPage.hoursTitle', { date: formatMonthDay(date) }) : ''}
       autoFocusInput={false}
     >
-      {hours && <HourList hours={hours} />}
+      {hours && <HourList hours={hours} itemsAt={itemsAt} />}
     </BottomSheet>
   );
 }
 
 /** 그날 시간대별 날씨 (0~23시, 지금 시각 이후 먼저 보이게 하지는 않고 하루 전체) */
-function HourList({ hours }: { hours: Hours }) {
+function HourList({
+  hours,
+  itemsAt,
+}: {
+  hours: Hours;
+  itemsAt: ReadonlyMap<number, string[]> | undefined;
+}) {
   const { t } = useTranslation();
   return (
     <ul aria-label={t('weatherPage.hoursList')} className="flex flex-col divide-y divide-line pb-2">
@@ -56,7 +65,14 @@ function HourList({ hours }: { hours: Hours }) {
               {t('weatherPage.hour', { h })}
             </span>
             <WeatherIcon kind={look.kind} className="size-6 shrink-0" />
-            <span className="min-w-0 flex-1 text-body-2">{look.label}</span>
+            <span className="min-w-0 flex-1 text-body-2">
+              {look.label}
+              {wet && itemsAt?.get(h) && (
+                <span className="block truncate text-caption text-primary">
+                  {itemsAt.get(h)!.join(', ')}
+                </span>
+              )}
+            </span>
             <span className="tabular text-body-2 font-semibold">{Math.round(temp)}°</span>
           </li>
         );

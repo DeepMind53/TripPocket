@@ -1579,6 +1579,26 @@
       "restaurantReserve": {
         "name": "음식점 예약 앱",
         "desc": "맛집·음식점 예약에 [예약하기]\n네이버·캐치테이블·테이블링을 열어요\n국내 여행에서만 보여요"
+      },
+      "bookingDrift": {
+        "name": "예약 시각 맞추기",
+        "desc": "연결한 예약과 일정 시각이\n다르면 알려요"
+      },
+      "dayDistance": {
+        "name": "하루 이동 거리",
+        "desc": "날짜 아래에 걷는 거리·시간과\n기차 거리를 보여요"
+      },
+      "luggageHold": {
+        "name": "짐 맡기기 안내",
+        "desc": "체크아웃 뒤 출발까지 길면\n근처 보관함을 찾아 줘요"
+      },
+      "stationToStay": {
+        "name": "도착역에서 숙소까지",
+        "desc": "기차·버스로 하루가 끝나면\n숙소까지 거리를 보여요"
+      },
+      "rainHours": {
+        "name": "비 오는 시간 일정",
+        "desc": "일정 시각에 비가 오면\n야외 일정에 표시해요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2493,7 +2513,8 @@
     "todayShareText": "10.29 (목) 2일차\n09:00 츠키지 장외시장\n11:00 센소지",
     "meetupPlace": "신주쿠역 동쪽 출구",
     "tripMark": "여행 설정에서 이모지 아래\n아이콘·도장을 골라요",
-    "restaurantReserve": "맛집 일정을 열고 [예약하기]를 눌러요"
+    "restaurantReserve": "맛집 일정을 열고 [예약하기]를 눌러요",
+    "luggageStation": "도쿄역"
   },
   "currencyName": {
     "USD": "미국 달러",
@@ -3406,5 +3427,37 @@
   },
   "lodgingPick": {
     "button": "이날 숙소"
+  },
+  "drift": {
+    "time": "예약은 {{time}}이에요",
+    "dateTime": "예약은 {{date}} {{time}}이에요",
+    "date": "예약은 {{date}}이에요",
+    "fix": "맞추기",
+    "keep": "그대로 두기",
+    "fixed": "예약 시각에 맞췄어요"
+  },
+  "dayDistance": {
+    "walk": "걷기 {{km}} · 약 {{min}}",
+    "train": "기차 {{km}}",
+    "straight": "(직선)",
+    "heavy": "많이 걷는 날"
+  },
+  "luggage": {
+    "chip": "출발까지 {{h}}시간 · 짐 맡기기",
+    "title": "짐 맡기기",
+    "tip": "체크아웃 뒤 호텔에 맡기면\n대부분 무료예요",
+    "nearStay": "숙소 근처 보관함",
+    "nearStation": "{{name}} 근처 보관함",
+    "local": "현지어로: {{phrase}}"
+  },
+  "stationStay": {
+    "walk": "숙소까지 {{distance}} · 걸어서 {{min}}분",
+    "far": "숙소까지 {{distance}} · 택시·대중교통 추천",
+    "route": "길찾기"
+  },
+  "rainHours": {
+    "chip": "{{h}}시 비 {{p}}%",
+    "planB": "Plan B로 바꾸기",
+    "indoor": "근처 실내 찾기"
   }
 }

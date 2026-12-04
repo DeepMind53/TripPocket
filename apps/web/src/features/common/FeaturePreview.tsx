@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { DayDistanceLine } from '../itinerary/DayDistanceLine';
 import { RESERVE_LOGO } from '../../domain/reserveLinks';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
@@ -627,6 +628,63 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
             {t('sample.restaurantReserve')}
           </p>
         </div>
+      );
+    // docs/35 3단계 실험실 (2026-12-04)
+    case 'bookingDrift':
+      return day(
+        <>
+          {row(1, '10:00', t('sample.sensoji'))}
+          <p className="flex flex-wrap items-center gap-x-2 px-4 pb-2 text-caption">
+            <span className="font-medium text-warning">{t('drift.time', { time: '14:00' })}</span>
+            <span className="font-semibold text-primary">{t('drift.fix')}</span>
+            <span className="text-fg-muted">{t('drift.keep')}</span>
+          </p>
+        </>,
+      );
+    case 'dayDistance':
+      return day(
+        <>
+          <div className="px-4">
+            <DayDistanceLine walkKm={11.2} rideKm={120} />
+          </div>
+          {row(1, '09:00', t('sample.sensoji'))}
+          {row(2, '12:00', t('sample.tsukiji'))}
+        </>,
+      );
+    case 'luggageHold':
+      return day(
+        <>
+          <p className="flex items-center gap-2 rounded-btn bg-warning/10 px-3 py-2 text-caption text-fg-sub">
+            <Luggage aria-hidden="true" className="size-4 shrink-0 text-primary" />
+            {t('labs.checkoutAt', { time: '11:00', name: t('sample.shinjukuHotel') })}
+          </p>
+          <p className="flex items-center gap-1.5 px-3 py-2 text-caption font-medium text-primary">
+            <Luggage aria-hidden="true" className="size-3.5" />
+            {t('luggage.chip', { h: 8 })}
+          </p>
+        </>,
+      );
+    case 'stationToStay':
+      return day(
+        <>
+          {row(1, '16:30', t('sample.luggageStation'))}
+          <p className="flex flex-wrap items-center gap-x-2 px-4 pb-2 pl-9 text-caption text-fg-sub">
+            {t('stationStay.walk', { distance: '650m', min: 9 })}
+            <span className="font-semibold text-primary">{t('stationStay.route')}</span>
+          </p>
+        </>,
+      );
+    case 'rainHours':
+      return day(
+        <>
+          {row(1, '14:00', t('sample.sensoji'))}
+          <p className="flex flex-wrap items-center gap-x-2 px-4 pb-2 text-caption">
+            <span className="tabular font-medium text-primary">
+              {t('rainHours.chip', { h: 14, p: 70 })}
+            </span>
+            <span className="font-semibold text-primary">{t('rainHours.indoor')}</span>
+          </p>
+        </>,
       );
     case 'placeTips':
       return day(

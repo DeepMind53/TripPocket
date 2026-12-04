@@ -64,6 +64,8 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **백업 복원 미리보기 (docs/35 B12)**: `domain/backupPreview.ts` `compareBackup` — 파일의 여행 목록, 전체 바꾸기 때 사라질(이 기기에만 있는) 여행 경고
 - **여행 끝난 뒤 자동 백업 (docs/35 B20)**: `data/services/autoTripBackup.ts` — 귀국 다음 날부터 7일 안에 홈을 열면 한 번, 사진 빼고 기기 파일 공간(`localBackups`, 최근 5개)에. 끄기는 백업 화면 스위치(`tp-auto-backup`)
 - **주인 탈퇴 (docs/35 A7)**: 서버 `repositories/ownerHandover.ts` — 먼저 들어온 편집 일행이 새 주인(함께 쓰는 행도 넘김, `member_notices` → 동기화 받기 `notices`로 한 번 안내), 보기 일행만 있으면 여행 전체를 삭제 표시로 내려보냄
+- **일정 화면 성능 (docs/35 A3)**: `DaySection`은 `memo` — `PlanPage`가 날짜별 값(`itemsByDate`·`perDay`·`sunByDay`)을 묶고 함수는 `dayCb`(최신 상태는 ref)로 고정해 넘긴다. 날짜 칸 함수는 날짜를 받는다(`onAdd(date)` 등). 일정 목록 `<ol>`은 `content-visibility:auto`. 날짜 ⋯ 메뉴는 `DayMenuSheet.tsx`, 손동작은 `usePlanGestures.ts`
+- **3단계 실험실 (docs/35)**: 예약 시각 맞추기 `domain/bookingDrift.ts`+`DriftNote`(그대로 두기 = item `bookingDriftOk`) · 하루 이동 거리 `dayTools.dayDistance`+`DayDistanceLine` · 짐 맡기기 `domain/luggage.ts`+`LuggageHint` · 도착역→숙소 `DaySection` `stationStay` · 비 오는 시간 `domain/rainHours.ts`+`RainNote`(예보 `hours.pop`, 날씨 캐시 키 `weather4:`)·시간대별 날씨 시트 `itemsAt`
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`

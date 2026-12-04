@@ -179,6 +179,8 @@ export const ItineraryItemSchema = z.object({
   meetup: z.optional(z.boolean()),
   /** 맛집 일정: 음식점 예약 앱 링크 (2026-12-04) */
   reserveLinks: z.optional(ReserveLinksSchema),
+  /** 연결한 예약과 날짜·시각이 달라도 그대로 두기로 한 예약 시각 "YYYY-MM-DD HH:mm" (docs/35 B5) */
+  bookingDriftOk: z.optional(z.string().check(z.maxLength(40))),
 });
 export type ItineraryItem = z.infer<typeof ItineraryItemSchema>;
 

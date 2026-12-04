@@ -1,6 +1,8 @@
 import { LodgingStopsSheet } from './LodgingStopsSheet';
 import { usePlanGestures } from './usePlanGestures';
 import { DayMenuSheet } from './DayMenuSheet';
+import { luggageGap } from '../../domain/luggage';
+import { useLab } from '../../data/labsStore';
 import { useSettings } from '../../data/settingsStore';
 import { TravelModeGate } from '../travel/TravelModeGate';
 import { useCanEdit } from '../../data/tripRoles';
@@ -52,7 +54,7 @@ import {
   breakfastOn,
   bookingForItem,
 } from '../../domain/lodging';
-import type { Destination } from '../../shared/lib/directions';
+import type { Destination, MapApp } from '../../shared/lib/directions';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useRouteSheet, useSheetArg } from '../../shared/hooks/useRouteSheet';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
@@ -124,6 +126,18 @@ const SELECTED_KEY = 'tp-plan-selected';
 /** 일정·예약이 없는 날에 넘기는 빈 목록 (늘 같은 값 — 날짜 칸 메모, docs/35 A3) */
 const NO_ITEMS: ItineraryItem[] = [];
 const NO_ROWS: BookingRow[] = [];
+
+/** 시간(0~23)별 그 시각에 걸친 일정 이름 — 시간대별 날씨 시트 (docs/35 B18) */
+function hourTitles(items: readonly ItineraryItem[]): Map<number, string[]> {
+  const m = new Map<number, string[]>();
+  for (const i of items) {
+    if (!i.startTime || i.kind === 'note') continue;
+    const start = Number(i.startTime.slice(0, 2));
+    const end = i.endTime ? Math.max(start, Number(i.endTime.slice(0, 2))) : start;
+    for (let h = start; h <= Math.min(end, 23); h++) m.set(h, [...(m.get(h) ?? []), i.title]);
+  }
+  return m;
+}
 
 /**
  * S-10 일정: 위에 날짜 칩·지도(누를 때만)·편집, 아래 날마다 일정 목록.
@@ -231,10 +245,45 @@ function PlanView({
             checkouts: checkoutsOn(bookings, d),
             breakfast: breakfastOn(bookings, d),
             bookingRows: bookingRowsForDay(rowBookings, d),
+            luggage: luggageGap(bookings, d),
           },
         ]),
       ),
     [days, bookings, rowBookings],
+  );
+  // 짐 맡기기 안내 (docs/35 B7) — 날짜마다 같은 객체를 넘기게 묶어 둔다
+  const isDomesticHere = isDomesticTrip(trip);
+  const foreignCountry = trip.destinations.find(
+    (d) => d.countryCode && d.countryCode !== 'KR',
+  )?.countryCode;
+  const luggageByDay = useMemo(
+    () =>
+      new Map(
+        [...perDay].flatMap(([d, v]) =>
+          v.luggage
+            ? [
+                [
+                  d,
+                  {
+                    gap: v.luggage,
+                    mapApp: (isDomesticHere ? 'naver' : 'google') as MapApp,
+                    countryCode: foreignCountry ?? (isDomesticHere ? 'KR' : undefined),
+                  },
+                ] as const,
+              ]
+            : [],
+        ),
+      ),
+    [perDay, isDomesticHere, foreignCountry],
+  );
+  const luggageOf = (d: LocalDate) => luggageByDay.get(d) ?? null;
+  const rainOn = useLab('rainHours');
+  const mapCtx = useMemo(
+    () => ({
+      mapApp: (isDomesticHere ? 'naver' : 'google') as MapApp,
+      countryCode: foreignCountry ?? (isDomesticHere ? 'KR' : undefined),
+    }),
+    [isDomesticHere, foreignCountry],
   );
   const sunByDay = useMemo(() => {
     const at = trip.destinations.find((d) => d.coords)?.coords;
@@ -869,6 +918,8 @@ function PlanView({
                       breakfast={date ? (perDay.get(date)?.breakfast ?? null) : null}
                       bookingRows={date ? (perDay.get(date)?.bookingRows ?? NO_ROWS) : NO_ROWS}
                       bookingById={bookingById}
+                      luggage={date ? luggageOf(date) : null}
+                      mapCtx={mapCtx}
                       onBooking={dayCb.bookings}
                       onLodging={dayCb.lodging}
                       canEdit={canEdit}
@@ -894,6 +945,9 @@ function PlanView({
         hours={hoursDate ? weather[hoursDate]?.hours : undefined}
         open={hoursOpen}
         onOpenChange={setHoursOpen}
+        itemsAt={
+          rainOn && hoursDate ? hourTitles(itemsByDate.get(hoursDate) ?? NO_ITEMS) : undefined
+        }
       />
       <DayMenuSheet
         open={dayMenuOpen}

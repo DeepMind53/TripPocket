@@ -29,7 +29,8 @@ export interface DayWeather {
   min: number;
   max: number;
   /** 시간별 예보 (0~23시, 예보가 있는 날만) — 일정 시각마다 날씨 주의를 따로 (2026-10-28) */
-  hours?: { code: number[]; temp: number[] } | undefined;
+  /** 시간대별 (0~23시) — pop: 강수 확률 %, 예전 캐시는 없음 */
+  hours?: { code: number[]; temp: number[]; pop?: number[] | undefined } | undefined;
 }
 
 /** "12°/20°" (반올림) */

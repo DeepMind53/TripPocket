@@ -180,7 +180,8 @@ export function getForecast(
 ): Promise<Record<LocalDate, DayWeather>> {
   // 지난 7일을 더하면서 저장 키를 바꿨다 (예전 저장본에는 지난 날이 없음)
   // 시간별 예보를 더하면서 저장 키를 바꿨다 (2026-10-28, 예전 저장본에는 시간별이 없음)
-  const key = `weather3:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  // weather4: 시간대별 강수 확률을 더함 (docs/35 B18) — 키가 바뀌어 예전 캐시는 한 번 다시 받는다
+  const key = `weather4:${lat.toFixed(2)},${lng.toFixed(2)}`;
   return cached(
     key,
     WEATHER_TTL,
@@ -188,7 +189,7 @@ export function getForecast(
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
         `&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=16&past_days=7` +
-        `&hourly=weather_code,temperature_2m` +
+        `&hourly=weather_code,temperature_2m,precipitation_probability` +
         `&timezone=${encodeURIComponent(timezone)}`;
       const res = await fetchCounted('open_meteo', url);
       if (!res.ok) throw new Error(`weather ${res.status}`);
@@ -202,7 +203,8 @@ export function getForecast(
       const hourly = isObj(body) && isObj(body.hourly) ? body.hourly : {};
       const hCodes = arr(hourly.weather_code);
       const hTemps = arr(hourly.temperature_2m);
-      const hours: Record<string, { code: number[]; temp: number[] }> = {};
+      const hPops = arr(hourly.precipitation_probability);
+      const hours: Record<string, { code: number[]; temp: number[]; pop: number[] }> = {};
       arr(hourly.time).forEach((at, i) => {
         const code = num(hCodes[i]);
         const temp = num(hTemps[i]);
@@ -213,10 +215,12 @@ export function getForecast(
           temp === null
         )
           return;
-        const day = (hours[at.slice(0, 10)] ??= { code: [], temp: [] });
+        const day = (hours[at.slice(0, 10)] ??= { code: [], temp: [], pop: [] });
         const h = Number(at.slice(11, 13));
         day.code[h] = code;
         day.temp[h] = temp;
+        const pop = num(hPops[i]);
+        if (pop !== null) day.pop[h] = pop;
       });
       arr(daily.time).forEach((date, i) => {
         const code = num(codes[i]);

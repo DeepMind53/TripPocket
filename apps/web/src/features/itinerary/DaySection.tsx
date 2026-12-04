@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import {
   currentItemId,
+  dayDistance,
   dayLegs,
   routePoints,
   stationEnds,
@@ -44,6 +45,14 @@ import { confirmFlight, useFlightChecks } from '../../data/flightCheckStore';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { useLab } from '../../data/labsStore';
 import { memo, useState, Fragment, useRef } from 'react';
+import { bookingDrift } from '../../domain/bookingDrift';
+import { DriftNote } from './DriftNote';
+import { DayDistanceLine } from './DayDistanceLine';
+import { LuggageHint } from './LuggageHint';
+import { RainNote } from './RainNote';
+import { rainAt } from '../../domain/rainHours';
+import type { LuggageGap } from '../../domain/luggage';
+import type { MapApp } from '../../shared/lib/directions';
 import { useTranslation } from '../../i18n';
 import { type BookingRow, type LodgingNight } from '../../domain/lodging';
 import { cn } from '../../shared/lib/cn';
@@ -82,6 +91,9 @@ const PLACE_TIP_ICON = {
  * 하루 칸. 넘겨받는 값이 같으면 다시 그리지 않는다 (docs/35 A3) — 일정 화면은 날짜별 값을 미리 묶고 함수는 고정해서 넘긴다.
  * 오늘이면 칸 안에서 1분 시계를 따로 구독한다
  */
+/** 도착역에서 숙소까지 이만큼이면 걸어서 (docs/35 B8) */
+const WALKABLE_KM = 1.5;
+
 export const DaySection = memo(function DaySection({
   date,
   index,
@@ -104,6 +116,8 @@ export const DaySection = memo(function DaySection({
   timezone,
   onVisitItem,
   historyOf,
+  luggage,
+  mapCtx,
   sun,
   lodgingCoords,
   wishes,
@@ -126,6 +140,10 @@ export const DaySection = memo(function DaySection({
   onPlans?: ((date: LocalDate) => void) | undefined;
   /** 지난 일정 방문·미방문 (미방문이면 저장 탭에도 담는다) */
   onVisitItem: (item: ItineraryItem, visit: Visit | null) => void;
+  /** 지도 앱·나라 (실내 찾기 등 지도 검색, docs/35 B18) */
+  mapCtx?: { mapApp: MapApp; countryCode: string | undefined } | undefined;
+  /** 체크아웃 뒤 출발까지 긴 날 (실험실 "짐 맡기기 안내", docs/35 B7) */
+  luggage?: { gap: LuggageGap; mapApp: MapApp; countryCode: string | undefined } | null;
   /** 이 일정 장소를 예전에 방문한 날 */
   historyOf: (item: ItineraryItem) => { date: string; trip: string }[];
   weather?: TripDayWeather | undefined;
@@ -178,6 +196,11 @@ export const DaySection = memo(function DaySection({
   const copyDayOn = true;
   const dayRouteOn = true;
   const compact = useSettings((st) => st.compactList);
+  const driftOn = useLab('bookingDrift');
+  const stationStayOn = useLab('stationToStay');
+  const luggageOn = useLab('luggageHold');
+  const rainOn = useLab('rainHours');
+  const distance = useLab('dayDistance') && date ? dayDistance(items, endsOf) : null;
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);
   const checkoutOn = useSettings((st) => st.checkoutNotice);
@@ -239,6 +262,9 @@ export const DaySection = memo(function DaySection({
   const lastCoords = routePoints(tracked, endsOf).at(-1);
   const toLodgingKm =
     lodging && lodgingCoords && lastCoords ? distanceKm(lastCoords, lodgingCoords) : null;
+  // 실험실 "도착역에서 숙소까지" (docs/35 B8): 그날 마지막이 도착역이 있는 기차·버스 예약이면
+  const lastTracked = tracked.at(-1);
+  const stationStay = stationStayOn && !!lastTracked && !!endsOf(lastTracked)?.exit && !!lodging;
   // 일출·일몰이 들어갈 자리 (일정 번호 앞, items.length면 맨 끝)
   const riseAt = sun ? sunSlot(items, sun.rise) : -1;
   const setAt = sun ? sunSlot(items, sun.set) : -1;
@@ -409,6 +435,10 @@ export const DaySection = memo(function DaySection({
           {t(`placeTips.${k}`)}
         </p>
       ))}
+      {/* 실험실 "하루 이동 거리" (docs/35 B6): 걷는 거리·시간과 기차 거리 (직선) */}
+      {distance && (distance.walkKm >= 0.05 || distance.rideKm >= 0.05) && (
+        <DayDistanceLine walkKm={distance.walkKm} rideKm={distance.rideKm} />
+      )}
       {/* 현지 공휴일: 날짜 아래 작은 한 줄 (간단하게, 사용자 요청 2026-10-28) */}
       {holiday && (
         <p className="mx-4 mt-2 flex items-center gap-1.5 text-caption text-danger">
@@ -428,6 +458,10 @@ export const DaySection = memo(function DaySection({
             : t('labs.checkout', { name: o.title })}
         </p>
       ))}
+      {/* 실험실 "짐 맡기기 안내" (docs/35 B7): 체크아웃 뒤 출발까지 3시간 이상 비면 */}
+      {luggageOn && luggage && (
+        <LuggageHint gap={luggage.gap} mapApp={luggage.mapApp} countryCode={luggage.countryCode} />
+      )}
       {/* 실험실: 그날 장소 1km 안의 가고 싶은 곳 */}
       {nearby.length > 0 && (
         <p className="mt-2 line-clamp-2 rounded-btn bg-primary-weak px-3 py-2 text-caption text-primary">
@@ -521,8 +555,35 @@ export const DaySection = memo(function DaySection({
                   // 이 장소에 연결한 투어·티켓 예약은 카드 바로 밑에 (2026-12-01 사용자 요청)
                   below={(() => {
                     const b = item.bookingId ? bookingById.get(item.bookingId) : undefined;
-                    return b?.attachedItemId === item.id ? (
-                      <AttachedBooking booking={b} stopTitle={item.title} onOpen={onBooking} />
+                    // 실험실 "예약 시각 맞추기" (docs/35 B5): 연결한 예약과 날짜·시각이 다르면
+                    const drift = driftOn ? bookingDrift(item, b) : null;
+                    // 실험실 "비 오는 시간 일정" (docs/35 B18)
+                    const rain = rainOn && mapCtx ? rainAt(weather, item) : null;
+                    const attached =
+                      b?.attachedItemId === item.id ? (
+                        <AttachedBooking booking={b} stopTitle={item.title} onOpen={onBooking} />
+                      ) : null;
+                    return attached || drift || rain ? (
+                      <>
+                        {attached}
+                        {drift && <DriftNote item={item} drift={drift} canEdit={canEdit} />}
+                        {rain && mapCtx && (
+                          <RainNote
+                            rain={rain}
+                            onPlanB={
+                              date && onPlans && plan && plan.plans.length > 0
+                                ? () => onPlans(date)
+                                : undefined
+                            }
+                            near={{
+                              name: item.place?.name ?? item.title,
+                              coords: item.place?.coords,
+                            }}
+                            mapApp={mapCtx.mapApp}
+                            countryCode={mapCtx.countryCode}
+                          />
+                        )}
+                      </>
                     ) : undefined;
                   })()}
                   onConfirmFlight={(() => {
@@ -566,15 +627,39 @@ export const DaySection = memo(function DaySection({
           </li>
         )}
         {/* 마지막 장소에서 숙소까지 */}
-        {toLodgingKm !== null && toLodgingKm > 0.05 && toLodgingKm <= FAR_LEG_KM && (
-          <li className="flex items-center gap-1.5 py-1 pl-9 text-micro text-fg-muted">
-            <BedDouble aria-hidden="true" className="size-3" />
-            {t('labs.toLodging', {
-              distance: formatDistance(toLodgingKm),
-              min: walkMinutes(toLodgingKm),
-            })}
+        {/* 실험실 "도착역에서 숙소까지" (docs/35 B8): 기차·버스로 하루가 끝나면 도착역 → 숙소 거리와 [길찾기] */}
+        {stationStay && lodging && toLodgingKm !== null && toLodgingKm > 0.05 && (
+          <li className="flex flex-wrap items-center gap-x-2 py-1 pl-9 text-caption text-fg-sub">
+            <BedDouble aria-hidden="true" className="size-3.5 shrink-0" />
+            <span>
+              {toLodgingKm <= WALKABLE_KM
+                ? t('stationStay.walk', {
+                    distance: formatDistance(toLodgingKm),
+                    min: walkMinutes(toLodgingKm),
+                  })
+                : t('stationStay.far', { distance: formatDistance(toLodgingKm) })}
+            </span>
+            <button
+              type="button"
+              onClick={() => onLodging(lodging.booking)}
+              className="min-h-8 font-semibold text-primary"
+            >
+              {t('stationStay.route')}
+            </button>
           </li>
         )}
+        {!stationStay &&
+          toLodgingKm !== null &&
+          toLodgingKm > 0.05 &&
+          toLodgingKm <= FAR_LEG_KM && (
+            <li className="flex items-center gap-1.5 py-1 pl-9 text-micro text-fg-muted">
+              <BedDouble aria-hidden="true" className="size-3" />
+              {t('labs.toLodging', {
+                distance: formatDistance(toLodgingKm),
+                min: walkMinutes(toLodgingKm),
+              })}
+            </li>
+          )}
       </ol>
       {/* 더 짧은 순서 (설정 "일정", 2026-11-13 실험실에서 정식) */}
       {date && items.length > 2 && <ShorterOrderHint items={items} />}
