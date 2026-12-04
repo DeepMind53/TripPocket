@@ -73,4 +73,41 @@ describe('예약 문서 서버와 맞추기', () => {
     await attachmentRepo.syncTrip(trip);
     expect(await db.attachments.get('n')).toBeDefined();
   });
+
+  it('오프라인에서 바꾼 이름은 기억했다가 연결되면 서버에도 바꾼다 (docs/35 A8)', async () => {
+    await db.attachments.add(row('a', 1));
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    await attachmentRepo.rename(row('a', 1), '첫 이름');
+    await attachmentRepo.rename(row('a', 1), '1일차 바우처');
+    expect((await db.attachments.get('a'))?.name).toBe('1일차 바우처');
+
+    const patches: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        patches.push(`${url} ${String(init.body)}`);
+        return Response.json({ ok: true });
+      }
+      if (url.endsWith('/attachments'))
+        return Response.json({
+          attachments: [
+            {
+              id: 'a',
+              tripId: 't',
+              bookingId: 'b',
+              name: 'a.pdf',
+              mime: 'application/pdf',
+              size: 3,
+              createdAt: 'x',
+            },
+          ],
+        });
+      return new Response('abc');
+    });
+    await attachmentRepo.syncTrip(trip);
+    // 마지막 이름만 한 번
+    expect(patches).toEqual(['/api/attachments/a {"name":"1일차 바우처"}']);
+    expect((await db.attachments.get('a'))?.name).toBe('1일차 바우처');
+    await attachmentRepo.syncTrip(trip);
+    expect(patches).toHaveLength(1);
+  });
 });

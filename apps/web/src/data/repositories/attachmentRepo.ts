@@ -72,6 +72,31 @@ async function setPendingDeletes(ids: readonly string[]): Promise<void> {
   else await db.syncState.delete(PENDING_DELETES);
 }
 
+/** 오프라인에서 바꿔 서버에는 아직 못 올린 문서 이름 {id: 새 이름} (docs/35 A8) — 같은 문서는 마지막 이름만 */
+const PENDING_RENAMES = 'attachmentRenames';
+async function pendingRenames(): Promise<Record<string, string>> {
+  const v = (await db.syncState.get(PENDING_RENAMES))?.value;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  return Object.fromEntries(
+    Object.entries(v as Record<string, unknown>).filter(
+      (e): e is [string, string] => typeof e[1] === 'string',
+    ),
+  );
+}
+async function setPendingRenames(map: Record<string, string>): Promise<void> {
+  if (Object.keys(map).length) await db.syncState.put({ key: PENDING_RENAMES, value: map });
+  else await db.syncState.delete(PENDING_RENAMES);
+}
+/** 서버 이름 바꾸기 — 성공했거나 서버에 그 문서가 없으면(지워짐) 끝난 것으로 본다 */
+async function renameRemote(id: string, name: string): Promise<boolean> {
+  const res = await api(`/api/attachments/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  return res.ok || ((res.status === 404 || res.status === 403) && !!res.code);
+}
+
 /**
  * 예약 문서 (docs/20 G2): 기기에 파일째 저장하고, 여행이 끝나기 전이면 서버에도 올려 동행·다른 기기와 나눈다.
  * 여행이 끝나면 서버는 지우고(services/attachments.ts) 기기에 받아 둔 것만 남는다
@@ -112,17 +137,20 @@ export const attachmentRepo = {
     return { ...row, remote: up ? 1 : 0 };
   },
 
-  /** 이름 바꾸기 (사용자 요청 2026-11-04) — 서버에 있으면 서버도 */
+  /**
+   * 이름 바꾸기 (사용자 요청 2026-11-04) — 서버에 있으면 서버도.
+   * 서버에 못 올렸으면(오프라인 등) 기억해 두고 다음 맞추기 때 다시 (docs/35 A8)
+   */
   async rename(row: AttachmentRow, name: string): Promise<void> {
     const next = name.trim().slice(0, 120);
     if (!next) return;
     await db.attachments.update(row.id, { name: next });
-    if (row.remote)
-      await api(`/api/attachments/${encodeURIComponent(row.id)}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: next }),
-      });
+    if (!row.remote) return;
+    const ok = await renameRemote(row.id, next).catch(() => false);
+    const pending = await pendingRenames();
+    if (ok) delete pending[row.id];
+    else pending[row.id] = next;
+    await setPendingRenames(pending);
   },
 
   async remove(row: AttachmentRow): Promise<void> {
@@ -144,6 +172,16 @@ export const attachmentRepo = {
       const left: string[] = [];
       for (const id of pending) if (!(await deleteRemote(id))) left.push(id);
       await setPendingDeletes(left);
+    }
+    // 오프라인에서 바꾼 이름도 다시 (지운 문서는 버린다)
+    const renames = await pendingRenames();
+    if (Object.keys(renames).length) {
+      const left: Record<string, string> = {};
+      for (const [id, name] of Object.entries(renames)) {
+        if (!(await db.attachments.get(id))) continue;
+        if (!(await renameRemote(id, name).catch(() => false))) left[id] = name;
+      }
+      await setPendingRenames(left);
     }
     const skip = new Set(await pendingDeletes());
     // 서버 목록을 묻기 전의 기기 목록 — 묻는 사이 막 올린 문서를 "동행이 지운 것"으로 잘못 지우지 않게
