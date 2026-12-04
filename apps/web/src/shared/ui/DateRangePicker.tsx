@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'r
 import { useTranslation } from '../../i18n';
 import type { WeatherKind } from '../../domain/weather';
 import { cn } from '../lib/cn';
+import { toast } from './toastStore';
 import { WeatherIcon } from './WeatherIcon';
 import { formatMonthDay } from '../lib/dateFormat';
 import { buildMonths, isInRange, pickRange, type DateRange } from '../lib/dateRange';
@@ -23,7 +24,7 @@ export interface DateRangePickerProps {
 
 /** 날짜 칸 덧붙임 정보 */
 export interface DayNote {
-  /** 칸 아래 짧은 공휴일 이름 */
+  /** 공휴일 이름 — 칸에는 빨간 점, 누르면 이름 안내 (docs/35 A13) */
   holiday?: string | undefined;
   /** 화면 읽기용 전체 설명 (공휴일 전체 이름·날씨) */
   description?: string | undefined;
@@ -159,7 +160,7 @@ const DayCell = memo(function DayCell({
     return (
       <div
         className={cn(
-          'relative flex h-[50px] items-stretch justify-center',
+          'relative flex h-[56px] items-stretch justify-center',
           inRange && !edge && 'bg-primary-weak',
           inRange && isStart && 'rounded-l-2xl bg-primary-weak',
           inRange && isEnd && 'rounded-r-2xl bg-primary-weak',
@@ -169,7 +170,10 @@ const DayCell = memo(function DayCell({
           type="button"
           aria-pressed={edge || inRange}
           aria-label={label}
-          onClick={() => onPick(date)}
+          onClick={() => {
+            onPick(date);
+            if (holiday) toast(holiday);
+          }}
           className="relative flex w-full min-w-0 flex-col items-center"
         >
           <span
@@ -190,18 +194,20 @@ const DayCell = memo(function DayCell({
               />
             )}
           </span>
-          <span aria-hidden="true" className="tabular h-2.5 text-[9px] leading-2.5 text-fg-muted">
+          {/* 11px 최소 글씨 (docs/11 §13, docs/35 A13): 최고 기온만, 공휴일은 빨간 점(이름은 누르면) */}
+          <span aria-hidden="true" className="tabular h-3 text-micro leading-3 text-fg-muted">
             {temps ?? ''}
           </span>
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-2.5 w-full truncate px-0.5 text-center text-[9px] leading-2.5 font-semibold',
-              holiday ? 'text-danger' : 'text-fg-sub',
-            )}
-          >
-            {holiday ?? tripTitle ?? ''}
-          </span>
+          {holiday ? (
+            <span aria-hidden="true" className="mt-1 size-1.5 rounded-full bg-danger" />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="h-3 w-full truncate px-0.5 text-center text-micro leading-3 font-medium text-fg-sub"
+            >
+              {tripTitle ?? ''}
+            </span>
+          )}
         </button>
         {trip && (
           <span

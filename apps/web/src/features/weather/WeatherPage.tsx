@@ -66,7 +66,8 @@ export function WeatherPage() {
       {/* 날씨 종류 설명은 제목 옆 ? 버튼으로 (사용자 요청 2026-11-02) */}
       <TopBar
         title={t('weatherPage.title')}
-        backTo="/"
+        // 들어온 화면으로 (뒤로 갈 곳이 없으면 그 여행 일정, docs/35 A13)
+        backTo={tripId ? `/trips/${tripId}/plan` : '/'}
         actions={
           <IconButton
             label={t('weatherPage.help')}

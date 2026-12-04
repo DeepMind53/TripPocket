@@ -62,7 +62,8 @@ export function TripCalendar({
         tripTitle: tr && (date === tr.startDate || date.endsWith('-01')) ? tr.title : undefined,
         holiday: hs?.[0] && holidayShortName(hs[0]),
         weather: look?.kind,
-        temps: w && formatTemps(w),
+        // 칸이 좁아 최고 기온만 (11px 규칙, docs/35 A13) — 최저·최고는 화면 읽기 설명에
+        temps: w && `${Math.round(w.max)}°`,
         description: [
           ...(hs ?? []).map((h) => holidayFullName(h)),
           ...(w && look ? [`${look.label} ${formatTemps(w)}`] : []),
