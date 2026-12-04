@@ -1,8 +1,9 @@
 import { LodgingStopsSheet } from './LodgingStopsSheet';
+import { usePlanGestures } from './usePlanGestures';
+import { DayMenuSheet } from './DayMenuSheet';
 import { useSettings } from '../../data/settingsStore';
 import { TravelModeGate } from '../travel/TravelModeGate';
 import { useCanEdit } from '../../data/tripRoles';
-import { useTimeText } from '../../shared/hooks/useTimeText';
 import {
   dayNumberOf,
   getTripDays,
@@ -14,33 +15,14 @@ import {
   type Trip,
   SAVED_PLACES_MAX,
 } from '@trippocket/shared';
-import {
-  ArrowDownWideNarrow,
-  ChevronDown,
-  ChevronUp,
-  CalendarPlus,
-  ClipboardCopy,
-  ClipboardPaste,
-  Clock4,
-  CopyPlus,
-  Map as MapIcon,
-  MapPinned,
-  Route,
-  Search,
-  Sparkles,
-  BedDouble,
-} from 'lucide-react';
-import { dayText, nextStop, stationEnds, visitableItemIds } from '../../domain/dayTools';
+import { ChevronDown, ChevronUp, Map as MapIcon, Search, Sparkles } from 'lucide-react';
+import { nextStop, stationEnds, visitableItemIds } from '../../domain/dayTools';
 import { NextStopBar } from './NextStopBar';
 import { earlierVisits, type Visit } from '../../domain/visit';
 import { applyVisit } from '../../data/skippedToSaved';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
-import { useLab } from '../../data/labsStore';
-import { icsText } from '../../domain/labTools';
-import { saveFile } from '../backup/backupUtils';
 import { BulkAddSheet } from '../labs/BulkAddSheet';
 import { ShiftDaySheet } from '../labs/ShiftDaySheet';
-import { copyText } from '../../shared/lib/clipboard';
 import {
   lazy,
   Suspense,
@@ -64,6 +46,7 @@ import {
 } from '../../data/hooks';
 import {
   bookingRowsForDay,
+  type BookingRow,
   lodgingForNight,
   lodgingsOfDay,
   breakfastOn,
@@ -80,7 +63,6 @@ import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { shortestOrder, sortByTimeKeepingUntimed } from '../../domain/schedule';
 import { mapViewOf, resizeMap, toggleMapBase, type MapBase } from '../../domain/mapView';
 import {
-  BottomSheet,
   Button,
   Chip,
   IconButton,
@@ -139,6 +121,9 @@ function sectionsOf(
 
 /** 일정 상세에서 보던 일정 id (이 탭에만, sessionStorage) */
 const SELECTED_KEY = 'tp-plan-selected';
+/** 일정·예약이 없는 날에 넘기는 빈 목록 (늘 같은 값 — 날짜 칸 메모, docs/35 A3) */
+const NO_ITEMS: ItineraryItem[] = [];
+const NO_ROWS: BookingRow[] = [];
 
 /**
  * S-10 일정: 위에 날짜 칩·지도(누를 때만)·편집, 아래 날마다 일정 목록.
@@ -200,9 +185,12 @@ function PlanView({
     if (navigator.onLine) attachmentRepo.syncTrip(trip).catch(() => {});
   }, [trip.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 일정으로 들어간 예약은 위쪽 예약 줄에서 뺀다 (일정을 지우면 다시 줄로 보인다)
-  const linked = new Set(allItems.map((i) => i.bookingId).filter(Boolean));
-  const rowBookings = bookings.filter((b) => !linked.has(b.id));
-  const bookingById = new Map(bookings.map((b) => [b.id, b]));
+  // 날짜 칸에 넘기는 값은 바뀔 때만 새로 — 날짜 칸이 메모라 다시 그리지 않게 (docs/35 A3)
+  const rowBookings = useMemo(() => {
+    const linked = new Set(allItems.map((i) => i.bookingId).filter(Boolean));
+    return bookings.filter((b) => !linked.has(b.id));
+  }, [allItems, bookings]);
+  const bookingById = useMemo(() => new Map(bookings.map((b) => [b.id, b])), [bookings]);
   // 기차·버스 예약 일정의 도착역 (지도 순서선·하루 동선, 2026-12-03)
   const exitOf = (i: ItineraryItem) => {
     const b = i.bookingId ? bookingById.get(i.bookingId) : undefined;
@@ -215,19 +203,43 @@ function PlanView({
   // 설정 "노선도" (2026-11-10): 일차 머리 미니맵을 누르면 여행 전체 노선도
   const [routeOpen, setRouteOpen] = useState(false);
   const dimPast = useSettings((st) => st.dimPastItems);
-  // 2026-10-27 정식: 하루 일정 글로 복사·하루 동선 지도 (날짜 메뉴)
-  const copyDayOn = true;
-  const dayRouteOn = true;
   // 설정 "일정 사이 일출·일몰"(목적지 좌표로 계산)
   const sunOn = useSettings((st) => st.sunTimes);
   // 하루 마지막 일정 → 숙소까지 거리 (일정표에 들어간 숙소 좌표, 2026-10-27 정식)
   const lodgingReturnOn = true;
   const coordsOfBooking = (id: string | undefined) =>
     id ? items.find((i) => i.bookingId === id && i.place?.coords)?.place?.coords : undefined;
-  const sunCoords = trip.destinations.find((d) => d.coords)?.coords;
   // 날짜 없는 가고 싶은 곳 (실험실 "근처 가고 싶은 곳")
-  const wishItems = items.filter((i) => i.date === null);
-  const { time: timeText } = useTimeText();
+  const wishItems = useMemo(() => items.filter((i) => i.date === null), [items]);
+  // 날짜별 일정·예약·숙소 (날짜 칸에 넘기는 값, docs/35 A3)
+  const itemsByDate = useMemo(() => {
+    const m = new Map<LocalDate | null, ItineraryItem[]>();
+    for (const i of items) {
+      const list = m.get(i.date);
+      if (list) list.push(i);
+      else m.set(i.date, [i]);
+    }
+    return m;
+  }, [items]);
+  const perDay = useMemo(
+    () =>
+      new Map(
+        days.map((d) => [
+          d,
+          {
+            lodging: lodgingForNight(bookings, d),
+            checkouts: checkoutsOn(bookings, d),
+            breakfast: breakfastOn(bookings, d),
+            bookingRows: bookingRowsForDay(rowBookings, d),
+          },
+        ]),
+      ),
+    [days, bookings, rowBookings],
+  );
+  const sunByDay = useMemo(() => {
+    const at = trip.destinations.find((d) => d.coords)?.coords;
+    return sunOn && at ? new Map(days.map((d) => [d, sunTimes(d, at, trip.timezone)])) : null;
+  }, [sunOn, days, trip.destinations, trip.timezone]);
   // 지도는 누를 때만 (지도 불러오기도 무료 사용량에 포함)
   // 설정 "일정 화면 지도 기본 펼침"
   // 지도를 누르면 크게(아래 일정은 하나씩), 꾹 누르면 지도만 전체 화면(뒤로 가기·X로 닫음) — 상태 규칙은 domain/mapView
@@ -282,27 +294,28 @@ function PlanView({
   const mapView = mapViewOf(mapBase, mapFull, editing);
   const [dayMenuOpen, setDayMenuOpen, switchDayMenuTo] = useRouteSheet('day-menu');
   // 방문 기록: 예전에 같은 장소를 방문한 날(다른 여행 포함), 미방문은 저장 탭으로 (사용자 요청 2026-10-27)
-  const visitedAll = useVisitedItems() ?? [];
-  const tripTitles = new Map((useTrips() ?? []).map((tr) => [tr.id, tr.title]));
-  const historyOf = (item: ItineraryItem) =>
-    earlierVisits(item, visitedAll).map((v) => ({
-      date: v.date!,
-      trip: tripTitles.get(v.tripId) ?? '',
-    }));
+  // 날짜 칸에 그대로 넘긴다 — 방문 기록·여행 이름이 바뀔 때만 새 함수 (날짜 칸 메모, docs/35 A3)
+  const visitedAll = useVisitedItems() ?? NO_ITEMS;
+  const allTrips = useTrips();
+  const historyOf = useCallback(
+    (item: ItineraryItem) => {
+      const titles = new Map((allTrips ?? []).map((tr) => [tr.id, tr.title]));
+      return earlierVisits(item, visitedAll).map((v) => ({
+        date: v.date!,
+        trip: titles.get(v.tripId) ?? '',
+      }));
+    },
+    [visitedAll, allTrips],
+  );
   async function markVisit(item: ItineraryItem, visit: Visit | null) {
     const r = await applyVisit(item, visit, trip);
     if (r === 'saved') toast(t('visit.savedToSaved'));
     else if (r === 'limit') toast(t('saved.limit', { max: SAVED_PLACES_MAX }));
   }
   const [dupOpen, setDupOpen] = useRouteSheet('dup-day');
-  const dupOn = true;
   // 날짜 메뉴와 거기서 넘어가는 시트(복제·붙여 넣기·시간 밀기)는 같은 날을 대상으로
   const menuDate =
     useSheetArg<LocalDate | null>(['day-menu', 'dup-day', 'bulk-add', 'shift-day']) ?? null;
-  // 실험실 (2026-11-13 3차): 여러 일정 붙여 넣기 · 남은 일정 미루기 · 캘린더로 내보내기
-  const bulkOn = useLab('bulkAdd');
-  const shiftOn = useLab('shiftDay');
-  const icsOn = useLab('calendarExport');
   const [bulkOpen, setBulkOpen] = useRouteSheet('bulk-add');
   // [숙소 일정 추가] (2026-11-25): 그날 숙소 출발·도착을 일정 두 줄로
   const [lodgingStopsOpen, setLodgingStopsOpen] = useRouteSheet('lodging-stops');
@@ -436,65 +449,15 @@ function PlanView({
     });
   }, [inView]);
 
-  // C5: 하루 보기에서 목록을 옆으로 밀면 이전·다음 날 / C4: 일정을 꾹 누르면 편집 모드 (2026-10-26 정식)
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const press = useRef<{ x: number; y: number; timer: number } | null>(null);
-  const swallowClick = useRef(false);
-  const cancelPress = () => {
-    if (press.current) window.clearTimeout(press.current.timer);
-    press.current = null;
-  };
-  const gestures = {
-    ...(typeof filter === 'number' && !editing && mapBase !== 'large'
-      ? {
-          onTouchStart: (e: React.TouchEvent) => {
-            const p = e.touches[0]!;
-            touch.current = { x: p.clientX, y: p.clientY };
-          },
-          onTouchEnd: (e: React.TouchEvent) => {
-            const s = touch.current;
-            touch.current = null;
-            const p = e.changedTouches[0];
-            if (!s || !p) return;
-            const dx = p.clientX - s.x;
-            const dy = p.clientY - s.y;
-            if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
-            const next = filter + (dx < 0 ? 1 : -1);
-            if (next >= 1 && next <= days.length) setFilter(next);
-          },
-        }
-      : {}),
-    ...(canEdit && !editing
-      ? {
-          onPointerDown: (e: React.PointerEvent) => {
-            if (!(e.target as Element).closest('[data-item-row]')) return;
-            cancelPress();
-            const timer = window.setTimeout(() => {
-              press.current = null;
-              swallowClick.current = true;
-              navigator.vibrate?.(15);
-              setEditing(true);
-            }, 500);
-            press.current = { x: e.clientX, y: e.clientY, timer };
-          },
-          onPointerMove: (e: React.PointerEvent) => {
-            const p = press.current;
-            if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) cancelPress();
-          },
-          onPointerUp: cancelPress,
-          onPointerCancel: cancelPress,
-          onContextMenu: (e: React.MouseEvent) => {
-            if ((e.target as Element).closest('[data-item-row]')) e.preventDefault();
-          },
-          onClickCapture: (e: React.MouseEvent) => {
-            if (!swallowClick.current) return;
-            swallowClick.current = false;
-            e.stopPropagation();
-            e.preventDefault();
-          },
-        }
-      : {}),
-  };
+  // 손동작: 하루 보기에서 옆으로 밀면 이전·다음 날, 일정을 꾹 누르면 편집 모드 (usePlanGestures)
+  const gestures = usePlanGestures({
+    day: typeof filter === 'number' ? filter : null,
+    dayCount: days.length,
+    swipeOn: !editing && mapBase !== 'large',
+    pressOn: canEdit && !editing,
+    onDay: (d) => setFilter(d),
+    onLongPress: () => setEditing(true),
+  });
 
   function setFilter(next: DayFilter) {
     setParams({ day: String(next) }, { replace: true });
@@ -562,6 +525,48 @@ function PlanView({
       ? t('plan.dayHeader', { n: i + 1, date: formatMonthDay(date) })
       : t('plan.wishlist');
   };
+
+  function openLodging(b: Booking) {
+    // 일정표에 들어간 숙소 일정이 있으면 다른 장소처럼 상세 (시간·후기·메모·길찾기)
+    const stay = items.find((i) => i.bookingId === b.id);
+    if (stay) return openDetail(stay);
+    const d = { name: b.title, address: b.details?.address };
+    if (openDirectionsDirect(d, isDomestic)) return;
+    setDirOpen(true, d);
+  }
+
+  // 날짜 칸에 넘기는 함수는 한 번만 만들고 최신 상태는 ref로 읽는다 — 날짜 칸 메모가 깨지지 않게 (docs/35 A3)
+  const handlers = {
+    markVisit,
+    openHours,
+    openAdd,
+    openDetail,
+    openLodging,
+    openMenu: (date: LocalDate | null) => setDayMenuOpen(true, date),
+    openPlans: (date: LocalDate) => setPlanOpen(true, date),
+    openRoute: () => setRouteOpen(true),
+    unfold: () => setToolsFolded(false),
+    goBookings: () => void navigate(`/trips/${trip.id}/bookings`),
+  };
+  const latest = useRef(handlers);
+  useEffect(() => {
+    latest.current = handlers;
+  });
+  const dayCb = useMemo(
+    () => ({
+      visit: (item: ItineraryItem, v: Visit | null) => void latest.current.markVisit(item, v),
+      weather: (date: LocalDate) => latest.current.openHours(date),
+      add: (date: LocalDate | null) => latest.current.openAdd(date),
+      open: (item: ItineraryItem) => latest.current.openDetail(item),
+      menu: (date: LocalDate | null) => latest.current.openMenu(date),
+      plans: (date: LocalDate) => latest.current.openPlans(date),
+      route: () => latest.current.openRoute(),
+      unfold: () => latest.current.unfold(),
+      bookings: () => latest.current.goBookings(),
+      lodging: (b: Booking) => latest.current.openLodging(b),
+    }),
+    [],
+  );
 
   async function moveTo(date: LocalDate | null) {
     if (!selected) return;
@@ -843,55 +848,38 @@ function PlanView({
                       key={date ?? 'wish'}
                       date={date}
                       index={index}
-                      items={items.filter((i) => i.date === date)}
+                      items={itemsByDate.get(date) ?? NO_ITEMS}
                       isToday={date === today}
                       timezone={trip.timezone}
-                      onVisitItem={(item, v) => void markVisit(item, v)}
+                      onVisitItem={dayCb.visit}
                       historyOf={historyOf}
                       weather={date ? weather[date] : undefined}
-                      onWeather={date ? () => openHours(date) : undefined}
-                      sun={
-                        sunOn && date && sunCoords ? sunTimes(date, sunCoords, trip.timezone) : null
-                      }
+                      onWeather={date ? dayCb.weather : undefined}
+                      sun={date ? (sunByDay?.get(date) ?? null) : null}
                       isPast={dimPast && date !== null && date < today}
-                      lodging={date ? lodgingForNight(bookings, date) : null}
+                      lodging={date ? (perDay.get(date)?.lodging ?? null) : null}
                       wishes={date ? wishItems : undefined}
-                      checkouts={date ? checkoutsOn(bookings, date) : undefined}
+                      checkouts={date ? perDay.get(date)?.checkouts : undefined}
                       holiday={date ? holidays[date] : undefined}
                       lodgingCoords={
                         lodgingReturnOn && date
-                          ? coordsOfBooking(lodgingForNight(bookings, date)?.booking.id)
+                          ? coordsOfBooking(perDay.get(date)?.lodging?.booking.id)
                           : undefined
                       }
-                      breakfast={date ? breakfastOn(bookings, date) : null}
-                      bookingRows={date ? bookingRowsForDay(rowBookings, date) : []}
+                      breakfast={date ? (perDay.get(date)?.breakfast ?? null) : null}
+                      bookingRows={date ? (perDay.get(date)?.bookingRows ?? NO_ROWS) : NO_ROWS}
                       bookingById={bookingById}
-                      onBooking={() => void navigate(`/trips/${trip.id}/bookings`)}
-                      onLodging={(b) => {
-                        // 일정표에 들어간 숙소 일정이 있으면 다른 장소처럼 상세 (시간·후기·메모·길찾기)
-                        const stay = items.find((i) => i.bookingId === b.id);
-                        if (stay) return openDetail(stay);
-                        const d = { name: b.title, address: b.details?.address };
-                        if (openDirectionsDirect(d, isDomestic)) return;
-                        setDirOpen(true, d);
-                      }}
+                      onBooking={dayCb.bookings}
+                      onLodging={dayCb.lodging}
                       canEdit={canEdit}
-                      onAdd={() => openAdd(date)}
-                      onOpen={openDetail}
-                      onMenu={() => {
-                        setDayMenuOpen(true, date);
-                      }}
+                      onAdd={dayCb.add}
+                      onOpen={dayCb.open}
+                      onMenu={dayCb.menu}
                       plan={date && plansView.on ? plansView.info[date] : undefined}
-                      onPlans={
-                        date && plansView.on
-                          ? () => {
-                              setPlanOpen(true, date);
-                            }
-                          : undefined
-                      }
+                      onPlans={date && plansView.on ? dayCb.plans : undefined}
                       hideWhenEmpty={filter === 'all' && date === null}
-                      onRouteMap={() => setRouteOpen(true)}
-                      onUnfold={headerUnfold ? () => setToolsFolded(false) : undefined}
+                      onRouteMap={dayCb.route}
+                      onUnfold={headerUnfold ? dayCb.unfold : undefined}
                       noteTrip={dayNoteOn && canEdit && date && date <= today ? trip : undefined}
                     />
                   ),
@@ -907,152 +895,20 @@ function PlanView({
         open={hoursOpen}
         onOpenChange={setHoursOpen}
       />
-      <BottomSheet
+      <DayMenuSheet
         open={dayMenuOpen}
         onOpenChange={setDayMenuOpen}
-        title={t('plan.dayMenu', { day: dayTitle(menuDate) })}
-      >
-        {/* 그날 일정을 카톡 등에 붙여 넣을 글로 */}
-        {copyDayOn && (
-          <button
-            type="button"
-            onClick={() => {
-              setDayMenuOpen(false);
-              void copyText(
-                dayText(
-                  dayTitle(menuDate),
-                  items.filter((i) => i.date === menuDate),
-                  timeText,
-                ),
-                t('labs.dayCopied'),
-              );
-            }}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <ClipboardCopy aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('labs.copyDay')}</span>
-              <span className="text-caption text-fg-muted">{t('labs.copyDayDesc')}</span>
-            </span>
-          </button>
-        )}
-        {/* 그날 장소를 순서대로 Google 지도 길찾기로 (키 없는 공식 URL, 항공 구간 빼고) */}
-        {dayRouteOn && menuRouteUrl && (
-          <a
-            href={menuRouteUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => setDayMenuOpen(false)}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <MapPinned aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('labs.dayRoute')}</span>
-              <span className="text-caption text-fg-muted">{t('labs.dayRouteDesc')}</span>
-            </span>
-          </a>
-        )}
-        {/* 실험실: 그날 일정을 다른 날·다른 여행으로 복제 */}
-        {dupOn && canEdit && items.some((i) => i.date === menuDate) && (
-          <button
-            type="button"
-            onClick={() => switchDayMenuTo('dup-day')}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <CopyPlus aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('duplicate.title')}</span>
-              <span className="text-caption text-fg-muted">{t('duplicate.desc')}</span>
-            </span>
-          </button>
-        )}
-        {canEdit && menuDate && lodgingsOfDay(bookings, menuDate).length > 0 && (
-          <button
-            type="button"
-            onClick={() => switchDayMenuTo('lodging-stops')}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <BedDouble aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('lodgingStop.title')}</span>
-              <span className="text-caption text-fg-muted">{t('lodgingStop.menuDesc')}</span>
-            </span>
-          </button>
-        )}
-        {bulkOn && canEdit && menuDate && (
-          <button
-            type="button"
-            onClick={() => switchDayMenuTo('bulk-add')}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <ClipboardPaste aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('tool.bulkTitle')}</span>
-              <span className="text-caption text-fg-muted">{t('tool.bulkMenuDesc')}</span>
-            </span>
-          </button>
-        )}
-        {shiftOn && canEdit && items.some((i) => i.date === menuDate && i.startTime) && (
-          <button
-            type="button"
-            onClick={() => switchDayMenuTo('shift-day')}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <Clock4 aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('tool.shiftTitle')}</span>
-              <span className="text-caption text-fg-muted">{t('tool.shiftMenuDesc')}</span>
-            </span>
-          </button>
-        )}
-        {icsOn && items.some((i) => i.date && i.kind !== 'note') && (
-          <button
-            type="button"
-            onClick={() => {
-              setDayMenuOpen(false);
-              void saveFile(
-                `${trip.title}.ics`,
-                icsText(trip, items, new Date()),
-                trip.title,
-                'text/calendar',
-              );
-            }}
-            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-          >
-            <CalendarPlus aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-            <span className="flex flex-col">
-              <span className="text-body-1">{t('tool.icsTitle')}</span>
-              <span className="text-caption text-fg-muted">{t('tool.icsDesc')}</span>
-            </span>
-          </button>
-        )}
-        {canEdit && (
-          <>
-            <button
-              type="button"
-              onClick={() => void sortDay(menuDate)}
-              className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-            >
-              <ArrowDownWideNarrow aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-              <span className="flex flex-col">
-                <span className="text-body-1">{t('plan.sortByTime')}</span>
-                <span className="text-caption text-fg-muted">{t('plan.sortByTimeDesc')}</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void shortenDay(menuDate)}
-              className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-            >
-              <Route aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-              <span className="flex flex-col">
-                <span className="text-body-1">{t('plan.shortenRoute')}</span>
-                <span className="text-caption text-fg-muted">{t('plan.shortenRouteDesc')}</span>
-              </span>
-            </button>
-          </>
-        )}
-      </BottomSheet>
+        trip={trip}
+        items={items}
+        date={menuDate}
+        dayLabel={dayTitle(menuDate)}
+        canEdit={canEdit}
+        hasLodging={!!menuDate && lodgingsOfDay(bookings, menuDate).length > 0}
+        routeUrl={menuRouteUrl}
+        onSwitch={switchDayMenuTo}
+        onSort={() => void sortDay(menuDate)}
+        onShorten={() => void shortenDay(menuDate)}
+      />
 
       {lodgingStopsOpen && menuDate && (
         <LodgingStopsSheet

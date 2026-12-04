@@ -43,7 +43,7 @@ import { flightSignature, flightsToReconfirm } from '../../domain/flightCheck';
 import { confirmFlight, useFlightChecks } from '../../data/flightCheckStore';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { useLab } from '../../data/labsStore';
-import { useState, Fragment, useRef } from 'react';
+import { memo, useState, Fragment, useRef } from 'react';
 import { useTranslation } from '../../i18n';
 import { type BookingRow, type LodgingNight } from '../../domain/lodging';
 import { cn } from '../../shared/lib/cn';
@@ -78,7 +78,11 @@ const PLACE_TIP_ICON = {
   hike: Mountain,
 } as const;
 
-export function DaySection({
+/**
+ * 하루 칸. 넘겨받는 값이 같으면 다시 그리지 않는다 (docs/35 A3) — 일정 화면은 날짜별 값을 미리 묶고 함수는 고정해서 넘긴다.
+ * 오늘이면 칸 안에서 1분 시계를 따로 구독한다
+ */
+export const DaySection = memo(function DaySection({
   date,
   index,
   items,
@@ -119,14 +123,14 @@ export function DaySection({
   noteTrip?: Trip | undefined;
   /** Plan B (실험실): 그날 플랜 정보 · 날짜 머리글을 누르면 플랜 시트 */
   plan?: DayPlanInfo | undefined;
-  onPlans?: (() => void) | undefined;
+  onPlans?: ((date: LocalDate) => void) | undefined;
   /** 지난 일정 방문·미방문 (미방문이면 저장 탭에도 담는다) */
   onVisitItem: (item: ItineraryItem, visit: Visit | null) => void;
   /** 이 일정 장소를 예전에 방문한 날 */
   historyOf: (item: ItineraryItem) => { date: string; trip: string }[];
   weather?: TripDayWeather | undefined;
   /** 날씨를 누르면 그날 시간대별 날씨 (사용자 요청 2026-12-03) */
-  onWeather?: (() => void) | undefined;
+  onWeather?: ((date: LocalDate) => void) | undefined;
   /** 실험실 "근처 가고 싶은 곳": 날짜 없는 가고 싶은 곳 */
   wishes?: ItineraryItem[] | undefined;
   /** 현지 공휴일 이름 (설정 "일정") */
@@ -148,9 +152,10 @@ export function DaySection({
   /** 지난 날 (설정에서 켜면 흐리게) */
   isPast: boolean;
   canEdit: boolean;
-  onAdd: () => void;
+  /** 날짜를 받는 함수 — 일정 화면이 날짜마다 새 함수를 만들지 않게 (메모, docs/35 A3) */
+  onAdd: (date: LocalDate | null) => void;
   onOpen: (item: ItineraryItem) => void;
-  onMenu: () => void;
+  onMenu: (date: LocalDate | null) => void;
   lodging: LodgingNight | null;
   onLodging: (booking: Booking) => void;
   bookingRows: BookingRow[];
@@ -287,7 +292,7 @@ export function DaySection({
               // Plan B (실험실): 날짜를 누르면 플랜 고르기·만들기
               <button
                 type="button"
-                onClick={onPlans}
+                onClick={() => onPlans(date)}
                 aria-label={t('planB.open', { day: title })}
                 className="flex min-h-9 items-center gap-1"
               >
@@ -326,7 +331,7 @@ export function DaySection({
           {weather && onWeather && date ? (
             <button
               type="button"
-              onClick={onWeather}
+              onClick={() => onWeather(date)}
               aria-label={t('weatherPage.openHours', { date: formatMonthDay(date) })}
               className="flex min-h-11 shrink-0 items-center"
             >
@@ -344,7 +349,7 @@ export function DaySection({
             <IconButton
               label={t('plan.dayMenu', { day: title })}
               icon={<Ellipsis />}
-              onClick={onMenu}
+              onClick={() => onMenu(date)}
             />
           )}
           {onUnfold && (
@@ -460,7 +465,8 @@ export function DaySection({
         ref={routeRef}
         style={routeStyle(date ? index : null)}
         className={cn(
-          'flex flex-col py-2',
+          // 화면 밖 날짜의 일정 목록은 그리기를 건너뛴다 (docs/35 A3) — 날짜 머리(옆으로 넓은 고정 막대)는 빼고 목록에만
+          'flex flex-col py-2 [contain-intrinsic-size:auto_240px] [content-visibility:auto]',
           compact ? 'gap-0.5 [&_[data-item-row]]:py-1.5' : 'gap-1.5',
           date && ROUTE_LINE_CLASS,
         )}
@@ -578,7 +584,7 @@ export function DaySection({
       {canEdit && (
         <button
           type="button"
-          onClick={onAdd}
+          onClick={() => onAdd(date)}
           className="mb-2 flex h-11 items-center justify-center gap-1 rounded-btn border border-dashed border-line text-body-2 font-medium text-fg-sub"
         >
           <Plus aria-hidden="true" className="size-4" />
@@ -608,4 +614,4 @@ export function DaySection({
       )}
     </section>
   );
-}
+});
