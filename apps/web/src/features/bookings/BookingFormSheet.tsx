@@ -74,7 +74,6 @@ import { focusField } from '../../shared/lib/reveal';
 import { confirmDelete, useSheetDirty } from '../../shared/ui';
 
 /** 픽업·드랍을 많이 예약하는 곳 (고르면 예약 사이트 칸에 들어감, 직접 입력도 됨) */
-const TRANSFER_SITES = ['KKday', 'Klook', '아고다', '마이리얼트립', '네이버'] as const;
 
 export interface BookingFormSheetProps {
   open: boolean;
@@ -153,16 +152,33 @@ function BookingForm({
   const [driveMin, setDriveMin] = useState<number | null>(null);
   const dropFrom = kind === 'transfer' && f.direction === 'drop' ? f.fromCoords : undefined;
   const dropTo = dropFlight ? f.toCoords : undefined;
+  const domestic = isDomesticTrip(trip);
+  const near = trip.destinations.find((d) => d.coords)?.coords;
+  const abroadCountry = tripCountries(trip).find((c) => c !== 'KR');
+  // 좌표 숫자로 비교 — 여행 정보가 다시 읽혀도 같은 길을 또 묻지 않게
+  const [fromLat, fromLng, toLat, toLng] = [dropFrom?.lat, dropFrom?.lng, dropTo?.lat, dropTo?.lng];
   useEffect(() => {
-    if (!dropFrom || !dropTo) return;
+    if (
+      fromLat === undefined ||
+      fromLng === undefined ||
+      toLat === undefined ||
+      toLng === undefined
+    )
+      return;
     let alive = true;
-    void routeEtaResult(dropFrom, dropTo, !isDomesticTrip(trip), false, true).then((r) => {
+    void routeEtaResult(
+      { lat: fromLat, lng: fromLng },
+      { lat: toLat, lng: toLng },
+      !domestic,
+      false,
+      true,
+    ).then((r) => {
       if (alive) setDriveMin(r.eta?.drive ?? null);
     });
     return () => {
       alive = false;
     };
-  }, [dropFrom, dropTo, trip]);
+  }, [fromLat, fromLng, toLat, toLng, domestic]);
   const dropTip =
     dropFrom && dropTo && dropFlight && driveMin !== null
       ? { ...dropSuggestion(dropFlight, driveMin, dropFlight.international), drive: driveMin }
@@ -361,10 +377,7 @@ function BookingForm({
       <BookingScanButton
         kind={kind}
         refDate={trip.startDate}
-        currency={(() => {
-          const c = tripCountries(trip).find((x) => x !== 'KR');
-          return c ? COUNTRY_CURRENCY[c] : undefined;
-        })()}
+        currency={abroadCountry ? COUNTRY_CURRENCY[abroadCountry] : undefined}
         onScan={(scan, scanned, from) => {
           const target =
             !b && (KINDS as readonly string[]).includes(scanned)
@@ -540,8 +553,8 @@ function BookingForm({
           {(kind === 'lodging' || kind === 'restaurant') && (
             <PlaceAutocomplete
               query={f.title}
-              domestic={isDomesticTrip(trip)}
-              near={trip.destinations.find((d) => d.coords)?.coords}
+              domestic={domestic}
+              near={near}
               onPick={(p) => {
                 setF((cur) => ({
                   ...cur,
@@ -590,21 +603,23 @@ function BookingForm({
                   id="bk-site"
                   value={f.provider}
                   maxLength={60}
-                  placeholder="KKday, Klook, 아고다…"
+                  placeholder={t('bookings.sitePlaceholder')}
                   onChange={set('provider')}
                   className={inputClass}
                 />
               </Field>
               <div className="-mt-3 flex flex-wrap gap-1.5">
-                {TRANSFER_SITES.map((s) => (
-                  <Chip
-                    key={s}
-                    selected={f.provider === s}
-                    onClick={() => setF((cur) => ({ ...cur, provider: s }))}
-                  >
-                    {s}
-                  </Chip>
-                ))}
+                {t('bookings.transferSites')
+                  .split('|')
+                  .map((s) => (
+                    <Chip
+                      key={s}
+                      selected={f.provider === s}
+                      onClick={() => setF((cur) => ({ ...cur, provider: s }))}
+                    >
+                      {s}
+                    </Chip>
+                  ))}
               </div>
               <DateTimeRow
                 dateLabel={t('bookings.date')}
@@ -638,8 +653,8 @@ function BookingForm({
               />
               <PlaceAutocomplete
                 query={f.from}
-                domestic={isDomesticTrip(trip)}
-                near={trip.destinations.find((d) => d.coords)?.coords}
+                domestic={domestic}
+                near={near}
                 onPick={(p) =>
                   setF((cur) => ({
                     ...cur,
@@ -694,8 +709,8 @@ function BookingForm({
               )}
               <PlaceAutocomplete
                 query={f.to}
-                domestic={isDomesticTrip(trip)}
-                near={trip.destinations.find((d) => d.coords)?.coords}
+                domestic={domestic}
+                near={near}
                 onPick={(p) =>
                   setF((cur) => ({
                     ...cur,
@@ -815,8 +830,8 @@ function BookingForm({
                         value={f.from}
                         address={f.fromAddress}
                         chip={f.title}
-                        domestic={isDomesticTrip(trip)}
-                        country={tripCountries(trip).find((c) => c !== 'KR')}
+                        domestic={domestic}
+                        country={abroadCountry}
                         onChange={(p) =>
                           setF((cur) => ({
                             ...cur,
@@ -844,8 +859,8 @@ function BookingForm({
                         value={f.to}
                         address={f.toAddress}
                         chip={f.title}
-                        domestic={isDomesticTrip(trip)}
-                        country={tripCountries(trip).find((c) => c !== 'KR')}
+                        domestic={domestic}
+                        country={abroadCountry}
                         onChange={(p) =>
                           setF((cur) => ({
                             ...cur,
@@ -884,8 +899,8 @@ function BookingForm({
                   {kind === 'car' && (
                     <PlaceAutocomplete
                       query={f.from}
-                      domestic={isDomesticTrip(trip)}
-                      near={trip.destinations.find((d) => d.coords)?.coords}
+                      domestic={domestic}
+                      near={near}
                       onPick={(p) => {
                         const from = p.name.slice(0, 100);
                         setF((cur) => ({
@@ -923,8 +938,8 @@ function BookingForm({
                       </Field>
                       <PlaceAutocomplete
                         query={f.to}
-                        domestic={isDomesticTrip(trip)}
-                        near={trip.destinations.find((d) => d.coords)?.coords}
+                        domestic={domestic}
+                        near={near}
                         onPick={(p) =>
                           setF((cur) => ({
                             ...cur,
@@ -964,8 +979,8 @@ function BookingForm({
                   {/* 만나는 곳도 장소 검색 — 고르면 좌표까지 (사용자 요청 2026-11-24) */}
                   <PlaceAutocomplete
                     query={f.meetingPoint}
-                    domestic={isDomesticTrip(trip)}
-                    near={trip.destinations.find((d) => d.coords)?.coords}
+                    domestic={domestic}
+                    near={near}
                     onPick={(p) =>
                       setF((cur) => ({
                         ...cur,

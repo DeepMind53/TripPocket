@@ -14,7 +14,7 @@ export interface RouteDay {
 }
 
 /**
- * 여행 전체 노선도 (실험실 tripRouteMap, 2026-11-10): 일차마다 노선 한 줄, 역 = 그날 장소.
+ * 여행 전체 노선도 (설정 "노선도" routeMap, 2026-11-10 실험실에서 정식): 일차마다 노선 한 줄, 역 = 그날 장소.
  * 지하철 노선도처럼 선 위에 번호 원, 이름은 원 아래. 길면 옆으로 밀어 본다. 샘플 미리보기도 이 부품
  */
 export function TripRouteView({ days }: { days: readonly RouteDay[] }) {

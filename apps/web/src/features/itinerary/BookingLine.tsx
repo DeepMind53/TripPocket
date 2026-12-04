@@ -72,7 +72,3 @@ export function BookingLine({ row, onOpen }: { row: BookingRow; onOpen: () => vo
     </li>
   );
 }
-
-/** 실험실 "빠듯한 일정 알림": 걸어서 걸리는 시간이 두 일정 시각 차이보다 길 때 */
-
-/** 실험실 "다음 장소까지 거리": 두 일정 모두 좌표가 있을 때만 직선거리·도보 어림 */

@@ -127,7 +127,7 @@ export function BookingCard({
           </a>
         </div>
       )}
-      {/* 실험실 "숙소 최저가": 이 숙소 이름·날짜로 아고다 경로별·예약 앱 링크 (docs/28 Q5).
+      {/* 숙소 최저가 (늘 켜짐): 이 숙소 이름·날짜로 아고다 경로별·예약 앱 링크 (docs/28 Q5).
           예약번호가 있으면 그 줄 오른쪽으로 (사용자 요청 2026-12-03) */}
       {b.kind === 'lodging' && !b.confirmationNo && (
         <div className="flex justify-end border-t border-dashed border-line px-4">{priceLink}</div>
@@ -359,12 +359,11 @@ export function LodgingBody({ booking: b }: { booking: Booking }) {
 }
 
 /** "12월23일 (목요일)" */
-const longDay = (date: string) => {
-  const [, m, d] = date.split('-').map(Number);
-  const wd = new Intl.DateTimeFormat('ko', { weekday: 'long', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
-  return `${m}월${d}일 (${wd})`;
+const WEEKDAY_LONG = new Intl.DateTimeFormat('ko', { weekday: 'long', timeZone: 'UTC' });
+const longDay = (date: string, t: ReturnType<typeof useTranslation>['t']) => {
+  const [, m = 0, d = 0] = date.split('-').map(Number);
+  const w = WEEKDAY_LONG.format(new Date(`${date}T00:00:00Z`));
+  return t('date.monthDayLong', { m, d, w });
 };
 
 /**
@@ -373,6 +372,7 @@ const longDay = (date: string) => {
  * 동대구역 13:32 ┈┈ 수원역 15:44  ← 탑승권 모양 (docs/29 §4.5, 사용자 결정 Q11 2026-11-09): 역 이름 크게, 시각은 아래
  */
 export function TrainTicket({ booking: b }: { booking: Booking }) {
+  const { t } = useTranslation();
   const { time } = useTimeText();
   const end = (place: string | undefined, at: string | undefined, align: 'start' | 'end') => (
     <span className={`flex min-w-0 flex-col ${align === 'end' ? 'items-end text-right' : ''}`}>
@@ -385,7 +385,7 @@ export function TrainTicket({ booking: b }: { booking: Booking }) {
       <span className="flex items-start gap-1.5">
         <BookingKindIcon booking={b} className="mt-1 size-4 shrink-0 text-primary" />
         <span className="text-body-1">
-          {b.title} <span className="tabular">{longDay(b.start.date)}</span>
+          {b.title} <span className="tabular">{longDay(b.start.date, t)}</span>
         </span>
       </span>
       {(b.start.place || b.end?.place) && (

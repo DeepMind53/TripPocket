@@ -5,6 +5,7 @@ import { useTripBookings } from '../../data/hooks';
 import { attachableBookings } from '../../domain/bookingAttach';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
+import { toast } from '../../shared/ui';
 
 /**
  * 일정 상세에서 투어·티켓 예약 연결 (2026-11-26 사용자 요청). 일정은 이름·시간·장소 그대로, 예약 표시만 붙는다.
@@ -22,8 +23,12 @@ export function ItemBookingLink({
   const bookings = attachableBookings(useTripBookings(item.tripId) ?? [], item.id);
   if (bookings.length === 0 && !linkedId) return null;
   const change = async (next: string) => {
-    if (linkedId && linkedId !== next) await detachBooking(linkedId, false);
-    if (next) await attachBooking(next, item.id);
+    try {
+      if (linkedId && linkedId !== next) await detachBooking(linkedId, false);
+      if (next) await attachBooking(next, item.id);
+    } catch {
+      toast(t('form.failed'));
+    }
   };
   return (
     <label className="flex items-center gap-2 rounded-btn bg-bg-subtle px-3">

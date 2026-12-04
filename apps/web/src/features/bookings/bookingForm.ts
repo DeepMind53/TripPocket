@@ -212,7 +212,8 @@ export function buildBooking(
       ...common,
       title: f.title.trim(),
       provider: v(f.provider),
-      start: clean({ date: f.startDate, time: v(f.startTime) }),
+      // 이름 검색으로 고른 곳의 좌표 (2026-12-04 — 전에는 여기서 빠져 저장되지 않았다)
+      start: clean({ date: f.startDate, time: v(f.startTime), coords: f.fromCoords }),
       details: cleanOrUndefined({
         address: v(f.address),
         phone: v(f.phone),
@@ -227,7 +228,8 @@ export function buildBooking(
       ...common,
       title: f.title.trim(),
       provider: v(f.provider),
-      start: clean({ date: f.startDate, time: v(f.startTime) }),
+      // 숙소 좌표: 빠른 메뉴 숙소 방향·일정 지도 숙소 핀·숙소까지 거리 (2026-12-04 — 전에는 빠졌다)
+      start: clean({ date: f.startDate, time: v(f.startTime), coords: f.fromCoords }),
       end: clean({ date: endDate, time: v(f.endTime) }),
       details: cleanOrUndefined({
         address: v(f.address),
@@ -284,7 +286,7 @@ export function buildBooking(
           ? v(f.meetingPoint)
             ? f.meetCoords
             : undefined
-          : (placed && v(f.from)) || PICK_KINDS.has(kind)
+          : placed && v(f.from)
             ? f.fromCoords
             : undefined,
       address: kind === 'train' && v(f.from) ? f.fromAddress : undefined,

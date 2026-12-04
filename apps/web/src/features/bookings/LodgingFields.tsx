@@ -80,45 +80,43 @@ export function LodgingFields({
         onTime={set('endTime')}
         idPrefix="bk-out"
       />
-      {/* 실험실 "숙소 최저가": 쓰던 칸이 사라지지 않게 시트로 (docs/28 Q5) */}
-      {
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            disabled={!f.title.trim() || endDate <= f.startDate}
-            leading={<BadgePercent aria-hidden="true" className="size-4" />}
-            onClick={() => setPriceOpen(true)}
-          >
-            {t('lodgingPrice.button')}
-          </Button>
-          <LodgingPriceSheet
-            open={priceOpen}
-            onOpenChange={setPriceOpen}
-            initial={{
-              name: f.title.trim(),
-              checkIn: f.startDate,
-              checkOut: endDate,
-              domestic: isDomesticTrip(trip),
-            }}
-            // 숙소 안내 시각: 비었거나 기본값(15:00·11:00)일 때만 (2026-11-24)
-            onHotelTimes={(h) => {
-              const def = bookingDefaultTimes('lodging');
-              const open = (v: string, d: string) => v === '' || v === d;
-              const inT = open(f.startTime, def.start) ? h.checkInTime : undefined;
-              const outT = open(f.endTime, def.end) ? h.checkOutTime : undefined;
-              if ((!inT || inT === f.startTime) && (!outT || outT === f.endTime)) return;
-              setF((cur) => ({
-                ...cur,
-                ...(inT ? { startTime: inT } : {}),
-                ...(outT ? { endTime: outT } : {}),
-              }));
-              toast(t('bookings.hotelTimesFilled', { name: h.name }));
-            }}
-          />
-        </>
-      }
+      {/* 숙소 최저가 (늘 켜짐, docs/28 Q5): 쓰던 칸이 사라지지 않게 시트로 */}
+      <>
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          disabled={!f.title.trim() || endDate <= f.startDate}
+          leading={<BadgePercent aria-hidden="true" className="size-4" />}
+          onClick={() => setPriceOpen(true)}
+        >
+          {t('lodgingPrice.button')}
+        </Button>
+        <LodgingPriceSheet
+          open={priceOpen}
+          onOpenChange={setPriceOpen}
+          initial={{
+            name: f.title.trim(),
+            checkIn: f.startDate,
+            checkOut: endDate,
+            domestic: isDomesticTrip(trip),
+          }}
+          // 숙소 안내 시각: 비었거나 기본값(15:00·11:00)일 때만 (2026-11-24)
+          onHotelTimes={(h) => {
+            const def = bookingDefaultTimes('lodging');
+            const open = (v: string, d: string) => v === '' || v === d;
+            const inT = open(f.startTime, def.start) ? h.checkInTime : undefined;
+            const outT = open(f.endTime, def.end) ? h.checkOutTime : undefined;
+            if ((!inT || inT === f.startTime) && (!outT || outT === f.endTime)) return;
+            setF((cur) => ({
+              ...cur,
+              ...(inT ? { startTime: inT } : {}),
+              ...(outT ? { endTime: outT } : {}),
+            }));
+            toast(t('bookings.hotelTimesFilled', { name: h.name }));
+          }}
+        />
+      </>
       {/* 조식 포함 — 날짜별로 (사용자 요청 2026-10-26) */}
       <div className="flex flex-col gap-2 rounded-card bg-bg-subtle px-3 py-2.5">
         <div className="flex items-center justify-between gap-3">

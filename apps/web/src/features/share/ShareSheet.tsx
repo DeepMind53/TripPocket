@@ -49,22 +49,27 @@ export function ShareSheet({
 
   useEffect(() => {
     if (!open || !loggedIn) return;
-    void shareApi.get(trip.id).then((r) => setLink(r.ok ? r.data.share : null));
+    // 시트를 닫거나 다른 여행으로 바뀐 뒤 늦게 온 응답은 버린다
+    let alive = true;
+    void shareApi.get(trip.id).then((r) => alive && setLink(r.ok ? r.data.share : null));
     void shareApi.members(trip.id).then((r) => {
+      if (!alive) return;
       setMembers(r.ok ? r.data.members : null);
       setRequests(r.ok ? (r.data.requests ?? []) : []);
     });
+    return () => {
+      alive = false;
+    };
   }, [open, loggedIn, trip.id]);
 
-  // 누른 순간 기기 DB에서 읽는다 (화면이 아직 불러오는 중이어도 빈 일정이 복사되지 않게)
-  const text = async () =>
-    tripToText(
-      trip,
-      await itemRepo.listByTrip(trip.id),
-      await bookingRepo.listByTrip(trip.id),
-      time,
-      weather,
-    );
+  // 누른 순간 기기 DB에서 읽는다 (화면이 아직 불러오는 중이어도 빈 일정이 복사되지 않게). 일정·예약은 함께 읽는다
+  const text = async () => {
+    const [items, bookings] = await Promise.all([
+      itemRepo.listByTrip(trip.id),
+      bookingRepo.listByTrip(trip.id),
+    ]);
+    return tripToText(trip, items, bookings, time, weather);
+  };
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -83,7 +88,11 @@ export function ShareSheet({
           <Tile
             icon={<Copy />}
             label={t('share.text')}
-            onClick={() => void text().then((x) => copyText(x, t('share.textCopied')))}
+            onClick={() =>
+              void run(async () => {
+                await copyText(await text(), t('share.textCopied'));
+              })
+            }
           />
           <Tile
             icon={<Image />}

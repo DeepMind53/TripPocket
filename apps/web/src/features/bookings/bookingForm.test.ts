@@ -57,4 +57,22 @@ describe('bookingForm', () => {
     if (typeof some === 'string') throw new Error(some);
     expect(some.details?.breakfastDates).toEqual(['2026-12-03']);
   });
+
+  it('숙소·식당: 이름 검색으로 고른 좌표를 저장한다 (2026-12-04 점검)', () => {
+    const at = { lat: 35.69, lng: 139.7 };
+    const stay = buildBooking(
+      'lodging',
+      { ...initialBookingForm(trip, undefined, 'lodging'), title: '호텔', fromCoords: at },
+      trip,
+    );
+    if (typeof stay === 'string') throw new Error(stay);
+    expect(stay.start.coords).toEqual(at);
+    const meal = buildBooking(
+      'restaurant',
+      { ...initialBookingForm(trip, undefined, 'restaurant'), title: '식당', fromCoords: at },
+      trip,
+    );
+    if (typeof meal === 'string') throw new Error(meal);
+    expect(meal.start.coords).toEqual(at);
+  });
 });

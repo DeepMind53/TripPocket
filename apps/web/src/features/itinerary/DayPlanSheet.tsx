@@ -21,7 +21,6 @@ import { cn } from '../../shared/lib/cn';
 import { BottomSheet, Button, confirmDelete, IconButton, toast } from '../../shared/ui';
 import type { DayPlanInfo } from './usePlanView';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 const LETTERS = 'BCDEFGH';
 
 /** 새 조건의 처음 값 */
@@ -87,8 +86,8 @@ export function DayPlanSheet({
   const remove = async (p: DayPlan) => {
     if (!(await confirmDelete(t('planB.confirmDelete', { name: p.name })))) return;
     // 그 플랜 일정도 함께 지운다 (삭제 기록에서 되살릴 수 있음)
-    for (const i of await itemRepo.listByTrip(trip.id))
-      if (i.planId === p.id) await itemRepo.softDelete(i.id);
+    const planItems = (await itemRepo.listByTrip(trip.id)).filter((i) => i.planId === p.id);
+    await Promise.all(planItems.map((i) => itemRepo.softDelete(i.id)));
     save(all.filter((x) => x.id !== p.id));
     setPick(trip.id, date, null);
   };
@@ -331,7 +330,10 @@ function condText(c: PlanCondition, t: T): string {
     case 'fatigue':
       return t('planB.cond.fatigue', { v: c.value ?? 4 });
     case 'weekday':
-      return (c.days ?? []).map((d) => WEEKDAYS[d]).join('·') + t('planB.cond.weekdaySuffix');
+      return (
+        (c.days ?? []).map((d) => t('date.weekdayChars').charAt(d)).join('·') +
+        t('planB.cond.weekdaySuffix')
+      );
     default:
       return t(`planB.cond.${c.type}` as 'planB.cond.air');
   }
@@ -450,7 +452,7 @@ function PlanEditor({
           )}
           {c.type === 'weekday' && (
             <div className="flex flex-wrap gap-1">
-              {WEEKDAYS.map((d, k) =>
+              {[...t('date.weekdayChars')].map((d, k) =>
                 chip(
                   !!c.days?.includes(k),
                   d,

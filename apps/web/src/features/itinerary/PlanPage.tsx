@@ -46,6 +46,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useState,
   useRef,
   type CSSProperties,
@@ -125,13 +126,24 @@ const TripRouteSheet = lazy(async () => ({
 /** 화면에 보여줄 날: 'all' | 'wish' | 일차 번호(1부터) */
 type DayFilter = 'all' | 'wish' | number;
 
-/**
- * S-10 일정 (목록). 지도는 17단계에서 위쪽에 붙는다.
- * Day 칩은 주소(?day=)에 반영하되 히스토리는 쌓지 않는다.
- */
+/** 보는 날 → 날짜 칸 목록 (전체 보기면 모든 날 + 가고 싶은 곳) */
+function sectionsOf(
+  filter: DayFilter,
+  days: readonly LocalDate[],
+): Array<{ date: LocalDate | null; index: number }> {
+  if (filter === 'all')
+    return [...days.map((d, i) => ({ date: d, index: i })), { date: null, index: -1 }];
+  if (filter === 'wish') return [{ date: null, index: -1 }];
+  return [{ date: days[filter - 1] as LocalDate, index: filter - 1 }];
+}
+
 /** 일정 상세에서 보던 일정 id (이 탭에만, sessionStorage) */
 const SELECTED_KEY = 'tp-plan-selected';
 
+/**
+ * S-10 일정: 위에 날짜 칩·지도(누를 때만)·편집, 아래 날마다 일정 목록.
+ * Day 칩은 주소(?day=)에 반영하되 히스토리는 쌓지 않는다.
+ */
 export function PlanPage() {
   const { tripId = '' } = useParams();
   const trip = useTrip(tripId);
@@ -153,7 +165,11 @@ function PlanView({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const days = getTripDays(trip.startDate, trip.endDate);
+  // 날짜 목록은 여행 기간이 바뀔 때만 새로 — 아래 메모(usePlanView·지도)가 매 렌더 깨지지 않게
+  const days = useMemo(
+    () => getTripDays(trip.startDate, trip.endDate),
+    [trip.startDate, trip.endDate],
+  );
   // 현지 공휴일 (설정 "일정" — 2026-10-28 실험실에서 정식) · Plan B "현지 공휴일" 조건에도
   const localHolidayOn = useSettings((st) => st.localHoliday);
   const holidays = useTripHolidays(trip, localHolidayOn);
@@ -334,12 +350,7 @@ function PlanView({
       ? t('plan.dayHeader', { n: selectedDayIndex + 1, date: formatMonthDay(selected.date) })
       : t('plan.wishlist');
 
-  const sections: Array<{ date: LocalDate | null; index: number }> =
-    filter === 'all'
-      ? [...days.map((d, i) => ({ date: d, index: i })), { date: null, index: -1 }]
-      : filter === 'wish'
-        ? [{ date: null, index: -1 }]
-        : [{ date: days[filter - 1] as LocalDate, index: filter - 1 }];
+  const sections = sectionsOf(filter, days);
 
   // 지도에 넘기는 일정(날짜 순) · 크게 보기 카드 목록 (날짜 있는 일정만, 그날 안 번호와 색)
   const mapItems = sections.flatMap((s) => items.filter((i) => i.date === s.date));
@@ -535,6 +546,15 @@ function PlanView({
       onAction: () => void itemRepo.reorderDay(trip.id, date, before),
     });
   }
+
+  // 날짜 메뉴의 [하루 동선] 주소 (메뉴가 열렸을 때만 계산)
+  const menuRouteUrl = dayMenuOpen
+    ? dayRouteUrl(
+        items.filter((i) => i.date === menuDate),
+        'transit',
+        (i) => exitOf(i)?.coords,
+      )
+    : null;
 
   const dayTitle = (date: LocalDate | null) => {
     const i = date ? days.indexOf(date) : -1;
@@ -917,30 +937,21 @@ function PlanView({
           </button>
         )}
         {/* 그날 장소를 순서대로 Google 지도 길찾기로 (키 없는 공식 URL, 항공 구간 빼고) */}
-        {dayRouteOn &&
-          dayRouteUrl(
-            items.filter((i) => i.date === menuDate),
-            'transit',
-            (i) => exitOf(i)?.coords,
-          ) && (
-            <a
-              href={dayRouteUrl(
-                items.filter((i) => i.date === menuDate),
-                'transit',
-                (i) => exitOf(i)?.coords,
-              )!}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setDayMenuOpen(false)}
-              className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-            >
-              <MapPinned aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-              <span className="flex flex-col">
-                <span className="text-body-1">{t('labs.dayRoute')}</span>
-                <span className="text-caption text-fg-muted">{t('labs.dayRouteDesc')}</span>
-              </span>
-            </a>
-          )}
+        {dayRouteOn && menuRouteUrl && (
+          <a
+            href={menuRouteUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setDayMenuOpen(false)}
+            className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
+          >
+            <MapPinned aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
+            <span className="flex flex-col">
+              <span className="text-body-1">{t('labs.dayRoute')}</span>
+              <span className="text-caption text-fg-muted">{t('labs.dayRouteDesc')}</span>
+            </span>
+          </a>
+        )}
         {/* 실험실: 그날 일정을 다른 날·다른 여행으로 복제 */}
         {dupOn && canEdit && items.some((i) => i.date === menuDate) && (
           <button

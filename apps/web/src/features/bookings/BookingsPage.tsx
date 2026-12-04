@@ -47,7 +47,8 @@ export function BookingsPage() {
 
   // 문서: 서버에만 있는 것은 기기로 받아 두고, 기기에만 있는 것은 올린다 (docs/20 G2)
   useEffect(() => {
-    if (trip && navigator.onLine) void attachmentRepo.syncTrip(trip);
+    // 실패하면(서버 꺼짐 등) 다음에 열 때 다시
+    if (trip && navigator.onLine) attachmentRepo.syncTrip(trip).catch(() => {});
   }, [trip?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!trip || !bookings) return <Skeleton rows={2} />;

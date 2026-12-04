@@ -19,18 +19,21 @@ type DetectorCtor = new (o: { formats: string[] }) => Detector;
 async function readBoardingPass(file: Blob, ref: LocalDate): Promise<BookingScan | undefined> {
   const Ctor = (globalThis as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
   if (!Ctor || typeof createImageBitmap !== 'function') return undefined;
+  let img: ImageBitmap | undefined;
   try {
-    const img = await createImageBitmap(file);
+    img = await createImageBitmap(file);
     const codes = await new Ctor({
       formats: ['pdf417', 'aztec', 'qr_code', 'data_matrix'],
     }).detect(img);
-    img.close();
     for (const c of codes) {
       const r = parseBoardingPass(c.rawValue, ref);
       if (r) return r;
     }
   } catch {
     // 지원하지 않는 형식·읽기 실패 — 글자 인식으로
+  } finally {
+    // 읽기에 실패해도 사진 메모리는 돌려준다
+    img?.close();
   }
   return undefined;
 }

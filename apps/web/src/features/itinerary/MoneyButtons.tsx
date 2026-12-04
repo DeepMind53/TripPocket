@@ -21,7 +21,14 @@ export function MoneyButtons({
   const [value, setValue] = useState('');
   const [fx, setFx] = useState<FxSnapshot | null>(null);
   useEffect(() => {
-    if (code) void cachedFx().then(setFx);
+    if (!code) return;
+    let alive = true;
+    cachedFx()
+      .then((v) => alive && setFx(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [code]);
   const amount = Number(value.replace(/,/g, ''));
   const valid = Number.isFinite(amount) && amount > 0;

@@ -1,23 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { dayLabel } from './helpers';
+import { dayLabel, installApp } from './helpers';
 
 /**
  * 오프라인 우선 확인 (사용자 요청 2026-10-28 — 비행기 모드·서버와 통신이 안 될 때도 앱이 동작해야 한다).
  * 배포 빌드(서비스 워커)로, 갤럭시(Chromium)·아이폰(WebKit) 두 엔진에서 돈다 (playwright.config.ts prod 프로젝트)
  */
-
-/** 서비스 워커가 앱 파일을 다 저장하고 화면을 맡을 때까지 (= 홈 화면에 설치한 상태) */
-async function install(page: Page) {
-  await page.goto('/');
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.reload();
-  await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
-    .toBe(true);
-}
 
 async function newTrip(page: Page, title: string) {
   await page.goto('/trips/new');
@@ -85,7 +73,7 @@ test('비행기 모드: 설치 후 인터넷 없이 앱을 새로 열어도 모�
   context,
 }) => {
   test.setTimeout(120_000);
-  await install(page);
+  await installApp(page);
   const trip = await newTrip(page, '비행기 모드 여행');
   await addItem(page, trip, '센소지');
 
@@ -113,7 +101,7 @@ test('비행기 모드: 설치 후 인터넷 없이 앱을 새로 열어도 모�
 
 test('서버만 끊김(인터넷은 됨, 서버 502): 앱은 그대로 열리고 저장된다', async ({ page }) => {
   test.setTimeout(120_000);
-  await install(page);
+  await installApp(page);
   const trip = await newTrip(page, '서버 끊김 여행');
   await page.route('**/api/**', (r) => r.fulfill({ status: 502, body: 'Bad Gateway' }));
   await page.route('**/auth/**', (r) => r.fulfill({ status: 502, body: 'Bad Gateway' }));
@@ -128,7 +116,7 @@ test('서버가 대답하지 않음(요청이 멈춤): 화면이 멈추지 않�
   page,
 }) => {
   test.setTimeout(120_000);
-  await install(page);
+  await installApp(page);
   const trip = await newTrip(page, '서버 무응답 여행');
   // 응답을 끝내 주지 않는다
   await page.route('**/api/**', () => {});

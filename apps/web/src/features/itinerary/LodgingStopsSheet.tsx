@@ -51,7 +51,8 @@ export function LodgingStopsSheet({
     const toB = byId(to);
     setSaving(true);
     try {
-      if (departOn && fromB)
+      // 시각을 비운 쪽은 넣지 않는다 (빈 시각 일정이 생기던 것)
+      if (departOn && departAt && fromB)
         await itemRepo.create(
           {
             tripId,
@@ -64,7 +65,7 @@ export function LodgingStopsSheet({
           },
           0,
         );
-      if (arriveOn && toB)
+      if (arriveOn && arriveAt && toB)
         await itemRepo.create({
           tripId,
           date,

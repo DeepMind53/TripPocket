@@ -10,9 +10,11 @@ const calls: {
   paths: number;
   click?: (id: string) => void;
   panned?: { lat: number; lng: number };
+  mounts: number;
 } = {
   markers: [],
   paths: 0,
+  mounts: 0,
 };
 vi.mock('../../shared/maps', async (orig) => {
   const real = await orig<typeof Maps>();
@@ -21,15 +23,18 @@ vi.mock('../../shared/maps', async (orig) => {
     MAP_KEYS: { google: 'g-key', naver: undefined, kakao: undefined },
     chooseProvider: (d: boolean, pref?: 'naver' | 'kakao') =>
       real.chooseProvider(d, pref, { google: 'g-key', naver: undefined, kakao: undefined }),
-    mountMap: async (): Promise<MapHandle> => ({
-      setMarkers: (m) => void (calls.markers = [...m]),
-      drawPaths: (p) => void (calls.paths = p.filter((x) => x.points.length > 1).length),
-      fitBounds: () => {},
-      panTo: (p) => void (calls.panned = p),
-      resize: () => {},
-      onMarkerClick: (cb) => void (calls.click = cb),
-      destroy: () => {},
-    }),
+    mountMap: async (): Promise<MapHandle> => (
+      calls.mounts++,
+      {
+        setMarkers: (m) => void (calls.markers = [...m]),
+        drawPaths: (p) => void (calls.paths = p.filter((x) => x.points.length > 1).length),
+        fitBounds: () => {},
+        panTo: (p) => void (calls.panned = p),
+        resize: () => {},
+        onMarkerClick: (cb) => void (calls.click = cb),
+        destroy: () => {},
+      }
+    ),
   };
 });
 const { TripMap } = await import('./TripMap');
@@ -181,6 +186,41 @@ describe('일정 지도', () => {
     );
     await waitFor(() => expect(calls.markers).toHaveLength(4));
     expect(calls.markers.map((m) => m.label)).toEqual(['1', '2', '3', '5']);
+  });
+});
+
+describe('일정 지도 — 다시 그리기 (2026-12-04 점검)', () => {
+  beforeEach(() => {
+    resetUsageFlags();
+    calls.mounts = 0;
+    vi.stubGlobal('fetch', async () => Response.json({ maps: true }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('여행 정보가 다시 읽혀 목적지 배열만 새로 와도 지도를 다시 만들지 않는다', async () => {
+    const props = { items: [], dayIndexOf: () => 0, onSelect: () => {} };
+    const { rerender } = render(<TripMap trip={trip} {...props} />);
+    await waitFor(() => expect(calls.mounts).toBe(1));
+    rerender(<TripMap trip={{ ...trip, destinations: [...trip.destinations] }} {...props} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls.mounts).toBe(1);
+  });
+
+  it('핀을 누르면 지금 넘겨받은 onSelect로 (크기만 바뀌면 핀은 그대로라도)', async () => {
+    const a = item('A', '2026-11-01', 'a', { lat: 35.7, lng: 139.7 });
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(
+      <TripMap trip={trip} items={[a]} dayIndexOf={() => 0} onSelect={first} />,
+    );
+    await waitFor(() => expect(calls.markers).toHaveLength(1));
+    rerender(
+      <TripMap trip={trip} items={[a]} dayIndexOf={() => 0} onSelect={second} size="large" />,
+    );
+    await waitFor(() => expect(screen.getByRole('region')).toBeInTheDocument());
+    calls.click?.('A');
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith(expect.objectContaining({ id: 'A' }));
   });
 });
 

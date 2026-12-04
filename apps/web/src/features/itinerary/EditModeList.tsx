@@ -60,10 +60,12 @@ export default function EditModeList({ sections, items }: EditModeListProps) {
   const dragging = useRef(false);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
-  // 드래그 중이 아닐 때만 저장소 변경을 반영한다 (끄는 도중 목록이 튀지 않게)
+  // 드래그 중이 아닐 때만 저장소 변경을 반영한다 (끄는 도중 목록이 튀지 않게).
+  // 부모가 다시 그릴 때마다 sections 배열이 새로 와서, 실제 날·순서가 바뀔 때만 맞춘다
+  const layout = JSON.stringify(buildColumns(sections, items));
   useEffect(() => {
-    if (!dragging.current) setColumns(buildColumns(sections, items));
-  }, [sections, items]);
+    if (!dragging.current) setColumns(JSON.parse(layout) as Columns);
+  }, [layout]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),

@@ -146,16 +146,6 @@ export function ItemDetailSheet({
     domestic &&
     (!!reserveBooking || (item?.kind === 'food' && (!!address || !!item.place?.coords)));
 
-  async function copyAddress() {
-    if (!address) return;
-    try {
-      await navigator.clipboard.writeText(address);
-      toast(t('detail.addressCopied'));
-    } catch {
-      toast(t('common.copyFailed'));
-    }
-  }
-
   const Icon = item ? KIND_ICON[item.kind] : null;
   const { time: fmt } = useTimeText();
   const time = item?.startTime
@@ -245,7 +235,7 @@ export function ItemDetailSheet({
               <Action
                 icon={<Copy />}
                 label={t('detail.copyAddress')}
-                onClick={() => void copyAddress()}
+                onClick={() => void copyText(address, t('detail.addressCopied'))}
               />
             )}
             {placeLike && hasPlace && (
@@ -501,7 +491,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** 연결된 예약 요약: 시간·장소·터미널·좌석, 예약번호 복사, 예약 보기 (docs/16 D2) */
+/** 연결된 예약 요약: 항공·기차는 표 모양, 숙소는 체크인·아웃, 나머지는 이름·시간·터미널·좌석. 예약번호 복사, 예약 보기 (docs/16 D2) */
 function BookingSummary({
   booking: b,
   onOpen,
@@ -511,10 +501,6 @@ function BookingSummary({
 }) {
   const { t } = useTranslation();
   const { time } = useTimeText();
-  const route =
-    b.kind === 'flight' || b.kind === 'train'
-      ? [b.start.place, b.end?.place].filter(Boolean).join(' → ')
-      : undefined;
   const when = [time(b.start.time), b.end?.time ? time(b.end.time) : undefined]
     .filter(Boolean)
     .join(' – ');
@@ -545,7 +531,7 @@ function BookingSummary({
       ) : (
         <>
           <p className="text-body-2 font-semibold">
-            {route ?? b.title}
+            {b.title}
             {when && <span className="tabular ml-2 font-normal text-fg-sub">{when}</span>}
           </p>
           {extra.length > 0 && <p className="text-caption text-fg-sub">{extra.join(' · ')}</p>}

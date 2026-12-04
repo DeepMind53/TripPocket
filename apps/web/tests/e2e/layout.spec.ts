@@ -1,22 +1,12 @@
-import { type Locator, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { box, openSampleTrip, setLargestText, turnOnTripMode } from './helpers';
 
 /**
  * 레이아웃 안정성 (사용자 요청 2026-10-22):
  * - 휴대폰 폭에서 가로로 넘치는 화면이 없어야 한다
  * - 같은 버튼은 화면 전환·입력 중에도 위치가 바뀌지 않아야 한다
  */
-
-async function box(locator: Locator) {
-  const b = await locator.boundingBox();
-  if (!b) throw new Error('요소가 화면에 없어요');
-  return {
-    x: Math.round(b.x),
-    y: Math.round(b.y),
-    w: Math.round(b.width),
-    h: Math.round(b.height),
-  };
-}
 
 async function noHorizontalOverflow(page: Page, label: string) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -26,21 +16,11 @@ async function noHorizontalOverflow(page: Page, label: string) {
   expect(scrollWidth, `${label}: 가로로 넘침`).toBeLessThanOrEqual(clientWidth);
 }
 
-async function seedTrip(page: Page) {
-  await page.goto('/dev/db');
-  await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
-  await page.goto('/trips');
-  await page.getByText('도쿄 가을여행').click();
-  await expect(page).toHaveURL(/\/plan/);
-  return page.url().replace(/\/plan.*$/, '');
-}
-
 for (const width of [320, 360, 412]) {
   test(`${width}px: 주요 화면에 가로 넘침이 없다`, async ({ page }) => {
     test.slow(); // 화면을 많이 돌아 기본 30초에 걸린다
     await page.setViewportSize({ width, height: 760 });
-    const trip = await seedTrip(page);
+    const trip = await openSampleTrip(page);
     const pages = [
       '/',
       '/trips',
@@ -56,7 +36,7 @@ for (const width of [320, 360, 412]) {
       `${trip}/settings`,
     ];
     for (const path of pages) {
-      await page.goto(path.startsWith('http') ? path : path);
+      await page.goto(path);
       await page.waitForLoadState('networkidle');
       await noHorizontalOverflow(page, path);
     }
@@ -70,7 +50,7 @@ for (const width of [320, 360]) {
   test(`${width}px 여행 중: 주요 화면에 가로 넘침이 없다`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 760 });
-    const trip = await seedTrip(page);
+    const trip = await openSampleTrip(page);
     // 긴 외국어 이름·주소 일정 (2일차)
     await page
       .getByRole('region', { name: /^2일차/ })
@@ -83,10 +63,7 @@ for (const width of [320, 360]) {
       .fill(`No. 8號, Lane 286, Section 1, ${LONG_TITLE}`);
     await form.getByRole('button', { name: '일정에 추가' }).click();
     await expect(page.getByRole('region', { name: /^2일차/ })).toContainText('Repos Gentleman');
-    await page.evaluate(() => {
-      localStorage.setItem('tp-labs-reset', '2026-11-03');
-      localStorage.setItem('tp-labs', JSON.stringify({ travelMode: true }));
-    });
+    await turnOnTripMode(page);
     // 샘플 여행은 3일 뒤 출발 4박 5일 → 3·5·7일 뒤 = 첫날·중간·마지막 날
     await page.clock.install({ time: new Date(Date.now() + 3 * 86_400_000) });
     for (const offset of [0, 2, 4]) {
@@ -111,7 +88,7 @@ for (const width of [320, 360]) {
 }
 
 test('⚡ 버튼과 하단 탭은 탭을 바꿔도 같은 자리에 있다', async ({ page }) => {
-  const trip = await seedTrip(page);
+  const trip = await openSampleTrip(page);
 
   const appTabs = ['/', '/records', '/saved', '/me'];
   const quick = page.getByRole('button', { name: '빠른 메뉴' });
@@ -165,7 +142,7 @@ test('여행 만들기: 도시를 검색해도 검색창·[다음] 버튼이 움
 // 화면 끝까지 스크롤했을 때 버튼 밑에 깔린 누를 수 있는 요소가 없다
 test('⚡ 버튼은 하단 탭 위에 있고, 화면 끝에서 누를 것을 가리지 않는다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  const base = await seedTrip(page);
+  const base = await openSampleTrip(page);
   for (const path of [`${base}/plan?day=all`, `${base}/checklist`, '/me', '/trips']) {
     await page.goto(path);
     const fab = page.getByRole('button', { name: '빠른 메뉴' });
@@ -207,7 +184,7 @@ test('⚡ 버튼은 하단 탭 위에 있고, 화면 끝에서 누를 것을 가
 // 전체 보기에서 아래로 내리면 지금 보는 날의 칩이 표시된다 (docs/16 C2)
 test('전체 보기: 스크롤하면 보고 있는 날의 칩이 따라온다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  const base = await seedTrip(page);
+  const base = await openSampleTrip(page);
   await page.goto(`${base}/plan?day=all`);
   const chips = page.getByRole('toolbar', { name: '날짜 선택' });
   await expect(chips.locator('[aria-current="location"]')).toHaveCount(1);
@@ -221,7 +198,7 @@ test('전체 보기: 스크롤하면 보고 있는 날의 칩이 따라온다', 
 // 탭을 오가도 보던 위치로 (docs/20 U6)
 test('일정 → 예약 탭 → 일정으로 돌아오면 보던 위치 그대로', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  const base = await seedTrip(page);
+  const base = await openSampleTrip(page);
   await page.goto(`${base}/plan?day=all`);
   await expect(page.getByRole('region', { name: /1일차/ })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 400));
@@ -246,14 +223,9 @@ test('글자 크기 가장 크게(99%): 주요 화면 가로 넘침 없음, 탭 
   // 화면 10개를 차례로 돈다 — 한 화면 30초가 아니라 테스트 전체에 넉넉히 (2026-11-13, 느린 PC에서 시간 초과)
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 760 });
-  const trip = await seedTrip(page);
+  const trip = await openSampleTrip(page);
   // 설정 → 글자 크기 가장 크게 (99%)
-  await page.goto('/settings/display');
-  await page.getByRole('slider', { name: '글자 크기' }).focus();
-  await page.keyboard.press('End');
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--tp-font')))
-    .toBe('0.99');
+  await setLargestText(page);
   for (const path of [
     '/',
     '/records',
@@ -287,15 +259,12 @@ test('글자 크기 가장 크게(99%): 주요 화면 가로 넘침 없음, 탭 
 // 여행 모드의 [홈] 버튼은 일정표 머리의 [홈으로] 버튼과 같은 자리 (사용자 요청 2026-11-04)
 test('여행 모드 [홈] 버튼은 일정표 [홈으로] 버튼과 같은 자리', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  const base = await seedTrip(page);
+  const base = await openSampleTrip(page);
   // 머리 버튼이 그려지기 전에 재면 위치가 없다 (B4, 가끔 실패하던 원인)
   const homeBtn = page.getByRole('button', { name: '홈으로' }).first();
   await expect(homeBtn).toBeVisible();
   const planHome = await box(homeBtn);
-  await page.evaluate(() => {
-    localStorage.setItem('tp-labs-reset', '2026-11-03');
-    localStorage.setItem('tp-labs', JSON.stringify({ travelMode: true }));
-  });
+  await turnOnTripMode(page);
   await page.goto(`${base}/go`);
   // 화면이 다 그려질 때까지 기다렸다가 잰다
   await expect(page.getByRole('navigation', { name: '자주 쓰는 버튼' })).toBeVisible();
@@ -308,7 +277,7 @@ test('여행 모드 [홈] 버튼은 일정표 [홈으로] 버튼과 같은 자�
 for (const width of [320, 375, 390]) {
   test(`${width}px 홈 머리: 로고 가운데, 여행 모드 버튼이 다 보인다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    await seedTrip(page);
+    await openSampleTrip(page);
     await page.goto('/');
     const logo = page.getByRole('heading', { name: '트립포켓' });
     const center = async () => {
@@ -317,10 +286,7 @@ for (const width of [320, 375, 390]) {
     };
     // 실험실을 끈 상태(버튼 없음)에도 가운데
     expect(Math.abs((await center()) - width / 2)).toBeLessThanOrEqual(2);
-    await page.evaluate(() => {
-      localStorage.setItem('tp-labs-reset', '2026-11-03');
-      localStorage.setItem('tp-labs', JSON.stringify({ travelMode: true }));
-    });
+    await turnOnTripMode(page);
     await page.reload();
     const btn = page.getByRole('button', { name: '여행 모드' });
     const b = await box(btn);

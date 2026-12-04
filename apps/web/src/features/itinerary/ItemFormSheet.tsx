@@ -52,7 +52,7 @@ export interface ItemFormSheetProps {
 const inputClass =
   'h-12 w-full rounded-btn border border-line bg-bg-subtle px-3 text-body-1 outline-none focus:border-primary';
 
-/** S-11 일정 추가 · 편집 (직접 입력). 장소 검색 탭은 18단계 */
+/** S-11 일정 추가 · 편집: 직접 입력 + 이름 칸 아래 장소 검색·저장한 장소·이날 숙소·지도 링크 */
 export function ItemFormSheet({
   open,
   onOpenChange,
@@ -103,7 +103,7 @@ function ItemForm({
   const { t } = useTranslation();
   const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'place');
   const [title, setTitle] = useState(item?.title ?? '');
-  // 새 음식점 일정은 12:00부터 (사용자 요청 2026-11-04)
+  // 새 일정의 종류별 시각 초기값(음식점 12:00 등, 사용자 요청 2026-11-04)은 changeKind에서
   const [startTime, setStartTime] = useState(item?.startTime ?? '');
   // 설정의 시간 입력 간격 (분 → 초)
   const stepMin = useSettings((st) => st.timeStepMin);

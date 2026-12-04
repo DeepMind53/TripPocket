@@ -4,6 +4,9 @@ import { getHolidays } from '../../data/services/travelInfo';
 import { holidayFullName } from '../../domain/holidays';
 import { tripCountries } from '../../domain/tripPlace';
 
+/** 꺼져 있을 때 늘 같은 빈 값 (매번 새 {}면 받는 쪽 메모가 깨진다) */
+const NONE: Record<LocalDate, string> = {};
+
 /**
  * 실험실 "현지 공휴일 표시" (2026-10-28): 여행 나라의 공휴일 날짜 → 이름.
  * 한국 여행은 빼고(국내는 이미 아는 날), 켰을 때만 받는다 (달력과 같은 저장값을 다시 씀)
@@ -29,5 +32,5 @@ export function useTripHolidays(trip: Trip, on: boolean): Record<LocalDate, stri
       alive = false;
     };
   }, [on, countries, years]);
-  return on ? out : {};
+  return on ? out : NONE;
 }

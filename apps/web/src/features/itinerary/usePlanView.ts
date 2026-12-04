@@ -6,6 +6,7 @@ import {
   type LocalDate,
   type Trip,
 } from '@trippocket/shared';
+import { useMemo } from 'react';
 import { dayKey, useDayPlanStore } from '../../data/dayPlanStore';
 import { airWarnings } from '../../domain/air';
 import { activePlan, fatigueLevel } from '../../domain/dayPlan';
@@ -39,38 +40,44 @@ export function usePlanView(
 ): { visible: ItineraryItem[]; info: Record<LocalDate, DayPlanInfo>; on: boolean } {
   const on = useSettings((s) => s.planB);
   const { moods, picks } = useDayPlanStore();
-  const known = new Set((trip.dayPlans ?? []).map((p) => p.id));
-  const planOf = (i: ItineraryItem) => (i.planId && known.has(i.planId) ? i.planId : null);
-  if (!on) return { visible: items.filter((i) => !i.planId), info: {}, on };
-  const info: Record<LocalDate, DayPlanInfo> = {};
-  const shown = new Map<LocalDate, ItineraryItem[]>();
-  for (const date of days) {
-    const plans = (trip.dayPlans ?? []).filter((p) => p.date === date);
-    const key = dayKey(trip.id, date);
-    const mood = moods[key];
-    const { level, km } = fatigueLevel(mood, shown.get(addDays(date, -1)) ?? []);
-    const w = weather[date];
-    const { plan, by } = activePlan(
-      plans,
-      {
-        weather: w && !w.year ? w : undefined,
-        fatigue: level,
-        airBad: airWarnings(w?.air).some((x) => x.key.startsWith('pm25')),
-        weekday: new Date(`${date}T00:00:00Z`).getUTCDay(),
-        holiday: !!holidays[date],
-      },
-      picks[key],
-    );
-    info[date] = { plans, plan, by, mood, fatigue: level, km };
-    shown.set(
-      date,
-      items.filter((i) => i.date === date && planOf(i) === (plan?.id ?? null)),
-    );
-  }
-  const visible = items.filter(
-    (i) => i.date === null || !days.includes(i.date) || shown.get(i.date)?.includes(i),
-  );
-  return { visible, info, on };
+  // 일정 화면은 1분마다(지금 시각) 다시 그려진다 — 입력이 같으면 같은 목록을 돌려줘
+  // 아래(지도·날짜 관찰·편집 목록)가 매번 다시 계산하지 않게 한다
+  return useMemo(() => {
+    if (!on) return { visible: items.filter((i) => !i.planId), info: {}, on };
+    const known = new Set((trip.dayPlans ?? []).map((p) => p.id));
+    const planOf = (i: ItineraryItem) => (i.planId && known.has(i.planId) ? i.planId : null);
+    const info: Record<LocalDate, DayPlanInfo> = {};
+    const shown = new Map<LocalDate, ItineraryItem[]>();
+    for (const date of days) {
+      const plans = (trip.dayPlans ?? []).filter((p) => p.date === date);
+      const key = dayKey(trip.id, date);
+      const mood = moods[key];
+      const { level, km } = fatigueLevel(mood, shown.get(addDays(date, -1)) ?? []);
+      const w = weather[date];
+      const { plan, by } = activePlan(
+        plans,
+        {
+          weather: w && !w.year ? w : undefined,
+          fatigue: level,
+          airBad: airWarnings(w?.air).some((x) => x.key.startsWith('pm25')),
+          weekday: new Date(`${date}T00:00:00Z`).getUTCDay(),
+          holiday: !!holidays[date],
+        },
+        picks[key],
+      );
+      info[date] = { plans, plan, by, mood, fatigue: level, km };
+      shown.set(
+        date,
+        items.filter((i) => i.date === date && planOf(i) === (plan?.id ?? null)),
+      );
+    }
+    // 보이는 일정 id (전에는 날마다 배열 includes — 일정이 많으면 느렸다)
+    const keep = new Set<string>();
+    for (const list of shown.values()) for (const i of list) keep.add(i.id);
+    const tripDays = new Set(days);
+    const visible = items.filter((i) => i.date === null || !tripDays.has(i.date) || keep.has(i.id));
+    return { visible, info, on };
+  }, [on, trip.id, trip.dayPlans, items, days, weather, holidays, moods, picks]);
 }
 
 /**
@@ -82,6 +89,9 @@ export function useTripPlanItems(trip: Trip, items: ItineraryItem[]): ItineraryI
     trip,
     useSettings((st) => st.localHoliday),
   );
-  return usePlanView(trip, items, getTripDays(trip.startDate, trip.endDate), weather, holidays)
-    .visible;
+  const days = useMemo(
+    () => getTripDays(trip.startDate, trip.endDate),
+    [trip.startDate, trip.endDate],
+  );
+  return usePlanView(trip, items, days, weather, holidays).visible;
 }

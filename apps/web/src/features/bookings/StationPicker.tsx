@@ -64,6 +64,8 @@ export function StationField({
   const [remote, setRemote] = useState<Suggestion[] | null>(null);
   const [busy, setBusy] = useState(false);
   const typed = useRef(false);
+  // 고른 국내 역 주소를 받는 동안 다른 역을 고르거나 글자를 고치면, 늦게 온 주소는 버린다
+  const seq = useRef(0);
   const q = value.trim();
 
   // 해외: 멈추고 0.5초 뒤 서버에 (같은 도시는 서버가 7일 기억)
@@ -90,6 +92,8 @@ export function StationField({
     return () => {
       alive = false;
       clearTimeout(timer);
+      // 검색어가 바뀌거나 닫히면 "찾는 중"을 끈다 (짧게 지우면 남아 있던 것)
+      setBusy(false);
     };
   }, [domestic, open, q, country, chip]);
 
@@ -104,9 +108,11 @@ export function StationField({
   async function pick(s: Suggestion) {
     setOpen(false);
     typed.current = false;
+    const n = ++seq.current;
     if (domestic && !s.address) {
       onChange({ name: s.name });
-      onChange(await lookupAddress(s.name));
+      const found = await lookupAddress(s.name).catch(() => null);
+      if (found && n === seq.current) onChange(found);
     } else onChange({ name: s.name, address: s.address, coords: s.coords });
   }
 
@@ -125,6 +131,7 @@ export function StationField({
         onFocus={() => setOpen(true)}
         onChange={(e) => {
           typed.current = true;
+          seq.current++;
           setOpen(true);
           onChange({ name: e.target.value });
         }}

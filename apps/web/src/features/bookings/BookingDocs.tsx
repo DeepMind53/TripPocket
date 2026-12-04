@@ -62,7 +62,10 @@ export function BookingDocs({
                       e.preventDefault();
                       const name = editing.name;
                       setEditing(null);
-                      void attachmentRepo.rename(d, name).then(() => toast(t('docs.renamed')));
+                      attachmentRepo
+                        .rename(d, name)
+                        .then(() => toast(t('docs.renamed')))
+                        .catch(() => toast(t('form.failed')));
                     }}
                   >
                     <input
@@ -113,10 +116,13 @@ export function BookingDocs({
                     label={t('docs.remove', { name: d.name })}
                     icon={<Trash2 />}
                     onClick={() =>
-                      void confirmDelete(t('confirm.permanent', { name: d.name })).then(
-                        (ok) =>
-                          ok && void attachmentRepo.remove(d).then(() => toast(t('docs.removed'))),
-                      )
+                      void confirmDelete(t('confirm.permanent', { name: d.name })).then((ok) => {
+                        if (!ok) return;
+                        attachmentRepo
+                          .remove(d)
+                          .then(() => toast(t('docs.removed')))
+                          .catch(() => toast(t('form.failed')));
+                      })
                     }
                   />
                 )}
@@ -151,6 +157,7 @@ export function BookingDocs({
                           : t(r.remote ? 'docs.added' : 'docs.addedLocal'),
                   ),
                 )
+                .catch(() => toast(t('form.failed')))
                 .finally(() => setBusy(false));
             }}
           />

@@ -14,7 +14,14 @@ export function MemoFx({ memo, countryCode }: { memo: string; countryCode?: stri
   const { t } = useTranslation();
   const [fx, setFx] = useState<FxSnapshot | null>(null);
   useEffect(() => {
-    void cachedFx().then(setFx);
+    let alive = true;
+    // 저장해 둔 환율을 못 읽으면(기기 DB 닫힘 등) 환산 없이
+    cachedFx()
+      .then((v) => alive && setFx(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   if (!fx) return null;
   const trip = countryCode ? COUNTRY_CURRENCY[countryCode] : undefined;

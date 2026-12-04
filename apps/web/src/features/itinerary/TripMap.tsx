@@ -108,14 +108,17 @@ export function TripMap({
     provider !== 'google' &&
     items.some((i) => i.date && i.place?.coords && i.place.coordsSource === 'google');
 
-  // 지도 만들기 (제공자가 바뀔 때만)
+  // 처음 가운데 = 첫 목적지 (없으면 서울). 숫자로 비교한다 — 여행 정보가 다시 읽히면(메모·플랜 저장 등)
+  // 배열이 새로 와도 지도를 다시 만들지 않게 (지도 불러오기는 무료 사용량에 들어간다)
+  const startAt = trip.destinations.find((d) => d.coords)?.coords;
+  const centerLat = startAt?.lat ?? 37.5665;
+  const centerLng = startAt?.lng ?? 126.978;
+
+  // 지도 만들기 (제공자·처음 가운데가 바뀔 때만)
   useEffect(() => {
     if (!provider || !online || !el.current) return;
     let alive = true;
-    const center: LatLng = trip.destinations.find((d) => d.coords)?.coords ?? {
-      lat: 37.5665,
-      lng: 126.978,
-    };
+    const center: LatLng = { lat: centerLat, lng: centerLng };
     const target = el.current;
     // Google 지도는 유료 가능 API — 관리자가 멈췄거나 이번 달 상한이면 열지 않는다 (API 사용량)
     setStatus('loading');
@@ -141,7 +144,7 @@ export function TripMap({
       handle.current?.destroy();
       handle.current = null;
     };
-  }, [provider, online, trip.destinations]);
+  }, [provider, online, centerLat, centerLng]);
 
   // 화면이 다시 그려질 때마다 바뀌는 함수·배열 대신, 실제 장소가 바뀔 때만 핀을 다시 그린다
   // 핀 번호 = 아래 일정 목록의 번호 (사용자 제보 2026-11-25): 좌표 없는 일정(예약에서 온 액티비티·메모 등)도
@@ -174,7 +177,7 @@ export function TripMap({
   useEffect(() => {
     const h = handle.current;
     if (!h || status !== 'ready') return;
-    const { visible, dayIndexOf, onSelect, numberOf, lodgingPins, exitOf } = latest.current;
+    const { visible, dayIndexOf, numberOf, lodgingPins, exitOf } = latest.current;
     const byDay = new Map<LocalDate, ItineraryItem[]>();
     for (const i of visible) byDay.set(i.date!, [...(byDay.get(i.date!) ?? []), i]);
     const markers: MapMarker[] = [];
@@ -230,9 +233,11 @@ export function TripMap({
       ...fitPoints(visible).map((i) => i.place!.coords!),
       ...lodgingPins.map((l) => l.position),
     ]);
+    // 누른 순간의 onSelect로 — 작게·크게 보기마다 하는 일이 다른데, 핀은 크기가 바뀌어도 다시 그리지 않는다
     h.onMarkerClick((id) => {
-      const item = visible.find((i) => i.id === id);
-      if (item) onSelect(item);
+      const now = latest.current;
+      const item = now.visible.find((i) => i.id === id);
+      if (item) now.onSelect(item);
     });
   }, [signature, status]);
 
