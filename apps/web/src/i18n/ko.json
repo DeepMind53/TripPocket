@@ -156,6 +156,7 @@
     "localNow": "현지시간 {{time}}"
   },
   "saved": {
+    "deleteFailed": "지우지 못했어요\n잠시 뒤 다시 해 주세요",
     "title": "저장",
     "emptyTitle": "마음에 드는 장소를 저장해 보세요",
     "emptyDesc": "저장한 장소는 일정을 세울 때\n그 나라 장소만 골라 넣을 수 있어요",
@@ -245,6 +246,8 @@
     "attachedBooking": "{{kind}} 예약"
   },
   "places": {
+    "saveFailed": "저장하지 못했어요\n잠시 뒤 다시 해 주세요",
+    "pickFailed": "장소 정보를 가져오지 못했어요\n다시 골라 주세요",
     "search": "장소 검색",
     "searchPlaceholder": "{{city}} 맛집, 장소 이름…",
     "go": "검색",
@@ -863,6 +866,8 @@
     "pendingNotice": "누구인지 알 수 있는 닉네임으로 바꿔 주세요\n관리자가 2번 거절하면 영구 차단돼요"
   },
   "account": {
+    "revokeFailed": "연결을 끊지 못했어요\n잠시 뒤 다시 해 주세요",
+    "loadFailed": "내역을 불러오지 못했어요\n잠시 뒤 다시 해 주세요",
     "devices": "기기",
     "logout": "로그아웃",
     "delete": "탈퇴",
@@ -924,6 +929,10 @@
     "search": "통화 이름·코드 검색"
   },
   "share": {
+    "approveFailed": "허용하지 못했어요\n잠시 뒤 다시 해 주세요",
+    "rejectFailed": "거절하지 못했어요\n잠시 뒤 다시 해 주세요",
+    "roleFailed": "권한을 바꾸지 못했어요\n잠시 뒤 다시 해 주세요",
+    "revokeFailed": "링크를 끄지 못했어요\n잠시 뒤 다시 해 주세요",
     "title": "공유·내보내기",
     "text": "텍스트 복사",
     "textCopied": "일정을 복사했어요\n카톡에 붙여넣어 보세요",
@@ -2589,6 +2598,7 @@
     "empty": "아직 장소가 있는 날이 없어요"
   },
   "photos": {
+    "moveFailed": "사진을 옮기지 못했어요\n다시 해 주세요",
     "translate": "품목 이름 한국어로 보기",
     "translateLimit": "오늘 번역을 다 썼어요\n내일 다시 쓸 수 있어요",
     "translateFailed": "번역하지 못했어요\n잠시 뒤 다시 해 주세요",

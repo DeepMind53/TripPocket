@@ -16,6 +16,7 @@ import { backupFileName, createTripBackup } from '../../data/services/backupServ
 import { tripToText } from '../../domain/shareText';
 import { useTripWeather } from '../common/useTripWeather';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { textToImage } from '../../shared/lib/textImage';
@@ -146,7 +147,11 @@ export function ShareSheet({
                   loading={busy}
                   onClick={() =>
                     void run(async () => {
-                      if ((await shareApi.revoke(trip.id)).ok) {
+                      const res = await runWithToast(
+                        () => shareApi.revoke(trip.id),
+                        t('share.revokeFailed'),
+                      );
+                      if (res?.ok) {
                         setLink(null);
                         toast(t('share.linkOff'));
                       }
@@ -238,8 +243,11 @@ export function ShareSheet({
                   <Button
                     size="sm"
                     onClick={() =>
-                      void shareApi.approve(trip.id, r.userId, r.role).then((res) => {
-                        if (!res.ok) return;
+                      void runWithToast(
+                        () => shareApi.approve(trip.id, r.userId, r.role),
+                        t('share.approveFailed'),
+                      ).then((res) => {
+                        if (!res?.ok) return;
                         setRequests((list) => list.filter((x) => x.userId !== r.userId));
                         setMembers((list) => [
                           ...(list ?? []),
@@ -255,8 +263,11 @@ export function ShareSheet({
                     size="sm"
                     variant="ghost"
                     onClick={() =>
-                      void shareApi.reject(trip.id, r.userId).then((res) => {
-                        if (res.ok)
+                      void runWithToast(
+                        () => shareApi.reject(trip.id, r.userId),
+                        t('share.rejectFailed'),
+                      ).then((res) => {
+                        if (res?.ok)
                           setRequests((list) => list.filter((x) => x.userId !== r.userId));
                       })
                     }
@@ -287,8 +298,11 @@ export function ShareSheet({
                         label={t('share.inviteRole')}
                         value={m.role}
                         onChange={(role) =>
-                          void shareApi.setRole(trip.id, m.userId, role).then((r) => {
-                            if (r.ok)
+                          void runWithToast(
+                            () => shareApi.setRole(trip.id, m.userId, role),
+                            t('share.roleFailed'),
+                          ).then((r) => {
+                            if (r?.ok)
                               setMembers((list) =>
                                 (list ?? []).map((x) =>
                                   x.userId === m.userId ? { ...x, role } : x,

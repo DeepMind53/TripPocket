@@ -22,6 +22,7 @@ import { SavedLimitError, savedPlaceRepo } from '../../data/repositories/savedPl
 import { isDomesticTrip } from '../../domain/tripPlace';
 import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { openMapLink, placeLink } from '../../shared/lib/directions';
 import { BottomSheet, Button, Chip, IconButton, toast, ScrollRow, TripMark } from '../../shared/ui';
 import { cn } from '../../shared/lib/cn';
@@ -104,8 +105,10 @@ export function PlacesPage() {
   async function toggleSave(p0: PlaceSummary) {
     const had = savedOf(p0);
     if (had) {
-      await savedPlaceRepo.softDelete(had.id);
-      toast(t('places.unsaved'));
+      await runWithToast(async () => {
+        await savedPlaceRepo.softDelete(had.id);
+        toast(t('places.unsaved'));
+      }, t('places.saveFailed'));
       return;
     }
     try {
@@ -122,7 +125,7 @@ export function PlacesPage() {
       toast(t('places.saved'));
     } catch (e) {
       if (e instanceof SavedLimitError) toast(t('saved.limit', { max: SAVED_PLACES_MAX }));
-      else throw e;
+      else toast(t('places.saveFailed'));
     }
   }
 

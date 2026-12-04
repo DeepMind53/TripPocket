@@ -12,6 +12,7 @@ import {
 import { isoLocalDate } from '../common/isoDate';
 import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { cn } from '../../shared/lib/cn';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Button, RadioList, toast } from '../../shared/ui';
@@ -37,10 +38,15 @@ export function AccountCard() {
 
   const open = (k: typeof kind) => {
     setKind(k);
-    if (k === 'devices') void listSessions().then(setSessions);
+    if (k === 'devices')
+      void runWithToast(async () => {
+        const list = await listSessions();
+        if (!list) throw new Error('offline');
+        return list;
+      }, t('account.loadFailed')).then((list) => list && setSessions(list));
     if (k === 'points')
-      void reviewsApi.points().then((r) => {
-        if (!r.ok) return;
+      void runWithToast(() => reviewsApi.points(), t('account.loadFailed')).then((r) => {
+        if (!r?.ok) return;
         setPoints(r.data);
         const cur = useAuth.getState().me;
         if (cur) useAuth.setState({ me: { ...cur, points: r.data.balance } });
@@ -209,8 +215,11 @@ export function AccountCard() {
                     size="sm"
                     variant="ghost"
                     onClick={() =>
-                      void revokeSession(s.id).then((ok) => {
-                        if (ok) setSessions((list) => (list ?? []).filter((x) => x.id !== s.id));
+                      void runWithToast(async () => {
+                        const ok = await revokeSession(s.id);
+                        return { ok };
+                      }, t('account.revokeFailed')).then((r) => {
+                        if (r?.ok) setSessions((list) => (list ?? []).filter((x) => x.id !== s.id));
                       })
                     }
                   >

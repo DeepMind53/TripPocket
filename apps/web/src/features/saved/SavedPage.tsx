@@ -13,6 +13,7 @@ import { useSavedPlaces, useTrips } from '../../data/hooks';
 import { savedPlaceRepo } from '../../data/repositories/savedPlaceRepo';
 import { countryGroups, UNKNOWN_COUNTRY } from '../../domain/savedCountries';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { cn } from '../../shared/lib/cn';
 import { openMapLink, placeLink } from '../../shared/lib/directions';
@@ -184,12 +185,13 @@ export function SavedPage() {
                       icon={<Trash2 />}
                       onClick={async () => {
                         if (!(await confirmDelete(t('confirm.item', { name: p.name })))) return;
-                        void savedPlaceRepo.softDelete(p.id).then(() =>
+                        void runWithToast(async () => {
+                          await savedPlaceRepo.softDelete(p.id);
                           snackbar(t('saved.removed'), {
                             label: t('common.undo'),
                             onAction: () => void savedPlaceRepo.restore(p.id),
-                          }),
-                        );
+                          });
+                        }, t('saved.deleteFailed'));
                       }}
                     />
                   </li>

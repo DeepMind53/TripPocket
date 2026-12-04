@@ -10,6 +10,7 @@ import { needsTranslation } from '../../domain/photoText';
 import { TranslatedPhoto } from './TranslatedPhoto';
 import { parseReceipt } from '../../domain/receipt';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BottomSheet, Button, confirmDelete, toast } from '../../shared/ui';
 import { LandmarkFinder } from './LandmarkFinder';
@@ -209,10 +210,12 @@ export function PhotoViewer({
               value={sameDay.some((i) => i.id === photo.itemId) ? photo.itemId : ''}
               onChange={(e) => {
                 if (!e.target.value) return;
-                void photoRepo.moveTo(photo.id, e.target.value).then(() => {
+                const to = e.target.value;
+                void runWithToast(async () => {
+                  await photoRepo.moveTo(photo.id, to);
                   toast(t('photos.moved'));
                   onClose();
-                });
+                }, t('photos.moveFailed'));
               }}
               className="h-11 min-w-0 rounded-btn border border-line bg-surface px-2 text-body-2"
             >

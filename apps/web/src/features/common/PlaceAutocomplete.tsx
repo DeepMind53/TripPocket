@@ -8,6 +8,7 @@ import { placesApi, resolvePlace } from '../../data/api/places';
 import { useAuth } from '../../data/authStore';
 import { ServerOfflineNotice } from './ServerOfflineNotice';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { openMapLink, placeLink } from '../../shared/lib/directions';
 import { BottomSheet } from '../../shared/ui';
 
@@ -125,7 +126,7 @@ export function PlaceAutocomplete({
     setPicked(p.name);
     setResults([]);
     setMoreOpen(false);
-    void resolvePlace(p).then(onPick);
+    void runWithToast(() => resolvePlace(p), t('places.pickFailed')).then((r) => r && onPick(r));
   };
   const credit = fallback && (
     <p className="px-1 text-micro whitespace-pre-line text-fg-muted">
