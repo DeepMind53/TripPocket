@@ -1,3 +1,4 @@
+import { seoulToday } from '../src/repositories/userDailyRepo';
 import { Writable } from 'node:stream';
 import Fastify from 'fastify';
 import { buildApp, PROXY_HEADER } from '../src/app';
@@ -136,8 +137,9 @@ describe('AI 추천 ① 수집 API', () => {
 
   it('하루 한도를 넘으면 429, 로그인 안 하면 401', async () => {
     const app = await buildApp(config, db);
+    // 하루 한도는 한국 날짜 기준 (docs/35 A6)
     db.prepare("INSERT INTO ai_usage (user_id, date, count) VALUES ('u1', ?, 20)").run(
-      new Date().toISOString().slice(0, 10),
+      seoulToday(),
     );
     expect(
       (await post(app, { anchor: { type: 'text', name: 'a' }, categories: ['food'] })).statusCode,
