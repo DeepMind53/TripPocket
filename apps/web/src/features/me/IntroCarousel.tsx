@@ -38,7 +38,8 @@ import {
  * 로그인 화면 앱 소개 (사용자 요청 2026-10-24): 옆으로 넘겨 보는 카드 8장 (2026-10-26 3장, 10-27 방문 기록 1장 추가, 홈 [도움말]에서도).
  * 그림은 실제 화면 부품(노선·다음 역 카드·탑승권·여권 도장, docs/29)에 샘플 데이터를 넣어 그린다 (2026-11-12 —
  * 손으로 흉내 낸 그림이 디자인 개편 뒤 옛 모양으로 남아 있었음). 이미지 파일 없음, 다크 모드도 그대로.
- * 넘기기는 CSS scroll-snap(라이브러리 없음), 아래 점을 눌러도 이동. 자동으로 넘어가지 않는다(읽는 속도는 사용자 몫)
+ * 넘기기는 CSS scroll-snap(라이브러리 없음), 아래 점을 눌러도 이동. 자동으로 넘어가지 않는다(읽는 속도는 사용자 몫).
+ * 그림 속 샘플 글자는 문구 파일 sample.intro.*, 지금 장과 양옆 장만 그린다 (docs/35 A11, 2026-12-04)
  */
 export function IntroCarousel() {
   const { t } = useTranslation();
@@ -83,7 +84,8 @@ export function IntroCarousel() {
             className="flex w-full shrink-0 snap-center flex-col items-center gap-3 px-5"
           >
             <div className="w-full max-w-[300px]" aria-hidden="true" inert>
-              {s.mock}
+              {/* 지금 장과 양옆 장만 그린다 — 나머지는 같은 높이 빈 칸 (로그인 첫 화면 가볍게, docs/35 A11) */}
+              {Math.abs(i - index) <= 1 ? s.mock : <div className="h-[268px]" />}
             </div>
             <div className="flex flex-col items-center gap-1 text-center">
               <h2 className="text-title-2">{t(`intro.${s.key}.title` as 'intro.plan.title')}</h2>
@@ -168,42 +170,46 @@ function DayChip({ day, label, on }: { day: number | null; label: string; on?: b
 
 /** 일정: 일차 칩 + 일차 머리 + 노선(역 점·환승 알약) */
 function PlanMock() {
+  const { t } = useTranslation();
   return (
     <Phone>
-      <span className="text-body-2 font-semibold">🗼 도쿄 가을여행</span>
+      <span className="flex items-center gap-1 text-body-2 font-semibold">
+        <Landmark aria-hidden="true" className="size-4 text-primary" />
+        {t('sample.intro.tripTitle')}
+      </span>
       <div className="flex gap-1.5 overflow-hidden">
-        <DayChip day={null} label="전체" />
-        <DayChip day={0} label="1일차 10.27" on />
-        <DayChip day={1} label="2일차 10.28" />
+        <DayChip day={null} label={t('sample.intro.all')} />
+        <DayChip day={0} label={t('sample.intro.day1Chip')} on />
+        <DayChip day={1} label={t('sample.intro.day2Chip')} />
       </div>
       <div className="flex items-center gap-2 border-b border-line pb-2">
         <span
           className="rounded-full px-2 py-0.5 text-caption font-semibold text-on-primary"
           style={{ background: routeColor(0).ink }}
         >
-          1일차
+          {t('sample.intro.day1')}
         </span>
-        <span className="text-body-2 font-semibold">10.27 (화)</span>
+        <span className="text-body-2 font-semibold">{t('sample.intro.date1')}</span>
       </div>
-      <RouteLine label="1일차 노선" dayIndex={0}>
+      <RouteLine label={t('sample.intro.day1Route')} dayIndex={0}>
         <RouteStop
           number={1}
-          title="센소지"
+          title={t('sample.intro.sensoji')}
           time="10:00"
-          meta={<KindMeta kind="place" icon={Landmark} label="관광" />}
+          meta={<KindMeta kind="place" icon={Landmark} label={t('sample.intro.kindPlace')} />}
         />
-        <TransferChip>걸어서 약 12분</TransferChip>
+        <TransferChip>{t('sample.intro.walk12')}</TransferChip>
         <RouteStop
           number={2}
-          title="이치란 라멘"
+          title={t('sample.intro.ichiran')}
           time="12:30"
-          meta={<KindMeta kind="food" icon={Utensils} label="맛집" />}
+          meta={<KindMeta kind="food" icon={Utensils} label={t('sample.intro.kindFood')} />}
         />
         <RouteStop
           number={3}
-          title="블루보틀 기요스미"
+          title={t('sample.intro.bluebottle')}
           time="15:00"
-          meta={<KindMeta kind="cafe" icon={Coffee} label="카페" />}
+          meta={<KindMeta kind="cafe" icon={Coffee} label={t('sample.intro.kindCafe')} />}
         />
       </RouteLine>
     </Phone>
@@ -212,6 +218,7 @@ function PlanMock() {
 
 /** 지도 크게 보기: 노선 색 고리 핀(흰 바탕·진한 번호)·점선 경로 + 아래 한 개씩 넘기는 일정 */
 function MapMock() {
+  const { t } = useTranslation();
   const pins: [number, number][] = [
     [40, 82],
     [112, 40],
@@ -258,15 +265,15 @@ function MapMock() {
       <div className="flex flex-col gap-1 rounded-card border border-line bg-surface px-3 pt-2">
         <div className="flex items-center justify-between text-caption text-fg-sub">
           <ChevronLeft className="size-4 text-primary" />
-          <span className="tabular">1일차 · 2 / 3</span>
+          <span className="tabular">{t('sample.intro.pager')}</span>
           <ChevronRight className="size-4 text-primary" />
         </div>
-        <RouteLine label="1일차 노선" dayIndex={0}>
+        <RouteLine label={t('sample.intro.day1Route')} dayIndex={0}>
           <RouteStop
             number={2}
-            title="이치란 라멘"
+            title={t('sample.intro.ichiran')}
             time="12:30"
-            meta={<KindMeta kind="food" icon={Utensils} label="맛집" />}
+            meta={<KindMeta kind="food" icon={Utensils} label={t('sample.intro.kindFood')} />}
           />
         </RouteLine>
       </div>
@@ -276,21 +283,22 @@ function MapMock() {
 
 /** 예약: 탑승권(절취선·큰 코드·3칸) + 준비물 진행 칸 */
 function BookingMock() {
+  const { t } = useTranslation();
   return (
     <Phone>
       <TicketCard
-        header="대한항공 KE703 · 10.27 (화)"
+        header={t('sample.intro.flightHeader')}
         from={{ code: 'ICN', sub: '09:10 · T2' }}
         to={{ code: 'NRT', sub: '11:30 · T1' }}
         cells={[
-          { label: '예약번호', value: 'AB12CD', accent: true },
-          { label: '좌석', value: '32A' },
-          { label: '수하물', value: '23kg' },
+          { label: t('sample.intro.confNo'), value: 'AB12CD', accent: true },
+          { label: t('sample.intro.seat'), value: '32A' },
+          { label: t('sample.intro.baggage'), value: '23kg' },
         ]}
       />
       <div className="flex flex-col gap-2 rounded-card bg-bg-subtle px-4 py-3">
         <div className="flex items-baseline justify-between text-body-2 font-semibold">
-          <span>12/30 챙겼어요</span>
+          <span>{t('sample.intro.packed')}</span>
           <span className="tabular text-caption font-medium text-fg-muted">40%</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-line">
@@ -303,6 +311,7 @@ function BookingMock() {
 
 /** 여행 중: 다음 역 카드(파랑) + 지난 일정 [미방문][방문] */
 function VisitMock() {
+  const { t } = useTranslation();
   const toggle = (on: 'visited' | 'skipped') => (
     <span className="flex gap-1">
       {(['skipped', 'visited'] as const).map((v) => (
@@ -317,7 +326,7 @@ function VisitMock() {
               : 'border-line bg-surface text-fg-sub',
           )}
         >
-          {v === 'visited' ? '방문' : '미방문'}
+          {v === 'visited' ? t('sample.intro.visited') : t('sample.intro.skipped')}
         </span>
       ))}
     </span>
@@ -325,20 +334,20 @@ function VisitMock() {
   return (
     <Phone>
       <NextStopCard
-        label="다음 일정"
-        kicker="다음 일정 · 18:36 전 출발"
-        title="이치란 라멘"
-        countdown="35분 후"
+        label={t('sample.intro.nextLabel')}
+        kicker={t('sample.intro.nextKicker')}
+        title={t('sample.intro.ichiran')}
+        countdown={t('sample.intro.in35')}
         progress={0.6}
-        from="스카이트리"
-        to="이치란 라멘"
+        from={t('sample.intro.skytree')}
+        to={t('sample.intro.ichiran')}
       />
-      <RouteLine label="오늘 노선" dayIndex={1}>
+      <RouteLine label={t('sample.intro.todayRoute')} dayIndex={1}>
         <RouteStop
           number={1}
           state="past"
           mark="visited"
-          title="센소지"
+          title={t('sample.intro.sensoji')}
           time="10:00"
           dense
           trailing={toggle('visited')}
@@ -347,7 +356,7 @@ function VisitMock() {
           number={2}
           state="past"
           mark="skipped"
-          title="스카이트리"
+          title={t('sample.intro.skytree')}
           time="14:00"
           dense
           trailing={toggle('skipped')}
@@ -359,23 +368,29 @@ function VisitMock() {
 
 /** 빠른 메뉴: 긴급·환율·AI 추천·회화 2×2 + 바로가기 4개 (실제 시트와 같은 순서·모양) */
 function QuickMock() {
+  const { t } = useTranslation();
   const links: [LucideIcon, string, string, string][] = [
-    [Siren, '긴급 연락처', '경찰·구급·영사콜센터', 'border border-danger/40'],
-    [ArrowLeftRight, '환율', '원화로 바로 계산', 'bg-bg-subtle'],
-    [Sparkles, 'AI 추천', '근처 맛집·핫플', 'bg-primary-weak'],
-    [Languages, '번역·회화', '현지어로 크게', 'bg-bg-subtle'],
+    [
+      Siren,
+      t('sample.intro.emergency'),
+      t('sample.intro.emergencyDesc'),
+      'border border-danger/40',
+    ],
+    [ArrowLeftRight, t('sample.intro.fx'), t('sample.intro.fxDesc'), 'bg-bg-subtle'],
+    [Sparkles, t('sample.intro.ai'), t('sample.intro.aiDesc'), 'bg-primary-weak'],
+    [Languages, t('sample.intro.phrases'), t('sample.intro.phrasesDesc'), 'bg-bg-subtle'],
   ];
   const shortcuts: [LucideIcon, string][] = [
-    [BedDouble, '숙소로 길찾기'],
-    [Ticket, '예약번호'],
-    [CalendarDays, '다음 일정'],
-    [ListChecks, '준비물'],
+    [BedDouble, t('sample.intro.toStay')],
+    [Ticket, t('sample.intro.confNo')],
+    [CalendarDays, t('sample.intro.nextLabel')],
+    [ListChecks, t('sample.intro.packing')],
   ];
   return (
     <Phone>
       <div className="flex items-baseline justify-between">
-        <span className="text-body-1 font-semibold">빠른 메뉴</span>
-        <span className="tabular text-caption text-fg-sub">현지 10.27 (화) 14:20</span>
+        <span className="text-body-1 font-semibold">{t('sample.intro.quickMenu')}</span>
+        <span className="tabular text-caption text-fg-sub">{t('sample.intro.localNow')}</span>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         {links.map(([Icon, title, desc, tone], i) => (
@@ -388,7 +403,7 @@ function QuickMock() {
           </span>
         ))}
       </div>
-      <span className="text-caption text-fg-sub">바로가기</span>
+      <span className="text-caption text-fg-sub">{t('sample.intro.shortcuts')}</span>
       <div className="grid grid-cols-2 gap-1.5">
         {shortcuts.map(([Icon, label]) => (
           <span
@@ -405,10 +420,11 @@ function QuickMock() {
 }
 
 function AlertsMock() {
+  const { t } = useTranslation();
   const notes: [LucideIcon, string, string][] = [
-    [Plane, '내일 출발이에요', '여권·충전기 챙겼나요'],
-    [IdCard, '입국신고 할 때예요', 'Visit Japan Web 미리 등록'],
-    [TriangleAlert, '여행지 특보', '태풍 경보 · 공식 발표 확인'],
+    [Plane, t('sample.intro.departTomorrow'), t('sample.intro.departTomorrowDesc')],
+    [IdCard, t('sample.intro.entry'), t('sample.intro.entryDesc')],
+    [TriangleAlert, t('sample.intro.alert'), t('sample.intro.alertDesc')],
   ];
   return (
     <Phone>
@@ -428,22 +444,26 @@ function AlertsMock() {
       ))}
       <span className="flex items-center gap-1 self-center rounded-full bg-bg-subtle px-2.5 py-1 text-caption text-fg-sub">
         <WifiOff className="size-3.5 shrink-0" />
-        인터넷이 없어도 일정은 그대로
+        {t('sample.intro.offline')}
       </span>
     </Phone>
   );
 }
 
 function TogetherMock() {
+  const { t } = useTranslation();
   const members: [string, string][] = [
-    ['하늘', '소유자'],
-    ['구름', '수정'],
-    ['민지', '보기만'],
+    [t('sample.intro.m1'), t('sample.intro.r1')],
+    [t('sample.intro.m2'), t('sample.intro.r2')],
+    [t('sample.intro.m3'), t('sample.intro.r3')],
   ];
   return (
     <Phone>
       <div className="flex items-center justify-between">
-        <span className="text-body-2 font-semibold">🗼 도쿄 가을여행</span>
+        <span className="flex items-center gap-1 text-body-2 font-semibold">
+          <Landmark aria-hidden="true" className="size-4 text-primary" />
+          {t('sample.intro.tripTitle')}
+        </span>
         <span className="flex items-center gap-1 rounded-full bg-primary-weak px-2 py-0.5 text-caption font-semibold text-primary">
           <Users className="size-3.5" /> 3
         </span>
@@ -459,12 +479,10 @@ function TogetherMock() {
       <div className="flex flex-col gap-0.5 rounded-card border border-line bg-surface px-3 py-2">
         <span className="flex items-center gap-1 text-body-2 font-semibold">
           <Sparkles className="size-4 text-primary" />
-          신주쿠역 근처 맛집
+          {t('sample.intro.aiTitle')}
         </span>
-        <span className="text-caption">1 이치란 신주쿠점 · 블로그 7회</span>
-        <span className="truncate text-caption text-fg-muted">
-          진한 돈코츠 국물, 줄 서도 먹는 곳
-        </span>
+        <span className="text-caption">{t('sample.intro.aiLine')}</span>
+        <span className="truncate text-caption text-fg-muted">{t('sample.intro.aiQuote')}</span>
       </div>
     </Phone>
   );
@@ -472,21 +490,22 @@ function TogetherMock() {
 
 /** 기록: 나의 여행 숫자 + 가 본 나라 여권 도장 (RecordsPage·CountryGrid와 같은 부품) */
 function RecordsMock() {
+  const { t } = useTranslation();
   // [나라, 도장 모양 seed, 다녀온 횟수, 노선 색] — 횟수 합 = 다녀온 여행 4번
   const stamps: [string, string, number, number][] = [
-    ['일본', 'JP', 2, 1],
-    ['대만', 'TW', 1, 0],
-    ['태국', 'TH', 1, 3],
+    [t('sample.intro.japan'), 'JP', 2, 1],
+    [t('sample.intro.taiwan'), 'TW', 1, 0],
+    [t('sample.intro.thailand'), 'TH', 1, 3],
   ];
   return (
     <Phone>
-      <span className="text-body-2 font-semibold">나의 여행</span>
+      <span className="text-body-2 font-semibold">{t('sample.intro.myTrips')}</span>
       <div className="grid grid-cols-3 gap-2">
         {(
           [
-            ['4번', '다녀온 여행'],
-            ['17일', '여행한 날'],
-            ['3곳', '가 본 나라'],
+            [t('sample.intro.tripsN'), t('sample.intro.tripsLabel')],
+            [t('sample.intro.daysN'), t('sample.intro.daysLabel')],
+            [t('sample.intro.countriesN'), t('sample.intro.countriesLabel')],
           ] as const
         ).map(([v, k]) => (
           <span key={k} className="flex flex-col">
@@ -497,11 +516,18 @@ function RecordsMock() {
       </div>
       <div className="grid grid-cols-3 gap-3 px-1">
         {stamps.map(([name, cc, n, day]) => (
-          <Stamp key={cc} city={name} period={`${n}번`} dayIndex={day} seed={cc} label={name} />
+          <Stamp
+            key={cc}
+            city={name}
+            period={t('sample.intro.times', { n })}
+            dayIndex={day}
+            seed={cc}
+            label={name}
+          />
         ))}
       </div>
       <span className="self-start rounded-full bg-primary-weak px-2 py-0.5 text-caption font-semibold text-primary">
-        리뷰 남기면 +100P
+        {t('sample.intro.reviewPoints')}
       </span>
     </Phone>
   );
