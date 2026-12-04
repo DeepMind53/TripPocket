@@ -33,6 +33,11 @@ export function useTripItems(tripId: string | undefined): ItineraryItem[] | unde
   return useLiveQuery(async () => (tripId ? itemRepo.listByTrip(tripId) : []), [tripId]);
 }
 
+/** 여행의 일정 개수 (불러오는 중에는 undefined) */
+export function useTripItemCount(tripId: string): number | undefined {
+  return useLiveQuery(() => itemRepo.countByTrip(tripId), [tripId]);
+}
+
 /** 설정 값 하나 (불러오는 중에는 fallback) */
 export function useSetting<T>(key: string, fallback: T): T {
   return useLiveQuery(() => settingsRepo.get(key, fallback), [key]) ?? fallback;

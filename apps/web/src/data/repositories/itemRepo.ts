@@ -92,6 +92,15 @@ export const itemRepo = {
   },
 
   /** 여러 여행의 일정 (기록 탭 회고) */
+  /** 여행의 일정 개수 (여행 카드 — 전부 읽지 않고 세기만, docs/35 A9) */
+  countByTrip(tripId: string): Promise<number> {
+    return db.items
+      .where('tripId')
+      .equals(tripId)
+      .filter((r) => !r.deletedAt)
+      .count();
+  },
+
   async listByTrips(tripIds: readonly string[]): Promise<ItineraryItem[]> {
     const rows = await db.items
       .where('tripId')

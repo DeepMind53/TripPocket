@@ -10,7 +10,7 @@ import { ChevronDown, CloudSun, Ellipsis, Users, Map as MapIcon } from 'lucide-r
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { Link, useNavigate } from 'react-router';
-import { useTripItems, useTrips } from '../../data/hooks';
+import { useTripItemCount, useTrips } from '../../data/hooks';
 import { useMemberCount, useTripRole } from '../../data/tripRoles';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
@@ -175,7 +175,7 @@ export function TripCard({
   const dayNow = dayNumberOf(trip.startDate, trip.endDate, today);
   const now = useMinuteClock(!isPast);
   const localNow = isPast ? null : timeIn(trip.timezone, now);
-  const items = useTripItems(trip.id);
+  const itemCount = useTripItemCount(trip.id);
   const members = useMemberCount(trip.id);
   const role = useTripRole(trip.id);
   const badge = formatTripBadge(trip.startDate, trip.endDate, today);
@@ -259,7 +259,7 @@ export function TripCard({
               />
             </span>
           </span>
-          {(localNow || items !== undefined) && (
+          {(localNow || itemCount !== undefined) && (
             <span
               className={cn(
                 'tabular flex items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-micro',
@@ -268,7 +268,7 @@ export function TripCard({
             >
               {/* 여행지 지금 시각 (사용자 요청 2026-10-25) */}
               {localNow && <span>{t('trips.localNow', { time: localNow })}</span>}
-              {items !== undefined && <span>{t('trips.itemCount', { n: items.length })}</span>}
+              {itemCount !== undefined && <span>{t('trips.itemCount', { n: itemCount })}</span>}
             </span>
           )}
           {/* 노선 막대 (docs/29 §7.2, 사용자 결정 Q7): 일차 수만큼 노선 색 칸, 오늘 칸 위 점, 지난 날 흐림.
