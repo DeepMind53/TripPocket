@@ -57,6 +57,8 @@ export interface PhotoRow {
   kind: 'photo' | 'receipt';
   /** 약 1600px JPEG */
   blob: Blob;
+  /** 목록용 축소판 (짧은 변 약 320px, docs/35 A2) — 예전 사진은 목록을 열 때 만든다. 백업 파일에는 넣지 않는다 */
+  thumb?: Blob | undefined;
   createdAt: string;
   /** 영수증에서 읽은 글 (분석 전이면 없음, 사용자가 고칠 수 있다) */
   text?: string | undefined;
@@ -145,6 +147,9 @@ export class TripPocketDB extends Dexie {
       .upgrade(upgradeToV17);
     // v18 (2026-11-26): 투어·티켓 예약을 기존 일정에 연결(attachedItemId) — 인덱스 없음, 예전 예약은 연결 없음
     this.version(18).stores({});
+    // v19 (2026-12-04): 사진 축소판(photos.thumb, docs/35 A2)·일정 음식점 예약 링크(reserveLinks)·
+    // 예약 시각 그대로 두기(bookingDriftOk)·받은 필수 항목 원본(checklistItems.sourceId) — 모두 인덱스 없음, 예전 행은 그대로
+    this.version(19).stores({});
   }
 }
 

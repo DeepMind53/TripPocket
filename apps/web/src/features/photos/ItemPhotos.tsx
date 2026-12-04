@@ -22,10 +22,19 @@ export function ItemPhotos({
   const [openId, setOpenId] = useState<string | null>(null);
   // 작은 그림 주소 — 목록이 바뀌면 새로 만들고 예전 것은 풀어 준다
   const urls = useMemo(
-    () => new Map((photos ?? []).map((p) => [p.id, URL.createObjectURL(p.blob)])),
+    // 축소판이 있으면 그것으로 (원본은 크게 볼 때만, docs/35 A2)
+    () => new Map((photos ?? []).map((p) => [p.id, URL.createObjectURL(p.thumb ?? p.blob)])),
     [photos],
   );
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  // 축소판이 없는 예전 사진은 한가할 때 만들어 둔다
+  useEffect(() => {
+    let alive = true;
+    void photoRepo.fillThumbs(photos ?? [], () => alive).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [photos]);
   if (!photos || photos.length === 0) return null;
   const open = photos.find((p) => p.id === openId) ?? null;
   return (
@@ -46,7 +55,13 @@ export function ItemPhotos({
               })}
               className="relative block aspect-square w-full overflow-hidden rounded-btn bg-bg-subtle"
             >
-              <img src={urls.get(p.id)} alt="" className="size-full object-cover" />
+              <img
+                src={urls.get(p.id)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+              />
               {p.kind === 'receipt' && (
                 <span className="absolute right-1 bottom-1 grid size-6 place-items-center rounded-full bg-surface/90">
                   <ReceiptText aria-hidden="true" className="size-4 text-primary" />

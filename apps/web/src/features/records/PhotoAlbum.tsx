@@ -43,10 +43,19 @@ export function PhotoAlbum() {
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const urls = useMemo(
-    () => new Map((all ?? []).map((p) => [p.id, URL.createObjectURL(p.blob)])),
+    // 축소판이 있으면 그것으로 (원본은 크게 볼 때만, docs/35 A2)
+    () => new Map((all ?? []).map((p) => [p.id, URL.createObjectURL(p.thumb ?? p.blob)])),
     [all],
   );
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  // 축소판이 없는 예전 사진은 한가할 때 만들어 둔다
+  useEffect(() => {
+    let alive = true;
+    void photoRepo.fillThumbs(all ?? [], () => alive).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [all]);
   if (!all || all.length === 0) return null;
   const todo = photos.filter((p) => !p.tag);
   const shown =
@@ -122,6 +131,8 @@ export function PhotoAlbum() {
                 <img
                   src={urls.get(p.id)}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className={
                     orphan ? 'size-full object-cover opacity-60' : 'size-full object-cover'
                   }

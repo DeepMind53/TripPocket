@@ -1,6 +1,7 @@
 import { uuidv7 } from '@trippocket/shared';
 import { nowIso } from '../clock';
 import { db, type PhotoRow } from '../db';
+import { makeThumb } from '../../shared/lib/imageThumb';
 
 /**
  * 일정 사진·영수증 저장소 (ADR-0012): 이 기기에만. 동기화(dirty)·서버 업로드가 없다 — 일부러. 백업 파일에는 [사진도 넣기]를 켰을 때만 (2026-11-13)
@@ -8,13 +9,34 @@ import { db, type PhotoRow } from '../db';
  */
 export const photoRepo = {
   async add(input: Pick<PhotoRow, 'tripId' | 'itemId' | 'kind' | 'blob'>): Promise<PhotoRow> {
-    const row: PhotoRow = { ...input, id: uuidv7(), createdAt: nowIso() };
+    // 목록용 축소판을 함께 (만들 수 없으면 원본만, docs/35 A2)
+    const thumb = await makeThumb(input.blob);
+    const row: PhotoRow = {
+      ...input,
+      id: uuidv7(),
+      createdAt: nowIso(),
+      ...(thumb ? { thumb } : {}),
+    };
     await db.photos.add(row);
     return row;
   },
 
   listByItem(itemId: string): Promise<PhotoRow[]> {
     return db.photos.where('itemId').equals(itemId).sortBy('createdAt');
+  },
+
+  /**
+   * 축소판이 없는 사진(예전 사진·백업에서 복원)에 하나씩 만들어 둔다 — 목록을 열 때 한가한 틈에 (docs/35 A2).
+   * 화면을 닫으면(alive false) 멈춘다
+   */
+  async fillThumbs(rows: readonly PhotoRow[], alive: () => boolean = () => true): Promise<void> {
+    for (const row of rows) {
+      if (row.thumb || !alive()) continue;
+      await new Promise((ok) => setTimeout(ok, 0));
+      const thumb = await makeThumb(row.blob);
+      if (!thumb || !alive()) continue;
+      await db.photos.update(row.id, { thumb });
+    }
   },
 
   /** 다른 일정으로 옮기기 (편집에서 날짜·일정 고르기) */
