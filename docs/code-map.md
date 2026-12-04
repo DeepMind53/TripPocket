@@ -35,7 +35,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | `apps/web/public` | `_headers`(CSP·캐시), `_routes.json`(함수가 도는 경로 — 앱 파일 제외), 아이콘·매니페스트 |
 | `apps/server/src/routes` | API. `auth`(소셜 로그인·가입 요청), `me`, `admin`(사용자 관리·API 사용량), `sync`, `share`, `places`, `ai`, `usage`(지도 로드 기록), `routes`(이동 시간), `flights`, `reviews`, `push`, `attachments`(예약 문서·일정 메모 사진·문서), `suggestions`(개선 제안), `alerts`(여행지 특보), `info`(여행지 소개·축제·입국 정보 점검), `lodging`(숙소 최저가: 가격 기록·아고다 찾기·참고 가격), `ocr`(영수증 글자 인식), `vision`(사진 번역·장소·분류), `translate`(개인정보 카드 번역), `stats`(사용 통계) |
 | `apps/server/src/services` | 외부 API 호출. **모든 외부 호출은 `apiUsage.ts`의 `guardApi`/`trackApi`를 거친다** |
-| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 25번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 18번) |
+| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 27번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 18번) |
 | `functions/` | Cloudflare Pages Functions: `_proxy.ts`(→ 홈 서버), `_middleware.ts`(옛 주소 이동) |
 | `ops/` | 홈 PC 설치(`install.ps1`, 작업 스케줄러 S4U)·Funnel·운영 문서·`restart-server.ps1`(바탕화면 "TripPocket 서버 재시작.bat") |
 | `apps/server/.env` | 비밀값·키. 기능별로 묶고 키마다 [유효기간] 안내 (`.env.example`이 같은 틀, 값 비움). 값은 절대 출력·커밋하지 않는다 |
@@ -60,6 +60,10 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **하루 한도 (docs/35 A6)**: 서버의 사람별 하루 한도는 모두 `repositories/userDailyRepo.ts`의 `seoulToday`(한국 자정) 기준·DB 저장 (AI·장소 검색·번역·후기 포인트·길 조회·영수증)
 - **시계 (docs/35 A9)**: `useMinuteClock`은 앱 전체가 타이머 하나를 함께 쓴다. 여행 카드 일정 수는 `itemRepo.countByTrip`
 - **그림 카드 글자 맞추기**: `shared/lib/svgText.ts` `fitText` — 여행 카드·도장 이미지의 긴 이름을 줄이고 …로 자름
+- **공유 링크 기한 (docs/35 B11)**: shared `share/expiry.ts`(trip = 귀국 다음 날까지·d7·d30·none) + 서버 `shares.expiry`·`expires_on`(마이그레이션 26), `PATCH /api/trips/:id/share`로 바꾸기, 지난 링크는 공개 API가 410 → `PublicTripPage` "기한이 지난 링크예요". 끝난 여행의 새 링크는 기본 30일
+- **백업 복원 미리보기 (docs/35 B12)**: `domain/backupPreview.ts` `compareBackup` — 파일의 여행 목록, 전체 바꾸기 때 사라질(이 기기에만 있는) 여행 경고
+- **여행 끝난 뒤 자동 백업 (docs/35 B20)**: `data/services/autoTripBackup.ts` — 귀국 다음 날부터 7일 안에 홈을 열면 한 번, 사진 빼고 기기 파일 공간(`localBackups`, 최근 5개)에. 끄기는 백업 화면 스위치(`tp-auto-backup`)
+- **주인 탈퇴 (docs/35 A7)**: 서버 `repositories/ownerHandover.ts` — 먼저 들어온 편집 일행이 새 주인(함께 쓰는 행도 넘김, `member_notices` → 동기화 받기 `notices`로 한 번 안내), 보기 일행만 있으면 여행 전체를 삭제 표시로 내려보냄
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`
