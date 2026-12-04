@@ -10,6 +10,8 @@ import { TravelReview } from './TravelReview';
 import { VisitSummary } from './VisitSummary';
 import { DayNoteLog } from './DayNoteLog';
 import { TripCardSave } from './TripCardSave';
+import { recapTrip } from './recapTrip';
+import { TripRecapCard } from './TripRecapCard';
 import { PhotoAlbum } from './PhotoAlbum';
 
 /**
@@ -18,6 +20,7 @@ import { PhotoAlbum } from './PhotoAlbum';
  */
 export function RecordsPage() {
   const { t } = useTranslation();
+  const recap = recapTrip(useTrips() ?? []);
   const trips = useTrips();
   const past = (trips ?? []).filter(
     (tr) => getTripStatus(tr.startDate, tr.endDate, todayIn(tr.timezone)) === 'past',
@@ -37,6 +40,8 @@ export function RecordsPage() {
     <>
       <TopBar title={t('records.title')} />
       <div className="flex flex-col gap-6 px-5 pt-2">
+        {/* 실험실 "여행 회고 카드" (docs/35 B13) */}
+        {recap && <TripRecapCard trip={recap} />}
         {!none && (
           <section
             aria-label={t('records.stats')}

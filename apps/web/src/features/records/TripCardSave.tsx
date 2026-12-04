@@ -46,7 +46,11 @@ export function TripCardSave({ pastTrips }: { pastTrips: readonly Trip[] }) {
   };
 
   return (
-    <section aria-label={t('tripCard.title')} className="flex flex-col gap-2">
+    <section
+      id="trip-card"
+      aria-label={t('tripCard.title')}
+      className="flex scroll-mt-20 flex-col gap-2"
+    >
       <h2 className="text-body-1 font-semibold">{t('tripCard.title')}</h2>
       <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
         {recent.map((tr) => (

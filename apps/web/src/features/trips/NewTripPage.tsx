@@ -9,6 +9,7 @@ import {
 import { Check, Globe, MapPin, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
+import { PassportBanner } from '../common/PassportBanner';
 import { useNavigate, useSearchParams } from 'react-router';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { COVER_COLORS, DEFAULT_EMOJIS } from '../../shared/lib/coverColors';
@@ -194,6 +195,8 @@ export function NewTripPage() {
           }
         >
           <div className="flex flex-col gap-6">
+            {/* 실험실 "여권 만료 경고" (docs/35 B2): 날짜를 고른 뒤 */}
+            {range.end && <PassportBanner trip={{ destinations, endDate: range.end }} />}
             <label className="flex flex-col gap-1.5">
               <span className="text-caption font-medium text-fg-sub">{t('newTrip.nameLabel')}</span>
               <input

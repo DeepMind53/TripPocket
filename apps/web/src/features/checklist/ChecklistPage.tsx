@@ -3,7 +3,7 @@ import { InlineIcon } from '../../shared/ui/InlineIcon';
 import type { ChecklistTemplate } from '@trippocket/shared';
 import { useChecklist, useSharedPacking, useTrip } from '../../data/hooks';
 import { useEssentials } from '../essentials/useEssentials';
-import { Check, IdCard, ListPlus, Plus, Share2, X } from 'lucide-react';
+import { Check, IdCard, ListChecks, ListPlus, Plus, Share2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
 import { useMemberCount } from '../../data/tripRoles';
@@ -24,7 +24,9 @@ import {
 } from '../../shared/ui';
 import { ChecklistBoard } from './ChecklistBoard';
 import { TemplateSheet } from './TemplateSheet';
-import { useChecklistDraft, type Draft } from './useChecklistDraft';
+import { PackCheckSheet } from './PackCheckSheet';
+import { useLab } from '../../data/labsStore';
+import { useChecklistDraft, type Draft, type DraftItem } from './useChecklistDraft';
 import { WeatherPackingTips } from './WeatherPackingTips';
 import { SharePackingSheet } from './SharePackingSheet';
 import { SharedPacking } from './SharedPacking';
@@ -47,6 +49,9 @@ export function ChecklistPage() {
   const [shareOpen, setShareOpen] = useRouteSheet('checklist-share');
   const [templateOpen, setTemplateOpen] = useRouteSheet('checklist-template');
   const [saving, setSaving] = useState(false);
+  const packCheckOn = useLab('packCheck');
+  const unpacked = draft?.packing.filter((i) => !i.checked) ?? [];
+  const [checkItems, setCheckItems] = useState<DraftItem[] | null>(null);
   // 해외 여행이면 맨 위에 나라별 필수 항목 바로가기 (docs/19)
   const trip = useTrip(tripId) ?? undefined;
   const essentials = useEssentials(trip);
@@ -172,6 +177,31 @@ export function ChecklistPage() {
         <p className="py-6 text-center text-body-2 text-fg-muted">{t('checklist.emptyTodo')}</p>
       )}
 
+      {/* 실험실 "준비물 마지막 확인" (docs/35 B15): 안 챙긴 준비물이 있으면 */}
+      {packCheckOn && list === 'packing' && unpacked.length > 0 && (
+        <Button
+          variant="secondary"
+          className="self-start"
+          leading={<ListChecks aria-hidden="true" className="size-4" />}
+          onClick={() => setCheckItems(unpacked)}
+        >
+          {t('packCheck.button')}
+        </Button>
+      )}
+      {checkItems && (
+        <PackCheckSheet
+          open
+          onOpenChange={(o) => {
+            if (o) return;
+            setCheckItems(null);
+            // 확인한 것을 바로 저장 (저장 막대를 다시 누르지 않게)
+            if (dirty) void doSave();
+          }}
+          items={checkItems}
+          onPacked={(key) => actions.toggle('packing', key)}
+          onSkip={(key) => actions.remove('packing', key)}
+        />
+      )}
       <ChecklistBoard
         items={items}
         categories={list === 'packing' ? draft.categories : undefined}

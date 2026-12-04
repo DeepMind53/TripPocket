@@ -550,12 +550,14 @@ it('공항 도착 일정 점선 = 탑승권 그 공항 코드 색, 다른 공항
   await waitFor(() => expect(nrt.getAttribute('data-airport-color')).toBeTruthy());
   expect(cjj.getAttribute('data-airport-color')).toBeTruthy();
   expect(nrt.getAttribute('data-airport-color')).not.toBe(cjj.getAttribute('data-airport-color'));
-  // 탑승권의 CJJ 코드와 같은 색
-  const cjjCode = screen
-    .getAllByText('CJJ')
-    .map((el) => el.closest('[data-airport-color]')?.getAttribute('data-airport-color'))
-    .find(Boolean);
-  expect(cjj.getAttribute('data-airport-color')).toBe(cjjCode);
+  // 탑승권의 CJJ 코드와 같은 색 (바쁠 때 탑승권이 늦게 그려질 수 있어 기다린다)
+  await waitFor(() => {
+    const cjjCode = screen
+      .getAllByText('CJJ')
+      .map((el) => el.closest('[data-airport-color]')?.getAttribute('data-airport-color'))
+      .find(Boolean);
+    expect(cjj.getAttribute('data-airport-color')).toBe(cjjCode);
+  });
 });
 
 it('장소 이름·주소를 꾹 누르면 복사, 이때는 상세가 열리지 않는다 · 짧게 누르면 상세 (2026-11-25)', async () => {

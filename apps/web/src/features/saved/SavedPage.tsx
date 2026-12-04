@@ -6,7 +6,9 @@ import {
   todayIn,
   type SavedPlace,
 } from '@trippocket/shared';
-import { Map as MapIcon, MapPin, Trash2, Heart } from 'lucide-react';
+import { CalendarPlus, Map as MapIcon, MapPin, Trash2, Heart } from 'lucide-react';
+import { useLab } from '../../data/labsStore';
+import { SavedToPlanSheet } from './SavedToPlanSheet';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSavedPlaces, useTrips } from '../../data/hooks';
@@ -66,6 +68,8 @@ function countryName(code: string): string {
  */
 export function SavedPage() {
   const { t } = useTranslation();
+  const toPlanOn = useLab('savedToPlan');
+  const [toPlan, setToPlan] = useState<SavedPlace | null>(null);
   const places = useSavedPlaces();
   const trips = useTrips();
   const navigate = useNavigate();
@@ -175,6 +179,14 @@ export function SavedPage() {
                         {[p.cityTag, p.address].filter(Boolean).join(' · ')}
                       </span>
                     </span>
+                    {/* 실험실 "저장 장소 일정에 넣기" (docs/35 B14) */}
+                    {toPlanOn && (
+                      <IconButton
+                        label={`${p.name} ${t('savedToPlan.button')}`}
+                        icon={<CalendarPlus />}
+                        onClick={() => setToPlan(p)}
+                      />
+                    )}
                     <IconButton
                       label={t('placeSearch.openMap', { name: p.name })}
                       icon={<MapPin />}
@@ -228,6 +240,7 @@ export function SavedPage() {
           </div>
         )}
       </BottomSheet>
+      {toPlan && <SavedToPlanSheet place={toPlan} onClose={() => setToPlan(null)} />}
     </>
   );
 }

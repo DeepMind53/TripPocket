@@ -22,6 +22,7 @@ import { isTravelTab, type TravelTabId } from './travelTabs';
 import { useTrip, useTripBookings, useTripItems } from '../../data/hooks';
 import { useLab } from '../../data/labsStore';
 import { TodayShareButton } from './TodayShareButton';
+import { TaxiPickButton } from './TaxiPickButton';
 import { setTravelMode, setTravelPrefs, useTravelMode } from '../../data/travelModeStore';
 import { airWarnings } from '../../domain/air';
 import { lodgingForNight } from '../../domain/lodging';
@@ -116,6 +117,7 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
   const tab = isTravelTab(tabParam) ? tabParam : null;
   const today = todayIn(trip.timezone);
   const todayShareOn = useLab('todayShare');
+  const taxiOn = useLab('taxiPick');
   const tomorrow = addDays(today, 1);
   const clock = useMinuteClock(true);
   const now = timeIn(trip.timezone, clock) ?? '00:00';
@@ -214,6 +216,17 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
               tone={sun ? 'tint' : 'plain'}
               onClick={() => setTravelPrefs({ sun: !sun, sunAsked: true })}
             />
+            {/* 실험실 "택시 카드 바로 열기" (docs/35 B16): 해외 여행만 */}
+            {taxiOn && !domestic && (
+              <TaxiPickButton
+                items={dayItems.filter((i) => !i.startTime || i.startTime >= now)}
+                stay={stay}
+                countryCode={
+                  trip.destinations.find((d) => d.countryCode && d.countryCode !== 'KR')
+                    ?.countryCode
+                }
+              />
+            )}
             {/* 실험실 "오늘 일정 보내기" (docs/27 E1) */}
             {todayShareOn && (
               <TodayShareButton trip={trip} today={today} items={items ?? []} bookings={bookings} />

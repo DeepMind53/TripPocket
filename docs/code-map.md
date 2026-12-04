@@ -68,6 +68,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **3단계 실험실 (docs/35)**: 예약 시각 맞추기 `domain/bookingDrift.ts`+`DriftNote`(그대로 두기 = item `bookingDriftOk`) · 하루 이동 거리 `dayTools.dayDistance`+`DayDistanceLine` · 짐 맡기기 `domain/luggage.ts`+`LuggageHint` · 도착역→숙소 `DaySection` `stationStay` · 비 오는 시간 `domain/rainHours.ts`+`RainNote`(예보 `hours.pop`, 날씨 캐시 키 `weather4:`)·시간대별 날씨 시트 `itemsAt`
 - **사진 축소판 (docs/35 A2)**: `photos.thumb`(Dexie v19, 짧은 변 320px, `shared/lib/imageThumb.ts`) — 붙일 때 만들고, 예전 사진은 목록을 열 때 `photoRepo.fillThumbs`. 목록은 `thumb ?? blob` + `loading="lazy"`. 백업 파일에는 넣지 않는다
 - **소개 슬라이드 (docs/35 A11)**: `features/me/IntroCarousel.tsx` 그림 속 글자는 `sample.intro.*`, 지금 장과 양옆 장만 그린다
+- **5단계 실험실 (docs/35)**: 오프라인 준비 `data/services/offlinePrep.ts`+`common/OfflinePrepCard`(홈·일정 위, 출발 2일 전부터) · 여권 만료 `domain/passportCheck.ts`+`common/PassportBanner`(홈·일정·새 여행) · 동기화 상태 `me/SyncStatus`(`rejected`) · 회고 카드 `records/TripRecapCard`+`recapTrip.ts`(귀국 뒤 3일, 홈·기록) · 저장 장소 넣기 `saved/SavedToPlanSheet` · 준비물 마지막 확인 `checklist/PackCheckSheet` · 택시 `travel/TaxiPickButton`(여행 모드, 해외)
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`

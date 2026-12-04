@@ -686,6 +686,44 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           </p>
         </>,
       );
+    // docs/35 5단계 실험실 (2026-12-04)
+    case 'offlinePrep':
+      return info(
+        t('offlinePrep.title'),
+        `${t('offlinePrep.desc')}
+${t('offlinePrep.docs', { n: 3 })} · ${t('offlinePrep.audio')} · ${t('offlinePrep.weather')} · ${t('offlinePrep.fx')}
+[${t('offlinePrep.run')}]`,
+      );
+    case 'passportWarn':
+      return note(
+        t('passportWarn.short', { date: '2027.07.10' }),
+        'bg-warning/10 text-fg whitespace-pre-line',
+      );
+    case 'syncLine':
+      return note(`${t('syncLine.pending', { n: 3 })} · ${t('syncLine.push')}`);
+    case 'tripRecap':
+      return info(
+        t('tripRecap.title', { title: t('sample.trip'), nights: 4, days: 5 }),
+        `${t('tripRecap.stats', { places: 18, km: '42km', photos: 63 })}
+[${t('tripRecap.card')}] [${t('tripRecap.review')}] [${t('tripRecap.keep')}]`,
+      );
+    case 'savedToPlan':
+      return info(
+        t('savedToPlan.title'),
+        `[${t('savedToPlan.today', { n: 3 })}] [${t('savedToPlan.wish')}]`,
+      );
+    case 'packCheck':
+      return info(
+        t('packCheck.left', { n: 5 }),
+        `${t('sample.packItem')}
+[${t('packCheck.skip')}] [${t('packCheck.packed')}]`,
+      );
+    case 'taxiPick':
+      return info(
+        t('taxiPick.title'),
+        `${t('sample.sensoji')}
+${t('taxiPick.stay')} · ${t('sample.shinjukuHotel')}`,
+      );
     case 'placeTips':
       return day(
         <>

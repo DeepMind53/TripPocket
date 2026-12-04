@@ -1599,6 +1599,34 @@
       "rainHours": {
         "name": "비 오는 시간 일정",
         "desc": "일정 시각에 비가 오면\n야외 일정에 표시해요"
+      },
+      "offlinePrep": {
+        "name": "오프라인 준비",
+        "desc": "출발 전 문서·소리·날씨를\n한 번에 받아요"
+      },
+      "passportWarn": {
+        "name": "여권 만료 경고",
+        "desc": "여권 기간이 모자라면 알려요"
+      },
+      "syncLine": {
+        "name": "동기화 상태",
+        "desc": "안 올린 변경을 알려요"
+      },
+      "tripRecap": {
+        "name": "여행 회고 카드",
+        "desc": "귀국 뒤 3일간 여행 요약을 보여요"
+      },
+      "savedToPlan": {
+        "name": "저장 장소 일정에 넣기",
+        "desc": "저장 탭에서 바로 일정에 넣어요"
+      },
+      "packCheck": {
+        "name": "준비물 마지막 확인",
+        "desc": "안 챙긴 것만 한 장씩 봐요"
+      },
+      "taxiPick": {
+        "name": "택시 카드 바로 열기",
+        "desc": "오늘 장소를 골라 택시 카드를 열어요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2584,7 +2612,9 @@
       "countriesN": "3곳",
       "countriesLabel": "가 본 나라",
       "reviewPoints": "리뷰 남기면 +100P"
-    }
+    },
+    "trip": "도쿄 가을여행",
+    "packItem": "여권"
   },
   "currencyName": {
     "USD": "미국 달러",
@@ -3529,5 +3559,58 @@
     "chip": "{{h}}시 비 {{p}}%",
     "planB": "Plan B로 바꾸기",
     "indoor": "근처 실내 찾기"
+  },
+  "offlinePrep": {
+    "title": "오프라인 준비",
+    "desc": "인터넷 없이도 바우처·회화를 열어요",
+    "run": "한 번에 받기",
+    "docs": "예약 문서 {{n}}개",
+    "audio": "회화 소리",
+    "weather": "날씨",
+    "fx": "환율",
+    "progress": "받는 중 {{done}}/{{total}}",
+    "done": "준비 끝 · {{time}}",
+    "map": "지도는 지도 앱에서\n미리 받아 두세요",
+    "failed": "일부를 못 받았어요\n인터넷이 될 때 다시 해요"
+  },
+  "passportWarn": {
+    "short": "여권 기간이 모자라요\n{{date}}까지 필요해요",
+    "go": "여권 적기",
+    "ask": "여권 만료일을 적으면\n미리 알려 드려요"
+  },
+  "syncLine": {
+    "pending": "안 올린 변경 {{n}}개",
+    "push": "지금 올리기",
+    "rejected": "못 올린 변경 {{n}}개"
+  },
+  "tripRecap": {
+    "title": "{{title}} · {{nights}}박 {{days}}일",
+    "stats": "{{places}}곳 · {{km}} · 사진 {{photos}}장",
+    "card": "카드 저장",
+    "review": "회고 쓰기",
+    "keep": "못 간 곳 담기",
+    "kept": "가고 싶은 곳에 {{n}}곳 담았어요",
+    "close": "닫기"
+  },
+  "savedToPlan": {
+    "button": "일정에 넣기",
+    "title": "어디에 넣을까요",
+    "today": "오늘 ({{n}}일차)",
+    "wish": "가고 싶은 곳",
+    "added": "{{day}}에 넣었어요",
+    "view": "보기",
+    "dup": "이미 있어요"
+  },
+  "packCheck": {
+    "button": "마지막 확인",
+    "packed": "챙겼어요",
+    "skip": "안 가져가요",
+    "left": "{{n}}개 남음",
+    "done": "준비 끝"
+  },
+  "taxiPick": {
+    "button": "택시",
+    "title": "어디로 갈까요",
+    "stay": "숙소로"
   }
 }

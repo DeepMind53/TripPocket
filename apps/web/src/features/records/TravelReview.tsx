@@ -168,7 +168,11 @@ export function TravelReview({ pastTrips }: { pastTrips: readonly Trip[] }) {
   if (shown.length === 0) return null;
 
   return (
-    <section aria-label={t('travelReview.title')} className="flex flex-col gap-2">
+    <section
+      id="travel-review"
+      aria-label={t('travelReview.title')}
+      className="flex scroll-mt-20 flex-col gap-2"
+    >
       <h2 className="text-caption font-medium text-fg-muted">{t('travelReview.title')}</h2>
       <ul className="grid grid-cols-2 gap-2">
         {shown.map((c) => (

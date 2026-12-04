@@ -1,6 +1,8 @@
 import { LodgingStopsSheet } from './LodgingStopsSheet';
 import { usePlanGestures } from './usePlanGestures';
 import { DayMenuSheet } from './DayMenuSheet';
+import { PassportBanner } from '../common/PassportBanner';
+import { OfflinePrepCard } from '../common/OfflinePrepCard';
 import { luggageGap } from '../../domain/luggage';
 import { useLab } from '../../data/labsStore';
 import { useSettings } from '../../data/settingsStore';
@@ -629,6 +631,11 @@ function PlanView({
   return (
     <div className="flex flex-col">
       <TravelModeGate trip={trip} />
+      {/* 실험실 "여권 만료 경고" (docs/35 B2) */}
+      <div className="flex flex-col gap-2 px-5 empty:hidden">
+        <PassportBanner trip={trip} />
+        <OfflinePrepCard trip={trip} />
+      </div>
       {/* 날짜 칩·지도·편집은 스크롤해도 늘 보이게, 켜 둔 지도도 함께 고정 (사용자 요청 2026-10-26).
           전체 화면 지도는 이 상자 안에서 fixed라 위 머리(z-20)보다 위로 올라오게 상자를 올린다 */}
       <div

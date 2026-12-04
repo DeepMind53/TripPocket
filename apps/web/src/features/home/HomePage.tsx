@@ -1,18 +1,31 @@
 import { getTripStatus, daysUntil, todayIn, type Trip } from '@trippocket/shared';
 import { CircleHelp, Plus, Luggage } from 'lucide-react';
 import { lazy, Suspense } from 'react';
+import { useLab } from '../../data/labsStore';
 import { Link, useNavigate } from 'react-router';
 import { useTripBookings, useTrips } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { Button, EmptyState, toast } from '../../shared/ui';
 import { AutoTripBackup } from '../backup/AutoTripBackup';
+import { recapTrip } from '../records/recapTrip';
 import { BackupReminder } from '../backup/BackupReminder';
 import { TravelModeButton } from '../travel/TravelModeButton';
 import { TripList } from '../trips/TripList';
 import { OngoingTrip } from './OngoingTrip';
 import { FeaturedTrip } from './FeaturedTrip';
 import { Wordmark } from './Wordmark';
+
+// 실험실 카드는 켤 때만 필요해 첫 화면에서 빼고 나중에 불러온다 (첫 화면 크기, docs/35)
+const PassportBanner = lazy(async () => ({
+  default: (await import('../common/PassportBanner')).PassportBanner,
+}));
+const OfflinePrepCard = lazy(async () => ({
+  default: (await import('../common/OfflinePrepCard')).OfflinePrepCard,
+}));
+const TripRecapCard = lazy(async () => ({
+  default: (await import('../records/TripRecapCard')).TripRecapCard,
+}));
 
 // 예약 탭과 같은 카드 — 공항 정보·지연·수하물까지 딸려 와 무거워서 출발 전 다음 이동이 있을 때만 불러온다 (첫 화면 크기)
 const BookingCard = lazy(async () => ({
@@ -36,6 +49,10 @@ export function HomePage() {
   const ongoing = withStatus.find((x) => x.status === 'ongoing')?.trip;
   const upcoming = withStatus.find((x) => x.status === 'upcoming')?.trip;
   const featured = ongoing ?? upcoming;
+  const recap = recapTrip(trips ?? []);
+  const passportOn = useLab('passportWarn');
+  const prepOn = useLab('offlinePrep');
+  const recapOn = useLab('tripRecap');
   // 위 카드 말고 보여 줄 여행(여행 중·다가오는)이 없으면 "내 여행" 제목을 숨기고 [+ 새 여행]만 (2026-11-14 다듬기)
   const moreTrips = withStatus.some((x) => x.status !== 'past' && x.trip.id !== featured?.id);
 
@@ -92,6 +109,14 @@ export function HomePage() {
       )}
       <div className="flex flex-col gap-4 px-5 pt-2">
         <AutoTripBackup />
+        <Suspense fallback={null}>
+          {/* 실험실 "여권 만료 경고" (docs/35 B2): 다가오는(또는 여행 중) 첫 여행 */}
+          {passportOn && featured && <PassportBanner trip={featured} />}
+          {/* 실험실 "오프라인 준비" (docs/35 B1): 출발 2일 전부터 */}
+          {prepOn && featured && <OfflinePrepCard trip={featured} />}
+          {/* 실험실 "여행 회고 카드" (docs/35 B13): 귀국 뒤 3일 */}
+          {recapOn && recap && <TripRecapCard trip={recap} />}
+        </Suspense>
         <BackupReminder
           firstDataAt={(trips ?? []).reduce<string | null>(
             (min, tr) => (min === null || tr.createdAt < min ? tr.createdAt : min),

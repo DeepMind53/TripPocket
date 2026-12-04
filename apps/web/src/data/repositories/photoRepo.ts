@@ -39,6 +39,15 @@ export const photoRepo = {
     }
   },
 
+  /** 여행의 사진 수 (회고 카드, 영수증 빼고) */
+  countByTrip(tripId: string): Promise<number> {
+    return db.photos
+      .where('tripId')
+      .equals(tripId)
+      .filter((p) => p.kind === 'photo')
+      .count();
+  },
+
   /** 다른 일정으로 옮기기 (편집에서 날짜·일정 고르기) */
   async moveTo(id: string, itemId: string): Promise<void> {
     await db.photos.update(id, { itemId });

@@ -291,3 +291,30 @@ describe('준비물 개인별 · 일행과 공유 (2026-10-27)', () => {
     expect((await checklistRepo.listShared(tripId)).map((i) => i.text)).toEqual(['보조배터리']);
   });
 });
+
+describe('준비물 마지막 확인 (실험실, docs/35 B15)', () => {
+  afterEach(async () => {
+    const { setLab } = await import('../../data/labsStore');
+    setLab('packCheck', false, { silent: true });
+  });
+
+  it('안 챙긴 것만 한 장씩: 챙겼어요 = 체크, 안 가져가요 = 빼기, 닫으면 저장', async () => {
+    const { setLab } = await import('../../data/labsStore');
+    setLab('packCheck', true, { silent: true });
+    await checklistRepo.add(tripId, 'packing', { text: '여권', category: '서류' });
+    await checklistRepo.add(tripId, 'packing', { text: '우산', category: '기타' });
+    renderAt(`/trips/${tripId}/checklist`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: '마지막 확인' }));
+    const sheet = await screen.findByRole('dialog', { name: '마지막 확인' });
+    expect(within(sheet).getByText('2개 남음')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: '챙겼어요' }));
+    await user.click(within(sheet).getByRole('button', { name: '안 가져가요' }));
+    expect(within(sheet).getByText('준비 끝')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: '닫기' }));
+    await waitFor(async () => {
+      const list = await checklistRepo.list(tripId, 'packing');
+      expect(list.map((i) => [i.text, i.checked])).toEqual([['여권', true]]);
+    });
+  });
+});

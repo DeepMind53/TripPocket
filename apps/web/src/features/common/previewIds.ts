@@ -52,7 +52,14 @@ export type PreviewId =
   | 'dayDistance'
   | 'luggageHold'
   | 'stationToStay'
-  | 'rainHours';
+  | 'rainHours'
+  | 'offlinePrep'
+  | 'passportWarn'
+  | 'syncLine'
+  | 'tripRecap'
+  | 'savedToPlan'
+  | 'packCheck'
+  | 'taxiPick';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -108,6 +115,13 @@ const IDS: readonly string[] = [
   'luggageHold',
   'stationToStay',
   'rainHours',
+  'offlinePrep',
+  'passportWarn',
+  'syncLine',
+  'tripRecap',
+  'savedToPlan',
+  'packCheck',
+  'taxiPick',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);
