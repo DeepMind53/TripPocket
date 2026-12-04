@@ -17,10 +17,13 @@ export function startSync(): void {
   useAuth.subscribe((s, prev) => {
     if (s.status === 'user' && s.me && prev.status !== 'user') {
       const userId = s.me.id;
-      void needsAccountChoice(userId).then((ask) => {
-        if (ask) useSync.setState({ choiceFor: userId });
-        else void syncNow();
-      });
+      void needsAccountChoice(userId)
+        .then((ask) => {
+          if (ask) useSync.setState({ choiceFor: userId });
+          else void syncNow();
+        })
+        // 기기 DB를 못 읽으면 이번에는 넘어간다 (다음 시점에 다시)
+        .catch(() => undefined);
     }
   });
   void refreshMe();
@@ -39,5 +42,7 @@ export function startSync(): void {
       useSync.setState({ pending: n });
       if (n > 0 && !useSync.getState().choiceFor) soon(3000);
     },
+    // 세기 실패(기기 DB 오류)는 조용히 넘어간다 — 동기화는 30초 주기·화면 복귀로 계속 돈다
+    error: () => undefined,
   });
 }

@@ -128,7 +128,7 @@ export const trashRepo = {
   },
 
   /**
-   * 7일 넘은 삭제 표시는 기기에서 아예 지운다 (용량). 서버에 아직 안 올린 것(dirty)은 남긴다 —
+   * 7일 넘은 삭제 표시는 기기에서 아예 지운다 (용량, 동기화하는 표 전부). 서버에 아직 안 올린 것(dirty)은 남긴다 —
    * 올라간 뒤 다음 정리 때 지워진다. 지운 수를 돌려준다
    */
   async purge(now = Date.now()): Promise<number> {
@@ -142,6 +142,9 @@ export const trashRepo = {
       db.checklistItems,
       db.savedPlaces,
       db.checklistTemplates,
+      // 내 기록(방문 표시·하루 한 줄)의 삭제 표시도 — 빠뜨리면 기기에 계속 쌓인다
+      db.itemMarks,
+      db.dayNotes,
     ] as const) {
       const ids = (await (table as typeof db.items).filter(old).primaryKeys()) as string[];
       await (table as typeof db.items).bulkDelete(ids);

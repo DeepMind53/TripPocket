@@ -27,12 +27,30 @@ export const resetSettingsConfirmed = (): void => {
   confirmed = false;
 };
 
+/** 도는 중에 또 바뀌었음 — 끝나면 한 번 더 (그사이 바꾼 설정을 다음 변경까지 미루지 않게) */
+let again = false;
+
 export function syncSettings(): Promise<void> {
-  running ??= run().finally(() => {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    // 최대 3번 — 계속 불려도 끝없이 돌지 않게
+    for (let i = 0; i < 3; i++) {
+      again = false;
+      await run();
+      if (!again) break;
+    }
+  })().finally(() => {
     running = null;
+    again = false;
   });
   return running;
 }
+
+const metaNow = () =>
+  settingsRepo.get<SettingsMeta>(SETTINGS_META_KEY, { updatedAt: null, dirty: false });
 
 type Remote = { data: Partial<Settings> | null; updatedAt: string | null };
 
@@ -51,10 +69,7 @@ async function run(): Promise<void> {
     return;
   }
   if (!owner) await settingsRepo.set(OWNER_KEY, auth.me.id);
-  const meta = await settingsRepo.get<SettingsMeta>(SETTINGS_META_KEY, {
-    updatedAt: null,
-    dirty: false,
-  });
+  const meta = await metaNow();
   if (meta.dirty && meta.updatedAt) {
     const res = await api<Remote>('/api/me/settings', {
       method: 'PUT',
@@ -63,6 +78,11 @@ async function run(): Promise<void> {
     // 실패(오프라인 등)하면 "안 올림"을 그대로 두고 다음 동기화 때 다시
     if (!res.ok) return;
     confirmed = true;
+    // 올리는 사이 기기에서 또 바꿨으면 "안 올림"을 그대로 둔다 → 다음 차례에 새 값을 올림
+    if ((await metaNow()).updatedAt !== meta.updatedAt) {
+      again = true;
+      return;
+    }
     await settingsRepo.set(SETTINGS_META_KEY, {
       updatedAt: res.data.updatedAt,
       dirty: false,
@@ -77,6 +97,11 @@ async function run(): Promise<void> {
   confirmed = true;
   if (!res.data.data || !res.data.updatedAt) return;
   if (meta.updatedAt && res.data.updatedAt <= meta.updatedAt) return;
+  // 받는 사이 기기에서 바꿨으면 계정 값으로 덮지 않는다 (다음 차례에 올리고, 서버가 시각으로 비교)
+  if ((await metaNow()).dirty) {
+    again = true;
+    return;
+  }
   await applyRemoteSettings(res.data.data);
   await settingsRepo.set(SETTINGS_META_KEY, {
     updatedAt: res.data.updatedAt,

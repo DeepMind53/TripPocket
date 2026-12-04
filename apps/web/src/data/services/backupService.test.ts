@@ -2,7 +2,14 @@ import { parseBackup } from '@trippocket/shared';
 import { db } from '../db';
 import { resetLocalDb } from '../dev';
 import { tripRepo, type NewTrip } from '../repositories/tripRepo';
-import { base64ToBytes, bytesToBase64, createBackup, restoreBackup } from './backupService';
+import { setTripRoles } from '../tripRoles';
+import {
+  backupFileNameAt,
+  base64ToBytes,
+  bytesToBase64,
+  createBackup,
+  restoreBackup,
+} from './backupService';
 
 const tokyo: NewTrip = {
   title: '도쿄 가을여행',
@@ -28,6 +35,8 @@ describe('백업·복원', () => {
     const trip = await tripRepo.create(tokyo);
     await db.settings.put({ key: 'settings', value: { theme: 'dark' } });
     await db.settings.put({ key: 'holidays:KR:2026', value: { fetchedAt: 1, value: [] } });
+    await db.settings.put({ key: 'weather3:35.68,139.77', value: { fetchedAt: 1, value: {} } });
+    await db.settings.put({ key: 'fxFallbackCache', value: null });
     const file = await createBackup();
     expect(file.data.settings).toEqual([{ key: 'settings', value: { theme: 'dark' } }]);
     expect(file.data.trips?.[0]).not.toHaveProperty('dirty');
@@ -43,6 +52,18 @@ describe('백업·복원', () => {
     expect(await db.settings.get('holidays:KR:2026')).toBeDefined();
     // 복원한 행은 동기화 대상
     expect((await db.trips.get(trip.id))?.dirty).toBe(1);
+  });
+
+  it('보기 전용으로 받은 여행도 전체 교체로 복원된다 (이 기기에서 고친 것으로 두지 않음)', async () => {
+    const trip = await tripRepo.create(tokyo);
+    const file = await createBackup();
+    setTripRoles({ [trip.id]: 'viewer' });
+    try {
+      await restoreBackup(ok(JSON.stringify(file)), 'replace');
+      expect((await db.trips.get(trip.id))?.dirty).toBe(0);
+    } finally {
+      setTripRoles({});
+    }
   });
 
   it('병합: 같은 여행은 더 최근에 고친 쪽, 없는 여행은 추가', async () => {
@@ -211,4 +232,10 @@ it('예전 백업의 방문 표시·하루 한 줄은 가져오는 사람의 내
     expect.objectContaining({ tripId: TRIP, date: '2026-10-24', text: '좋았다' }),
   ]);
   expect(p.counts.itemMarks).toBe(1);
+});
+
+it('백업 파일 이름은 기기 날짜 (UTC 앞 10자가 아니라, 2026-12-04)', () => {
+  const at = new Date(2026, 11, 4, 1, 30); // 기기 시각 12-04 01:30
+  expect(backupFileNameAt(at.toISOString())).toBe('trippocket-backup-2026-12-04.json');
+  expect(backupFileNameAt('x')).toBe('trippocket-backup-x.json');
 });

@@ -2,6 +2,7 @@ import { db } from '../db';
 import { resetLocalDb } from '../dev';
 import { dayNoteRepo } from './dayNoteRepo';
 import { itemRepo } from './itemRepo';
+import { trashRepo } from './trashRepo';
 import { tripRepo } from './tripRepo';
 
 beforeEach(async () => {
@@ -69,4 +70,15 @@ describe('내 기록 (2026-11-25): 방문 표시·하루 한 줄은 계정마다
     await dayNoteRepo.set(trip.id, '2026-10-24', '  ');
     expect(await dayNoteRepo.listAll()).toEqual([]);
   });
+});
+
+it('7일 지난 내 기록 삭제 표시도 휴지통 정리 때 기기에서 지운다 (올린 것만)', async () => {
+  const { trip } = await setup();
+  await dayNoteRepo.set(trip.id, '2026-10-24', '좋았다');
+  await dayNoteRepo.set(trip.id, '2026-10-24', '');
+  const [note] = await db.dayNotes.toArray();
+  const old = new Date(Date.now() - 8 * 86_400_000).toISOString();
+  await db.dayNotes.update(note!.id, { deletedAt: old, dirty: 0 });
+  await trashRepo.purge();
+  expect(await db.dayNotes.count()).toBe(0);
 });

@@ -55,6 +55,23 @@ async function uploadRow(row: AttachmentRow): Promise<boolean | 'full'> {
   return res.ok;
 }
 
+/** 서버에서 지우기 — 지웠거나 이미 없으면 true (서버 JSON 404·403), 닿지 않으면 false */
+async function deleteRemote(id: string): Promise<boolean> {
+  const res = await api(`/api/attachments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  return res.ok || ((res.status === 404 || res.status === 403) && !!res.code);
+}
+
+/** 오프라인에서 지워 서버에서는 아직 못 지운 문서 id (기기 동기화 상태 표에) */
+const PENDING_DELETES = 'attachmentDeletes';
+async function pendingDeletes(): Promise<string[]> {
+  const v = (await db.syncState.get(PENDING_DELETES))?.value;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
+async function setPendingDeletes(ids: readonly string[]): Promise<void> {
+  if (ids.length) await db.syncState.put({ key: PENDING_DELETES, value: [...new Set(ids)] });
+  else await db.syncState.delete(PENDING_DELETES);
+}
+
 /**
  * 예약 문서 (docs/20 G2): 기기에 파일째 저장하고, 여행이 끝나기 전이면 서버에도 올려 동행·다른 기기와 나눈다.
  * 여행이 끝나면 서버는 지우고(services/attachments.ts) 기기에 받아 둔 것만 남는다
@@ -110,8 +127,9 @@ export const attachmentRepo = {
 
   async remove(row: AttachmentRow): Promise<void> {
     await db.attachments.delete(row.id);
-    if (row.remote)
-      await api(`/api/attachments/${encodeURIComponent(row.id)}`, { method: 'DELETE' });
+    // 서버에서 못 지웠으면(오프라인 등) 기억해 두고 다음 맞추기 때 다시 — 안 그러면 서버 것을 도로 받아 되살아난다
+    if (row.remote && !(await deleteRemote(row.id)))
+      await setPendingDeletes([...(await pendingDeletes()), row.id]);
   },
 
   /**
@@ -120,17 +138,28 @@ export const attachmentRepo = {
    */
   async syncTrip(trip: Pick<Trip, 'id' | 'endDate' | 'timezone'>): Promise<void> {
     if (ended(trip)) return;
+    // 오프라인에서 지운 것부터 서버에서도 지운다
+    const pending = await pendingDeletes();
+    if (pending.length) {
+      const left: string[] = [];
+      for (const id of pending) if (!(await deleteRemote(id))) left.push(id);
+      await setPendingDeletes(left);
+    }
+    const skip = new Set(await pendingDeletes());
+    // 서버 목록을 묻기 전의 기기 목록 — 묻는 사이 막 올린 문서를 "동행이 지운 것"으로 잘못 지우지 않게
+    const before = await db.attachments.where('tripId').equals(trip.id).toArray();
     const res = await api<{ attachments: RemoteAttachment[] }>(
       `/api/trips/${encodeURIComponent(trip.id)}/attachments`,
     );
     if (!res.ok) return;
-    const local = await db.attachments.where('tripId').equals(trip.id).toArray();
     // 응답 모양이 다르면(예전 서버 등) 아무것도 지우지 않는다
     if (!Array.isArray(res.data.attachments)) return;
+    const local = new Map(before.map((l) => [l.id, l]));
     const remoteIds = new Set(res.data.attachments.map((a) => a.id));
     for (const r of res.data.attachments) {
-      const have = local.find((l) => l.id === r.id);
-      if (have?.blob) continue;
+      if (local.get(r.id)?.blob || skip.has(r.id)) continue;
+      // 묻는 사이 기기에서 지웠으면 다시 받지 않는다
+      if (local.has(r.id) && !(await db.attachments.get(r.id))) continue;
       try {
         const file = await fetch(`/api/attachments/${encodeURIComponent(r.id)}`, {
           credentials: 'same-origin',
@@ -141,9 +170,13 @@ export const attachmentRepo = {
         // 다음에 다시
       }
     }
-    for (const l of local) {
+    for (const l of before) {
       if (l.remote && !remoteIds.has(l.id)) await db.attachments.delete(l.id);
-      else if (!l.remote) await uploadRow(l).catch(() => false);
+      else if (!l.remote) {
+        // 그사이 붙이기(add)가 이미 올렸으면 다시 보내지 않는다
+        const cur = await db.attachments.get(l.id);
+        if (cur && !cur.remote) await uploadRow(cur).catch(() => false);
+      }
     }
   },
 

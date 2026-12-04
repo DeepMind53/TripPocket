@@ -121,7 +121,9 @@ export function updateSettings(patch: Partial<Settings>): void {
     void settingsRepo
       .set(SETTINGS_META_KEY, { updatedAt: new Date().toISOString(), dirty: true })
       .then(() => import('./settingsSync'))
-      .then((m) => m.syncSettings());
+      .then((m) => m.syncSettings())
+      // 저장·올리기 실패는 다음 동기화 때 다시 ("안 올림" 표시가 남아 있으면)
+      .catch(() => undefined);
   }
 }
 

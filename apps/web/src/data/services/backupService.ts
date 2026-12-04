@@ -8,15 +8,30 @@ import {
 } from '@trippocket/shared';
 import { db, toDomain, type PhotoRow } from '../db';
 import { LAST_BACKUP_KEY } from '../repositories/backupMeta';
+import { canEditTrip } from '../tripRoles';
 
 /** 백업 만들기·복원 (docs/06 §3). 파일 형식 확인은 shared의 parseBackup */
 
-/** 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시, 백업 시각 자체 */
+/**
+ * 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시(services/travelInfo.ts·fxService.ts), 백업 시각 자체.
+ * 날씨 키는 바뀌어 왔다(weather3:·weather-ly:·weather-past:) — 앞이 weather면 모두 캐시
+ */
 const isCacheKey = (key: string) =>
   key.startsWith('holidays:') ||
-  key.startsWith('weather:') ||
+  key.startsWith('weather') ||
+  key.startsWith('air1:') ||
   key === 'fxCache' ||
+  key === 'fxFallbackCache' ||
   key === LAST_BACKUP_KEY;
+
+/**
+ * 복원한 행의 동기화 표시: 보기 전용으로 공유받은 여행(의 일정·예약)은 이 기기에서 고친 것으로 두지 않는다 —
+ * db.ts의 쓰기 확인이 막아 복원 전체가 실패하고, 올려도 서버가 거부한다
+ */
+function restoredDirty(t: string, row: { id: string; tripId?: unknown }): 0 | 1 {
+  const tripId = t === 'trips' ? row.id : t === 'items' || t === 'bookings' ? row.tripId : null;
+  return typeof tripId === 'string' && !canEditTrip(tripId) ? 0 : 1;
+}
 
 const tables = () => [...BACKUP_TABLE_NAMES.map((t) => db[t]), db.settings];
 
@@ -111,8 +126,17 @@ export async function createTripBackup(tripId: string): Promise<BackupFile> {
 }
 
 /** 파일 이름: trippocket-backup-2026-10-23.json */
+/** 백업 파일 이름 — 만든 시각(UTC)을 기기 날짜로 (한국 0~9시에 전날로 찍히지 않게, 2026-12-04) */
+export function backupFileNameAt(exportedAt: string): string {
+  const at = new Date(exportedAt);
+  const day = Number.isNaN(at.getTime())
+    ? exportedAt.slice(0, 10)
+    : `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+  return `trippocket-backup-${day}.json`;
+}
+
 export function backupFileName(file: BackupFile): string {
-  return `trippocket-backup-${file.exportedAt.slice(0, 10)}.json`;
+  return backupFileNameAt(file.exportedAt);
 }
 
 export { lastBackupAt, markBackedUp } from '../repositories/backupMeta';
@@ -129,7 +153,7 @@ interface Table {
  * 복원. 한 번의 트랜잭션 — 실패하면 아무것도 바뀌지 않는다.
  * - merge: 같은 id는 updatedAt이 더 최근인 쪽, 없는 건 추가
  * - replace: 지금 데이터를 지우고 백업으로 (캐시는 남김)
- * 들어온 행은 동기화 대상으로 표시 (dirty)
+ * 들어온 행은 동기화 대상으로 표시 (dirty — 보기 전용 여행 것은 빼고)
  * 사진: 파일에 있을 때만 — merge는 없는 것만 더하고, replace는 이 기기 사진을 파일 것으로 바꾼다.
  * 파일에 사진이 없으면 이 기기 사진은 그대로 둔다 (기기 전용이라 다른 곳에 사본이 없다)
  */
@@ -161,7 +185,7 @@ export async function restoreBackup(
         const existing = await table.bulkGet(rows.map((r) => r.id));
         put = rows.filter((r, i) => (r.updatedAt ?? '') > (existing[i]?.updatedAt ?? ''));
       }
-      await table.bulkPut(put.map((r) => ({ ...r, dirty: 1 })));
+      await table.bulkPut(put.map((r) => ({ ...r, dirty: restoredDirty(t, r) })));
     }
     if (mode === 'replace') {
       const keep = (await db.settings.toArray()).filter((r) => isCacheKey(r.key));

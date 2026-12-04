@@ -257,11 +257,11 @@ export const itemRepo = {
       const toWish = moves.filter((m) => m.to === null);
       const wishTail = (await dayRows(tripId, null)).at(-1)?.order ?? null;
       const wishKeys = keysBetween(wishTail, null, toWish.length);
+      let wishIndex = 0;
       for (const m of moves) {
-        const wishIndex = toWish.indexOf(m);
         await db.items.update(m.id, {
           date: m.to,
-          ...(m.to === null ? { order: wishKeys[wishIndex] as string } : {}),
+          ...(m.to === null ? { order: wishKeys[wishIndex++] as string } : {}),
           updatedAt: now,
           dirty: 1,
         });

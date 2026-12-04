@@ -26,7 +26,7 @@ export const suggestionsApi = {
     });
     if (!res.ok) return 'failed';
     if (image) {
-      const up = await api(`/api/suggestions/${res.data.id}/image`, {
+      const up = await api(`/api/suggestions/${encodeURIComponent(res.data.id)}/image`, {
         method: 'POST',
         body: image,
         headers: { 'content-type': image.type },

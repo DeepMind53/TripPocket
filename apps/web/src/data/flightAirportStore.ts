@@ -22,9 +22,11 @@ export function saveFlightAirport(
   bookingId: string,
   value: AirportReport & { flightNo: string; date: string },
 ): void {
-  useFlightAirport.setState({ [bookingId]: value });
+  // 다시 확인한 예약은 맨 뒤로 옮긴다 — 30개를 넘을 때 방금 확인한 것이 잘리지 않게
+  const { [bookingId]: _old, ...rest } = useFlightAirport.getState();
+  useFlightAirport.setState({ ...rest, [bookingId]: value }, true);
   try {
-    // 오래된 예약 기록은 30개까지만
+    // 오래된 예약 기록은 30개까지만 (확인한 순서)
     const all = Object.entries(useFlightAirport.getState()).slice(-30);
     localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(all)));
   } catch {

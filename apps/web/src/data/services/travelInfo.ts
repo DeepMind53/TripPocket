@@ -270,19 +270,7 @@ export function getLastYearWeather(
         `&timezone=${encodeURIComponent(timezone)}`;
       const res = await fetchCounted('open_meteo', url);
       if (!res.ok) throw new Error(`weather archive ${res.status}`);
-      const body: unknown = await res.json();
-      const daily = isObj(body) && isObj(body.daily) ? body.daily : {};
-      const codes = arr(daily.weather_code);
-      const maxs = arr(daily.temperature_2m_max);
-      const mins = arr(daily.temperature_2m_min);
-      const byPast = new Map<string, DayWeather>();
-      arr(daily.time).forEach((d, i) => {
-        const code = num(codes[i]);
-        const max = num(maxs[i]);
-        const min = num(mins[i]);
-        if (typeof d === 'string' && code !== null && max !== null && min !== null)
-          byPast.set(d, { code, min, max });
-      });
+      const byPast = parseDaily(await res.json());
       const out: Record<LocalDate, DayWeather> = {};
       for (const d of dates) {
         const w = byPast.get(lastYearDate(d));

@@ -573,6 +573,8 @@ export async function removeLabSample(opts: { expiredOnly?: boolean } = {}): Pro
     for (const b of await bookingRepo.listByTrip(t.id)) await bookingRepo.softDelete(b.id);
     for (const list of ['packing', 'todo', 'essentials'] as const)
       for (const c of await checklistRepo.list(t.id, list)) await checklistRepo.softDelete(c.id);
+    // 하루 한 줄 기록도 (빈 글로 바꾸면 삭제 표시)
+    for (const n of await dayNoteRepo.listByTrip(t.id)) await dayNoteRepo.set(t.id, n.date, '');
     await tripRepo.softDelete(t.id);
   }
   for (const p of await savedPlaceRepo.listActive())

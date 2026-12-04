@@ -64,6 +64,34 @@ describe('설정을 계정과 맞추기', () => {
     expect(await settingsRepo.get(SETTINGS_META_KEY, null)).toMatchObject({ dirty: false });
   });
 
+  it('올리는 사이 또 바꾼 설정도 이어서 올린다 (안 올림 표시를 지우지 않음)', async () => {
+    let first = true;
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const body = init?.body
+        ? (JSON.parse(String(init.body)) as { data: object; updatedAt: string })
+        : null;
+      calls.push({ method, body });
+      if (method === 'PUT' && first) {
+        first = false;
+        await new Promise((r) => setTimeout(r, 5));
+        updateSettings({ dateFormat: 'korean' });
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      if (method === 'PUT' && body) server = { data: body.data, updatedAt: body.updatedAt };
+      return Response.json(server);
+    });
+    updateSettings({ planMapOpen: true });
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === 'PUT').at(-1)?.body).toMatchObject({
+        data: { dateFormat: 'korean' },
+      }),
+    );
+    await waitFor(async () =>
+      expect(await settingsRepo.get(SETTINGS_META_KEY, null)).toMatchObject({ dirty: false }),
+    );
+  });
+
   it('다른 기기에서 나중에 바꾼 설정을 받는다 (기기별 설정은 그대로)', async () => {
     updateSettings({ theme: 'dark' });
     server = {
