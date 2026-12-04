@@ -116,5 +116,10 @@ export default defineConfig({
     css: false,
     // 화면 흐름 테스트가 여러 개 동시에 돌면 5초를 넘길 수 있다
     testTimeout: 15_000,
+    // 화면을 닫은 뒤 늦게 끝난 기기 DB 작업이, 다음 테스트가 DB를 지워 닫은 탓에 실패하는 것만 무시한다
+    // (실제 앱에서는 DB를 닫지 않는다 — CPU가 바쁠 때 가끔 생기던 시험 환경만의 문제, 2026-12-04)
+    onUnhandledError: (error) =>
+      (error as { name?: string; inner?: { name?: string } }).name !== 'DatabaseClosedError' &&
+      (error as { inner?: { name?: string } }).inner?.name !== 'DatabaseClosedError',
   },
 });
