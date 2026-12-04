@@ -19,10 +19,16 @@ export function PublicTripPage() {
   const onlyDay = search.get('day');
   const { time } = useTimeText();
   const [data, setData] = useState<PublicTrip | null | undefined>(undefined);
+  // 기한이 지난 링크 (서버 410, docs/35 B11)
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    void shareApi.view(shareId).then((r) => alive && setData(r.ok ? r.data : null));
+    void shareApi.view(shareId).then((r) => {
+      if (!alive) return;
+      setExpired(!r.ok && r.status === 410);
+      setData(r.ok ? r.data : null);
+    });
     return () => {
       alive = false;
     };
@@ -39,8 +45,8 @@ export function PublicTripPage() {
       <EmptyState
         asPageTitle
         icon={Link2}
-        title={t('share.publicGone')}
-        description={t('share.publicGoneDesc')}
+        title={expired ? t('share.expiredTitle') : t('share.publicGone')}
+        description={expired ? t('share.expiredDesc') : t('share.publicGoneDesc')}
         action={
           <Link to="/" className="font-semibold text-primary">
             {t('share.openApp')}

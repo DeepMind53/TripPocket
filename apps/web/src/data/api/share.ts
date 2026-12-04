@@ -1,10 +1,14 @@
-import type { PublicTrip } from '@trippocket/shared';
+import type { PublicTrip, ShareExpiry } from '@trippocket/shared';
 import { api } from './client';
 
 /** 공유·초대·멤버 API (서버 routes/share.ts) */
 export interface ShareLink {
   id: string;
   includeSensitive: boolean;
+  /** 링크 기한 (docs/35 B11) — 예전 서버면 없음 */
+  expiry?: ShareExpiry;
+  /** 열리는 마지막 날 (여행 시간대), null = 기한 없음 */
+  until?: string | null;
 }
 export interface Member {
   userId: string;
@@ -25,10 +29,15 @@ const enc = encodeURIComponent;
 
 export const shareApi = {
   get: (tripId: string) => api<{ share: ShareLink | null }>(`/api/trips/${enc(tripId)}/share`),
-  create: (tripId: string, includeSensitive: boolean) =>
+  create: (tripId: string, includeSensitive: boolean, expiry: ShareExpiry) =>
     api<{ share: ShareLink }>(`/api/trips/${enc(tripId)}/share`, {
       method: 'POST',
-      ...json({ includeSensitive }),
+      ...json({ includeSensitive, expiry }),
+    }),
+  setExpiry: (tripId: string, expiry: ShareExpiry) =>
+    api<{ share: ShareLink }>(`/api/trips/${enc(tripId)}/share`, {
+      method: 'PATCH',
+      ...json({ expiry }),
     }),
   revoke: (tripId: string) => api(`/api/trips/${enc(tripId)}/share`, { method: 'DELETE' }),
   view: (shareId: string) => api<PublicTrip>(`/api/public/shares/${enc(shareId)}`),

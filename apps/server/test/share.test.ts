@@ -128,6 +128,34 @@ describe('보기 전용 링크', () => {
     expect((await call(null, 'GET', `/api/public/shares/${second}`)).statusCode).toBe(404);
   });
 
+  it('링크 기한 (docs/35 B11): 끝난 여행은 기본 30일, 기한을 바꾸고, 지나면 410', async () => {
+    const { share } = (
+      await call('A', 'POST', `/api/trips/${TRIP}/share`, { includeSensitive: false })
+    ).json();
+    // 여행(11.02)은 이미 끝났으니 바로 닫히지 않게 30일
+    expect(share.expiry).toBe('d30');
+    expect(share.until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const patched = (
+      await call('A', 'PATCH', `/api/trips/${TRIP}/share`, { expiry: 'none' })
+    ).json();
+    expect(patched.share).toMatchObject({ id: share.id, expiry: 'none', until: null });
+    // 여행 끝날 때까지로 바꾸면 귀국 다음 날(11.03)이 지나 바로 닫힘
+    await call('A', 'PATCH', `/api/trips/${TRIP}/share`, { expiry: 'trip' });
+    expect((await call(null, 'GET', `/api/public/shares/${share.id}`)).statusCode).toBe(410);
+    // 7일이면 다시 열림, 날짜가 지나면 410
+    await call('A', 'PATCH', `/api/trips/${TRIP}/share`, { expiry: 'd7' });
+    expect((await call(null, 'GET', `/api/public/shares/${share.id}`)).statusCode).toBe(200);
+    db.prepare("UPDATE shares SET expires_on = '2020-01-01' WHERE id = ?").run(share.id);
+    expect((await call(null, 'GET', `/api/public/shares/${share.id}`)).statusCode).toBe(410);
+    // 멤버가 아니면 기한도 못 바꾼다 (인가 누락 방지)
+    expect(
+      (await call('B', 'PATCH', `/api/trips/${TRIP}/share`, { expiry: 'none' })).statusCode,
+    ).toBe(404);
+    expect((await call('A', 'PATCH', `/api/trips/${TRIP}/share`, { expiry: 'x' })).statusCode).toBe(
+      400,
+    );
+  });
+
   it('멤버가 아니면 링크를 만들거나 볼 수 없다 (404)', async () => {
     expect(
       (await call('B', 'POST', `/api/trips/${TRIP}/share`, { includeSensitive: true })).statusCode,

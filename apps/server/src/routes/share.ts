@@ -1,4 +1,15 @@
-import { toPublicTrip, type Booking, type ItineraryItem, type Trip } from '@trippocket/shared';
+import {
+  isShareExpiry,
+  shareExpired,
+  shareExpiresOn,
+  shareLastDay,
+  toPublicTrip,
+  todayIn,
+  type Booking,
+  type ItineraryItem,
+  type ShareExpiry,
+  type Trip,
+} from '@trippocket/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import * as z from 'zod/mini';
 import type { Db } from '../db/database';
@@ -49,20 +60,58 @@ export function shareRoutes(app: FastifyInstance, db: Db): void {
   };
   const now = () => new Date().toISOString();
 
+  /** 여행 날짜·시간대 (링크 기한 계산) */
+  const tripOf = (tripId: string): Pick<Trip, 'endDate' | 'timezone'> | undefined => {
+    const row = db
+      .prepare(
+        "SELECT data_json FROM records WHERE table_name = 'trips' AND id = ? AND deleted_at IS NULL",
+      )
+      .get(tripId) as { data_json: string } | undefined;
+    return row ? (JSON.parse(row.data_json) as Trip) : undefined;
+  };
+  type ShareRow = {
+    id: string;
+    include_sensitive: number;
+    expiry: string;
+    expires_on: string | null;
+  };
+  /** 링크가 열리는 마지막 날 (docs/35 B11) — 여행을 못 찾으면 기한 없음으로 */
+  const lastDayOf = (tripId: string, s: ShareRow) => {
+    const trip = tripOf(tripId);
+    const kind: ShareExpiry = isShareExpiry(s.expiry) ? s.expiry : 'none';
+    return { kind, until: trip ? shareLastDay(kind, s.expires_on, trip.endDate) : null, trip };
+  };
+  const shareJson = (tripId: string, s: ShareRow) => {
+    const { kind, until } = lastDayOf(tripId, s);
+    return { id: s.id, includeSensitive: !!s.include_sensitive, expiry: kind, until };
+  };
+  const SHARE_COLS = 'id, include_sensitive, expiry, expires_on';
+
   // ── 보기 전용 링크
   app.get<{ Params: { id: string } }>('/api/trips/:id/share', auth, async (req, reply) => {
     if (!roleOf(req.user!.userId, req.params.id)) return notFound(reply);
     const s = db
-      .prepare('SELECT id, include_sensitive FROM shares WHERE trip_id = ? AND revoked_at IS NULL')
-      .get(req.params.id) as { id: string; include_sensitive: number } | undefined;
-    return { share: s ? { id: s.id, includeSensitive: !!s.include_sensitive } : null };
+      .prepare(`SELECT ${SHARE_COLS} FROM shares WHERE trip_id = ? AND revoked_at IS NULL`)
+      .get(req.params.id) as ShareRow | undefined;
+    return { share: s ? shareJson(req.params.id, s) : null };
   });
 
   app.post<{ Params: { id: string } }>('/api/trips/:id/share', auth, async (req, reply) => {
     const role = roleOf(req.user!.userId, req.params.id);
     if (!role || RANK[role] < RANK.editor) return notFound(reply);
-    const body = z.object({ includeSensitive: z.boolean() }).safeParse(req.body);
+    const body = z
+      .object({
+        includeSensitive: z.boolean(),
+        expiry: z.optional(z.enum(['trip', 'd7', 'd30', 'none'])),
+      })
+      .safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_request' });
+    // 새 링크는 기본으로 여행 끝날 때까지 (docs/35 B11) — 이미 끝난 여행이면 바로 닫히지 않게 30일
+    const trip = tripOf(req.params.id);
+    const today = todayIn(trip?.timezone ?? 'Asia/Seoul');
+    const ended = !!trip && shareExpired(shareLastDay('trip', null, trip.endDate), today);
+    const expiry: ShareExpiry = body.data.expiry ?? (ended ? 'd30' : 'trip');
+    const expiresOn = shareExpiresOn(expiry, today);
     // 링크는 여행마다 하나 — 새로 만들면 예전 링크는 꺼진다
     db.prepare('UPDATE shares SET revoked_at = ? WHERE trip_id = ? AND revoked_at IS NULL').run(
       now(),
@@ -70,9 +119,44 @@ export function shareRoutes(app: FastifyInstance, db: Db): void {
     );
     const id = randomToken(16);
     db.prepare(
-      'INSERT INTO shares (id, trip_id, created_by, include_sensitive, created_at) VALUES (?, ?, ?, ?, ?)',
-    ).run(id, req.params.id, req.user!.userId, body.data.includeSensitive ? 1 : 0, now());
-    return { share: { id, includeSensitive: body.data.includeSensitive } };
+      'INSERT INTO shares (id, trip_id, created_by, include_sensitive, created_at, expiry, expires_on) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      id,
+      req.params.id,
+      req.user!.userId,
+      body.data.includeSensitive ? 1 : 0,
+      now(),
+      expiry,
+      expiresOn,
+    );
+    return {
+      share: shareJson(req.params.id, {
+        id,
+        include_sensitive: body.data.includeSensitive ? 1 : 0,
+        expiry,
+        expires_on: expiresOn,
+      }),
+    };
+  });
+
+  // 기한 바꾸기 (docs/35 B11) — 링크 주소는 그대로
+  app.patch<{ Params: { id: string } }>('/api/trips/:id/share', auth, async (req, reply) => {
+    const role = roleOf(req.user!.userId, req.params.id);
+    if (!role || RANK[role] < RANK.editor) return notFound(reply);
+    const body = z.object({ expiry: z.enum(['trip', 'd7', 'd30', 'none']) }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad_request' });
+    const trip = tripOf(req.params.id);
+    const expiresOn = shareExpiresOn(body.data.expiry, todayIn(trip?.timezone ?? 'Asia/Seoul'));
+    const res = db
+      .prepare(
+        'UPDATE shares SET expiry = ?, expires_on = ? WHERE trip_id = ? AND revoked_at IS NULL',
+      )
+      .run(body.data.expiry, expiresOn, req.params.id);
+    if (res.changes === 0) return notFound(reply);
+    const s = db
+      .prepare(`SELECT ${SHARE_COLS} FROM shares WHERE trip_id = ? AND revoked_at IS NULL`)
+      .get(req.params.id) as ShareRow;
+    return { share: shareJson(req.params.id, s) };
   });
 
   app.delete<{ Params: { id: string } }>('/api/trips/:id/share', auth, async (req, reply) => {
@@ -91,11 +175,13 @@ export function shareRoutes(app: FastifyInstance, db: Db): void {
     { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
     async (req, reply) => {
       const s = db
-        .prepare(
-          'SELECT trip_id, include_sensitive FROM shares WHERE id = ? AND revoked_at IS NULL',
-        )
-        .get(req.params.shareId) as { trip_id: string; include_sensitive: number } | undefined;
+        .prepare(`SELECT trip_id, ${SHARE_COLS} FROM shares WHERE id = ? AND revoked_at IS NULL`)
+        .get(req.params.shareId) as (ShareRow & { trip_id: string }) | undefined;
       if (!s) return notFound(reply);
+      // 기한이 지났으면 410 — 앱이 "기한이 지난 링크예요"로 (docs/35 B11)
+      const { until, trip: tripRow } = lastDayOf(s.trip_id, s);
+      if (shareExpired(until, todayIn(tripRow?.timezone ?? 'Asia/Seoul')))
+        return reply.code(410).send({ error: 'expired' });
       const rows = db
         .prepare(
           'SELECT table_name, data_json FROM records WHERE trip_id = ? AND deleted_at IS NULL',

@@ -1,4 +1,4 @@
-import type { Trip } from '@trippocket/shared';
+import { addDays, shareExpired, todayIn, type ShareExpiry, type Trip } from '@trippocket/shared';
 import { Copy, FileDown, Image, Link2, Link2Off, UserPlus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -20,6 +20,7 @@ import { runWithToast } from '../../shared/lib/runWithToast';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { textToImage } from '../../shared/lib/textImage';
+import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BottomSheet, Button, SegmentedControl, Switch, toast } from '../../shared/ui';
 import { saveFile } from '../backup/backupUtils';
 
@@ -42,6 +43,10 @@ export function ShareSheet({
   const weather = useTripWeather(trip);
   const [link, setLink] = useState<ShareLink | null>(null);
   const [sensitive, setSensitive] = useState(false);
+  // 새 링크 기한 (docs/35 B11): 기본 여행 끝날 때까지, 이미 끝난 여행이면 30일 (바로 닫히지 않게)
+  const [expiry, setExpiry] = useState<ShareExpiry>(() =>
+    shareExpired(addDays(trip.endDate, 1), todayIn(trip.timezone)) ? 'd30' : 'trip',
+  );
   const [members, setMembers] = useState<Member[] | null>(null);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [inviteRole, setInviteRole] = useState<'editor' | 'viewer'>('editor');
@@ -135,6 +140,18 @@ export function ShareSheet({
               <p className="text-caption text-fg-sub">
                 {link.includeSensitive ? t('share.linkWithSensitive') : t('share.linkSafe')}
               </p>
+              {link.expiry && (
+                <ExpiryPicker
+                  value={link.expiry}
+                  until={link.until ?? null}
+                  onChange={(next) =>
+                    void runWithToast(
+                      () => shareApi.setExpiry(trip.id, next),
+                      t('common.failed'),
+                    ).then((r) => r?.ok && setLink(r.data.share))
+                  }
+                />
+              )}
               <div className="flex gap-2">
                 <Button
                   className="flex-1"
@@ -173,11 +190,12 @@ export function ShareSheet({
                   onCheckedChange={setSensitive}
                 />
               </div>
+              <ExpiryPicker value={expiry} until={null} onChange={setExpiry} />
               <Button
                 loading={busy}
                 onClick={() =>
                   void run(async () => {
-                    const r = await shareApi.create(trip.id, sensitive);
+                    const r = await shareApi.create(trip.id, sensitive, expiry);
                     if (!r.ok) throw new Error(r.reason);
                     setLink(r.data.share);
                     await copyText(shareUrl(r.data.share.id), t('share.linkCopied'));
@@ -363,5 +381,55 @@ function Tile({
       </span>
       {label}
     </button>
+  );
+}
+
+const EXPIRY_HINT = 'tp-share-expiry-hint';
+
+/** 링크 기한 고르기 + 지금 상태 한 줄 (docs/35 B11). 예전 기한 없는 링크에는 안내를 한 번 */
+function ExpiryPicker({
+  value,
+  until,
+  onChange,
+}: {
+  value: ShareExpiry;
+  until: string | null;
+  onChange: (next: ShareExpiry) => void;
+}) {
+  const { t } = useTranslation();
+  const [hint] = useState(() => {
+    if (value !== 'none' || until !== null) return false;
+    try {
+      if (localStorage.getItem(EXPIRY_HINT)) return false;
+      localStorage.setItem(EXPIRY_HINT, '1');
+    } catch {
+      // 저장 못 하면 이번에만 보인다
+    }
+    return true;
+  });
+  return (
+    <div className="flex flex-col gap-1.5">
+      <SegmentedControl
+        label={t('share.expiry.label')}
+        value={value}
+        onChange={onChange}
+        // "여행 끝날 때까지"가 길어 360px에서 두 줄 두 칸으로
+        className="grid-flow-row grid-cols-2"
+        options={(['trip', 'd7', 'd30', 'none'] as const).map((v) => ({
+          value: v,
+          label: t(`share.expiry.${v}`),
+        }))}
+      />
+      {until !== null || value === 'none' ? (
+        <p className="text-caption text-fg-muted">
+          {until
+            ? t('share.expiry.until', { date: formatMonthDay(until) })
+            : t('share.expiry.noLimit')}
+        </p>
+      ) : null}
+      {hint && (
+        <p className="text-caption whitespace-pre-line text-primary">{t('share.expiry.hint')}</p>
+      )}
+    </div>
   );
 }

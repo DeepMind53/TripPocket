@@ -93,6 +93,14 @@ export {
 } from './ai/periods';
 export { toPublicTrip, type PublicTrip } from './share/share';
 export {
+  SHARE_EXPIRIES,
+  isShareExpiry,
+  shareExpired,
+  shareExpiresOn,
+  shareLastDay,
+  type ShareExpiry,
+} from './share/expiry';
+export {
   isOutsideHours,
   rankPlaces,
   similarity,

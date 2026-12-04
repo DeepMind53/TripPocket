@@ -83,6 +83,41 @@ describe('공유', () => {
     expect(calls.some((c) => c.includes('/invites') && c.includes('"role":"viewer"'))).toBe(true);
   });
 
+  it('링크 기한 (docs/35 B11): 고른 기한으로 만들고, 바꾸면 서버에 보낸다', async () => {
+    useAuth.setState({
+      status: 'user',
+      me: { id: 'u1', nickname: '나', createdAt: '', providers: [] },
+    });
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url} ${String(init?.body ?? '')}`);
+      const share = (expiry: string, until: string | null) => ({
+        share: { id: 'abc123def456ghi789jk', includeSensitive: false, expiry, until },
+      });
+      if (url.endsWith('/share') && init?.method === 'POST')
+        return Response.json(share('d7', '2099-01-08'));
+      if (url.endsWith('/share') && init?.method === 'PATCH')
+        return Response.json(share('none', null));
+      if (url.endsWith('/share')) return Response.json({ share: null });
+      if (url.endsWith('/members')) return Response.json({ members: [] });
+      return Response.json({}, { status: 404 });
+    });
+    const { user, sheet } = await openShare();
+    await user.click(within(sheet).getByRole('radio', { name: '7일' }));
+    await user.click(within(sheet).getByRole('button', { name: '링크 만들고 복사' }));
+    expect(await within(sheet).findByText(/까지 열려요/)).toBeInTheDocument();
+    expect(calls.some((c) => c.startsWith('POST') && c.includes('"expiry":"d7"'))).toBe(true);
+    await user.click(within(sheet).getByRole('radio', { name: '기한 없음' }));
+    expect(await within(sheet).findByText('기한 없이 열려 있어요')).toBeInTheDocument();
+    expect(calls.some((c) => c.startsWith('PATCH') && c.includes('"expiry":"none"'))).toBe(true);
+  });
+
+  it('기한이 지난 링크는 따로 안내 (410)', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ error: 'expired' }, { status: 410 }));
+    renderAt('/s/old');
+    expect(await screen.findByText('기한이 지난 링크예요')).toBeInTheDocument();
+  });
+
   it('보기 전용 일정: 로그인 없이, 꺼진 링크는 안내', async () => {
     vi.stubGlobal('fetch', async (url: string) =>
       url.endsWith('/ok')
