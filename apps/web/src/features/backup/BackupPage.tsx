@@ -22,6 +22,11 @@ import { useTranslation } from '../../i18n';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Button, RadioList, Switch, TopBar, toast } from '../../shared/ui';
 import { formatBytes, formatSince, hasFolderPicker, openBackupFile, saveFile } from './backupUtils';
+import { compareBackup } from '../../domain/backupPreview';
+import { AUTO_BACKUP_KEY } from '../../data/services/autoTripBackup';
+import { useStoredFlag } from '../../shared/hooks/useStoredFlag';
+import { tripRepo } from '../../data/repositories/tripRepo';
+import { formatPeriod } from '../../shared/lib/dateFormat';
 import { ServerStorage } from './ServerStorage';
 
 type Ok = Extract<ParsedBackup, { ok: true }>;
@@ -34,6 +39,9 @@ export function BackupPage() {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [parsed, setParsed] = useState<Ok | null>(null);
+  // 여행이 끝나면 기기에 자동 백업 (docs/35 B20) — 기본 켬
+  const [autoOn, setAutoOn] = useStoredFlag(AUTO_BACKUP_KEY, true);
+  const [compare, setCompare] = useState<ReturnType<typeof compareBackup> | null>(null);
   const [mode, setMode] = useState<RestoreMode>('merge');
   const [sheetOpen, setSheetOpen] = useRouteSheet('restore');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -73,8 +81,8 @@ export function BackupPage() {
       const json = JSON.stringify(file);
       const saved = await saveFile(backupFileName(file), json, t('backup.shareTitle'));
       if (saved) {
-        // 이 기기에도 한 벌 (최근 3개) — 복원할 때 파일을 찾지 않아도 되게
-        // 사진은 빼고 (사진은 이미 이 기기에 있고, 3벌이면 용량이 커진다)
+        // 이 기기에도 한 벌 (최근 5개) — 복원할 때 파일을 찾지 않아도 되게
+        // 사진은 빼고 (사진은 이미 이 기기에 있고, 여러 벌이면 용량이 커진다)
         const { photos: _photos, ...rest } = file.data;
         void _photos;
         await saveLocalBackup(
@@ -117,6 +125,13 @@ export function BackupPage() {
     }
     setParsed(result);
     setMode('merge');
+    // 지금 기기와 비교 (docs/35 B12) — 못 읽어도 복원은 할 수 있게
+    setCompare(
+      compareBackup(
+        result.data.trips as { id: string }[],
+        await tripRepo.listActive().catch(() => []),
+      ),
+    );
     setSheetOpen(true);
   }
 
@@ -160,6 +175,13 @@ export function BackupPage() {
               <Switch id="backup-photos" checked={withPhotos} onCheckedChange={setWithPhotos} />
             </div>
           )}
+          <div className="flex items-center gap-3">
+            <label htmlFor="backup-auto" className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-body-2 font-medium">{t('backup.autoLabel')}</span>
+              <span className="text-caption text-fg-muted">{t('backup.autoDesc')}</span>
+            </label>
+            <Switch id="backup-auto" checked={autoOn} onCheckedChange={setAutoOn} />
+          </div>
           <Button size="lg" fullWidth loading={busy} onClick={() => void backup()}>
             <Download aria-hidden="true" className="size-5" />
             {t('backup.create')}
@@ -293,6 +315,44 @@ export function BackupPage() {
                 </>
               )}
             </p>
+            {compare && compare.inFile.length > 0 && (
+              <section aria-label={t('backup.previewTrips', { n: compare.inFile.length })}>
+                <h3 className="mb-1 text-caption font-medium text-fg-muted">
+                  {t('backup.previewTrips', { n: compare.inFile.length })}
+                </h3>
+                <ul className="flex max-h-40 flex-col overflow-y-auto rounded-card border border-line">
+                  {compare.inFile.map((trip) => (
+                    <li
+                      key={trip.id}
+                      className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 last:border-b-0"
+                    >
+                      <span className="min-w-0 truncate text-body-2">{trip.title}</span>
+                      {trip.startDate && trip.endDate && (
+                        <span className="tabular shrink-0 text-caption text-fg-muted">
+                          {formatPeriod(trip.startDate, trip.endDate)}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {compare.comeBack.length > 0 && (
+                  <p className="mt-1.5 text-caption text-fg-sub">
+                    {t('backup.previewComeBack', { n: compare.comeBack.length })}
+                  </p>
+                )}
+              </section>
+            )}
+            {compare && mode === 'replace' && compare.onlyHere.length > 0 && (
+              <p
+                role="alert"
+                className="text-caption font-semibold whitespace-pre-line text-danger"
+              >
+                {t('backup.previewOnlyHere', { n: compare.onlyHere.length })}
+                <span className="block font-normal">
+                  {compare.onlyHere.map((trip) => trip.title).join(', ')}
+                </span>
+              </p>
+            )}
             <RadioList
               label={t('backup.mode')}
               value={mode}

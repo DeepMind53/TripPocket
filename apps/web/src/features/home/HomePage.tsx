@@ -6,6 +6,7 @@ import { useTripBookings, useTrips } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { Button, EmptyState, toast } from '../../shared/ui';
+import { AutoTripBackup } from '../backup/AutoTripBackup';
 import { BackupReminder } from '../backup/BackupReminder';
 import { TravelModeButton } from '../travel/TravelModeButton';
 import { TripList } from '../trips/TripList';
@@ -90,6 +91,7 @@ export function HomePage() {
         />
       )}
       <div className="flex flex-col gap-4 px-5 pt-2">
+        <AutoTripBackup />
         <BackupReminder
           firstDataAt={(trips ?? []).reduce<string | null>(
             (min, tr) => (min === null || tr.createdAt < min ? tr.createdAt : min),

@@ -1,12 +1,13 @@
 /**
  * 이 기기에 둔 최근 백업 (2026-11-12 사용자 요청 — 복원할 때 저장한 백업 파일을 찾기 어려움).
- * [지금 백업 파일 만들기]를 할 때마다 같은 파일을 브라우저 전용 파일 공간(OPFS)에도 넣고 최근 3개만 남긴다.
+ * [지금 백업 파일 만들기]를 할 때마다 같은 파일을 브라우저 전용 파일 공간(OPFS)에도 넣고 최근 5개만 남긴다
+ * (여행이 끝나면 자동으로도 하나, docs/35 B20 — 3 → 5개).
  * IndexedDB 표가 아니라 파일이라 DB 구조(Dexie 버전)는 그대로. 기기 DB를 지워도 남지만, 브라우저의 사이트 데이터를
  * 지우면 함께 지워진다 — 기기를 바꿀 때는 여전히 파일(드라이브·카톡)로 옮겨야 한다.
  * OPFS가 없는 브라우저(오래된 사파리 등)에서는 조용히 아무것도 하지 않는다
  */
 const DIR = 'backups';
-export const LOCAL_BACKUP_KEEP = 3;
+export const LOCAL_BACKUP_KEEP = 5;
 
 export interface LocalBackup {
   name: string;
@@ -39,7 +40,7 @@ async function entries(
   return out.sort((a, b) => b.f.lastModified - a.f.lastModified);
 }
 
-/** 백업 파일 한 개 넣기 (같은 이름이면 덮어씀) — 최근 3개만 남긴다. 실패해도 백업 자체에는 영향 없음 */
+/** 백업 파일 한 개 넣기 (같은 이름이면 덮어씀) — 최근 5개만 남긴다. 실패해도 백업 자체에는 영향 없음 */
 export async function saveLocalBackup(name: string, json: string): Promise<boolean> {
   const d = await dir();
   if (!d) return false;
