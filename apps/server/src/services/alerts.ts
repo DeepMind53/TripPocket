@@ -10,7 +10,7 @@ import { dataGoKrOk, nationalAlerts, type NationalKeys } from './nationalAlerts'
  * - 외교부(공공데이터포털): 여행경보 단계 + 특별여행주의보·특별여행경보 지역
  *   (특별여행주의보 API의 evacuate_* = 특별여행주의보, forbidden_* = 특별여행경보 — 2026-10-27 실제 응답: 중국 티베트·신장 = evacuate)
  * 사용자 수와 상관없이 출처마다 정해진 간격으로 한 번만 받아 메모리에 둔다 (GDACS·USGS 10분, 외교부 3시간).
- * 위치(좌표)는 받지도 보내지도 않는다 — 나라 코드로만 고른다
+ * 이 세 출처에는 위치(좌표)를 보내지 않는다 — 나라 코드로만 고른다 (나라 기상청은 nationalAlerts.ts, 도시 좌표)
  */
 
 const MIN = 60_000;
@@ -327,7 +327,7 @@ async function load(
 export async function alertsFor(
   countries: readonly string[],
   keys: NationalKeys,
-  /** 나라별 목적지 좌표 (약 10km로 줄인 도시 좌표) — 일본·미국 기상청 지역 고르기에만 */
+  /** 나라별 목적지 좌표 (약 10km로 줄인 도시 좌표) — 일본·미국·캐나다 기상청 지역 고르기에만 */
   points: ReadonlyMap<string, [number, number][]> = new Map(),
 ): Promise<{ alerts: DestinationAlert[]; missing: AlertSource[]; checkedAt: string }> {
   const mofaKey = keys.dataGoKr;

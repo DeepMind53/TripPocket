@@ -143,6 +143,23 @@ describe('AI 추천 ② (Groq)', () => {
     expect(cafe.enough).toBe(false); // 2회 언급 장소 1곳뿐 → 12개월까지
   });
 
+  it('현재 위치 기준 결과는 DB에 남기지 않는다 (좌표 저장 금지) — 같은 요청은 메모리에서 다시 씀', async () => {
+    const body = {
+      anchor: { type: 'coords', lat: 37.54456, lng: 127.05612 },
+      categories: ['cafe'],
+      domestic: true,
+    };
+    expect((await recommend(body)).statusCode).toBe(200);
+    const rows = db.prepare('SELECT key, result_json FROM ai_cache').all() as {
+      key: string;
+      result_json: string;
+    }[];
+    expect(JSON.stringify(rows)).not.toMatch(/37\.54|127\.05/);
+    const calls = groqBodies.length;
+    expect((await recommend(body)).statusCode).toBe(200);
+    expect(groqBodies).toHaveLength(calls);
+  });
+
   it('AI에는 기준점 이름과 공개 글만 — 좌표·사용자 이름은 보내지 않는다', async () => {
     await recommend({
       anchor: { type: 'coords', lat: 37.54456, lng: 127.05612 },

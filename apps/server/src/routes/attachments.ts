@@ -66,7 +66,8 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
     createdAt: r.created_at,
   });
 
-  // 파일 그대로 받기 (이 경로만 10MB까지)
+  // 파일 그대로 받기. 크기 상한은 각 경로의 bodyLimit (올리기 10MB·사진 분석 OCR_MAX_BYTES) —
+  // 파서에는 두지 않는다: 여기에 10MB를 두면 bodyLimit이 없는 다른 경로도 이 형식이면 10MB까지 받아 버린다 (기본 1MB)
   app.addContentTypeParser(
     [
       'application/pdf',
@@ -77,7 +78,7 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
       'image/heif',
       'image/gif',
     ],
-    { parseAs: 'buffer', bodyLimit: ATTACHMENT_MAX },
+    { parseAs: 'buffer' },
     (_req, body, done) => done(null, body),
   );
 
@@ -124,9 +125,15 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
         return reply
           .code(409)
           .send({ error: table === 'items' ? 'item_not_synced' : 'booking_not_synced' });
-      // 같은 id를 다시 올리는 것(재시도)은 용량을 두 번 세지 않는다
-      const id0 = String(req.headers['x-attachment-id'] ?? '');
-      const again = id0 && db.prepare('SELECT 1 FROM attachments WHERE id = ?').get(id0);
+      const id = String(req.headers['x-attachment-id'] ?? '') || uuidv7();
+      if (!safeId(id)) return reply.code(400).send({ error: 'bad_id' });
+      // 같은 id를 다시 올리는 것(재시도)은 용량을 두 번 세지 않는다.
+      // 다른 여행·예약의 문서 id면 거절 — 남의 파일을 덮어쓰거나 정보를 받아 가지 못하게
+      const again = db
+        .prepare('SELECT trip_id, booking_id FROM attachments WHERE id = ?')
+        .get(id) as { trip_id: string; booking_id: string } | undefined;
+      if (again && (again.trip_id !== tripId || again.booking_id !== bookingId))
+        return reply.code(400).send({ error: 'bad_id' });
       if (!again) {
         if (tripUsed(db, tripId) + req.body.length > TRIP_QUOTA)
           return reply.code(507).send({ error: 'quota_trip' });
@@ -140,8 +147,6 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
       } catch {
         // 이름이 깨져 있으면 기본 이름
       }
-      const id = String(req.headers['x-attachment-id'] ?? '') || uuidv7();
-      if (!safeId(id)) return reply.code(400).send({ error: 'bad_id' });
       writeFileSync(join(dir(), id), req.body);
       db.prepare(
         `INSERT INTO attachments (id, trip_id, booking_id, owner_user_id, name, mime, size, created_at)

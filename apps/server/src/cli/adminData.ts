@@ -66,7 +66,6 @@ switch (cmd) {
     ).map((r) => r.id);
     db.exec('BEGIN');
     try {
-      removeFiles(dir, files);
       db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(arg);
       db.prepare('DELETE FROM records WHERE owner_user_id = ?').run(arg);
       db.prepare('DELETE FROM users WHERE id = ?').run(arg);
@@ -78,6 +77,8 @@ switch (cmd) {
       db.exec('ROLLBACK');
       throw e;
     }
+    // 파일은 DB에서 지운 것이 확정된 뒤에
+    removeFiles(dir, files);
     console.log('계정과 서버 데이터를 지웠어요');
     break;
   }

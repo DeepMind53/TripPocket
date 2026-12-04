@@ -1,6 +1,6 @@
 # 코드 지도 (실제 구조) — 고칠 때 여기서 시작
 
-> 2026-11-12 기준. **어디를 고치나**는 이 문서, 전체 그림과 이유는 [`03-architecture.md`](03-architecture.md), 문서 목록은 [`README.md`](README.md).
+> 2026-11-12 만듦 · 2026-12-04 코드와 맞춤. **어디를 고치나**는 이 문서, 전체 그림과 이유는 [`03-architecture.md`](03-architecture.md), 문서 목록은 [`README.md`](README.md).
 > 구조가 바뀌면 같은 커밋에서 이 문서도 고친다.
 
 ## 1. 한눈에
@@ -19,7 +19,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - 옛 주소 `trippocket.pages.dev`의 화면 이동은 `functions/_middleware.ts`가 새 주소로 301. 앱 파일·API·로그인은 그대로 통과
   (설치된 앱은 `MovedBanner`로 안내). 서버 `WEB_ORIGIN`은 두 주소를 모두 허용
 - 결정 근거: ADR-0001(로컬 우선)·0002(PWA)·0003(홈 PC 서버)·0004(지도)·0005(스택)·0006(Pages 프록시)·0007(무료 백업)·0008(여행지 특보)
-  ·0009(사용 통계)·0010(숙소 최저가)·0011(디자인 개편 "여행 노선")·0012(영수증 글자 인식·기기 사진)
+  ·0009(사용 통계)·0010(숙소 최저가)·0011(디자인 개편 "여행 노선")·0012(영수증 글자 인식·기기 사진)·0013(나갈 시각 알림)·0014(내 기록 계정마다)
 
 ## 2. 폴더
 
@@ -33,9 +33,9 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | `apps/web/src/shared` | UI 부품(`ui/`), 훅(`hooks/`), 유틸(`lib/`), 지도 SDK 감싸기(`maps/`) |
 | `apps/web/src/sw/sw-template.js` | 직접 만든 서비스 워커 (빌드 때 `vite.config.ts` 플러그인이 파일 목록을 채움) |
 | `apps/web/public` | `_headers`(CSP·캐시), `_routes.json`(함수가 도는 경로 — 앱 파일 제외), 아이콘·매니페스트 |
-| `apps/server/src/routes` | API. `auth`(소셜 로그인·가입 요청), `me`, `admin`(사용자 관리·API 사용량), `sync`, `share`, `places`, `ai`, `usage`(지도 로드 기록), `routes`(이동 시간), `flights`, `reviews`, `push`, `attachments`(예약 문서), `suggestions`(개선 제안), `alerts`(여행지 특보), `info`(여행지 소개·축제·입국 정보 점검), `lodging`(숙소 최저가: 가격 기록·아고다 찾기·참고 가격), `ocr`(영수증 글자 인식), `vision`(사진 번역·장소·분류), `translate`(개인정보 카드 번역), `stats`(사용 통계) |
+| `apps/server/src/routes` | API. `auth`(소셜 로그인·가입 요청), `me`, `admin`(사용자 관리·API 사용량), `sync`, `share`, `places`, `ai`, `usage`(지도 로드 기록), `routes`(이동 시간), `flights`, `reviews`, `push`, `attachments`(예약 문서·일정 메모 사진·문서), `suggestions`(개선 제안), `alerts`(여행지 특보), `info`(여행지 소개·축제·입국 정보 점검), `lodging`(숙소 최저가: 가격 기록·아고다 찾기·참고 가격), `ocr`(영수증 글자 인식), `vision`(사진 번역·장소·분류), `translate`(개인정보 카드 번역), `stats`(사용 통계) |
 | `apps/server/src/services` | 외부 API 호출. **모든 외부 호출은 `apiUsage.ts`의 `guardApi`/`trackApi`를 거친다** |
-| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 23번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 14번) |
+| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 25번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 18번) |
 | `functions/` | Cloudflare Pages Functions: `_proxy.ts`(→ 홈 서버), `_middleware.ts`(옛 주소 이동) |
 | `ops/` | 홈 PC 설치(`install.ps1`, 작업 스케줄러 S4U)·Funnel·운영 문서·`restart-server.ps1`(바탕화면 "TripPocket 서버 재시작.bat") |
 | `apps/server/.env` | 비밀값·키. 기능별로 묶고 키마다 [유효기간] 안내 (`.env.example`이 같은 틀, 값 비움). 값은 절대 출력·커밋하지 않는다 |
@@ -52,7 +52,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **여행 ⋯ 메뉴**: `features/trips/TripMenuSheet.tsx` — 검색·여행 모드·인쇄·공유·설정·삭제. 여행 안 머리 막대(`TripLayout`)·홈 큰 카드·목록 카드가 같은 메뉴를 씀 (2026-12-03)
 - **시간대별 날씨 시트**: `features/common/DayHoursSheet.tsx` — 날씨 정보 화면 날짜와 일정 화면 일차 머리 날씨(`DaySection`·`EmptyDayRow` `onWeather`)가 같이 씀 (2026-12-03)
 - **필수 항목 직접 추가·공유**: `features/essentials/CustomEssentials.tsx` + `checklistRepo`의 `addCustomEssential`·`shareEssential`·`adoptSharedEssentials` (essentials 목록, category `custom`). 체크는 사람마다 따로. 일행이 공유한 항목은 내 기기가 한 부 받아(`sourceId` = 원본, id = (원본, 나)로 정한 UUID v8) 그 뒤 체크·이름·삭제는 각자 (2026-12-03)
-- **역·터미널 예약 동선**: `domain/dayTools.ts` `stationEnds`·`dayLegs`·`routePoints` — 기차·버스·픽업 예약 일정은 이전 장소 → 출발역, 도착역(예약 `end.coords`) → 다음 장소. 걷는 거리 알약(`LegLine`)·지도 순서선과 도착역 핀(`TripMap` `exitOf`)·미니맵·하루 동선 길찾기·숙소까지 거리에 씀 (2026-12-03)
+- **역·터미널 예약 동선**: `domain/dayTools.ts` `stationEnds`·`dayLegs`·`routePoints` — 기차·버스·픽업 예약 일정은 이전 장소 → 출발역, 도착역(예약 `end.coords`) → 다음 장소. 걷는 거리 알약(`LegLine`)·지도 순서선과 도착역 핀(`TripMap`, `domain/dayRoute.ts` `exitOf`)·미니맵·하루 동선 길찾기·숙소까지 거리에 씀 (2026-12-03)
 - **일정 메모 사진·문서**: 예약 문서와 같은 저장소·부품(`BookingDocs` `ownerKey`). 붙인 곳 칸에 `item:<일정 id>`(`attachmentRepo.itemDocKey`), 서버 `POST /api/trips/:tripId/items/:itemId/attachments`. 붙이기는 일정 고치기, 상세에서는 열기만 (2026-12-03)
 - **음식점 예약 앱 (실험실 `restaurantReserve`)**: `domain/reserveLinks.ts`(링크 판별·찾기 주소) + `features/itinerary/ReserveSheet.tsx`. 국내 여행의 음식점 예약 카드(`BookingCard`)·맛집 일정 상세(`ItemDetailSheet`)의 [예약하기] → 네이버 예약·캐치테이블·테이블링. 붙여 둔 링크(`reserveLinks`, 일정 또는 연결된 음식점 예약에)는 예약 화면을 바로, 없으면 이름으로 찾기(테이블링은 첫 화면). 가게 등록 여부를 알려 주는 공개 API가 없어 외부 호출 없음 (2026-12-04)
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
@@ -62,7 +62,8 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **새 실험 기능**: `data/labsStore.ts`의 `LABS`에 id 추가 → `ko.json` `labs.item.<id>.name/desc` → 기능 코드에서 `useLab('<id>')`. 실험을 정식으로 옮기면 `Settings`·`PLAN_FEATURES`(묶음)·`planLabels.ts`에 넣고, 켜 둔 기기 값은 `settingsStore.migrateGraduatedLabs`로 옮긴다 (2026-11-10). 새 실험은 반드시 [샘플]도: `common/previewIds.ts` + `FeaturePreview.tsx` case.
 - **여행 표시** (이모지·선 아이콘·글자 도장, 실험실 `tripMark` 2026-12-03): 저장은 `trip.cover.emoji` + `cover.mark`(`icon:<이름>`·`stamp:<글자>`, 해석 `shared/lib/tripMark.ts`). 화면은 `shared/ui/TripMark`(아이콘 그림은 처음 쓸 때 불러옴), 고르기는 `trips/EmojiPicker`. 나라별 이모지는 `shared/lib/coverColors.ts` (나라마다 10개). 글로 보낼 때·옛 앱은 emoji를 쓴다
   정식 기능이 되면 `LABS`에서 빼고 `useLab` 분기를 지운다
-  - 지금 실험 10개 (2026-11-25): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·미루기·캘린더 내보내기·지도 링크·나눠 내기·단위 바꾸기·타이머 +
+  - 지금 실험 12개 (2026-12-04): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·미루기·캘린더 내보내기·지도 링크·나눠 내기·단위 바꾸기·타이머 +
+    여행 표시 `tripMark`·음식점 예약 앱 `restaurantReserve`(위 항목) +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
     오늘 일정 보내기 `todayShare`(`travel/TodayShareButton.tsx`, 공유 링크 `?day=`는 `share/PublicTripPage.tsx`)·모이는 곳 `meetup`(일정 `meetup` 칸 Dexie v15, `itinerary/ItemFormSheet.tsx` 스위치, `home/OngoingTrip.tsx` 카드)
 - **2026-11-13 실험실 → 정식 (사용자 요청)**: 설정 "일정·화면" `sunsetDark`(`travel/SunsetDark.tsx`)·`dayNote`·`nextStopDayColor`, 늘 켜짐: 여권 도장 이미지(`records/CountryGrid.tsx`)·여행 요약 카드(`records/TripCardSave.tsx`)·메뉴판·안내문 번역(`phrases/PhotoTranslate.tsx`)·사진 속 장소(`photos/LandmarkFinder.tsx`)·사진 분류.
@@ -70,7 +71,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
   같은 날 2차 실험 11개 중 4개는 설정 "일정"으로 정식(계산 `domain/tripHints.ts`): 오늘의 한마디 `phraseOfDay`·걷기 좋은 시간 `bestWalkTime`·해 지기까지 `daylightLeft`(묶음 "날씨와 현지 정보", 화면 `home/TodayTips.tsx` — `home/OngoingTrip.tsx`에서 지연 로딩),
   더 짧은 순서 `shorterOrder`(묶음 "알림", `itinerary/ShorterOrderHint.tsx` — PlanPage DaySection). 나머지 7개(숙소 알려 주기·멀리 떨어진 장소·다시 찾은 도시·서울과 기온 비교·한국 연휴 겹침·몇 년 전 오늘·예약 날짜 점검)는 뺐다.
   지금 실험실 (2026-11-13 3차, 실제 기능 — 계산 `domain/labTools.ts`, 화면 `features/labs/`): 하루 메뉴(PlanPage) 여러 일정 붙여 넣기 `BulkAddSheet`·남은 일정 미루기 `ShiftDaySheet`(실행 취소)·캘린더로 내보내기(.ics, `backup/backupUtils.saveFile`),
-  일정 입력 지도 링크로 장소 `MapLinkField`(ItemFormSheet, 링크 글자만 읽음), 환율 나눠 내기(FxPage), 빠른 메뉴 단위 바꾸기 `UnitConverter`·타이머 `QuickTimer`(끝나는 때 `timerStore` 기기 저장, 알림은 `QuickMenu.tsx`의 `TimerWatch`).
+  일정 입력 지도 링크로 장소 `MapLinkField`(ItemFormSheet, 링크 글자만 읽음), 환율 나눠 내기(FxPage), 빠른 메뉴 단위 바꾸기 `UnitConverter`·타이머 `QuickTimer`(끝나는 때 `timerStore` 기기 저장, 알림은 `labs/TimerWatch.tsx` — `QuickMenu.tsx`에 둠).
 - **예약 추가·편집 (2026-11-24 나눔)**: `features/bookings/BookingFormSheet.tsx`(상태·불러오기·픽업 드랍·식당·기타 칸) + 항공 칸 `FlightFields.tsx` · 숙소 칸 `LodgingFields.tsx` · 작은 칸 부품 `BookingFields.tsx` · 처음 값·저장할 예약 만들기 `bookingForm.ts`(화면 없는 함수, `bookingForm.test.ts`).
   사진으로 예약 정보 자동 채우기 (늘 켜짐) `BookingScanButton.tsx`(종류 고르기 위, 종류 자동 판단 `guessBookingKind`, 글자 인식은 `receiptOcr.readReceipt`, 칸 나누기는 `domain/bookingScan.ts` — 기기 안에서만, 탑승권 바코드는 `parseBoardingPass`로 먼저, ADR-0012 추가)
 - **여행 중 오늘 화면 (홈·여행 모드 공통, 2026-11-13)**: `home/OngoingTrip.tsx`(다음 일정 카드·오늘 일정표+시각별 날씨, `travel`이면 특보·숙소 카드 빼고 [일정 보기]는 여행 모드를 끄고 그날로, 나갈 시각 알림) + `home/TripStrip.tsx`(여행 카드·일정 막대). 여행 모드(`travel/TravelModePage.tsx`)는 머리·주의 줄·아침/저녁 칸·엄지 버튼만 따로. 다음 일정 아래 한 줄은 고른 이동 수단 하나만 (`travel/useNextLeg.ts`)
@@ -121,6 +122,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - 받기·재생 (중국어 학습 앱과 같은 방식): 받기 목록 `public/phrases/manifest.json`(언어 → [파일, 바이트]) → `data/phraseAudioCache.ts` `downloadPhraseAudio`가 6개씩 받아 크기를 맞춰 보고 기기 저장소 `tp-phrases`에 → 재생은 같은 주소 `/phrases/…`를 서비스 워커(`sw-template.js` phraseAudio)가 저장본으로 응답(Range는 206). 안 받은 소리는 서버에서 바로
 - 화면: 회화 화면 위 [받기] 줄(`features/phrases/PhraseAudioRow.tsx`, 그 말 20개) · 설정 데이터 화면 "회화 소리 데이터"(`features/settings/PhraseAudioGroup.tsx`, 400개 받기·지우기) · [소리로 듣기](`SpeakButton.tsx`)는 안 받았으면 그 말을 먼저 받고 튼다. 여행을 열면 여행지 말을 조용히 받는다(`prefetchPhraseAudio`)
 - 화면 시험: `tests/e2e/phraseAudio.prod.spec.ts` (배포 빌드, 갤럭시 엔진. 윈도용 시험 WebKit은 소리를 못 틀어 건너뜀)
+- 기기 소리 점검 (2026-11-30): `public/sound-check.html`·`sound-check.js` — 로그인 없이 여는 정적 페이지 `/sound-check.html`. 삐 소리·앱 재생 방식·Web Audio·기기 음성을 차례로 틀어 보고 결과·서비스 워커·저장소 상태를 보여 준다
 
 ### 투어·티켓을 기존 일정에 연결 (2026-11-26)
 - 규칙: `data/bookingAttach.ts` (`attachBooking`·`detachBooking`), 후보 고르기: `domain/bookingAttach.ts`
@@ -137,6 +139,10 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **로그인**: 카카오·Google (네이버 로그인은 2026-11-03 뺌, 서버 마이그레이션 22). `/auth/<제공자>/start` → 제공자 → `/auth/<제공자>/callback`. state는 서버 저장 + `__Host-oauth` 쿠키로 대조, 구글은 PKCE.
   콜백 주소는 사용자가 들어온 주소 기준(`requestOrigin`). 처음 보는 계정 → 첫 계정이면 관리자로 가입, 아니면 가입 요청(`join_requests`)
 - **동기화**: 기기에서 고친 행에 `dirty` → `syncEngine` push(행마다 멤버십 인가) → pull(서버 rev 이후). 충돌은 나중 도착 채택 + `conflicts` 보관
+- **첨부 파일** (예약 문서·일정 메모 사진·문서): 기기 `attachments` 표에 파일째 저장(붙인 곳 = 예약 id 또는 `item:<일정 id>`) →
+  여행이 끝나기 전이면 `attachmentRepo`가 `POST /api/trips/:tripId/bookings/:id/attachments` 또는 `.../items/:id/attachments`로 올림
+  (파일 10MB, 서버 용량 여행 250MB·계정 500MB — 차면 507 → 기기에만, 하루 뒤 다시) → 다른 기기·일행은 `GET /api/trips/:tripId/attachments`로 받음 — 둘 다 `attachmentRepo.syncTrip`, 예약 화면·일정 화면을 열 때(온라인). 오프라인에서 지운 문서는 `syncState.attachmentDeletes`에 기억했다가 다음 맞추기 때 서버에서 지운다(그동안 받지 않음). 업로드 크기는 경로마다 `bodyLimit`으로만 정한다(파일 형식 파서에는 상한 없음). 같은 첨부 id를 다른 여행·예약으로 올리면 `400 bad_id`.
+  끝난 여행의 서버 파일은 `services/attachments.ts` `purgeEndedTripFiles`가 지우고 기기에 받아 둔 것만 남는다. 동기화(`/api/sync`)와는 따로
 - **AI 추천** (`routes/ai.ts`): 기준점(가까운 역·숙소·직접 입력 — 드롭다운에서 고르면 그 장소 좌표) → 카테고리(맛집·카페·놀거리 + 직접 키워드 `custom`)끼리 동시에 {
   블로그 수집(NAVER API HUB) → AI 장소 추출(Gemini → Workers AI → Groq → 없으면 지도 검색 + 언급 수) → 근거 id 검증·점수(shared `buildRecommendations`) →
   **국내**: 카카오로 위치 확인, 가까운 곳이 모자라면 Google 장소로 채움 / **해외**: Google 장소 검색이 먼저, 블로그 언급·요약을 이름으로 붙임(블로그에만 있는 곳은 뒤) →

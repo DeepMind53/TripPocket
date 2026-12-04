@@ -32,6 +32,9 @@ export function queueReview(input: ReviewInput): void {
 
 export const queuedFor = (itemId: string) => queuedReviews().find((r) => r.itemId === itemId);
 
+/** 서버가 이 후기를 받을 수 없다고 한 응답 (형식·권한·없는 일정·검사 실패) */
+const DROP: readonly number[] = [400, 403, 404, 422];
+
 /** 대기 중인 후기 올리기 — 올렸거나 다시 올려도 안 되는 것(400·403·404·422)은 뺀다 */
 export async function flushReviewQueue(): Promise<number> {
   const list = queuedReviews();
@@ -41,13 +44,9 @@ export async function flushReviewQueue(): Promise<number> {
   for (const r of list) {
     const res = await reviewsApi.save(r);
     if (res.ok) points += res.data.pointsAwarded;
-    else if (
-      res.reason === 'offline' ||
-      res.reason === 'limit' ||
-      res.status === 409 ||
-      res.status === 429
-    )
-      left.push(r);
+    // 다시 올려도 안 되는 것만 버린다 — 로그인 만료(401)·서버 오류(5xx)·한도는 남겨 두고 다음에 다시
+    // (404는 우리 서버가 JSON으로 답했을 때만 — 서버가 없을 때의 HTML 404는 오프라인)
+    else if (!DROP.includes(res.status) || (res.status === 404 && !res.code)) left.push(r);
   }
   write(left);
   if (points) {

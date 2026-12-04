@@ -169,6 +169,12 @@ describe('로그인', () => {
       updatedAt: '2026-10-24T09:00:00.000Z',
     });
     expect(old.json()).toMatchObject({ data: { dateFormat: 'korean' }, updatedAt: t1 });
+    // 다른 시간대 표기라도 실제 시각으로 비교한다 (18:30+09:00 = 09:30Z, t1보다 이름)
+    const tz = await api('PUT', '/api/me/settings', sid, {
+      data: { dateFormat: 'dot' },
+      updatedAt: '2026-10-24T18:30:00+09:00',
+    });
+    expect(tz.json()).toMatchObject({ data: { dateFormat: 'korean' }, updatedAt: t1 });
     expect((await api('GET', '/api/me/settings', sid)).json().data.dateFormat).toBe('korean');
     expect((await api('GET', '/api/me/settings')).statusCode).toBe(401);
   });
@@ -410,7 +416,13 @@ describe('세션·내 정보 (인가)', () => {
     const b = await login('kakao', `; __Host-sid=${a.sid}`);
     expect(b.sid).not.toBe(a.sid);
     expect((await api('GET', '/api/me', a.sid)).statusCode).toBe(401);
-    expect((await api('POST', '/auth/logout', b.sid)).statusCode).toBe(200);
+    const out = await api('POST', '/auth/logout', b.sid);
+    expect(out.statusCode).toBe(200);
+    // __Host- 쿠키는 Secure·Path=/가 있어야 브라우저가 지운다
+    const cleared = String(out.headers['set-cookie']);
+    expect(cleared).toMatch(/^__Host-sid=;/);
+    expect(cleared).toMatch(/Secure/);
+    expect(cleared).toMatch(/Path=\//);
     expect((await api('GET', '/api/me', b.sid)).statusCode).toBe(401);
   });
 

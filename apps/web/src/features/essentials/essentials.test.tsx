@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
@@ -115,6 +115,26 @@ describe('직접 추가한 필수 항목 (2026-12-03)', () => {
     const [row] = await checklistRepo.listCustomEssentials(tripId);
     expect(row).toMatchObject({ shared: true, checked: true, category: 'custom' });
     expect(row?.sharedAt).toBeTruthy();
+  });
+
+  it('이름 고치기: Esc는 취소 — 칸이 사라질 때 blur가 와도 저장하지 않는다', async () => {
+    actAs('u-me');
+    const user = userEvent.setup();
+    renderAt(`/trips/${tripId}/essentials`);
+    const box = await screen.findByRole('region', { name: '직접 추가한 항목' });
+    await user.type(within(box).getByLabelText('필수 항목 추가'), '유심{Enter}');
+    await user.click(await within(box).findByRole('button', { name: '유심 이름 고치기' }));
+    const input = within(box).getByRole('textbox', { name: '유심 이름 고치기' });
+    await user.clear(input);
+    await user.type(input, '이심');
+    // 칸이 사라지며 blur가 같은 차례에 오는 브라우저를 흉내 (그리기 전에 둘 다)
+    act(() => {
+      fireEvent.keyDown(input, { key: 'Escape' });
+      fireEvent.blur(input);
+    });
+    expect(await within(box).findByRole('checkbox', { name: '유심' })).toBeInTheDocument();
+    const [row] = await checklistRepo.listCustomEssentials(tripId);
+    expect(row?.text).toBe('유심');
   });
 
   it('일행이 공유한 항목은 내 목록에 한 부 받고, 체크·이름·삭제는 내 것에만', async () => {

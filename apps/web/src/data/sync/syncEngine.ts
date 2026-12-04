@@ -62,11 +62,31 @@ export async function pendingCount(): Promise<number> {
 }
 
 let running: Promise<void> | null = null;
+/** 도는 중에 또 불렸음 — 끝나면 한 번 더 (그사이 고친 것을 30초 주기까지 미루지 않게) */
+let again = false;
+/** 한 번 부른 뒤 이어서 도는 최대 횟수 (계속 불려도 끝없이 돌지 않게) */
+const MAX_RUNS = 3;
 
-/** 한 번 동기화 (이미 도는 중이면 그것을 기다림) */
+/** 한 번 동기화 (이미 도는 중이면 그것을 기다리고, 끝나면 한 번 더 돈다) */
+/** 처음부터 다시 받기 — 새로 들어간 여행(초대 수락 등)의 지난 기록까지 받도록 마지막 rev를 지운다 */
+export async function resyncFromStart(): Promise<void> {
+  await db.syncState.delete(LAST_REV);
+}
+
 export function syncNow(): Promise<void> {
-  running ??= run().finally(() => {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    for (let i = 0; i < MAX_RUNS; i++) {
+      again = false;
+      await run();
+      if (!again) break;
+    }
+  })().finally(() => {
     running = null;
+    again = false;
   });
   return running;
 }
@@ -74,13 +94,19 @@ export function syncNow(): Promise<void> {
 async function run(): Promise<void> {
   if (useAuth.getState().status !== 'user' || useSync.getState().choiceFor) return;
   useSync.setState({ state: 'syncing' });
-  const ok = (await push()) && (await pull());
-  // 설정도 계정과 맞춘다 (일정 동기화와 따로 — 실패해도 다음에 다시)
-  if (ok === true) await (await import('../settingsSync')).syncSettings();
-  // 오프라인에서 쓴 후기 — 일정이 서버에 올라간 뒤에 (docs/17 §6)
-  if (ok === true) await (await import('../reviewQueue')).flushReviewQueue();
-  // 기능 사용 횟수 (ADR-0009) — 실패해도 동기화 결과와 상관없음
-  if (ok === true) await sendUsage().catch(() => {});
+  let ok: Step;
+  try {
+    ok = (await push()) && (await pull());
+    // 설정도 계정과 맞춘다 (일정 동기화와 따로 — 실패해도 다음에 다시)
+    if (ok === true) await (await import('../settingsSync')).syncSettings();
+    // 오프라인에서 쓴 후기 — 일정이 서버에 올라간 뒤에 (docs/17 §6)
+    if (ok === true) await (await import('../reviewQueue')).flushReviewQueue();
+    // 기능 사용 횟수 (ADR-0009) — 실패해도 동기화 결과와 상관없음
+    if (ok === true) await sendUsage().catch(() => {});
+  } catch {
+    // 기기 DB 오류·불러오기 실패 등: "동기화 중"에 멈춰 있지 않게 오류로 두고 다음 기회에 다시
+    ok = 'error';
+  }
   useSync.setState(
     ok === true
       ? { state: 'idle', lastSyncedAt: new Date().toISOString() }
@@ -135,6 +161,8 @@ async function push(): Promise<Step> {
       }),
     });
     if (!res.ok) return fail(res.reason);
+    // 서버가 받은 것도 거부한 것도 없다고 하면(예전·고장 난 서버) 같은 묶음을 끝없이 다시 보내지 않는다
+    if (res.data.applied.length === 0 && res.data.rejected.length === 0) return 'error';
     const sent = new Map(batch.map((b) => [`${b.table}|${b.row.id}`, contentOf(b.row)]));
     await db.transaction(
       'rw',

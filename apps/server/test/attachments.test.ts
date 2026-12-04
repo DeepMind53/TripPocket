@@ -264,4 +264,55 @@ describe('문서 용량·이름 바꾸기 (2026-11-04)', () => {
       expect.objectContaining({ bookingId: 'item:i' }),
     ]);
   });
+
+  it('다른 여행 문서의 id로 올리면 거절 — 남의 파일을 덮어쓰지 못하고 정보도 받지 못함 (인가)', async () => {
+    const victim = '00000000-0000-0000-0000-0000000000aa';
+    record('trips', 't2', null, { endDate: '2099-01-01', timezone: 'Asia/Seoul' });
+    record('bookings', 'b2', 't2', {});
+    db.prepare(
+      "INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES ('t2', 'u-X', 'owner', 'x')",
+    ).run();
+    const own = await app.inject({
+      method: 'POST',
+      url: '/api/trips/t2/bookings/b2/attachments',
+      headers: headers('X', { 'content-type': 'application/pdf', 'x-attachment-id': victim }),
+      payload: Buffer.from('%PDF secret'),
+    });
+    expect(own.statusCode).toBe(200);
+    // A는 자기 여행(t)으로 X의 문서 id를 보낸다
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/trips/t/bookings/b/attachments',
+      headers: headers('A', { 'content-type': 'application/pdf', 'x-attachment-id': victim }),
+      payload: Buffer.from('%PDF evil'),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'bad_id' });
+    const file = await app.inject({
+      method: 'GET',
+      url: `/api/attachments/${victim}`,
+      headers: headers('X'),
+    });
+    expect(file.body).toBe('%PDF secret');
+    // 같은 여행·예약으로 다시 올리는 것(재시도)은 된다
+    const retry = await app.inject({
+      method: 'POST',
+      url: '/api/trips/t2/bookings/b2/attachments',
+      headers: headers('X', { 'content-type': 'application/pdf', 'x-attachment-id': victim }),
+      payload: Buffer.from('%PDF secret'),
+    });
+    expect(retry.statusCode).toBe(200);
+  });
+
+  it('파일 형식이어도 올리기 경로가 아니면 기본 본문 상한(1MB)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/sync/push',
+      headers: headers('A', { 'content-type': 'image/jpeg' }),
+      payload: Buffer.alloc(2 * 1024 * 1024),
+    });
+    expect(res.statusCode).toBe(413);
+    // 올리기 경로는 그대로 10MB까지
+    expect((await upload('A', Buffer.alloc(5 * 1024 * 1024))).statusCode).toBe(200);
+  });
 });

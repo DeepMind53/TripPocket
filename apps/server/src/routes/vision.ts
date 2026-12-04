@@ -35,7 +35,11 @@ export function visionRoutes(app: FastifyInstance, config: Config, db: Db): void
   /** 공통: JPEG 확인 + 그 기능의 오늘 한도. 통과하면 [사진, 쓴 수 올리기, 남은 수] */
   const gate = (feature: VisionFeature, req: FastifyRequest, reply: FastifyReply) => {
     reply.header('cache-control', 'no-store');
-    if (req.headers['content-type'] !== 'image/jpeg' || !Buffer.isBuffer(req.body)) {
+    if (
+      req.headers['content-type'] !== 'image/jpeg' ||
+      !Buffer.isBuffer(req.body) ||
+      req.body.length === 0
+    ) {
       void reply.code(400).send({ error: 'bad_request' });
       return null;
     }

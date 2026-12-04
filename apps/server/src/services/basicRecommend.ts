@@ -50,10 +50,13 @@ export async function basicExtract(
   keyword?: string,
 ): Promise<ExtractedPlace[]> {
   const q = `${anchor} ${category === 'custom' ? (keyword ?? '') : WORD[category]}`;
-  const candidates: PlaceSummary[] = [];
-  // 한쪽이 실패해도 다른 쪽 후보로 진행
-  if (keys.kakao) candidates.push(...(await searchKakao(q, keys.kakao).catch(() => [])));
-  if (keys.naver) candidates.push(...(await searchNaver(q, keys.naver).catch(() => [])));
+  // 둘을 동시에 (순서는 카카오 → 네이버 그대로). 한쪽이 실패해도 다른 쪽 후보로 진행
+  const none = Promise.resolve<PlaceSummary[]>([]);
+  const [kakao, naver] = await Promise.all([
+    keys.kakao ? searchKakao(q, keys.kakao).catch(() => []) : none,
+    keys.naver ? searchNaver(q, keys.naver).catch(() => []) : none,
+  ]);
+  const candidates: PlaceSummary[] = [...kakao, ...naver];
 
   const texts = posts.map((p) => ({ id: p.id, text: norm(`${p.title} ${p.description ?? ''}`) }));
   const seen = new Set<string>();

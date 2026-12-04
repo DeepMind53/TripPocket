@@ -1,6 +1,6 @@
 # 03. 아키텍처
 
-- 문서 상태: **현행** (2026-11-12 전면 갱신, 2026-11-24 코드와 다시 맞춤)
+- 문서 상태: **현행** (2026-11-12 전면 갱신, 2026-11-24·2026-12-04 코드와 다시 맞춤)
 - 이 문서 = 전체 그림과 **왜** 그렇게 했나. 파일 단위로 **어디를** 고치나는 [`code-map.md`](code-map.md). 문서 목록은 [`README.md`](README.md)
 - 구조가 바뀌면 같은 커밋에서 이 문서와 code-map을 고친다
 
@@ -8,8 +8,9 @@
 
 ```
 휴대폰·PC 브라우저 (PWA, https://trippocket.day)
-  UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v16, 1차 저장 — 서버 없이 모든 핵심 기능)
+  UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v18, 1차 저장 — 서버 없이 모든 핵심 기능)
   기기 전용: 사진·영수증(photos 표), 개인정보(여권 만료 등), 최근 백업 3개(OPFS 파일) — 서버·동기화로 보내지 않음
+  첨부 파일(예약 문서·일정 메모 사진·문서) ─ 기기에 저장, 여행이 끝나기 전에는 서버에도 올려 일행과 나눔 (동기화와 따로)
   동기화 엔진 ─ 고친 행(dirty) 올리기 / 바뀐 행 받기 (시작·복귀·고친 뒤·30초마다)
   서비스 워커 (직접 작성, 앱 파일 미리 저장, /api·/auth는 가로채지 않음)
   지도 SDK ─ 지도를 열 때만 불러옴: 해외 Google / 국내 네이버·카카오(설정) / 막히면 MapLibre + OpenFreeMap
@@ -20,8 +21,8 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
        │ Tailscale Funnel
        ▼
 홈 PC: Node.js + Fastify (127.0.0.1:8787, 비밀 헤더 없으면 404)
-  로그인(카카오·Google)·동기화·공유·후기·알림·예약 문서·숙소 가격 기록·사용 통계
-  SQLite(node:sqlite, 마이그레이션 24) + 첨부 파일 + 암호화 백업(매일 03:00)
+  로그인(카카오·Google)·동기화·공유·후기·알림·첨부 파일(예약·일정)·숙소 가격 기록·사용 통계
+  SQLite(node:sqlite, 마이그레이션 25) + 첨부 파일 + 암호화 백업(매일 03:00)
   외부 API는 모두 services/apiUsage.ts를 거친다: 호출 직전 guardApi(멈춤·한도 확인) + trackApi(기록), 무료량 95%에서 자동 중지
     장소: 국내 네이버 → 카카오 / 해외 Google → 자동완성 → Geoapify
     AI: Gemini → Workers AI → Groq → AI 없이 · 글자 인식: Google Vision → Azure Read (→ 웹이 기기 안에서)
@@ -30,7 +31,7 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
 ```
 
 - 사용자 위치는 저장·기록하지 않는다 (줄여서 계산에만). 사용자 데이터는 홈 서버로만 보낸다 (CLAUDE.md §3)
-- 결정 근거: ADR-0001~0013 ([`adr/`](adr/))
+- 결정 근거: ADR-0001~0014 ([`adr/`](adr/))
 
 ## 2. 기술 스택 (실제)
 
@@ -81,6 +82,8 @@ Travel_Planner/
 
 - **읽기**: 컴포넌트 → repository → Dexie `useLiveQuery` → DB가 바뀌면 다시 그림
 - **쓰기**: 컴포넌트 → repository (Zod 검증 + `updatedAt` + `dirty` + 트랜잭션) → Dexie → 동기화 엔진이 올림
+- **첨부 파일**: 기기 `attachments` 표 → 예약·일정 화면을 열 때 `attachmentRepo.syncTrip`이 올리고(`POST /api/trips/:tripId/bookings|items/:id/attachments`) 받음(`GET /api/trips/:tripId/attachments`). 끝난 여행의 서버 파일은 지움 (code-map §4)
+- **내 기록**: 방문·다녀옴(`itemMarks`)·하루 한 줄(`dayNotes`)은 계정마다 따로 동기화 (ADR-0014)
 - **삭제**: `deletedAt` 표시만 → 7일 휴지통(`trashRepo`) → 기기·서버 정리. 기기 전용 사진은 일정이 아예 지워질 때 함께 지움
 - **화면 상태**: 위치는 URL(`?day=`·시트 이름), 잠깐 상태는 Zustand·컴포넌트
 - **시트**: 한 번에 하나만 보인다 (`shared/ui/sheetStack.ts` — 위 시트가 열리면 아래 시트를 숨기고 "뒤로")

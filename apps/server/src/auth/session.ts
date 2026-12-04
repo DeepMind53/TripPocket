@@ -23,6 +23,17 @@ export const cookieOptions = (maxAgeMs: number) =>
     maxAge: Math.floor(maxAgeMs / 1000),
   }) as const;
 
+/**
+ * 쿠키 지우기 옵션 — __Host- 쿠키는 Secure·Path=/가 없으면 브라우저가 지우는 Set-Cookie도 무시한다
+ * (경로만 주면 로그아웃·탈퇴 뒤에도 쿠키가 남았다)
+ */
+export const clearCookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'lax',
+  path: '/',
+} as const;
+
 export function createSession(db: Db, userId: string, userAgent: string | undefined): string {
   const token = randomToken();
   const now = Date.now();

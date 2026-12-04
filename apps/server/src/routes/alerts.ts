@@ -7,7 +7,7 @@ import { alertsFor } from '../services/alerts';
 
 /**
  * 여행지 기상·재난 특보 (docs/24, ADR-0008): GET /api/alerts?countries=JP,TW&points=JP:35.7:139.7 (로그인 필요).
- * 나라 코드 + (일본·미국만) 목적지 도시 좌표를 소수 1자리(약 10km)로 줄인 것 "JP:35.7:139.7".
+ * 나라 코드 + (일본·미국·캐나다만, shared POINT_ALERT_COUNTRIES) 목적지 도시 좌표를 소수 1자리(약 10km)로 줄인 것 "JP:35.7:139.7".
  * 사용자 현재 위치가 아니며 저장·기록하지 않는다
  */
 export function parsePoints(

@@ -33,7 +33,7 @@ import { todayIn } from '@trippocket/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { Link } from 'react-router';
-import { TopBar, toast } from '../../shared/ui';
+import { TopBar } from '../../shared/ui';
 
 /** S-05 마이 — 계정(로그인), 설정, 백업, 앱 설치 */
 export function MePage() {
@@ -119,16 +119,12 @@ function MenuGroup({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-interface MenuRowProps {
-  to?: string;
-  icon: ReactNode;
-  label: string;
-  step?: number;
-  onClick?: () => void;
-}
+/** 화면으로 가는 줄(to) 또는 시트를 여는 줄(onClick) */
+type MenuRowProps = { icon: ReactNode; label: string } & (
+  { to: string; onClick?: never } | { to?: never; onClick: () => void }
+);
 
-function MenuRow({ to, icon, label, step, onClick }: MenuRowProps) {
-  const { t } = useTranslation();
+function MenuRow({ to, icon, label, onClick }: MenuRowProps) {
   const inner = (
     <>
       <span aria-hidden="true" className="text-fg-sub [&>svg]:size-5">
@@ -146,11 +142,7 @@ function MenuRow({ to, icon, label, step, onClick }: MenuRowProps) {
           {inner}
         </Link>
       ) : (
-        <button
-          type="button"
-          className={cls}
-          onClick={onClick ?? (() => toast(t('common.comingInStep', { step: step ?? 0 })))}
-        >
+        <button type="button" className={cls} onClick={onClick}>
           {inner}
         </button>
       )}

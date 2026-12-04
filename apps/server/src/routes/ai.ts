@@ -146,14 +146,32 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
         .prepare('SELECT count FROM ai_usage WHERE user_id = ? AND date = ?')
         .get(userId, today()) as { count: number } | undefined
     )?.count ?? 0;
-  const getCache = (key: string) =>
-    (
+  /**
+   * 현재 위치 기준 결과는 열쇠에 (약 100m로 줄인) 좌표가 들어가므로 DB가 아니라 메모리에만 둔다
+   * (사용자 위치를 서버에 저장하지 않는다 — CLAUDE.md). 서버를 다시 켜면 사라진다
+   */
+  const hereCache = new Map<string, { exp: number; json: string }>();
+  const getCache = (key: string, here = false) => {
+    if (here) {
+      const hit = hereCache.get(key);
+      if (hit && hit.exp > Date.now()) return hit.json;
+      hereCache.delete(key);
+      return undefined;
+    }
+    return (
       db
         .prepare('SELECT result_json FROM ai_cache WHERE key = ? AND expires_at > ?')
         .get(key, new Date().toISOString()) as { result_json: string } | undefined
     )?.result_json;
-  const putCache = (key: string, value: unknown) => {
+  };
+  const putCache = (key: string, value: unknown, here = false) => {
     const now = Date.now();
+    if (here) {
+      for (const [k, v] of hereCache) if (v.exp <= now) hereCache.delete(k);
+      if (hereCache.size >= 200) hereCache.delete(hereCache.keys().next().value!);
+      hereCache.set(key, { exp: now + CACHE_HOURS * 3_600_000, json: JSON.stringify(value) });
+      return;
+    }
     db.prepare('DELETE FROM ai_cache WHERE expires_at < ?').run(new Date(now).toISOString());
     db.prepare(
       'INSERT OR REPLACE INTO ai_cache (key, result_json, expires_at) VALUES (?, ?, ?)',
@@ -209,6 +227,8 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
     return {
       anchor,
       categories,
+      /** 현재 위치 기준 (결과 저장본을 DB에 두지 않는다) */
+      here: a.type === 'coords',
       domestic: parsed.data.domestic,
       keyword: keyword ?? undefined,
       at,
@@ -277,7 +297,7 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
     const where = p.at ? `${p.at.lat},${p.at.lng}` : '';
     const stay = p.lodging ? `${p.lodging.address ?? ''}|${p.lodging.area ?? ''}` : '';
     const key = `rec|${p.anchor}|${where}|${stay}|${p.categories.join(',')}|${p.keyword ?? ''}|${p.domestic}|${today()}`;
-    const hit = getCache(key);
+    const hit = getCache(key, p.here);
     if (hit) {
       stats.bump('ai', 'cache.hit');
       return JSON.parse(hit);
@@ -506,7 +526,7 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
     // 한 곳도 못 찾았으면 하루 횟수를 쓰지 않고, 빈 결과가 6시간 남지 않게 저장도 하지 않는다
     if (done.some(([, value]) => value.places.length > 0)) {
       countUse(req.user!.userId);
-      putCache(key, result);
+      putCache(key, result, p.here);
     }
     return result;
   });

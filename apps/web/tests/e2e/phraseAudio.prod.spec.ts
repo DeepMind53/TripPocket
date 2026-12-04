@@ -1,22 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { installApp } from './helpers';
 
 /**
  * 회화 소리 (2026-11-26 사용자 제보 "갤럭시·아이폰에서 소리로 듣기 소리가 안 난다"):
  * 배포 빌드(서비스 워커 포함)에서 실제 버튼을 눌러 소리가 재생되는지 — 갤럭시(Chromium)·아이폰(WebKit) 두 엔진.
  * 중국어 학습 앱처럼 [받기]로 기기에 받아 두고, 같은 주소로 튼다(서비스 워커가 저장본으로) — 인터넷이 없어도
  */
-
-async function install(page: Page) {
-  await page.goto('/');
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.reload();
-  await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
-    .toBe(true);
-}
 
 /** 재생을 기록한다: 어떤 소리를 틀었는지, 재생이 시작됐는지 */
 async function recordPlays(page: Page) {
@@ -50,7 +40,7 @@ test('소리 받기 → 소리로 듣기: 받아 둔 소리를 틀고, 비행기
   // 윈도용 시험 WebKit은 어떤 소리(WAV 포함)도 틀지 못한다(NotSupportedError) — 실제 아이폰은 여기서 확인할 수 없다
   test.skip(browserName === 'webkit', '시험용 WebKit(윈도)은 소리 재생을 지원하지 않음');
   await recordPlays(page);
-  await install(page);
+  await installApp(page);
   await page.goto('/phrases');
   await page.getByRole('radio', { name: '일본어' }).click();
   // 중국어 학습 앱처럼: [받기] → 받는 중 → 받음
@@ -83,7 +73,7 @@ test('받기 전에 소리로 듣기: 누른 그 순간 바로 틀고, 뒤에서
 }) => {
   test.skip(browserName === 'webkit', '시험용 WebKit(윈도)은 소리 재생을 지원하지 않음');
   await recordPlays(page);
-  await install(page);
+  await installApp(page);
   await page.goto('/phrases');
   await page.getByRole('radio', { name: '프랑스어' }).click();
   const row = page.locator('[data-phrase-audio]');
@@ -101,7 +91,7 @@ test('받기 전에 소리로 듣기: 누른 그 순간 바로 틀고, 뒤에서
 test('소리 받기만: [받기] → 받음 → 기기 저장소에 20개 — 아이폰 엔진에서도 (재생은 빼고)', async ({
   page,
 }) => {
-  await install(page);
+  await installApp(page);
   await page.goto('/phrases');
   await page.getByRole('radio', { name: '스페인어' }).click();
   const row = page.locator('[data-phrase-audio]');
@@ -117,7 +107,7 @@ test('소리를 못 틀면 큰 글씨 화면 위로 안내가 보인다 — 아�
   page,
   context,
 }) => {
-  await install(page);
+  await installApp(page);
   // 소리 파일도, 기기 읽기 기능도 없는 기기 (서비스 워커 요청도 막으려고 context에)
   await context.route('**/phrases/*.mp3', (r) => r.fulfill({ status: 404, body: '' }));
   await page.addInitScript(() => {
@@ -140,7 +130,7 @@ test('소리 점검 화면(/sound-check.html): 로그인 없이 열리고, 보�
   test.skip(browserName === 'webkit', '시험용 WebKit(윈도)은 소리 재생을 지원하지 않음');
   const blocked: string[] = [];
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && blocked.push(m.text()));
-  await install(page);
+  await installApp(page);
   await page.goto('/sound-check.html');
   await expect(page.getByRole('heading', { name: '소리 점검' })).toBeVisible();
   await expect(page.locator('#env')).toContainText('서비스 워커가 맡음: 예');

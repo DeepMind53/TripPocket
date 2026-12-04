@@ -8,7 +8,7 @@ import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
 
 /**
- * 사진 속 장소 알아보기 (실험실 photoLandmark, ADR-0012 — 2026-11-11): 누를 때만 그 사진을 보내 장소 이름을 받는다.
+ * 사진 속 장소 알아보기 (ADR-0012 — 2026-11-11, 11-13 실험실에서 정식·늘 켜짐): 누를 때만 그 사진을 보내 장소 이름을 받는다.
  * [가고 싶은 곳에 넣기]는 이름만 — Google 좌표는 Google 지도에만 쓸 수 있어 넣지 않는다 (docs/10 §2.1)
  */
 export function LandmarkFinder({ photo }: { photo: PhotoRow }) {
@@ -61,7 +61,10 @@ export function LandmarkFinder({ photo }: { photo: PhotoRow }) {
                 onClick={() =>
                   void itemRepo
                     .create({ tripId: photo.tripId, date: null, kind: 'place', title: f.name })
-                    .then(() => toast(t('landmark.added', { name: f.name })))
+                    .then(
+                      () => toast(t('landmark.added', { name: f.name })),
+                      () => toast(t('landmark.failed')),
+                    )
                 }
               >
                 {t('landmark.add')}

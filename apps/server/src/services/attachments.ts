@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { addDays, todayIn } from '@trippocket/shared';
 import type { Db } from '../db/database';
 
-/** 예약 문서 1개 상한 (사용자 결정 2026-10-25) */
+/** 첨부 파일(예약 문서·일정 메모 사진·문서) 1개 상한 (사용자 결정 2026-10-25) */
 export const ATTACHMENT_MAX = 10 * 1024 * 1024;
 /**
  * 서버에 동시에 올려 둘 수 있는 양 (사용자 결정 2026-11-04): 여행 하나 250MB, 계정 하나 500MB.

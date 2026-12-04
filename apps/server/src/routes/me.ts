@@ -4,7 +4,7 @@ import type { Db } from '../db/database';
 import type { Config } from '../config';
 import { fixedAdmins } from '../auth/admins';
 import { attachmentsDir, removeFiles } from '../services/attachments';
-import { requireUser, SESSION_COOKIE } from '../auth/session';
+import { clearCookieOptions, requireUser, SESSION_COOKIE } from '../auth/session';
 
 /** 내 정보·로그인한 기기·탈퇴 (docs/09 §8). 모두 로그인 필요, 자기 것만 */
 export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
@@ -131,13 +131,15 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
     '/api/me/settings',
     { ...auth, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
     async (req, reply) => {
-      const at = req.body?.updatedAt;
+      const raw = req.body?.updatedAt;
       if (
-        typeof at !== 'string' ||
-        Number.isNaN(Date.parse(at)) ||
-        Date.parse(at) > Date.now() + 60_000
+        typeof raw !== 'string' ||
+        Number.isNaN(Date.parse(raw)) ||
+        Date.parse(raw) > Date.now() + 60_000
       )
         return reply.code(400).send({ error: 'bad_request' });
+      // 저장·비교는 UTC ISO 한 가지 모양으로 (글자로 비교하므로 "+09:00" 같은 표기가 섞이면 순서가 틀린다)
+      const at = new Date(raw).toISOString();
       const data = pickSynced(parseSettings(req.body?.data));
       const cur = db
         .prepare('SELECT data_json, updated_at FROM user_settings WHERE user_id = ?')
@@ -231,15 +233,14 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
   // 후기는 남기고 작성자만 User#N으로 (reviews.user_id ON DELETE SET NULL, 사용자 결정 2026-10-25)
   app.delete('/api/me', auth, async (req, reply) => {
     const userId = req.user!.userId;
+    // 올린 예약 문서 파일도 (docs/20 G2) — DB에서 지운 것이 확정된 뒤에 파일을 지운다 (되돌리면 파일만 사라지지 않게)
+    const files = (
+      db.prepare('SELECT id FROM attachments WHERE owner_user_id = ?').all(userId) as {
+        id: string;
+      }[]
+    ).map((r) => r.id);
     db.exec('BEGIN');
     try {
-      // 올린 예약 문서 파일도 (docs/20 G2)
-      const files = (
-        db.prepare('SELECT id FROM attachments WHERE owner_user_id = ?').all(userId) as {
-          id: string;
-        }[]
-      ).map((r) => r.id);
-      removeFiles(attachmentsDir(config.DATA_DIR), files);
       db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(userId);
       db.prepare('DELETE FROM records WHERE owner_user_id = ?').run(userId);
       db.prepare('DELETE FROM users WHERE id = ?').run(userId);
@@ -258,7 +259,8 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
       db.exec('ROLLBACK');
       throw e;
     }
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    removeFiles(attachmentsDir(config.DATA_DIR), files);
+    reply.clearCookie(SESSION_COOKIE, clearCookieOptions);
     return { ok: true };
   });
 }

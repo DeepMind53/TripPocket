@@ -312,12 +312,14 @@ export function jmaStations(forecastArea: unknown, amedas: unknown): Stations {
 }
 
 const loadStations = () =>
-  cached('jma-stations', 1440 * MIN, async () =>
-    jmaStations(
-      await getJson('jma', `${JMA}/forecast/const/forecast_area.json`),
-      await getJson('jma', `${JMA}/amedas/const/amedastable.json`),
-    ),
-  );
+  cached('jma-stations', 1440 * MIN, async () => {
+    // 두 표는 서로 기다릴 필요가 없다 — 동시에
+    const [area, amedas] = await Promise.all([
+      getJson('jma', `${JMA}/forecast/const/forecast_area.json`),
+      getJson('jma', `${JMA}/amedas/const/amedastable.json`),
+    ]);
+    return jmaStations(area, amedas);
+  });
 
 interface JmaReport {
   reportDatetime?: string;
@@ -389,7 +391,7 @@ export interface NationalKeys {
 }
 
 /**
- * 나라마다 그 나라 기상청 특보. points = 나라별 목적지 좌표(약 10km로 줄인 것, 일본·미국만 씀).
+ * 나라마다 그 나라 기상청 특보. points = 나라별 목적지 좌표(약 10km로 줄인 것, 일본·미국·캐나다만 씀).
  * 키가 없거나 못 받은 출처는 missing으로
  */
 export async function nationalAlerts(

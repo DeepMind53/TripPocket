@@ -16,6 +16,7 @@ import {
   type ProviderId,
 } from '../auth/providers';
 import {
+  clearCookieOptions,
   cookieOptions,
   createSession,
   randomToken,
@@ -175,7 +176,7 @@ export function authRoutes(app: FastifyInstance, config: Config, db: Db): void {
       const p = req.params.provider;
       const { code, state, error } = req.query;
       const origin = requestOrigin(config, req.headers);
-      reply.clearCookie(STATE_COOKIE, { path: '/' });
+      reply.clearCookie(STATE_COOKIE, clearCookieOptions);
       if (error) return reply.redirect(fail(origin, 'cancelled'));
       const creds = isProvider(p) ? credentialsFor(config, p) : null;
       if (!isProvider(p) || !creds || !code || !state) return reply.redirect(fail(origin, 'state'));
@@ -265,7 +266,7 @@ export function authRoutes(app: FastifyInstance, config: Config, db: Db): void {
     const user = readSession(db, token);
     if (token) db.prepare('DELETE FROM sessions WHERE id_hash = ?').run(sha256(token));
     if (user) audit(db, user.userId, 'logout');
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    reply.clearCookie(SESSION_COOKIE, clearCookieOptions);
     return { ok: true };
   });
 
