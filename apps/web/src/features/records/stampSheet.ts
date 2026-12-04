@@ -1,3 +1,4 @@
+import { fitText } from '../../shared/lib/svgText';
 import { stampLook } from '../../shared/ui';
 import { dayInkHex } from '../../shared/ui/routeColor';
 
@@ -25,6 +26,8 @@ export function stampSheetSvg(stamps: readonly SheetStamp[], title: string): str
   const font = "'JetBrains Mono', ui-monospace, monospace";
   const cells = stamps.map((s, i) => {
     const { round, rotate, size } = stampLook(s.seed, s.city);
+    // 도장 안 폭(약 56) — 아주 긴 도시 이름은 … (docs/35 A12)
+    const city = fitText(s.city.toUpperCase(), 56, size, Math.min(size, 6.5));
     const x = PAD + (i % COLS) * CELL + (CELL - 96) / 2;
     const y = PAD + 32 + Math.floor(i / COLS) * CELL + (CELL - 96) / 2;
     const shape = round
@@ -35,7 +38,7 @@ export function stampSheetSvg(stamps: readonly SheetStamp[], title: string): str
     return (
       `<g transform="translate(${x} ${y}) scale(1.2) rotate(${rotate} 40 40)" color="${dayInkHex(i)}">` +
       shape +
-      `<text x="40" y="39" text-anchor="middle" font-family="${font}" font-size="${size}" font-weight="500" fill="currentColor" letter-spacing="1">${esc(s.city.toUpperCase())}</text>` +
+      `<text x="40" y="39" text-anchor="middle" font-family="${font}" font-size="${city.size}" font-weight="500" fill="currentColor" letter-spacing="1">${esc(city.text)}</text>` +
       `<text x="40" y="53" text-anchor="middle" font-family="${font}" font-size="8.5" fill="currentColor" opacity=".85">${esc(s.period)}</text>` +
       '</g>'
     );
@@ -43,7 +46,7 @@ export function stampSheetSvg(stamps: readonly SheetStamp[], title: string): str
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
     `<rect width="${w}" height="${h}" fill="#f7f4ee"/>` +
-    `<text x="${PAD}" y="${PAD + 16}" font-family="system-ui, sans-serif" font-size="16" font-weight="500" fill="#3a3f47">${esc(title)}</text>` +
+    `<text x="${PAD}" y="${PAD + 16}" font-family="system-ui, sans-serif" font-size="16" font-weight="500" fill="#3a3f47">${esc(fitText(title, w - PAD * 2, 16).text)}</text>` +
     cells.join('') +
     '</svg>'
   );

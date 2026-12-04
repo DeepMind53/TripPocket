@@ -1,3 +1,4 @@
+import { fitText } from '../../shared/lib/svgText';
 import { DAY_INK_HEX, DAY_LINE_HEX } from '../../shared/ui/routeColor';
 
 export interface TripCardData {
@@ -40,11 +41,14 @@ export function tripCardSvg(d: TripCardData): string {
       `<rect x="${24 + i * segW}" y="24" width="${Math.max(segW - 3, 2)}" height="5" rx="2.5" fill="${DAY_LINE_HEX[i % DAY_LINE_HEX.length]}"/>`,
   ).join('');
   const colW = (W - 48) / Math.max(1, d.facts.length);
+  // 긴 이름은 줄이고 그래도 길면 … (오른쪽 브랜드 글자 자리는 비운다)
+  const title = fitText(d.title, W - 48 - 96, 20, 15);
+  const cities = fitText(d.cities, W - 48, 13, 11);
   const facts = d.facts
     .map(
       ([k, v], i) =>
         `<text x="${24 + i * colW}" y="176" font-family="${sans}" font-size="11" fill="#6b7280">${esc(k)}</text>` +
-        `<text x="${24 + i * colW}" y="198" font-family="${mono}" font-size="16" font-weight="500" fill="#1f2328">${esc(v)}</text>`,
+        `<text x="${24 + i * colW}" y="198" font-family="${mono}" font-size="16" font-weight="500" fill="#1f2328">${esc(fitText(v, colW - 8, 16).text)}</text>`,
     )
     .join('');
   return (
@@ -55,8 +59,8 @@ export function tripCardSvg(d: TripCardData): string {
     `<mask id="m"><rect width="${W}" height="${H}" rx="16" fill="#fff"/><circle cx="0" cy="148" r="9" fill="#000"/><circle cx="${W}" cy="148" r="9" fill="#000"/></mask>` +
     `<rect width="${W}" height="${H}" rx="16" fill="#ffffff" stroke="#e5e2dc" mask="url(#m)"/>` +
     bar +
-    `<text x="24" y="66" font-family="${sans}" font-size="20" font-weight="600" fill="#1f2328">${esc(d.title)}</text>` +
-    `<text x="24" y="92" font-family="${sans}" font-size="13" fill="#4b5563">${esc(d.cities)}</text>` +
+    `<text x="24" y="66" font-family="${sans}" font-size="${title.size}" font-weight="600" fill="#1f2328">${esc(title.text)}</text>` +
+    `<text x="24" y="92" font-family="${sans}" font-size="${cities.size}" fill="#4b5563">${esc(cities.text)}</text>` +
     `<text x="24" y="116" font-family="${mono}" font-size="13" fill="${DAY_INK_HEX[0]}">${esc(d.range)}</text>` +
     `<line x1="16" y1="148" x2="${W - 16}" y2="148" stroke="#d6d3cd" stroke-dasharray="4 4"/>` +
     facts +
