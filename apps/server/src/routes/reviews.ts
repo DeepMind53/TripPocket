@@ -1,3 +1,4 @@
+import { seoulDayStartIso } from '../repositories/userDailyRepo';
 import type { FastifyInstance } from 'fastify';
 import {
   DAILY_POINT_REVIEWS,
@@ -196,7 +197,7 @@ export function reviewRoutes(app: FastifyInstance, db: Db): void {
                 .prepare(
                   "SELECT COUNT(*) AS n FROM point_ledger WHERE user_id = ? AND reason = 'review' AND created_at >= ?",
                 )
-                .get(me, now.slice(0, 10)) as { n: number }
+                .get(me, seoulDayStartIso()) as { n: number }
             ).n,
           );
           if (got <= 0 && todayCount < DAILY_POINT_REVIEWS) {

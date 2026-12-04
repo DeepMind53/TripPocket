@@ -1,3 +1,4 @@
+import { userDailyRepo } from '../repositories/userDailyRepo';
 import type { FastifyInstance } from 'fastify';
 import * as z from 'zod/mini';
 import type { Config } from '../config';
@@ -28,21 +29,16 @@ const Body = z.object({
  */
 export function translateRoutes(app: FastifyInstance, config: Config, db: Db): void {
   const providers = llmProviders(config);
-  let day = '';
-  const used = new Map<string, number>();
+  // 하루 한도는 DB에 한국 날짜로 (서버를 다시 켜도 그날 쓴 양이 남는다, docs/35 A6)
+  const usage = userDailyRepo(db, 'translate');
   app.post(
     '/api/translate/terms',
     { preHandler: requireUser(db), config: { rateLimit: { max: 5, timeWindow: '1 minute' } } },
     async (req, reply) => {
       const parsed = Body.safeParse(req.body);
       if (!parsed.success) return reply.code(400).send({ error: 'bad_request' });
-      const today = new Date().toISOString().slice(0, 10);
-      if (day !== today) {
-        day = today;
-        used.clear();
-      }
       const uid = req.user!.userId;
-      if ((used.get(uid) ?? 0) >= TRANSLATE_PER_DAY)
+      if (usage.used(uid) >= TRANSLATE_PER_DAY)
         return reply
           .code(429)
           .send({ error: 'daily_limit', feature: 'translate', limit: TRANSLATE_PER_DAY });
@@ -54,7 +50,7 @@ export function translateRoutes(app: FastifyInstance, config: Config, db: Db): v
         req.log.warn({ engine, err: String(err) }, 'translate failed'),
       );
       if (!result) return reply.code(503).send({ error: 'unavailable' });
-      used.set(uid, (used.get(uid) ?? 0) + 1);
+      usage.bump(uid);
       return { translations: result };
     },
   );

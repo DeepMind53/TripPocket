@@ -1,3 +1,4 @@
+import { seoulToday } from '../repositories/userDailyRepo';
 import {
   buildRecommendations,
   countByPeriod,
@@ -139,7 +140,7 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
   const naver = naverSearchKeys(config);
   const providers = llmProviders(config);
   const stats = statsRepo(db);
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => seoulToday();
   const usedToday = (userId: string) =>
     (
       db

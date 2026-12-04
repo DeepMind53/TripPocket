@@ -23,16 +23,30 @@ interface Entry<T> {
 const cache = new Map<string, Entry<unknown>>();
 const MAX_ENTRIES = 300;
 
-/** 같은 키는 ttl 동안 다시 부르지 않는다. 실패하면 하루 안의 지난 값, 없으면 throw */
+/** 실패한 키는 잠깐 쉰다 (docs/35 A12, 1분 30초) */
+const FAIL_COOLDOWN_MS = 90_000;
+const failedAt = new Map<string, number>();
+
+/**
+ * 같은 키는 ttl 동안 다시 부르지 않는다. 실패하면 하루 안의 지난 값, 없으면 throw.
+ * 실패한 키는 1분 30초 동안 다시 부르지 않는다 (장애 때 요청마다 외부 호출이 몰리지 않게)
+ */
 async function cached<T>(key: string, ttl: number, get: () => Promise<T>): Promise<T> {
   const hit = cache.get(key) as Entry<T> | undefined;
   if (hit && Date.now() - hit.at < ttl) return hit.value;
+  if (Date.now() - (failedAt.get(key) ?? 0) < FAIL_COOLDOWN_MS) {
+    if (hit && Date.now() - hit.at < 1440 * MIN) return hit.value;
+    throw new Error(`${key} cooling down`);
+  }
   try {
     const value = await get();
     if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value!);
     cache.set(key, { at: Date.now(), value });
+    failedAt.delete(key);
     return value;
   } catch (e) {
+    if (failedAt.size >= MAX_ENTRIES) failedAt.clear();
+    failedAt.set(key, Date.now());
     if (hit && Date.now() - hit.at < 1440 * MIN) return hit.value;
     throw e;
   }

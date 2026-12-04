@@ -20,7 +20,7 @@ import { naverSearchKeys } from '../services/naverBlog';
 import { findStations } from '../services/stations';
 import { apiAllowed } from '../services/apiUsage';
 import { statsRepo } from '../repositories/statsRepo';
-import { userDailyRepo } from '../repositories/userDailyRepo';
+import { seoulToday, userDailyRepo } from '../repositories/userDailyRepo';
 import { fetchStaticMap, STATIC_MAP_MAX_POINTS } from '../services/staticMap';
 
 /**
@@ -42,7 +42,7 @@ export function placesRoutes(app: FastifyInstance, config: Config, db: Db): void
   const auth = { preHandler: requireUser(db) };
   const stats = statsRepo(db);
   const naverKeys = naverSearchKeys(config);
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => seoulToday();
   const used = (userId: string, kind: Kind | `all-${Kind}`) =>
     (
       db

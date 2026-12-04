@@ -25,6 +25,9 @@ interface Cached {
 const cache = new Map<GlobalSource, Cached>();
 /** 같은 출처를 동시에 여러 번 받지 않게 */
 const inflight = new Map<GlobalSource, Promise<DestinationAlert[]>>();
+/** 실패한 출처는 잠깐 쉰다 — 장애 때 요청마다 외부 호출이 몰리지 않게 (docs/35 A12) */
+export const FAIL_COOLDOWN_MS = 90_000;
+const failedAt = new Map<GlobalSource, number>();
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
@@ -307,6 +310,8 @@ async function load(
 ): Promise<DestinationAlert[] | null> {
   const hit = cache.get(source);
   if (hit && Date.now() - hit.at < TTL[source]) return hit.alerts;
+  const stale = () => (hit && Date.now() - hit.at < 1440 * MIN ? hit.alerts : null);
+  if (Date.now() - (failedAt.get(source) ?? 0) < FAIL_COOLDOWN_MS) return stale();
   let p = inflight.get(source);
   if (!p) {
     p = get();
@@ -315,10 +320,12 @@ async function load(
   try {
     const alerts = await p;
     cache.set(source, { at: Date.now(), alerts });
+    failedAt.delete(source);
     return alerts;
   } catch {
+    failedAt.set(source, Date.now());
     // 못 받으면 지난 결과라도 (최대 하루), 없으면 빠진 출처로
-    return hit && Date.now() - hit.at < 1440 * MIN ? hit.alerts : null;
+    return stale();
   } finally {
     inflight.delete(source);
   }
@@ -357,4 +364,5 @@ export async function alertsFor(
 export function resetAlertCache(): void {
   cache.clear();
   inflight.clear();
+  failedAt.clear();
 }

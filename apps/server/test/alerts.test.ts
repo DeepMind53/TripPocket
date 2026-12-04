@@ -195,6 +195,21 @@ describe('GET /api/alerts', () => {
     expect(urls).toEqual([]);
   });
 
+  it('실패한 출처는 1분 30초 동안 다시 부르지 않고 빠진 출처로 알린다 (docs/35 A12)', async () => {
+    await setup();
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      urls.push(String(input));
+      return new Response('down', { status: 503 });
+    });
+    const first = await get('?countries=JP');
+    expect(first.json<{ missing: string[] }>().missing).toContain('gdacs');
+    const calls = urls.filter((u) => u.includes('gdacs')).length;
+    expect(calls).toBe(1);
+    const second = await get('?countries=JP');
+    expect(second.json<{ missing: string[] }>().missing).toContain('gdacs');
+    expect(urls.filter((u) => u.includes('gdacs')).length).toBe(calls);
+  });
+
   it('나라 코드가 이상하면 400', async () => {
     await setup();
     expect((await get('?countries=JPN')).statusCode).toBe(400);
