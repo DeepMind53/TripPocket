@@ -1,3 +1,4 @@
+import { takeMemberNotices } from '../repositories/ownerHandover';
 import { parsePush, SYNC_BATCH } from '@trippocket/shared';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db/database';
@@ -32,7 +33,10 @@ export function syncRoutes(app: FastifyInstance, db: Db): void {
         SYNC_BATCH,
         Math.max(1, Number.parseInt(req.query.limit ?? '', 10) || SYNC_BATCH),
       );
-      return repo.pull(req.user!.userId, since, limit);
+      const result = repo.pull(req.user!.userId, since, limit);
+      // 주인이 떠나 여행을 넘겨받았다는 안내 (docs/35 A7) — 한 번만
+      const notices = takeMemberNotices(db, req.user!.userId);
+      return notices.length ? { ...result, notices } : result;
     },
   );
 }

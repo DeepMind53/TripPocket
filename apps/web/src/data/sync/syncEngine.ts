@@ -9,6 +9,8 @@ import {
 import { isExpiredTombstone } from '../../domain/tombstone';
 import { api } from '../api/client';
 import { useAuth } from '../authStore';
+import { t } from '../../i18n';
+import { toast } from '../../shared/ui/toastStore';
 import { db, toDomain } from '../db';
 
 /**
@@ -193,6 +195,9 @@ async function pull(): Promise<Step> {
     if (!res.ok) return fail(res.reason);
     if (res.data.roles) setTripRoles(res.data.roles);
     if (res.data.memberCounts) setMemberCounts(res.data.memberCounts);
+    // 주인이 떠나 내가 새 주인이 됨 (docs/35 A7) — 서버가 한 번만 내려준다
+    for (const n of res.data.notices ?? [])
+      if (n.kind === 'ownerLeft') toast(t('share.ownerLeft', { name: n.from }));
     await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
       for (const c of res.data.changes) {
         const local = await table(c.table).get(c.record.id);

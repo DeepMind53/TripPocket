@@ -416,4 +416,20 @@ export const MIGRATIONS: readonly string[] = [
   UPDATE counters SET value = (SELECT MAX(rev) FROM records) WHERE name = 'rev' AND (SELECT MAX(rev) FROM records) > value;
   DROP TABLE _mk; DROP TABLE _dn; DROP TABLE _now; DROP TABLE _ids; DROP TABLE _strip;
   `,
+  // 26: 보기 전용 링크 기한 (docs/35 B11) — 예전 링크는 none(기한 없음)
+  `
+  ALTER TABLE shares ADD COLUMN expiry TEXT NOT NULL DEFAULT 'none';
+  ALTER TABLE shares ADD COLUMN expires_on TEXT;
+  `,
+  // 27: 일행에게 보낼 안내 (주인이 탈퇴해 여행을 넘겨받음, docs/35 A7) — 동기화 받기 때 한 번 내려주고 지운다
+  `
+  CREATE TABLE member_notices (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    trip_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    from_name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX member_notices_user ON member_notices(user_id);
+  `,
 ];

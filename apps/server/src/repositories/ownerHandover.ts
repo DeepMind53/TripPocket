@@ -1,0 +1,77 @@
+import type { Db } from '../db/database';
+
+/**
+ * 여행 주인이 탈퇴할 때 (docs/35 A7, 2026-12-04 사용자 결정 "일행에게 넘기기").
+ * - 먼저 들어온 편집 일행이 새 주인 — 함께 쓰는 행(여행·일정·예약·공유한 준비물)도 그 사람 것으로, 앱을 열면 안내
+ * - 편집 일행이 없고 보기 일행만 있으면 여행 전체를 삭제 표시 → 일행 기기에서도 정리 (내용은 지운 표시만 남는다)
+ * - 혼자 쓰던 여행은 그대로 (탈퇴 처리에서 지운다)
+ * 탈퇴 트랜잭션 안에서, 내 행을 지우기 전에 부른다
+ */
+export function handOverOwnedTrips(db: Db, userId: string, now = new Date().toISOString()): void {
+  const name =
+    (
+      db.prepare('SELECT nickname FROM users WHERE id = ?').get(userId) as
+        { nickname: string } | undefined
+    )?.nickname ?? '';
+  const owned = db
+    .prepare("SELECT trip_id FROM trip_members WHERE user_id = ? AND role = 'owner'")
+    .all(userId) as { trip_id: string }[];
+  const nextRev = () => {
+    db.prepare("UPDATE counters SET value = value + 1 WHERE name = 'rev'").run();
+    return (db.prepare("SELECT value FROM counters WHERE name = 'rev'").get() as { value: number })
+      .value;
+  };
+  for (const { trip_id: tripId } of owned) {
+    const others = db
+      .prepare(
+        'SELECT user_id, role FROM trip_members WHERE trip_id = ? AND user_id != ? ORDER BY created_at, user_id',
+      )
+      .all(tripId, userId) as { user_id: string; role: string }[];
+    if (others.length === 0) continue;
+    const heir = others.find((m) => m.role === 'editor');
+    if (heir) {
+      db.prepare("UPDATE trip_members SET role = 'owner' WHERE trip_id = ? AND user_id = ?").run(
+        tripId,
+        heir.user_id,
+      );
+      // 내 기록·나만 보는 준비물은 넘기지 않는다 (탈퇴하면 지운다)
+      db.prepare(
+        `UPDATE records SET owner_user_id = ?
+         WHERE owner_user_id = ? AND trip_id = ?
+           AND table_name NOT IN ('itemMarks', 'dayNotes')
+           AND NOT (table_name = 'checklistItems' AND json_extract(data_json, '$.sharedAt') IS NULL)`,
+      ).run(heir.user_id, userId, tripId);
+      db.prepare(
+        'INSERT INTO member_notices (user_id, trip_id, kind, from_name, created_at) VALUES (?, ?, ?, ?, ?)',
+      ).run(heir.user_id, tripId, 'ownerLeft', name, now);
+      continue;
+    }
+    // 보기 일행만 — 여행 전체를 삭제 표시로 바꿔 내려보낸다. 지운 행은 남은 일행 이름으로 두어 탈퇴 정리에서 빠지게
+    const keeper = others[0]!.user_id;
+    const rows = db
+      .prepare('SELECT table_name, id FROM records WHERE trip_id = ? AND deleted_at IS NULL')
+      .all(tripId) as { table_name: string; id: string }[];
+    const mark = db.prepare(
+      `UPDATE records SET deleted_at = ?, owner_user_id = ?, rev = ?,
+         data_json = json_set(data_json, '$.deletedAt', ?, '$.updatedAt', ?)
+       WHERE table_name = ? AND id = ?`,
+    );
+    for (const r of rows) mark.run(now, keeper, nextRev(), now, now, r.table_name, r.id);
+  }
+}
+
+/** 내게 온 안내를 꺼내고 지운다 (동기화 받기 때 한 번) */
+export function takeMemberNotices(
+  db: Db,
+  userId: string,
+): { kind: 'ownerLeft'; tripId: string; from: string }[] {
+  const rows = db
+    .prepare(
+      'SELECT trip_id, kind, from_name FROM member_notices WHERE user_id = ? ORDER BY created_at',
+    )
+    .all(userId) as { trip_id: string; kind: string; from_name: string }[];
+  if (rows.length) db.prepare('DELETE FROM member_notices WHERE user_id = ?').run(userId);
+  return rows
+    .filter((r) => r.kind === 'ownerLeft')
+    .map((r) => ({ kind: 'ownerLeft' as const, tripId: r.trip_id, from: r.from_name }));
+}

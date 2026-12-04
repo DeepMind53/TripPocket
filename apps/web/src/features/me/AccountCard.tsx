@@ -249,7 +249,15 @@ export function AccountCard() {
             ]}
           />
         )}
-        {kind === 'delete' && <p className="text-body-2 text-fg-sub">{t('account.deleteDesc')}</p>}
+        {kind === 'delete' && (
+          <>
+            <p className="text-body-2 text-fg-sub">{t('account.deleteDesc')}</p>
+            {/* 주인이 탈퇴하면 함께 쓰던 여행은 일행에게 (docs/35 A7) */}
+            <p className="text-body-2 whitespace-pre-line text-fg-sub">
+              {t('account.deleteHandover')}
+            </p>
+          </>
+        )}
       </BottomSheet>
       {nicknameOpen && <NicknameSheet open onOpenChange={setNicknameOpen} />}
     </section>
