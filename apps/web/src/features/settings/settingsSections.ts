@@ -55,6 +55,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   // 일정 시간 간격은 "일정·화면" 맨 위
   planSection('view', ['settings.timeStep']),
+  planSection('plan'),
+  planSection('prep'),
+  planSection('trip'),
   planSection('notice'),
   planSection('local'),
   planSection('quick'),

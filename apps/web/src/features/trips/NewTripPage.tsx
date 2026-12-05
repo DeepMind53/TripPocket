@@ -10,7 +10,6 @@ import {
 import { Check, Globe, MapPin, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
-import { useLab } from '../../data/labsStore';
 import { PassportBanner } from '../common/PassportBanner';
 import { useNavigate, useSearchParams } from 'react-router';
 import { tripRepo } from '../../data/repositories/tripRepo';
@@ -21,6 +20,7 @@ import { formatMonthDay, formatTripLength } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
 import { Button, Chip, TopBar, toast } from '../../shared/ui';
 import { TripCalendar } from './TripCalendar';
+import { useSettings } from '../../data/settingsStore';
 
 type Step = 1 | 2 | 3;
 
@@ -37,7 +37,7 @@ export function NewTripPage() {
   const rawStep = Number(params.get('step'));
   const step: Step = rawStep === 2 || rawStep === 3 ? rawStep : 1;
 
-  const undatedOn = useLab('undatedTrip');
+  const undatedOn = useSettings((st) => st.undatedTrip);
   const [undated, setUndated] = useState(false);
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [range, setRange] = useState<DateRange>({ start: null, end: null });

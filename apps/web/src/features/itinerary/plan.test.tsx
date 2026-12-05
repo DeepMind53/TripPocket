@@ -10,6 +10,7 @@ import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
 import { ReadOnlyTripError, setMemberCounts, setTripRoles } from '../../data/tripRoles';
 import { acceptDelete } from '../../test/confirm';
+import { updateSettings } from '../../data/settingsStore';
 
 let tripId = '';
 
@@ -592,8 +593,7 @@ it('장소 이름·주소를 꾹 누르면 복사, 이때는 상세가 열리지
 
 it('실험실 "모이는 곳·시각" (docs/27 E2): 편집에서 표시를 켜면 저장된다', async () => {
   const { itemRepo } = await import('../../data/repositories/itemRepo');
-  const { setLab } = await import('../../data/labsStore');
-  setLab('meetup', true, { silent: true });
+  updateSettings({ meetup: true });
   const it0 = await itemRepo.create({ tripId, date: '2026-10-24', kind: 'place', title: '역 앞' });
   const user = userEvent.setup();
   await renderPlan();
@@ -603,7 +603,7 @@ it('실험실 "모이는 곳·시각" (docs/27 E2): 편집에서 표시를 켜�
   await user.click(await screen.findByRole('switch', { name: '모이는 곳으로 표시' }));
   await user.click(screen.getByRole('button', { name: '저장' }));
   await waitFor(async () => expect((await itemRepo.get(it0.id))?.meetup).toBe(true));
-  setLab('meetup', false, { silent: true });
+  updateSettings({ meetup: false });
 });
 
 describe('손동작 (docs/16 C4·C5, 2026-10-26 정식)', () => {
@@ -708,13 +708,11 @@ it('기존 장소에 연결한 티켓은 사라지지 않고 그 장소 카드 �
 
 describe('3단계 실험실 (docs/35)', () => {
   afterEach(async () => {
-    const { setLab } = await import('../../data/labsStore');
-    for (const id of ['bookingDrift', 'dayDistance'] as const) setLab(id, false, { silent: true });
+    updateSettings({ bookingDrift: false, dayDistance: false });
   });
 
   it('예약 시각 맞추기 (B5): 연결한 예약 시각이 다르면 알리고 [맞추기]로 일정 시각을 바꾼다', async () => {
-    const { setLab } = await import('../../data/labsStore');
-    setLab('bookingDrift', true, { silent: true });
+    updateSettings({ bookingDrift: true });
     const item = await itemRepo.create({
       tripId,
       date: '2026-10-24',
@@ -739,8 +737,7 @@ describe('3단계 실험실 (docs/35)', () => {
   });
 
   it('하루 이동 거리 (B6): 날짜 아래 걷는 거리 한 줄', async () => {
-    const { setLab } = await import('../../data/labsStore');
-    setLab('dayDistance', true, { silent: true });
+    updateSettings({ dayDistance: true });
     for (const [title, lat] of [
       ['A', 35.68],
       ['B', 35.7],

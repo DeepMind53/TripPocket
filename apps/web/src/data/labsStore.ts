@@ -7,41 +7,15 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
-  // 2026-11-13 3차 (사용자 요청 "정보만 주는 것 말고 실제 기능"), 계산은 domain/labTools.ts, 화면은 features/labs/*:
-  // 하루 메뉴: 여러 일정 붙여 넣기·남은 일정 미루기·캘린더로 내보내기 / 일정 입력: 지도 링크로 장소 /
-  // 환율: 나눠 내기 / 빠른 메뉴: 단위 바꾸기·타이머
-  'bulkAdd',
+  // 2026-11-13 3차에서 남은 것: 하루 메뉴 남은 일정 미루기·캘린더로 내보내기 / 빠른 메뉴 단위 바꾸기·타이머
   'shiftDay',
   'calendarExport',
-  'mapLink',
-  'splitBill',
   'unitConvert',
   'quickTimer',
-  // 2026-11-25 (docs/27 §6.2, 사용자 결정): 여행 모드 나갈 시각 알림(ADR-0013)·오늘 일정 보내기·모이는 곳
-  'leavePush',
-  'todayShare',
-  'meetup',
-  // 2026-12-03 (사용자 요청 "이모지 말고 다른 이쁜 것"): 여행 표시를 선 아이콘·글자 도장으로 (cover.mark)
-  'tripMark',
-  // 2026-12-04 (사용자 결정): 음식점 예약 앱 — 네이버 예약·캐치테이블·테이블링 (domain/reserveLinks, itinerary/ReserveSheet)
-  'restaurantReserve',
-  // 2026-12-04 (docs/35 3단계, 사용자 결정): 예약 시각 맞추기·하루 이동 거리·짐 맡기기·도착역→숙소·비 오는 시간 일정
-  'bookingDrift',
-  'dayDistance',
-  'luggageHold',
-  'stationToStay',
-  'rainHours',
-  // 2026-12-04 (docs/35 5단계): 오프라인 준비·여권 만료·동기화 상태·회고 카드·저장 장소 넣기·준비물 마지막 확인·택시
-  'offlinePrep',
-  'passportWarn',
-  'syncLine',
-  'tripRecap',
-  'savedToPlan',
-  'packCheck',
-  'taxiPick',
-  // 2026-12-05 (docs/35 7단계): 여행 복제·날짜 미정 여행
-  'cloneTrip',
-  'undatedTrip',
+  // 2026-12-05 정식(사용자 요청 "2,3,6,7 빼고 모두 적용", 설정 "일정"): 여러 일정 붙여 넣기·지도 링크로 장소·나눠 내기·
+  // 나갈 시각 알림·오늘 일정 보내기·모이는 곳·여행 아이콘·음식점 예약 앱·예약 시각 맞추기·하루 이동 거리·짐 맡기기·
+  // 도착역→숙소·비 오는 시간·오프라인 준비·여권 만료·동기화 상태·회고 카드·저장 장소 넣기·준비물 마지막 확인·택시·
+  // 여행 복제·날짜 미정 여행. 켜 둔 기기는 settingsStore.migrateGraduatedLabs가 설정으로 옮긴다
   // 2026-11-24 정식(사용자 요청, 늘 켜짐): 사진으로 예약 정보 자동 채우기 — features/bookings/BookingScanButton
   // 2026-11-13 2차 정식(사용자 요청): 오늘의 한마디·걷기 좋은 시간·해 지기까지·더 짧은 순서는 설정 "일정"으로 (켜 둔 기기는 migrateGraduatedLabs).
   // 뺐다(사용자 결정): 숙소 알려 주기·멀리 떨어진 장소·다시 찾은 도시·서울과 기온 비교·한국 연휴 겹침·몇 년 전 오늘·예약 날짜 점검

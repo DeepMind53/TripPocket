@@ -560,10 +560,13 @@
     "nearbyFind": "근처 찾기",
     "arrivalRoute": "공항에서 숙소 가는 길",
     "planGroup": {
-      "view": "일정·화면",
-      "notice": "일정·알림",
-      "local": "일정·날씨와 현지 정보",
-      "quick": "일정·빠른 메뉴"
+      "view": "일정 화면",
+      "plan": "일정 만들기",
+      "prep": "여행 준비",
+      "trip": "여행 중",
+      "notice": "알림·안내",
+      "local": "날씨·현지 정보",
+      "quick": "빠른 메뉴"
     },
     "saveDefaults": "지금 설정을 내 기본으로 저장",
     "saveDefaultsDesc": "되돌리기를 누르면 이 설정으로 돌아가요\n이 기기에만 저장돼요",

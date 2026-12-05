@@ -18,7 +18,6 @@ import {
   type LocalDate,
 } from '@trippocket/shared';
 import { useRef, useState, type ReactNode } from 'react';
-import { useLab } from '../../data/labsStore';
 import { Switch } from '../../shared/ui';
 import { MemoFx } from './MemoFx';
 import { MoneyButtons } from './MoneyButtons';
@@ -140,7 +139,7 @@ function ItemForm({
   };
   const [url, setUrl] = useState(item?.url ?? '');
   // 실험실 "모이는 곳·시각" (docs/27 E2): 여행 모드 카드에 크게
-  const meetupOn = useLab('meetup');
+  const meetupOn = useSettings((st) => st.meetup);
   const [meetup, setMeetup] = useState(item?.meetup ?? false);
   const [saving, setSaving] = useState(false);
   // 닫기 보호 (docs/31 A1): 처음 연 값과 다르면 닫기 전에 묻는다

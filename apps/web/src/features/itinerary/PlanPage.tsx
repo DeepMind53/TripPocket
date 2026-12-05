@@ -4,7 +4,6 @@ import { DayMenuSheet } from './DayMenuSheet';
 import { PassportBanner } from '../common/PassportBanner';
 import { OfflinePrepCard } from '../common/OfflinePrepCard';
 import { luggageGap } from '../../domain/luggage';
-import { useLab } from '../../data/labsStore';
 import { useSettings } from '../../data/settingsStore';
 import { TravelModeGate } from '../travel/TravelModeGate';
 import { useCanEdit } from '../../data/tripRoles';
@@ -279,7 +278,7 @@ function PlanView({
     [perDay, isDomesticHere, foreignCountry],
   );
   const luggageOf = (d: LocalDate) => luggageByDay.get(d) ?? null;
-  const rainOn = useLab('rainHours');
+  const rainOn = useSettings((st) => st.rainHours);
   const mapCtx = useMemo(
     () => ({
       mapApp: (isDomesticHere ? 'naver' : 'google') as MapApp,

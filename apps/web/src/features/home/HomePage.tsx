@@ -1,7 +1,6 @@
 import { getTripStatus, daysUntil, todayIn, type Trip } from '@trippocket/shared';
 import { CircleHelp, Plus, Luggage } from 'lucide-react';
 import { lazy, Suspense } from 'react';
-import { useLab } from '../../data/labsStore';
 import { Link, useNavigate } from 'react-router';
 import { useTripBookings, useTrips } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
@@ -15,6 +14,7 @@ import { TripList } from '../trips/TripList';
 import { OngoingTrip } from './OngoingTrip';
 import { FeaturedTrip } from './FeaturedTrip';
 import { Wordmark } from './Wordmark';
+import { useSettings } from '../../data/settingsStore';
 
 // 실험실 카드는 켤 때만 필요해 첫 화면에서 빼고 나중에 불러온다 (첫 화면 크기, docs/35)
 const PassportBanner = lazy(async () => ({
@@ -53,9 +53,9 @@ export function HomePage() {
   const upcoming = withStatus.find((x) => x.status === 'upcoming' && !x.trip.undated)?.trip;
   const featured = ongoing ?? upcoming;
   const recap = recapTrip(trips ?? []);
-  const passportOn = useLab('passportWarn');
-  const prepOn = useLab('offlinePrep');
-  const recapOn = useLab('tripRecap');
+  const passportOn = useSettings((st) => st.passportWarn);
+  const prepOn = useSettings((st) => st.offlinePrep);
+  const recapOn = useSettings((st) => st.tripRecap);
   // 위 카드 말고 보여 줄 여행(여행 중·다가오는)이 없으면 "내 여행" 제목을 숨기고 [+ 새 여행]만 (2026-11-14 다듬기)
   const moreTrips = withStatus.some((x) => x.status !== 'past' && x.trip.id !== featured?.id);
 

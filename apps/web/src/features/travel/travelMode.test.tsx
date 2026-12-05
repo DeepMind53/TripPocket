@@ -219,11 +219,10 @@ it('여행 모드 켜기 버튼: 홈 왼쪽 위와 빠른 메뉴 제목 오른�
 
 it('실험실 (docs/27 §6.2): 모이는 곳이면 맨 위에, 나갈 시각은 시각만 서버에, 오늘 일정 보내기 버튼', async () => {
   vi.setSystemTime(new Date('2026-11-03T01:35:00Z')); // 오사카 10:35
-  const { setLab } = await import('../../data/labsStore');
   const { usePush } = await import('../../data/push');
-  setLab('meetup', true, { silent: true });
-  setLab('leavePush', true, { silent: true });
-  setLab('todayShare', true, { silent: true });
+  updateSettings({ meetup: true });
+  updateSettings({ leavePush: true });
+  updateSettings({ todayShare: true });
   usePush.setState({ enabled: true, prefs: { ...usePush.getState().prefs, itemSoon: true } });
   const sent: unknown[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -244,7 +243,6 @@ it('실험실 (docs/27 §6.2): 모이는 곳이면 맨 위에, 나갈 시각은 
   expect(Object.keys(body).sort()).toEqual(['date', 'itemId', 'leaveAt', 'tripId']);
   expect(body).toMatchObject({ tripId: trip.id, itemId: castle.id, date: '2026-11-03' });
   expect(body.leaveAt).toMatch(/^10:[0-5]\d$/);
-  for (const id of ['meetup', 'leavePush', 'todayShare'] as const)
-    setLab(id, false, { silent: true });
+  updateSettings({ meetup: false, leavePush: false, todayShare: false });
   usePush.setState({ enabled: false });
 });

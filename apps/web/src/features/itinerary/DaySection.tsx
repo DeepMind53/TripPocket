@@ -43,7 +43,6 @@ import { type Visit } from '../../domain/visit';
 import { flightSignature, flightsToReconfirm } from '../../domain/flightCheck';
 import { confirmFlight, useFlightChecks } from '../../data/flightCheckStore';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
-import { useLab } from '../../data/labsStore';
 import { memo, useState, Fragment, useRef } from 'react';
 import { bookingDrift } from '../../domain/bookingDrift';
 import { DriftNote } from './DriftNote';
@@ -196,11 +195,11 @@ export const DaySection = memo(function DaySection({
   const copyDayOn = true;
   const dayRouteOn = true;
   const compact = useSettings((st) => st.compactList);
-  const driftOn = useLab('bookingDrift');
-  const stationStayOn = useLab('stationToStay');
-  const luggageOn = useLab('luggageHold');
-  const rainOn = useLab('rainHours');
-  const distance = useLab('dayDistance') && date ? dayDistance(items, endsOf) : null;
+  const driftOn = useSettings((st) => st.bookingDrift);
+  const stationStayOn = useSettings((st) => st.stationToStay);
+  const luggageOn = useSettings((st) => st.luggageHold);
+  const rainOn = useSettings((st) => st.rainHours);
+  const distance = useSettings((st) => st.dayDistance) && date ? dayDistance(items, endsOf) : null;
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);
   const checkoutOn = useSettings((st) => st.checkoutNotice);
@@ -212,7 +211,7 @@ export const DaySection = memo(function DaySection({
   // 실험실 (2026-11-03): 장소 맞춤 팁
   const tipsOn = useSettings((st) => st.placeTips);
   const dupOn = true;
-  const bulkOn = useLab('bulkAdd');
+  const bulkOn = useSettings((st) => st.bulkAdd);
   // 여행 당일: 현지 시각으로 지금 진행 중인 일정 (1분마다 다시 계산)
   const now = useMinuteClock(isToday);
   const nowTime = isToday ? timeIn(timezone, now) : null;

@@ -41,40 +41,13 @@ describe('실험실', () => {
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
     expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ quickTimer: true });
-    expect(LABS).toEqual([
-      'bulkAdd',
-      'shiftDay',
-      'calendarExport',
-      'mapLink',
-      'splitBill',
-      'unitConvert',
-      'quickTimer',
-      'leavePush',
-      'todayShare',
-      'meetup',
-      'tripMark',
-      'restaurantReserve',
-      'bookingDrift',
-      'dayDistance',
-      'luggageHold',
-      'stationToStay',
-      'rainHours',
-      'offlinePrep',
-      'passportWarn',
-      'syncLine',
-      'tripRecap',
-      'savedToPlan',
-      'packCheck',
-      'taxiPick',
-      'cloneTrip',
-      'undatedTrip',
-    ]);
-    expect(screen.getAllByRole('switch')).toHaveLength(26);
+    expect(LABS).toEqual(['shiftDay', 'calendarExport', 'unitConvert', 'quickTimer']);
+    expect(screen.getAllByRole('switch')).toHaveLength(4);
     // 항목마다 1부터 번호 (사용자 요청 2026-12-05)
     expect(screen.getByText('1.')).toBeInTheDocument();
-    expect(screen.getByText('26.')).toBeInTheDocument();
+    expect(screen.getByText('4.')).toBeInTheDocument();
     // 실험마다 [샘플] (사용자 요청 2026-11-10)
-    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(26);
+    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(4);
     // 정식이 됐거나 뺀 것은 실험실에 없다
     for (const name of [
       /현지 공휴일/,
@@ -607,9 +580,9 @@ describe('실험실', () => {
     expect(within(sheet).getByText('오늘 11:00 체크아웃 · 신주쿠 호텔')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().checkoutNotice).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-11-13 정식 3개 + 2차 4개 더해 34) — 4묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56) — 7묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
-    for (const id of ['view', 'local', 'quick']) {
+    for (const id of ['view', 'plan', 'prep', 'trip', 'local', 'quick']) {
       cleanup();
       render(
         <RouterProvider
@@ -619,7 +592,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(34);
+    expect(samples).toBe(56);
     updateSettings({ checkoutNotice: true });
   });
 

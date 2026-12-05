@@ -12,7 +12,6 @@ import { useSearchParams } from 'react-router';
 import { useTrip, useTrips } from '../../data/hooks';
 import { cachedFx, getFx, type FxResult } from '../../data/services/fxService';
 import { useSettings } from '../../data/settingsStore';
-import { useLab } from '../../data/labsStore';
 import { splitShare } from '../../domain/labTools';
 import { t, useTranslation, type TKey } from '../../i18n';
 import { copyText } from '../../shared/lib/clipboard';
@@ -138,7 +137,7 @@ export function FxPage() {
 
   const rate = fx?.rates[currency];
   // 실험실 "나눠 내기" (2026-11-13): 고른 인원으로 1명당 금액 (저장하지 않는 계산만)
-  const splitOn = useLab('splitBill');
+  const splitOn = useSettings((st) => st.splitBill);
   const [people, setPeople] = useState(2);
   const amount = Number(input || '0');
   const topCode = krwFirst ? 'KRW' : currency;

@@ -1,4 +1,3 @@
-import { useLab } from '../../data/labsStore';
 import { sendLeaveTime } from '../../data/push';
 import {
   SAVED_PLACES_MAX,
@@ -156,8 +155,8 @@ export function OngoingTrip({
   }, [remind, leave?.inMin, next, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 실험실 "나갈 시각 알림" (ADR-0013): 앱이 닫혀 있어도 웹 푸시로 — 계산한 시각만 서버에
-  const leavePush = useLab('leavePush') && travel;
-  const meetupOn = useLab('meetup');
+  const leavePush = useSettings((st) => st.leavePush) && travel;
+  const meetupOn = useSettings((st) => st.meetup);
   const leaveAtText = leave && leave.inMin >= 0 ? leave.at : undefined;
   const nextId = next?.id;
   useEffect(() => {

@@ -27,10 +27,10 @@ import { useTripBookings } from '../../data/hooks';
 import { routeColor } from '../../shared/ui/routeColor';
 import { cn } from '../../shared/lib/cn';
 import { airportColorIndex } from '../../domain/airportColors';
-import { useLab } from '../../data/labsStore';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { ReserveSheet } from '../itinerary/ReserveSheet';
 import { useState } from 'react';
+import { useSettings } from '../../data/settingsStore';
 
 /** S-16 예약 카드. 항공 = 탑승권 모양, 숙소 = 체크인·체크아웃 (docs/05 §3 S-09) */
 export function BookingCard({
@@ -59,7 +59,8 @@ export function BookingCard({
   );
   const ticket = b.kind === 'flight' || b.kind === 'train';
   // 실험실 "음식점 예약 앱" (2026-12-04)
-  const reserveOn = useLab('restaurantReserve') && domestic && b.kind === 'restaurant';
+  const reserveOn =
+    useSettings((st) => st.restaurantReserve) && domestic && b.kind === 'restaurant';
   const [reserveOpen, setReserveOpen] = useState(false);
   // 투어·티켓: 예약번호와 바우처 열기를 한 줄에 (사용자 요청 2026-11-26)
   const voucherInline =

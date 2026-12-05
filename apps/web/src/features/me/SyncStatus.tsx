@@ -1,8 +1,8 @@
 import { useAuth } from '../../data/authStore';
 import { useSync } from '../../data/sync/syncStore';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
+import { useSettings } from '../../data/settingsStore';
 
 /** 마이 제목 줄의 동기화 상태: "동기화됨" / "올릴 변경 3개" / "서버에 연결할 수 없어요" */
 export function SyncStatus() {
@@ -13,7 +13,7 @@ export function SyncStatus() {
   const pending = useSync((s) => s.pending);
   const rejected = useSync((s) => s.rejected);
   // 실험실 "동기화 상태" (docs/35 B4): 안 올린 변경 [지금 올리기], 서버가 받지 않은 변경 수
-  const lineOn = useLab('syncLine');
+  const lineOn = useSettings((st) => st.syncLine);
   const syncNow = () => void import('../../data/sync/syncEngine').then((m) => m.syncNow());
   if (!loggedIn) return null;
   const text =

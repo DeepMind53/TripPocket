@@ -2,13 +2,13 @@ import { addDays, todayIn, type Trip } from '@trippocket/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CloudDownload } from 'lucide-react';
 import { useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { lastPrepAt, prepSteps, runOfflinePrep } from '../../data/services/offlinePrep';
 import { useTranslation } from '../../i18n';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { Button, toast } from '../../shared/ui';
+import { useSettings } from '../../data/settingsStore';
 
 /**
  * 출발 전 오프라인 준비 카드 (실험실 "오프라인 준비", docs/35 B1): 출발 2일 전부터 여행이 끝날 때까지 홈·여행 일정 위에.
@@ -17,7 +17,7 @@ import { Button, toast } from '../../shared/ui';
 export function OfflinePrepCard({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
   const { time } = useTimeText();
-  const on = useLab('offlinePrep');
+  const on = useSettings((st) => st.offlinePrep);
   const today = todayIn(trip.timezone);
   const docs = useLiveQuery(() => attachmentRepo.listByTrip(trip.id), [trip.id]);
   const [progress, setProgress] = useState<[number, number] | null>(null);

@@ -12,6 +12,7 @@ import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
 import { TEMPLATE_SEEDS, TEMPLATES } from './templates';
 import { acceptDelete } from '../../test/confirm';
+import { updateSettings } from '../../data/settingsStore';
 
 let tripId = '';
 
@@ -294,13 +295,11 @@ describe('준비물 개인별 · 일행과 공유 (2026-10-27)', () => {
 
 describe('준비물 마지막 확인 (실험실, docs/35 B15)', () => {
   afterEach(async () => {
-    const { setLab } = await import('../../data/labsStore');
-    setLab('packCheck', false, { silent: true });
+    updateSettings({ packCheck: false });
   });
 
   it('안 챙긴 것만 한 장씩: 챙겼어요 = 체크, 안 가져가요 = 빼기, 닫으면 저장', async () => {
-    const { setLab } = await import('../../data/labsStore');
-    setLab('packCheck', true, { silent: true });
+    updateSettings({ packCheck: true });
     await checklistRepo.add(tripId, 'packing', { text: '여권', category: '서류' });
     await checklistRepo.add(tripId, 'packing', { text: '우산', category: '기타' });
     renderAt(`/trips/${tripId}/checklist`);

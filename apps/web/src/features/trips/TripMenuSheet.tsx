@@ -6,7 +6,6 @@ import { useSettings } from '../../data/settingsStore';
 import { setTravelMode } from '../../data/travelModeStore';
 import { useCanEdit } from '../../data/tripRoles';
 import { useTranslation } from '../../i18n';
-import { useLab } from '../../data/labsStore';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Button } from '../../shared/ui';
 import { deleteTripWithUndo } from './tripActions';
@@ -50,7 +49,7 @@ export function TripMenuSheet({
   const [searchOpen, setSearchOpen] = useRouteSheet(keys.search);
   const travelLab = useSettings((s) => s.tripMode);
   const canEdit = useCanEdit(trip?.id);
-  const cloneOn = useLab('cloneTrip');
+  const cloneOn = useSettings((st) => st.cloneTrip);
   const [cloneOpen, setCloneOpen] = useState(false);
   const base = trip ? `/trips/${encodeURIComponent(trip.id)}` : '';
   const item = (icon: typeof Search, label: string, onClick: () => void, danger = false) => {

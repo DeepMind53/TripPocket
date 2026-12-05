@@ -13,6 +13,7 @@ import { ShiftDaySheet } from './ShiftDaySheet';
 import { TimerWatch } from './TimerWatch';
 import { setTimer } from './timerStore';
 import { UnitConverter } from './UnitConverter';
+import { updateSettings } from '../../data/settingsStore';
 
 beforeEach(async () => {
   await resetLocalDb();
@@ -81,7 +82,7 @@ it('지도 링크로 장소: 켜야 칸이 보이고, 좌표를 찾으면 알려
   const found: unknown[] = [];
   const { rerender } = render(<MapLinkField onFound={(p) => found.push(p)} />);
   expect(screen.queryByRole('textbox')).toBeNull();
-  setLab('mapLink', true, { silent: true });
+  updateSettings({ mapLink: true });
   rerender(<MapLinkField onFound={(p) => found.push(p)} />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('textbox', { name: '지도 링크로 위치 넣기' }));

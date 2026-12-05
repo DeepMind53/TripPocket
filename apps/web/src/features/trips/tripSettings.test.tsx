@@ -7,6 +7,7 @@ import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
 import { acceptDelete } from '../../test/confirm';
+import { updateSettings } from '../../data/settingsStore';
 
 let tripId = '';
 
@@ -92,8 +93,7 @@ describe('여행 설정', () => {
   });
 
   it('실험실 여행 아이콘·도장: 고르면 저장되고, 이모지를 다시 고르면 지워진다 (2026-12-03)', async () => {
-    const { setLab } = await import('../../data/labsStore');
-    setLab('tripMark', true, { silent: true });
+    updateSettings({ tripMark: true });
     try {
       const user = userEvent.setup();
       renderAt(settingsEntries());
@@ -112,7 +112,7 @@ describe('여행 설정', () => {
         expect((await tripRepo.get(tripId))?.cover.mark).toBe('icon:plane'),
       );
     } finally {
-      setLab('tripMark', false, { silent: true });
+      updateSettings({ tripMark: false });
     }
   });
 

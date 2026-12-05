@@ -20,7 +20,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { TravelTabPanel } from './TravelTabPanel';
 import { isTravelTab, type TravelTabId } from './travelTabs';
 import { useTrip, useTripBookings, useTripItems } from '../../data/hooks';
-import { useLab } from '../../data/labsStore';
 import { TodayShareButton } from './TodayShareButton';
 import { TaxiPickButton } from './TaxiPickButton';
 import { setTravelMode, setTravelPrefs, useTravelMode } from '../../data/travelModeStore';
@@ -48,6 +47,7 @@ import { useTripHolidays } from '../itinerary/useTripHolidays';
 import { useTripPlanItems } from '../itinerary/usePlanView';
 import { OngoingTrip } from '../home/OngoingTrip';
 import { TripStrip } from '../home/TripStrip';
+import { useSettings } from '../../data/settingsStore';
 
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
@@ -116,8 +116,8 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
   const tabParam = params.get('tab');
   const tab = isTravelTab(tabParam) ? tabParam : null;
   const today = todayIn(trip.timezone);
-  const todayShareOn = useLab('todayShare');
-  const taxiOn = useLab('taxiPick');
+  const todayShareOn = useSettings((st) => st.todayShare);
+  const taxiOn = useSettings((st) => st.taxiPick);
   const tomorrow = addDays(today, 1);
   const clock = useMinuteClock(true);
   const now = timeIn(trip.timezone, clock) ?? '00:00';

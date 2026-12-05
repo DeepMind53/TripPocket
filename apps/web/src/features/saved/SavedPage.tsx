@@ -7,7 +7,6 @@ import {
   type SavedPlace,
 } from '@trippocket/shared';
 import { CalendarPlus, Map as MapIcon, MapPin, Trash2, Heart } from 'lucide-react';
-import { useLab } from '../../data/labsStore';
 import { SavedToPlanSheet } from './SavedToPlanSheet';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -28,6 +27,7 @@ import {
   snackbar,
   TopBar,
 } from '../../shared/ui';
+import { useSettings } from '../../data/settingsStore';
 
 // 지도는 열 때만 (첫 화면 크기)
 const SavedMap = lazy(() => import('./SavedMap').then((m) => ({ default: m.SavedMap })));
@@ -68,7 +68,7 @@ function countryName(code: string): string {
  */
 export function SavedPage() {
   const { t } = useTranslation();
-  const toPlanOn = useLab('savedToPlan');
+  const toPlanOn = useSettings((st) => st.savedToPlan);
   const [toPlan, setToPlan] = useState<SavedPlace | null>(null);
   const places = useSavedPlaces();
   const trips = useTrips();

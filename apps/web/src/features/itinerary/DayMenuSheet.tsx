@@ -18,6 +18,7 @@ import { useTimeText } from '../../shared/hooks/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { BottomSheet } from '../../shared/ui';
 import { saveFile } from '../backup/backupUtils';
+import { useSettings } from '../../data/settingsStore';
 
 /** 날짜 메뉴에서 넘어가는 시트 */
 export type DayMenuNext = 'dup-day' | 'lodging-stops' | 'bulk-add' | 'shift-day';
@@ -59,7 +60,7 @@ export function DayMenuSheet({
   const { t } = useTranslation();
   const { time: timeText } = useTimeText();
   // 실험실 (2026-11-13 3차): 여러 일정 붙여 넣기 · 남은 일정 미루기 · 캘린더로 내보내기
-  const bulkOn = useLab('bulkAdd');
+  const bulkOn = useSettings((st) => st.bulkAdd);
   const shiftOn = useLab('shiftDay');
   const icsOn = useLab('calendarExport');
   const dayItems = items.filter((i) => i.date === date);

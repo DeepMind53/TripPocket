@@ -4,7 +4,6 @@ import { Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTripItems } from '../../data/hooks';
-import { useLab } from '../../data/labsStore';
 import { photoRepo } from '../../data/repositories/photoRepo';
 import { saveSkippedPlace } from '../../data/skippedToSaved';
 import { dayRecap } from '../../domain/dayExtras';
@@ -12,6 +11,7 @@ import { useTranslation } from '../../i18n';
 import { runWithToast } from '../../shared/lib/runWithToast';
 import { Button, IconButton, toast } from '../../shared/ui';
 import { closeRecap } from './recapTrip';
+import { useSettings } from '../../data/settingsStore';
 
 /**
  * 여행 회고 카드 (실험실 "여행 회고 카드", docs/35 B13): 귀국 뒤 3일간 홈·기록 탭 맨 위에.
@@ -20,7 +20,7 @@ import { closeRecap } from './recapTrip';
 export function TripRecapCard({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const on = useLab('tripRecap');
+  const on = useSettings((st) => st.tripRecap);
   const items = useTripItems(trip.id);
   const photos = useLiveQuery(() => photoRepo.countByTrip(trip.id), [trip.id]);
   const [closed, setClosed] = useState(false);

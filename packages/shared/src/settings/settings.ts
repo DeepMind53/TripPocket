@@ -91,6 +91,29 @@ export interface Settings {
   bestWalkTime: boolean;
   daylightLeft: boolean;
   shorterOrder: boolean;
+  // 2026-12-05 실험실에서 정식 (사용자 요청 "2,3,6,7 빼고 모두 적용") — 이름은 실험실 id 그대로
+  bulkAdd: boolean;
+  mapLink: boolean;
+  splitBill: boolean;
+  leavePush: boolean;
+  todayShare: boolean;
+  meetup: boolean;
+  tripMark: boolean;
+  restaurantReserve: boolean;
+  bookingDrift: boolean;
+  dayDistance: boolean;
+  luggageHold: boolean;
+  stationToStay: boolean;
+  rainHours: boolean;
+  offlinePrep: boolean;
+  passportWarn: boolean;
+  syncLine: boolean;
+  tripRecap: boolean;
+  savedToPlan: boolean;
+  packCheck: boolean;
+  taxiPick: boolean;
+  cloneTrip: boolean;
+  undatedTrip: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
   /** AI 추천을 열 때 처음 골라 둘 카테고리 */
@@ -139,11 +162,34 @@ export const PLAN_FEATURES = [
   'bestWalkTime',
   'daylightLeft',
   'shorterOrder',
+  'bulkAdd',
+  'mapLink',
+  'splitBill',
+  'leavePush',
+  'todayShare',
+  'meetup',
+  'tripMark',
+  'restaurantReserve',
+  'bookingDrift',
+  'dayDistance',
+  'luggageHold',
+  'stationToStay',
+  'rainHours',
+  'offlinePrep',
+  'passportWarn',
+  'syncLine',
+  'tripRecap',
+  'savedToPlan',
+  'packCheck',
+  'taxiPick',
+  'cloneTrip',
+  'undatedTrip',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 /** 설정 "일정"을 나눈 묶음 (사용자 요청 2026-11-03 — 항목이 많아져 카테고리로) */
 export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeature[] }[] = [
+  // 2026-12-05 다시 나눔 (사용자 요청 — 실험실 22개가 정식이 되어 34 → 56개): 화면 · 일정 만들기 · 준비 · 여행 중 · 알림 · 현지 정보 · 빠른 메뉴
   {
     id: 'view',
     keys: [
@@ -152,27 +198,64 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'dimPastItems',
       'nowScroll',
       'legDistance',
+      'dayDistance',
       'sunTimes',
-      'planB',
-      'tripMode',
       'routeMap',
       'nextStopDayColor',
       'sunsetDark',
+      'tripMark',
+    ],
+  },
+  {
+    id: 'plan',
+    keys: [
+      'planB',
+      'bulkAdd',
+      'mapLink',
+      'shorterOrder',
+      'bookingDrift',
+      'restaurantReserve',
+      'savedToPlan',
+      'cloneTrip',
+      'undatedTrip',
+    ],
+  },
+  {
+    id: 'prep',
+    keys: [
+      'offlineReady',
+      'offlinePrep',
+      'packCheck',
+      'passportWarn',
+      'missingStay',
+      'flightDelay',
+    ],
+  },
+  {
+    id: 'trip',
+    keys: [
+      'tripMode',
+      'leavePush',
+      'todayShare',
+      'meetup',
+      'taxiPick',
+      'splitBill',
       'dayNote',
+      'tripRecap',
     ],
   },
   {
     id: 'notice',
     keys: [
       'nearbyWish',
-      'shorterOrder',
       'checkoutNotice',
+      'luggageHold',
+      'stationToStay',
+      'rainHours',
       'lateNight',
       'dayRecap',
       'placeTips',
-      'missingStay',
-      'offlineReady',
-      'flightDelay',
+      'syncLine',
     ],
   },
   {
@@ -256,6 +339,28 @@ export const SETTINGS_DEFAULTS: Settings = {
   bestWalkTime: false,
   daylightLeft: false,
   shorterOrder: false,
+  bulkAdd: false,
+  mapLink: false,
+  splitBill: false,
+  leavePush: false,
+  todayShare: false,
+  meetup: false,
+  tripMark: false,
+  restaurantReserve: false,
+  bookingDrift: false,
+  dayDistance: false,
+  luggageHold: false,
+  stationToStay: false,
+  rainHours: false,
+  offlinePrep: false,
+  passportWarn: false,
+  syncLine: false,
+  tripRecap: false,
+  savedToPlan: false,
+  packCheck: false,
+  taxiPick: false,
+  cloneTrip: false,
+  undatedTrip: false,
   quickButton: true,
   aiCats: ['food', 'cafe'],
   aiAnchor: 'text',
@@ -317,6 +422,28 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   bestWalkTime: (v): v is boolean => typeof v === 'boolean',
   daylightLeft: (v): v is boolean => typeof v === 'boolean',
   shorterOrder: (v): v is boolean => typeof v === 'boolean',
+  bulkAdd: (v): v is boolean => typeof v === 'boolean',
+  mapLink: (v): v is boolean => typeof v === 'boolean',
+  splitBill: (v): v is boolean => typeof v === 'boolean',
+  leavePush: (v): v is boolean => typeof v === 'boolean',
+  todayShare: (v): v is boolean => typeof v === 'boolean',
+  meetup: (v): v is boolean => typeof v === 'boolean',
+  tripMark: (v): v is boolean => typeof v === 'boolean',
+  restaurantReserve: (v): v is boolean => typeof v === 'boolean',
+  bookingDrift: (v): v is boolean => typeof v === 'boolean',
+  dayDistance: (v): v is boolean => typeof v === 'boolean',
+  luggageHold: (v): v is boolean => typeof v === 'boolean',
+  stationToStay: (v): v is boolean => typeof v === 'boolean',
+  rainHours: (v): v is boolean => typeof v === 'boolean',
+  offlinePrep: (v): v is boolean => typeof v === 'boolean',
+  passportWarn: (v): v is boolean => typeof v === 'boolean',
+  syncLine: (v): v is boolean => typeof v === 'boolean',
+  tripRecap: (v): v is boolean => typeof v === 'boolean',
+  savedToPlan: (v): v is boolean => typeof v === 'boolean',
+  packCheck: (v): v is boolean => typeof v === 'boolean',
+  taxiPick: (v): v is boolean => typeof v === 'boolean',
+  cloneTrip: (v): v is boolean => typeof v === 'boolean',
+  undatedTrip: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>
     Array.isArray(v) &&

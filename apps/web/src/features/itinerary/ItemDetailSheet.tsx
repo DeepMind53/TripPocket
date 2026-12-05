@@ -39,10 +39,10 @@ import { TaxiCard } from '../phrases/TaxiCard';
 import { KIND_ICON } from './itemKinds';
 import { MemoFx } from './MemoFx';
 import { ItemPhotos } from '../photos/ItemPhotos';
-import { useLab } from '../../data/labsStore';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { ReserveSheet } from './ReserveSheet';
+import { useSettings } from '../../data/settingsStore';
 
 export interface ItemDetailSheetProps {
   open: boolean;
@@ -120,7 +120,7 @@ export function ItemDetailSheet({
   // 택시 기사에게 보여 주기 (해외 장소만, docs/20 G4)
   const [taxiOpen, setTaxiOpen] = useState(false);
   // 실험실 "음식점 예약 앱" (2026-12-04): 국내 음식점 예약·검색으로 넣은 맛집만
-  const reserveLab = useLab('restaurantReserve');
+  const reserveLab = useSettings((st) => st.restaurantReserve);
   const [reserveOpen, setReserveOpen] = useState(false);
   const [reviewVersion, setReviewVersion] = useState(0);
   const reviews = useItemReviews(

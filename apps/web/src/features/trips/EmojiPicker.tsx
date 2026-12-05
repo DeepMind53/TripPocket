@@ -1,6 +1,5 @@
 import type { Destination } from '@trippocket/shared';
 import { useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { emojiRows } from '../../shared/lib/emojiRows';
@@ -14,6 +13,7 @@ import {
   TRIP_ICON_NAMES,
 } from '../../shared/lib/tripMark';
 import { TripMark } from '../../shared/ui';
+import { useSettings } from '../../data/settingsStore';
 
 const cell = (on: boolean) =>
   cn(
@@ -46,7 +46,7 @@ export function EmojiPicker({
   color?: string;
 }) {
   const { t } = useTranslation();
-  const lab = useLab('tripMark');
+  const lab = useSettings((st) => st.tripMark);
   const picked = parseTripMark(mark);
   const { country, common } = emojiRows(countryCodes, value);
   const pickEmoji = (e: string) => {

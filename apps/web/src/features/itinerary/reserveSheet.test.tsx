@@ -3,17 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
+import { updateSettings } from '../../data/settingsStore';
 
 beforeEach(async () => {
   await resetLocalDb();
   vi.stubGlobal('fetch', async () => Response.json({}, { status: 404 }));
 });
 afterEach(() => {
-  setLab('restaurantReserve', false, { silent: true });
+  updateSettings({ restaurantReserve: false });
   vi.unstubAllGlobals();
 });
 
@@ -46,7 +46,7 @@ it('음식점 예약 앱 (실험실, 2026-12-04): 실험실을 켜야 보이고,
   expect(screen.queryByRole('button', { name: '예약하기' })).not.toBeInTheDocument();
   first.unmount();
 
-  setLab('restaurantReserve', true, { silent: true });
+  updateSettings({ restaurantReserve: true });
   show();
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: '예약하기' }));

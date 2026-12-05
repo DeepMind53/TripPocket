@@ -2,10 +2,10 @@ import type { Trip } from '@trippocket/shared';
 import { IdCard } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { useLab } from '../../data/labsStore';
 import { usePassportExpiry } from '../../data/passportExpiry';
 import { passportCheck } from '../../domain/passportCheck';
 import { useTranslation } from '../../i18n';
+import { useSettings } from '../../data/settingsStore';
 
 const ASKED = 'tp-passport-ask';
 
@@ -22,7 +22,7 @@ export function PassportBanner({
   };
 }) {
   const { t } = useTranslation();
-  const on = useLab('passportWarn');
+  const on = useSettings((st) => st.passportWarn);
   const expiry = usePassportExpiry((s) => s.value);
   const check = on && !trip.undated ? passportCheck(trip, expiry) : null;
   // 묻는 안내는 이 기기에서 한 번만
