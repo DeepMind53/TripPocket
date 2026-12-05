@@ -1,15 +1,19 @@
 import type { Trip } from '@trippocket/shared';
-import { Compass, Printer, Search, Settings, Share2, Trash2 } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { Compass, CopyPlus, Printer, Search, Settings, Share2, Trash2 } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSettings } from '../../data/settingsStore';
 import { setTravelMode } from '../../data/travelModeStore';
 import { useCanEdit } from '../../data/tripRoles';
 import { useTranslation } from '../../i18n';
+import { useLab } from '../../data/labsStore';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Button } from '../../shared/ui';
 import { deleteTripWithUndo } from './tripActions';
 
+const CloneTripSheet = lazy(async () => ({
+  default: (await import('./CloneTripSheet')).CloneTripSheet,
+}));
 const ShareSheet = lazy(async () => ({
   default: (await import('../share/ShareSheet')).ShareSheet,
 }));
@@ -46,6 +50,8 @@ export function TripMenuSheet({
   const [searchOpen, setSearchOpen] = useRouteSheet(keys.search);
   const travelLab = useSettings((s) => s.tripMode);
   const canEdit = useCanEdit(trip?.id);
+  const cloneOn = useLab('cloneTrip');
+  const [cloneOpen, setCloneOpen] = useState(false);
   const base = trip ? `/trips/${encodeURIComponent(trip.id)}` : '';
   const item = (icon: typeof Search, label: string, onClick: () => void, danger = false) => {
     const Icon = icon;
@@ -79,6 +85,8 @@ export function TripMenuSheet({
               () => void navigate(`${base}/print`, { replace: true }),
             )}
             {item(Share2, t('share.title'), () => switchTo(keys.share))}
+            {/* 실험실 "여행 복제" (docs/35 B19①) */}
+            {cloneOn && item(CopyPlus, t('cloneTrip.menu'), () => setCloneOpen(true))}
             {canEdit && (
               <>
                 {item(
@@ -102,6 +110,18 @@ export function TripMenuSheet({
           </div>
         )}
       </BottomSheet>
+      {trip && cloneOpen && (
+        <Suspense fallback={null}>
+          <CloneTripSheet
+            trip={trip}
+            open
+            onOpenChange={(o) => {
+              setCloneOpen(o);
+              if (!o) setOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
       {trip && searchOpen && (
         <Suspense fallback={null}>
           <TripSearchSheet trip={trip} open={searchOpen} onOpenChange={setSearchOpen} />

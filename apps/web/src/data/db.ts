@@ -148,7 +148,8 @@ export class TripPocketDB extends Dexie {
     // v18 (2026-11-26): 투어·티켓 예약을 기존 일정에 연결(attachedItemId) — 인덱스 없음, 예전 예약은 연결 없음
     this.version(18).stores({});
     // v19 (2026-12-04): 사진 축소판(photos.thumb, docs/35 A2)·일정 음식점 예약 링크(reserveLinks)·
-    // 예약 시각 그대로 두기(bookingDriftOk)·받은 필수 항목 원본(checklistItems.sourceId) — 모두 인덱스 없음, 예전 행은 그대로
+    // 예약 시각 그대로 두기(bookingDriftOk)·받은 필수 항목 원본(checklistItems.sourceId)·날짜 미정 여행(trips.undated, docs/35 B19②)
+    // — 모두 인덱스 없음, 예전 행은 그대로
     this.version(19).stores({});
   }
 }

@@ -1627,6 +1627,14 @@
       "taxiPick": {
         "name": "택시 카드 바로 열기",
         "desc": "오늘 장소를 골라 택시 카드를 열어요"
+      },
+      "cloneTrip": {
+        "name": "여행 복제",
+        "desc": "지난 여행을 틀로 새 여행을 만들어요"
+      },
+      "undatedTrip": {
+        "name": "날짜 미정 여행",
+        "desc": "날짜 없이 가고 싶은 곳만 모아요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3625,5 +3633,22 @@
     "title": "{{trip}} 문서 {{n}}개, 내일 정리돼요",
     "desc": "열어서 받아 두세요",
     "get": "받기"
+  },
+  "cloneTrip": {
+    "menu": "여행 복제",
+    "title": "여행 복제",
+    "name": "새 여행 이름",
+    "start": "시작일",
+    "items": "일정",
+    "checklist": "준비물",
+    "bookings": "예약",
+    "run": "복제",
+    "done": "복제했어요"
+  },
+  "undated": {
+    "later": "날짜는 나중에",
+    "group": "언젠가",
+    "label": "날짜 미정",
+    "setDates": "날짜 정하기"
   }
 }

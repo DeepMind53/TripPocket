@@ -44,7 +44,10 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   const [color, setColor] = useState(trip.cover.color ?? COVER_COLORS[0]);
   const [mark, setMark] = useState(trip.cover.mark);
   const [timezone, setTimezone] = useState(trip.timezone);
-  const [range, setRange] = useState<DateRange>({ start: trip.startDate, end: trip.endDate });
+  // 날짜 미정 여행은 달력을 비워 둔다 — 날짜를 고르면 "날짜 미정"이 풀린다 (docs/35 B19②)
+  const [range, setRange] = useState<DateRange>(
+    trip.undated ? { start: null, end: null } : { start: trip.startDate, end: trip.endDate },
+  );
   const [draft, setDraft] = useState<DateRange>(range);
   const [mode, setMode] = useState<ReflowMode>('keepDayNumber');
   const [saving, setSaving] = useState(false);
@@ -56,7 +59,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   const plan = planReflow(items, trip.startDate, start, end, startChanged ? mode : 'keepDate');
   const today = todayIn();
   // 지난 여행도 고칠 수 있게 달력은 여행 시작 달과 오늘 중 이른 달부터
-  const calendarFrom = trip.startDate < today ? trip.startDate : today;
+  const calendarFrom = !trip.undated && trip.startDate < today ? trip.startDate : today;
 
   // 시간대 → 도시 이름 (시간대마다 도시 목록 전체를 다시 훑지 않게 한 번만 묶는다)
   const cityNamesByTz = useMemo(() => {
@@ -89,6 +92,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
           timezone,
           startDate: start,
           endDate: end,
+          undated: trip.undated && start === trip.startDate ? true : undefined,
           cover: { emoji, color, ...(mark ? { mark } : {}) },
         },
         plan.moves,
@@ -156,21 +160,23 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
               ]}
             />
           )}
-          {(range.start !== trip.startDate || range.end !== trip.endDate) && (
-            <p
-              role="status"
-              className="rounded-btn bg-primary-weak px-3 py-2 text-caption text-fg-sub"
-            >
-              {plan.moves.length === 0
-                ? t('tripSettings.previewNone')
-                : [
-                    plan.shifted > 0 && t('tripSettings.previewShift', { n: plan.shifted }),
-                    plan.toWishlist > 0 && t('tripSettings.previewWish', { n: plan.toWishlist }),
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-            </p>
-          )}
+          {range.start &&
+            range.end &&
+            (range.start !== trip.startDate || range.end !== trip.endDate) && (
+              <p
+                role="status"
+                className="rounded-btn bg-primary-weak px-3 py-2 text-caption text-fg-sub"
+              >
+                {plan.moves.length === 0
+                  ? t('tripSettings.previewNone')
+                  : [
+                      plan.shifted > 0 && t('tripSettings.previewShift', { n: plan.shifted }),
+                      plan.toWishlist > 0 && t('tripSettings.previewWish', { n: plan.toWishlist }),
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+              </p>
+            )}
         </section>
 
         <Field label={t('tripSettings.timezone')}>

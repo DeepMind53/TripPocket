@@ -724,6 +724,19 @@ ${t('offlinePrep.docs', { n: 3 })} · ${t('offlinePrep.audio')} · ${t('offlineP
         `${t('sample.sensoji')}
 ${t('taxiPick.stay')} · ${t('sample.shinjukuHotel')}`,
       );
+    // docs/35 7단계 실험실 (2026-12-05)
+    case 'cloneTrip':
+      return info(
+        t('cloneTrip.title'),
+        `${t('cloneTrip.items')} · ${t('cloneTrip.checklist')} · ${t('cloneTrip.bookings')}
+[${t('cloneTrip.run')}]`,
+      );
+    case 'undatedTrip':
+      return info(
+        t('undated.group'),
+        `${t('sample.trip')} · ${t('undated.label')}
+[${t('undated.setDates')}]`,
+      );
     case 'placeTips':
       return day(
         <>

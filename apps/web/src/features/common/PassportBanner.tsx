@@ -16,12 +16,15 @@ const ASKED = 'tp-passport-ask';
 export function PassportBanner({
   trip,
 }: {
-  trip: Pick<Trip, 'destinations' | 'endDate'> & { id?: string | undefined };
+  trip: Pick<Trip, 'destinations' | 'endDate'> & {
+    id?: string | undefined;
+    undated?: boolean | undefined;
+  };
 }) {
   const { t } = useTranslation();
   const on = useLab('passportWarn');
   const expiry = usePassportExpiry((s) => s.value);
-  const check = on ? passportCheck(trip, expiry) : null;
+  const check = on && !trip.undated ? passportCheck(trip, expiry) : null;
   // 묻는 안내는 이 기기에서 한 번만
   const [ask] = useState(() => {
     try {

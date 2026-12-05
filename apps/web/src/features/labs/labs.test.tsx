@@ -66,10 +66,12 @@ describe('실험실', () => {
       'savedToPlan',
       'packCheck',
       'taxiPick',
+      'cloneTrip',
+      'undatedTrip',
     ]);
-    expect(screen.getAllByRole('switch')).toHaveLength(24);
+    expect(screen.getAllByRole('switch')).toHaveLength(26);
     // 실험마다 [샘플] (사용자 요청 2026-11-10)
-    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(24);
+    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(26);
     // 정식이 됐거나 뺀 것은 실험실에 없다
     for (const name of [
       /현지 공휴일/,

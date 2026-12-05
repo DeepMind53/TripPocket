@@ -3,12 +3,14 @@ import {
   popularCities,
   searchPlaces,
   todayIn,
+  UNDATED_DATE,
   type Destination,
   type PlaceHit,
 } from '@trippocket/shared';
 import { Check, Globe, MapPin, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
+import { useLab } from '../../data/labsStore';
 import { PassportBanner } from '../common/PassportBanner';
 import { useNavigate, useSearchParams } from 'react-router';
 import { tripRepo } from '../../data/repositories/tripRepo';
@@ -35,6 +37,8 @@ export function NewTripPage() {
   const rawStep = Number(params.get('step'));
   const step: Step = rawStep === 2 || rawStep === 3 ? rawStep : 1;
 
+  const undatedOn = useLab('undatedTrip');
+  const [undated, setUndated] = useState(false);
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [range, setRange] = useState<DateRange>({ start: null, end: null });
   const [title, setTitle] = useState<string | null>(null); // null = 아직 안 고침 → 기본 제안 사용
@@ -87,6 +91,7 @@ export function NewTripPage() {
         destinations,
         startDate: range.start,
         endDate: range.end,
+        ...(undated ? { undated: true } : {}),
         timezone,
         cover: { emoji: effectiveEmoji, color, ...(mark ? { mark } : {}) },
       });
@@ -163,10 +168,27 @@ export function NewTripPage() {
                 size="lg"
                 fullWidth
                 disabled={!range.start || !range.end}
-                onClick={() => goTo(3)}
+                onClick={() => {
+                  setUndated(false);
+                  goTo(3);
+                }}
               >
                 {t('common.next')}
               </Button>
+              {/* 실험실 "날짜 미정 여행" (docs/35 B19②): 가고 싶은 곳만 모으는 여행 */}
+              {undatedOn && (
+                <Button
+                  variant="ghost"
+                  fullWidth
+                  onClick={() => {
+                    setUndated(true);
+                    setRange({ start: UNDATED_DATE, end: UNDATED_DATE });
+                    goTo(3);
+                  }}
+                >
+                  {t('undated.later')}
+                </Button>
+              )}
             </div>
           }
         >
@@ -196,7 +218,9 @@ export function NewTripPage() {
         >
           <div className="flex flex-col gap-6">
             {/* 실험실 "여권 만료 경고" (docs/35 B2): 날짜를 고른 뒤 */}
-            {range.end && <PassportBanner trip={{ destinations, endDate: range.end }} />}
+            {range.end && !undated && (
+              <PassportBanner trip={{ destinations, endDate: range.end }} />
+            )}
             <label className="flex flex-col gap-1.5">
               <span className="text-caption font-medium text-fg-sub">{t('newTrip.nameLabel')}</span>
               <input

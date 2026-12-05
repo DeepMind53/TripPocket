@@ -80,7 +80,9 @@ export function TripLayout() {
         singleLine
         {...(trip
           ? {
-              subtitle: `${formatPeriod(trip.startDate, trip.endDate)} · ${formatTripBadge(trip.startDate, trip.endDate, todayIn(trip.timezone))}`,
+              subtitle: trip.undated
+                ? t('undated.label')
+                : `${formatPeriod(trip.startDate, trip.endDate)} · ${formatTripBadge(trip.startDate, trip.endDate, todayIn(trip.timezone))}`,
             }
           : {})}
         backTo="/"

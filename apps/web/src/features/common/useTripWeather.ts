@@ -33,7 +33,8 @@ export const PAST_DAYS = 7;
  * 보내는 정보: 목적지 도시 좌표·날짜뿐
  */
 export function useTripWeather(trip: Trip | undefined): Record<LocalDate, TripDayWeather> {
-  const coords = trip?.destinations.find((d) => d.coords)?.coords;
+  // 날짜 미정 여행은 날씨를 받지 않는다 (docs/35 B19②)
+  const coords = trip?.undated ? undefined : trip?.destinations.find((d) => d.coords)?.coords;
   const dates = trip ? getTripDays(trip.startDate, trip.endDate) : [];
   const air = useSettings((s) => s.airQuality);
   const days = useWeatherDays(coords, trip?.timezone ?? 'Asia/Seoul', dates, air);

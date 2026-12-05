@@ -43,8 +43,11 @@ export function TripList({
   const [menuTrip, setMenuTrip] = useState<Trip | null>(null);
 
   const groups: Record<TripStatus, Trip[]> = { ongoing: [], upcoming: [], past: [] };
+  // 날짜 미정 여행은 "언젠가"로 따로 (docs/35 B19②)
+  const someday: Trip[] = [];
   for (const trip of (trips ?? []).filter((x) => x.id !== exclude)) {
-    groups[getTripStatus(trip.startDate, trip.endDate, todayIn(trip.timezone))].push(trip);
+    if (trip.undated) someday.push(trip);
+    else groups[getTripStatus(trip.startDate, trip.endDate, todayIn(trip.timezone))].push(trip);
   }
   // 다녀온 여행은 최근 것이 위로
   groups.past.reverse();
@@ -85,6 +88,7 @@ export function TripList({
               trips={groups.upcoming}
               onMenu={openMenu}
             />
+            <TripSection title={t('undated.group')} trips={someday} onMenu={openMenu} />
           </>
         )}
         {only === 'past' && (
@@ -178,7 +182,7 @@ export function TripCard({
   const itemCount = useTripItemCount(trip.id);
   const members = useMemberCount(trip.id);
   const role = useTripRole(trip.id);
-  const badge = formatTripBadge(trip.startDate, trip.endDate, today);
+  const badge = trip.undated ? '' : formatTripBadge(trip.startDate, trip.endDate, today);
   const sub = onColor ? 'text-white/85' : 'text-fg-muted';
   return (
     <Tag
@@ -250,12 +254,17 @@ export function TripCard({
                 reserve
                 align="start"
                 className="tabular whitespace-nowrap"
-                items={[
-                  <span key="period">
-                    {formatPeriod(trip.startDate, trip.endDate, today.slice(0, 4))}
-                  </span>,
-                  <span key="length">{formatTripLength(trip.startDate, trip.endDate)}</span>,
-                ]}
+                items={
+                  // 날짜 미정 여행은 기간 대신 한 줄 (docs/35 B19②)
+                  trip.undated
+                    ? [<span key="undated">{t('undated.label')}</span>]
+                    : [
+                        <span key="period">
+                          {formatPeriod(trip.startDate, trip.endDate, today.slice(0, 4))}
+                        </span>,
+                        <span key="length">{formatTripLength(trip.startDate, trip.endDate)}</span>,
+                      ]
+                }
               />
             </span>
           </span>

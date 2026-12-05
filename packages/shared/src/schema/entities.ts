@@ -64,9 +64,17 @@ export const DayPlanSchema = z.object({
 });
 export type DayPlan = z.infer<typeof DayPlanSchema>;
 
+/** 날짜 미정 여행의 날짜 칸 (아주 먼 날 — 늘 '다가오는' 여행) */
+export const UNDATED_DATE = '2999-12-31';
+
 export const TripSchema = z
   .object({
     ...baseFields,
+    /**
+     * 날짜 미정 여행 (실험실 "날짜 미정 여행", docs/35 B19②): 가고 싶은 곳만 모은다. 날짜 칸에는 UNDATED_DATE를 넣어
+     * 날짜를 쓰는 기능(여행 모드·알림·자동 백업 등)이 저절로 건너뛰게 하고, 화면에는 "날짜 미정"으로 보인다
+     */
+    undated: z.optional(z.boolean()),
     title: nonEmpty(60),
     destinations: z.array(DestinationSchema).check(z.maxLength(10)),
     startDate: LocalDateSchema,

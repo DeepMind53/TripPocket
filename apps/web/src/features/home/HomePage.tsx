@@ -50,7 +50,7 @@ export function HomePage() {
     status: getTripStatus(trip.startDate, trip.endDate, todayIn(trip.timezone)),
   }));
   const ongoing = withStatus.find((x) => x.status === 'ongoing')?.trip;
-  const upcoming = withStatus.find((x) => x.status === 'upcoming')?.trip;
+  const upcoming = withStatus.find((x) => x.status === 'upcoming' && !x.trip.undated)?.trip;
   const featured = ongoing ?? upcoming;
   const recap = recapTrip(trips ?? []);
   const passportOn = useLab('passportWarn');

@@ -329,7 +329,8 @@ function PlanView({
   // 기본: 여행 중이면 오늘, 아니면 전체
   const dayParam = params.get('day');
   const filter: DayFilter =
-    dayParam === 'wish'
+    // 날짜 미정 여행은 가고 싶은 곳만 (docs/35 B19②)
+    trip.undated || dayParam === 'wish'
       ? 'wish'
       : dayParam && Number(dayParam) >= 1 && Number(dayParam) <= days.length
         ? Number(dayParam)
@@ -634,6 +635,20 @@ function PlanView({
       {/* 실험실 "여권 만료 경고" (docs/35 B2) */}
       <div className="flex flex-col gap-2 px-5 empty:hidden">
         <PassportBanner trip={trip} />
+        {trip.undated && (
+          <p className="flex items-center justify-between gap-2 rounded-btn bg-bg-subtle px-3 py-2 text-caption text-fg-sub">
+            {t('undated.label')}
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => void navigate(`/trips/${trip.id}/settings`)}
+                className="min-h-8 font-semibold text-primary"
+              >
+                {t('undated.setDates')}
+              </button>
+            )}
+          </p>
+        )}
         <OfflinePrepCard trip={trip} />
       </div>
       {/* 날짜 칩·지도·편집은 스크롤해도 늘 보이게, 켜 둔 지도도 함께 고정 (사용자 요청 2026-10-26).

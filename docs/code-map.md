@@ -70,6 +70,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **소개 슬라이드 (docs/35 A11)**: `features/me/IntroCarousel.tsx` 그림 속 글자는 `sample.intro.*`, 지금 장과 양옆 장만 그린다
 - **5단계 실험실 (docs/35)**: 오프라인 준비 `data/services/offlinePrep.ts`+`common/OfflinePrepCard`(홈·일정 위, 출발 2일 전부터) · 여권 만료 `domain/passportCheck.ts`+`common/PassportBanner`(홈·일정·새 여행) · 동기화 상태 `me/SyncStatus`(`rejected`) · 회고 카드 `records/TripRecapCard`+`recapTrip.ts`(귀국 뒤 3일, 홈·기록) · 저장 장소 넣기 `saved/SavedToPlanSheet` · 준비물 마지막 확인 `checklist/PackCheckSheet` · 택시 `travel/TaxiPickButton`(여행 모드, 해외)
 - **6단계 알림 (docs/35)**: 알림 종류 `flight`·`docs` 추가(shared `PUSH_KINDS`). 필수 항목 기한은 출발 전날 한 번 더(`entry-last:`) · 항공편 변경 `services/flightPush.ts`(30분마다, 출발 6시간 전부터, AirLabs, 마지막 상태 `flight_watch`) · 문서 정리 전 `pushScheduler`(여행 마지막 날 18시, 받은 문서는 `POST /api/attachments/received` → `attachment_received`, 마이그레이션 28) + 홈 `DocsExpiryCard`
+- **7단계 실험실 (docs/35)**: 여행 복제 `data/services/cloneTrip.ts`+`trips/CloneTripSheet`(⋯ 메뉴, 날짜 밀기, 개인 기록·예약번호 빼고) · 날짜 미정 여행: shared `Trip.undated` + 날짜 칸 `UNDATED_DATE`(2999-12-31 — 날짜 기반 기능이 저절로 건너뜀), 여행 목록 "언젠가" 묶음, 일정은 가고 싶은 곳만, 설정에서 날짜를 고르면 풀림
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`
