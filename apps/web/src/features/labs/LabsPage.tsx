@@ -24,8 +24,8 @@ export function LabsPage() {
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line">
-            {LABS.map((id) => (
-              <LabRow key={id} id={id} />
+            {LABS.map((id, i) => (
+              <LabRow key={id} id={id} n={i + 1} />
             ))}
           </ul>
         )}
@@ -35,7 +35,8 @@ export function LabsPage() {
   );
 }
 
-function LabRow({ id }: { id: LabId }) {
+/** n: 목록 번호 (1부터) — 켠 것을 말하거나 고르기 쉽게 (사용자 요청 2026-12-05) */
+function LabRow({ id, n }: { id: LabId; n: number }) {
   const { t } = useTranslation();
   const on = useLab(id);
   const inputId = `lab-${id}`;
@@ -44,7 +45,13 @@ function LabRow({ id }: { id: LabId }) {
   return (
     <li className="flex items-center gap-2 bg-surface px-4 py-3">
       <label htmlFor={inputId} className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body-2 font-medium">{name}</span>
+        <span className="text-body-2 font-medium">
+          {/* 번호는 보기용 — 스위치·샘플 이름은 그대로 */}
+          <span aria-hidden="true" className="tabular mr-1.5 text-fg-muted">
+            {n}.
+          </span>
+          {name}
+        </span>
         <span className="text-caption text-fg-muted">{t(`labs.item.${id}.desc`)}</span>
       </label>
       {/* 켜기 전에 바로 보는 미리보기 (사용자 요청 2026-10-27) */}
