@@ -22,7 +22,7 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
        ▼
 홈 PC: Node.js + Fastify (127.0.0.1:8787, 비밀 헤더 없으면 404)
   로그인(카카오·Google)·동기화·공유·후기·알림·첨부 파일(예약·일정)·숙소 가격 기록·사용 통계
-  SQLite(node:sqlite, 마이그레이션 27) + 첨부 파일 + 암호화 백업(매일 03:00)
+  SQLite(node:sqlite, 마이그레이션 28) + 첨부 파일 + 암호화 백업(매일 03:00)
   외부 API는 모두 services/apiUsage.ts를 거친다: 호출 직전 guardApi(멈춤·한도 확인) + trackApi(기록), 무료량 95%에서 자동 중지
     장소: 국내 네이버 → 카카오 / 해외 Google → 자동완성 → Geoapify
     AI: Gemini → Workers AI → Groq → AI 없이 · 글자 인식: Google Vision → Azure Read (→ 웹이 기기 안에서)

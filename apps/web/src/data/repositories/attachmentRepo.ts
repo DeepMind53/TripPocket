@@ -208,6 +208,17 @@ export const attachmentRepo = {
         // 다음에 다시
       }
     }
+    // 기기에 받아 둔 문서를 서버에 알린다 — 여행 끝 날 "아직 안 받은 문서" 알림에서 빠지게 (docs/35 B10)
+    const got = (await db.attachments.where('tripId').equals(trip.id).toArray())
+      .filter((a) => a.remote && a.blob && remoteIds.has(a.id))
+      .map((a) => a.id)
+      .slice(0, 500);
+    if (got.length)
+      await api('/api/attachments/received', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids: got }),
+      });
     for (const l of before) {
       if (l.remote && !remoteIds.has(l.id)) await db.attachments.delete(l.id);
       else if (!l.remote) {
@@ -216,6 +227,20 @@ export const attachmentRepo = {
         if (cur && !cur.remote) await uploadRow(cur).catch(() => false);
       }
     }
+  },
+
+  /** 서버에만 있고 이 기기에 아직 없는 문서 수 (여행 끝 날 홈 카드, docs/35 B10) — 서버에 못 닿으면 0 */
+  async missingRemote(trip: Pick<Trip, 'id'>): Promise<number> {
+    const res = await api<{ attachments: RemoteAttachment[] }>(
+      `/api/trips/${encodeURIComponent(trip.id)}/attachments`,
+    );
+    if (!res.ok || !Array.isArray(res.data.attachments)) return 0;
+    const local = new Set(
+      (await db.attachments.where('tripId').equals(trip.id).toArray())
+        .filter((a) => a.blob)
+        .map((a) => a.id),
+    );
+    return res.data.attachments.filter((a) => !local.has(a.id)).length;
   },
 
   /** 기기 데이터 정리: 끝난 여행의 문서 (기기에만 있는 것) — 개수·용량 */

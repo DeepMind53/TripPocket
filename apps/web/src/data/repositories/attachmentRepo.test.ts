@@ -110,4 +110,32 @@ describe('예약 문서 서버와 맞추기', () => {
     await attachmentRepo.syncTrip(trip);
     expect(patches).toHaveLength(1);
   });
+
+  it('받은 문서는 서버에 알리고, 서버에만 있는 문서 수를 센다 (docs/35 B10)', async () => {
+    await db.attachments.add(row('a', 1));
+    const posts: string[] = [];
+    const list = (ids: string[]) =>
+      Response.json({
+        attachments: ids.map((id) => ({
+          id,
+          tripId: 't',
+          bookingId: 'b',
+          name: `${id}.pdf`,
+          mime: 'application/pdf',
+          size: 3,
+          createdAt: 'x',
+        })),
+      });
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/received')) {
+        posts.push(String(init?.body));
+        return Response.json({ ok: true });
+      }
+      if (url.endsWith('/attachments')) return list(['a', 'b']);
+      return Response.error();
+    });
+    expect(await attachmentRepo.missingRemote({ id: 't' })).toBe(1);
+    await attachmentRepo.syncTrip(trip);
+    expect(posts[0]).toBe('{"ids":["a"]}');
+  });
 });

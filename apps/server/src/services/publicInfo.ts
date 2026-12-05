@@ -226,6 +226,10 @@ export interface FlightStatus {
   status: string;
   depDelay?: number;
   arrDelay?: number;
+  /** 출발 게이트·예정/예상 출발 "YYYY-MM-DD HH:mm" (현지) — 항공편 변경 알림 (docs/35 B9) */
+  depGate?: string;
+  depTime?: string;
+  depEstimated?: string;
 }
 export function airlabsStatus(flightNo: string, key: string): Promise<FlightStatus | null> {
   return cached(`airlabs:${flightNo}`, 10 * 60_000, async () => {
@@ -238,10 +242,16 @@ export function airlabsStatus(flightNo: string, key: string): Promise<FlightStat
     const n = (v: unknown) => (typeof v === 'number' && v > 0 ? v : undefined);
     const depDelay = n(r.dep_delayed);
     const arrDelay = n(r.arr_delayed);
+    const depGate = str(r.dep_gate);
+    const depTime = str(r.dep_time);
+    const depEstimated = str(r.dep_estimated);
     return {
       status: str(r.status),
       ...(depDelay ? { depDelay } : {}),
       ...(arrDelay ? { arrDelay } : {}),
+      ...(depGate ? { depGate } : {}),
+      ...(depTime ? { depTime } : {}),
+      ...(depEstimated ? { depEstimated } : {}),
     };
   });
 }

@@ -10,7 +10,15 @@ beforeEach(() => {
   localStorage.removeItem('tp-push');
   usePush.setState({
     enabled: false,
-    prefs: { departure: true, entry: true, itemSoon: true, sharing: true, alert: true },
+    prefs: {
+      departure: true,
+      entry: true,
+      itemSoon: true,
+      sharing: true,
+      alert: true,
+      flight: true,
+      docs: true,
+    },
   });
   const sub = {
     endpoint: 'https://push.example/abc',

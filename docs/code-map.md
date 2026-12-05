@@ -35,7 +35,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | `apps/web/public` | `_headers`(CSP·캐시), `_routes.json`(함수가 도는 경로 — 앱 파일 제외), 아이콘·매니페스트 |
 | `apps/server/src/routes` | API. `auth`(소셜 로그인·가입 요청), `me`, `admin`(사용자 관리·API 사용량), `sync`, `share`, `places`, `ai`, `usage`(지도 로드 기록), `routes`(이동 시간), `flights`, `reviews`, `push`, `attachments`(예약 문서·일정 메모 사진·문서), `suggestions`(개선 제안), `alerts`(여행지 특보), `info`(여행지 소개·축제·입국 정보 점검), `lodging`(숙소 최저가: 가격 기록·아고다 찾기·참고 가격), `ocr`(영수증 글자 인식), `vision`(사진 번역·장소·분류), `translate`(개인정보 카드 번역), `stats`(사용 통계) |
 | `apps/server/src/services` | 외부 API 호출. **모든 외부 호출은 `apiUsage.ts`의 `guardApi`/`trackApi`를 거친다** |
-| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 27번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 18번) |
+| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 28번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 19번) |
 | `functions/` | Cloudflare Pages Functions: `_proxy.ts`(→ 홈 서버), `_middleware.ts`(옛 주소 이동) |
 | `ops/` | 홈 PC 설치(`install.ps1`, 작업 스케줄러 S4U)·Funnel·운영 문서·`restart-server.ps1`(바탕화면 "TripPocket 서버 재시작.bat") |
 | `apps/server/.env` | 비밀값·키. 기능별로 묶고 키마다 [유효기간] 안내 (`.env.example`이 같은 틀, 값 비움). 값은 절대 출력·커밋하지 않는다 |
@@ -69,6 +69,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **사진 축소판 (docs/35 A2)**: `photos.thumb`(Dexie v19, 짧은 변 320px, `shared/lib/imageThumb.ts`) — 붙일 때 만들고, 예전 사진은 목록을 열 때 `photoRepo.fillThumbs`. 목록은 `thumb ?? blob` + `loading="lazy"`. 백업 파일에는 넣지 않는다
 - **소개 슬라이드 (docs/35 A11)**: `features/me/IntroCarousel.tsx` 그림 속 글자는 `sample.intro.*`, 지금 장과 양옆 장만 그린다
 - **5단계 실험실 (docs/35)**: 오프라인 준비 `data/services/offlinePrep.ts`+`common/OfflinePrepCard`(홈·일정 위, 출발 2일 전부터) · 여권 만료 `domain/passportCheck.ts`+`common/PassportBanner`(홈·일정·새 여행) · 동기화 상태 `me/SyncStatus`(`rejected`) · 회고 카드 `records/TripRecapCard`+`recapTrip.ts`(귀국 뒤 3일, 홈·기록) · 저장 장소 넣기 `saved/SavedToPlanSheet` · 준비물 마지막 확인 `checklist/PackCheckSheet` · 택시 `travel/TaxiPickButton`(여행 모드, 해외)
+- **6단계 알림 (docs/35)**: 알림 종류 `flight`·`docs` 추가(shared `PUSH_KINDS`). 필수 항목 기한은 출발 전날 한 번 더(`entry-last:`) · 항공편 변경 `services/flightPush.ts`(30분마다, 출발 6시간 전부터, AirLabs, 마지막 상태 `flight_watch`) · 문서 정리 전 `pushScheduler`(여행 마지막 날 18시, 받은 문서는 `POST /api/attachments/received` → `attachment_received`, 마이그레이션 28) + 홈 `DocsExpiryCard`
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`

@@ -69,6 +69,8 @@ describe('알림 (docs/20 G1)', () => {
       itemSoon: false,
       sharing: true,
       alert: true,
+      flight: true,
+      docs: true,
     });
     await call('PUT', '/api/push/subscription', { ...sub, prefs: { itemSoon: true } });
     expect(db.prepare('SELECT COUNT(*) n FROM push_subscriptions').get()).toEqual({ n: 1 });
@@ -92,7 +94,16 @@ describe('알림 (docs/20 G1)', () => {
       destinations: [{ countryCode: 'TH' }],
     });
     let plan = planPushes(db, now);
-    expect(plan.map((p) => p.key).sort()).toEqual(['dep:t:2026-11-01', 'entry:t:TH:arrival']);
+    // 출발 전날이라 기한 알림이 한 번 더 (docs/35 B3)
+    expect(plan.map((p) => p.key).sort()).toEqual([
+      'dep:t:2026-11-01',
+      'entry-last:t:TH:arrival',
+      'entry:t:TH:arrival',
+    ]);
+    expect(plan.find((p) => p.kind === 'entry')?.msg).toMatchObject({
+      title: '디지털 입국카드 (TDAC) 할 때예요',
+      body: '출발 1일 전',
+    });
     // TDAC를 체크하면 빠진다
     record('checklistItems', 'c', 't', { list: 'essentials', text: 'TH:arrival', checked: true });
     plan = planPushes(db, now);
@@ -105,6 +116,63 @@ describe('알림 (docs/20 G1)', () => {
     expect(plan.filter((p) => p.kind === 'itemSoon').map((p) => p.msg.title)).toEqual([
       '11:10 왓포',
     ]);
+  });
+
+  it('여행 마지막 날 저녁: 일행이 올리고 내가 아직 안 받은 문서가 있으면 (docs/35 B10)', async () => {
+    await call('PUT', '/api/push/subscription', sub);
+    db.prepare(
+      "INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES ('t', 'u', 'owner', 'x')",
+    ).run();
+    db.prepare("INSERT INTO users (id, nickname, created_at) VALUES ('f', 'f', 'x')").run();
+    record('trips', 't', null, {
+      id: 't',
+      title: '제주',
+      startDate: '2026-11-01',
+      endDate: '2026-11-03',
+      timezone: 'Asia/Seoul',
+    });
+    const doc = (id: string, owner: string) =>
+      db
+        .prepare(
+          "INSERT INTO attachments (id, trip_id, booking_id, owner_user_id, name, mime, size, created_at) VALUES (?, 't', 'b', ?, 'x.pdf', 'application/pdf', 1, 'x')",
+        )
+        .run(id, owner);
+    doc('00000000-0000-7000-8000-0000000000a1', 'f');
+    doc('00000000-0000-7000-8000-0000000000a2', 'f');
+    doc('mine', 'u');
+    const evening = new Date('2026-11-03T10:00:00Z'); // 한국 19:00
+    const docs = () => planPushes(db, evening).filter((p) => p.kind === 'docs');
+    expect(docs().map((p) => p.msg.title)).toEqual(['제주 문서 2개, 내일 정리돼요']);
+    // 오후 3시면 아직
+    expect(planPushes(db, new Date('2026-11-03T06:00:00Z')).some((p) => p.kind === 'docs')).toBe(
+      false,
+    );
+    // 기기에 받았다고 알리면 빠진다 (내 여행 문서만 남는다)
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/attachments/received',
+      headers: { [PROXY_HEADER]: SECRET, origin: ORIGIN, cookie: `__Host-sid=${sid}` },
+      payload: {
+        ids: ['00000000-0000-7000-8000-0000000000a1', '00000000-0000-7000-8000-0000000000a2'],
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(docs()).toEqual([]);
+    // 내가 멤버가 아닌 여행 문서 id는 남기지 않는다 (인가 누락 방지)
+    db.prepare(
+      "INSERT INTO attachments (id, trip_id, booking_id, owner_user_id, name, mime, size, created_at) VALUES ('00000000-0000-7000-8000-0000000000b1', 'other', 'b', 'f', 'x', 'application/pdf', 1, 'x')",
+    ).run();
+    await app.inject({
+      method: 'POST',
+      url: '/api/attachments/received',
+      headers: { [PROXY_HEADER]: SECRET, origin: ORIGIN, cookie: `__Host-sid=${sid}` },
+      payload: { ids: ['00000000-0000-7000-8000-0000000000b1'] },
+    });
+    expect(
+      db
+        .prepare("SELECT COUNT(*) AS n FROM attachment_received WHERE attachment_id LIKE '%b1'")
+        .get(),
+    ).toEqual({ n: 0 });
   });
 
   it('나갈 시각 (ADR-0013): 시각만 받고, 멤버·그 여행 일정만, 그 시각에 30분 전 알림 대신 한 번', async () => {

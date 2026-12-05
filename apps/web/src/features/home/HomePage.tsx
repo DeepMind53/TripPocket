@@ -23,6 +23,9 @@ const PassportBanner = lazy(async () => ({
 const OfflinePrepCard = lazy(async () => ({
   default: (await import('../common/OfflinePrepCard')).OfflinePrepCard,
 }));
+const DocsExpiryCard = lazy(async () => ({
+  default: (await import('../common/DocsExpiryCard')).DocsExpiryCard,
+}));
 const TripRecapCard = lazy(async () => ({
   default: (await import('../records/TripRecapCard')).TripRecapCard,
 }));
@@ -114,6 +117,8 @@ export function HomePage() {
           {passportOn && featured && <PassportBanner trip={featured} />}
           {/* 실험실 "오프라인 준비" (docs/35 B1): 출발 2일 전부터 */}
           {prepOn && featured && <OfflinePrepCard trip={featured} />}
+          {/* 여행 마지막 날: 내일 정리될 서버 문서 (docs/35 B10) */}
+          {ongoing && <DocsExpiryCard trip={ongoing} />}
           {/* 실험실 "여행 회고 카드" (docs/35 B13): 귀국 뒤 3일 */}
           {recapOn && recap && <TripRecapCard trip={recap} />}
         </Suspense>

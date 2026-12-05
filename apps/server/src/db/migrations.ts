@@ -432,4 +432,21 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX member_notices_user ON member_notices(user_id);
   `,
+  // 28: 항공편 변경 알림이 마지막으로 본 상태 (docs/35 B9) · 일행이 기기에 받은 첨부 문서 (docs/35 B10)
+  `
+  CREATE TABLE flight_watch (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    booking_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    delay INTEGER NOT NULL DEFAULT 0,
+    gate TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, booking_id)
+  );
+  CREATE TABLE attachment_received (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    attachment_id TEXT NOT NULL,
+    PRIMARY KEY (user_id, attachment_id)
+  );
+  `,
 ];

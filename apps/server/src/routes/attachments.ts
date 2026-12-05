@@ -195,6 +195,25 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
     return reply.send(createReadStream(file));
   });
 
+  // 기기에 받아 둔 문서 (docs/35 B10) — 여행 끝 날 "아직 안 받은 문서" 알림에서 빼려고. 내가 멤버인 여행 문서만 남긴다
+  app.post<{ Body: { ids?: unknown } }>('/api/attachments/received', auth, async (req, reply) => {
+    const ids = req.body?.ids;
+    if (
+      !Array.isArray(ids) ||
+      ids.length > 500 ||
+      !ids.every((x) => typeof x === 'string' && safeId(x))
+    )
+      return reply.code(400).send({ error: 'bad_request' });
+    const userId = req.user!.userId;
+    const put = db.prepare(
+      `INSERT OR IGNORE INTO attachment_received (user_id, attachment_id)
+       SELECT ?, a.id FROM attachments a JOIN trip_members m ON m.trip_id = a.trip_id AND m.user_id = ?
+       WHERE a.id = ?`,
+    );
+    for (const id of ids as string[]) put.run(userId, userId, id);
+    return { ok: true };
+  });
+
   // 서버 저장 용량 (설정 → 백업·복원·용량)
   app.get('/api/me/storage', auth, async (req) => storageSummary(db, req.user!.userId));
 
