@@ -165,6 +165,8 @@ export const LEG_MODES = [
   'taxi',
   'bike',
   'other',
+  // 이동 없음 (같은 건물 안 등, 2026-12-06 사용자 요청) — 거리에 넣지 않는다
+  'none',
 ] as const;
 export type LegMode = (typeof LEG_MODES)[number];
 

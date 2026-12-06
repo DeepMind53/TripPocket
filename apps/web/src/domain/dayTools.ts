@@ -252,6 +252,7 @@ export function dayDistance<
   for (const [id, leg] of dayLegs(items, endsOf)) {
     const km = distanceKm(leg.from, leg.to);
     const mode = byId.get(id)?.legMode;
+    if (mode === 'none') continue;
     if (!mode || mode === 'walk') {
       if (km <= FAR_LEG_KM) add(mode ?? 'unset', km);
     } else add(mode, km);

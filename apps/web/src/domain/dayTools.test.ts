@@ -222,6 +222,10 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     const byBus = dayDistance([place('a', A), { ...place('b', B), legMode: 'bus' }], endsOf);
     expect(Object.keys(byBus.byMode)).toEqual(['bus']);
     expect(byBus.walkKm).toBe(0);
+    expect(dayDistance([place('a', A), { ...place('b', B), legMode: 'none' }], endsOf)).toEqual({
+      byMode: {},
+      walkKm: 0,
+    });
   });
 
   it('지도·동선 점: 출발역 다음에 도착역', () => {

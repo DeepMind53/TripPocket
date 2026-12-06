@@ -785,6 +785,7 @@ describe('3단계 실험실 (docs/35)', () => {
       '택시',
       '자전거',
       '기타',
+      '없음',
     ])
       expect(within(sheet).getByRole('button', { name: n })).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '지하철' }));

@@ -52,16 +52,17 @@ export function LegLine({
     <span
       className={
         mode
-          ? 'grid size-7 shrink-0 place-items-center rounded-full bg-bg-subtle text-fg-sub'
-          : 'grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-line text-caption font-semibold text-fg-muted'
+          ? 'relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface text-fg-sub'
+          : 'relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-fg-muted bg-surface text-caption font-semibold text-fg-muted'
       }
     >
       {Icon ? <Icon aria-hidden="true" className="size-4" /> : '?'}
     </span>
   );
-  // 환승 알약 모양 (docs/29 §4.2)
+  // 그날 노선 선 위, 번호 점과 같은 세로줄 (점 중심 = 줄 왼쪽 12px + 점 반지름 12px = 24px, 2026-12-06 사용자 요청).
+  // 버튼 36px의 가운데가 24px에 오게 왼쪽 6px. 칸은 불투명 — 선을 덮는다
   return (
-    <li className="relative flex items-center gap-1.5 py-0.5 pl-10">
+    <li className="relative flex items-center gap-1.5 pl-1.5">
       {onPick ? (
         <button
           type="button"

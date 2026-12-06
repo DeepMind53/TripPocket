@@ -6,6 +6,7 @@ import {
   CarTaxiFront,
   Ellipsis,
   Footprints,
+  Minus,
   Plane,
   TrainFront,
   TrainFrontTunnel,
@@ -23,6 +24,7 @@ export const LEG_MODE_ICON: Record<LegMode, LucideIcon> = {
   taxi: CarTaxiFront,
   bike: Bike,
   other: Ellipsis,
+  none: Minus,
 };
 
 export { LEG_MODES };

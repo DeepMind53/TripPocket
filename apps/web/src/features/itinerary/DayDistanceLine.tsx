@@ -22,7 +22,7 @@ export function DayDistanceLine({
       ? t('tool.timerHM', { h: Math.floor(min / 60), m: min % 60 })
       : t('tool.timerM', { m: min });
   const heavy = walkKm >= HEAVY_WALK_KM;
-  const rides = LEG_MODES.filter((m) => m !== 'walk' && (byMode[m] ?? 0) >= 0.05);
+  const rides = LEG_MODES.filter((m) => m !== 'walk' && m !== 'none' && (byMode[m] ?? 0) >= 0.05);
   // 걷는 구간이 없으면(모두 탈것) 걷기는 빼고 수단별만
   const parts = [
     ...(walkKm >= 0.05 || rides.length === 0
