@@ -1,4 +1,5 @@
 import {
+  addDays,
   findAirport,
   type Booking,
   type ItineraryItem,
@@ -46,14 +47,41 @@ function airportPlace(code: string | undefined): PlanDraft['place'] {
 
 const clip = (s: string) => s.slice(0, 100);
 
+/** 항공: 출발 공항은 출발 2시간 전, 도착 공항은 도착 1시간 뒤 (사용자 요청 2026-12-06) */
+export const AIRPORT_BEFORE_MIN = 120;
+export const AIRPORT_AFTER_MIN = 60;
+
+/** 날짜·시각을 분만큼 옮긴다 — 자정을 넘으면 날짜도 */
+export function shiftTime(
+  date: LocalDate,
+  time: LocalTime,
+  minutes: number,
+): { date: LocalDate; startTime: LocalTime } {
+  let m = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes;
+  let d = date;
+  while (m < 0) {
+    m += 1440;
+    d = addDays(d, -1);
+  }
+  while (m >= 1440) {
+    m -= 1440;
+    d = addDays(d, 1);
+  }
+  const hh = String(Math.floor(m / 60)).padStart(2, '0');
+  const mm = String(m % 60).padStart(2, '0');
+  return { date: d, startTime: `${hh}:${mm}` as LocalTime };
+}
+
 /**
  * 예약 → 일정표에 처음 한 번 넣을 일정 (사용자 요청 2026-10-26).
- * 항공: 출발 공항(탑승 시각) + 도착 공항(도착 시각) — 공항이 지도에 핀으로.
+ * 항공: [출발 공항 — 출발 2시간 전] → [항공편 — 출발 시각] → [도착 공항 — 도착 1시간 뒤] (2026-12-06).
+ * checkinLabel이 없으면 출발 공항 일정은 넣지 않는다. 공항이 지도에 핀으로.
  * 숙소: 체크인 날·체크인 시각. 그 밖: 시작 날·시각
  */
 export function planDraftsFromBooking(
   b: Booking,
   arriveLabel: (airport: string) => string,
+  checkinLabel?: (airport: string) => string,
 ): PlanDraft[] {
   const base = { bookingId: b.id };
   const time = (t: LocalTime | undefined) => (t ? { startTime: t } : {});
@@ -65,27 +93,36 @@ export function planDraftsFromBooking(
       ...(b.start.place ? { from: b.start.place } : {}),
       ...(b.end?.place ? { to: b.end.place } : {}),
     };
-    const out: PlanDraft[] = [
-      {
-        ...base,
-        date: b.start.date,
-        kind: 'transport',
-        title: b.title,
-        ...time(b.start.time),
-        ...(from ? { place: from } : {}),
-        transport,
-      },
-    ];
-    if (b.end && to) {
+    const out: PlanDraft[] = [];
+    // 출발 공항: 출발 2시간 전 (출발 시각을 알 때만)
+    if (checkinLabel && from && b.start.time)
       out.push({
         ...base,
-        date: b.end.date,
+        ...shiftTime(b.start.date, b.start.time, -AIRPORT_BEFORE_MIN),
+        kind: 'transport',
+        title: clip(checkinLabel(from.name ?? b.start.place ?? '')),
+        place: from,
+      });
+    out.push({
+      ...base,
+      date: b.start.date,
+      kind: 'transport',
+      title: b.title,
+      ...time(b.start.time),
+      ...(from ? { place: from } : {}),
+      transport,
+    });
+    // 도착 공항: 도착 1시간 뒤 (입국·짐 찾기)
+    if (b.end && to)
+      out.push({
+        ...base,
+        ...(b.end.time
+          ? shiftTime(b.end.date, b.end.time, AIRPORT_AFTER_MIN)
+          : { date: b.end.date }),
         kind: 'transport',
         title: clip(arriveLabel(to.name ?? b.end.place ?? '')),
-        ...time(b.end.time),
         place: to,
       });
-    }
     return out;
   }
   const mode = MODE[b.kind];
@@ -183,19 +220,33 @@ export function fitPoints<T extends Pick<ItineraryItem, 'kind' | 'bookingId' | '
  * 항공은 출발(이동 정보 있음)·도착 두 일정 — 이동 정보 유무로 짝짓고, 그 밖은 차례대로.
  * 사용자가 지운 일정은 짝이 없으면 다시 만들지 않는다
  */
-export function pairDrafts<T extends Pick<ItineraryItem, 'transport'>>(
-  linked: readonly T[],
-  drafts: readonly PlanDraft[],
-): { item: T; draft: PlanDraft }[] {
+export function pairDrafts<
+  T extends Pick<ItineraryItem, 'transport'> & {
+    place?: { name?: string | undefined } | undefined;
+  },
+>(linked: readonly T[], drafts: readonly PlanDraft[]): { item: T; draft: PlanDraft }[] {
   const left = [...linked];
   const out: { item: T; draft: PlanDraft }[] = [];
-  for (const draft of drafts) {
-    const i = left.findIndex((it) => !!it.transport === !!draft.transport);
-    if (i < 0) continue;
+  const take = (draft: PlanDraft, i: number) => {
     out.push({ item: left[i]!, draft });
     left.splice(i, 1);
+  };
+  const rest: PlanDraft[] = [];
+  // 공항 일정(출발 공항·도착 공항)은 같은 공항끼리 먼저 — 예전 예약(출발 공항 일정 없음)도 도착 일정과 맞게
+  for (const draft of drafts) {
+    const i = left.findIndex(
+      (it) =>
+        !!it.transport === !!draft.transport &&
+        (!!draft.transport || (!!draft.place?.name && it.place?.name === draft.place.name)),
+    );
+    if (i >= 0) take(draft, i);
+    else rest.push(draft);
   }
-  return out;
+  for (const draft of rest) {
+    const i = left.findIndex((it) => !!it.transport === !!draft.transport);
+    if (i >= 0) take(draft, i);
+  }
+  return drafts.flatMap((d) => out.filter((p) => p.draft === d));
 }
 
 /**

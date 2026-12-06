@@ -335,7 +335,11 @@ function BookingForm({
         if (want && want !== b.attachedItemId) await attachBooking(b.id, want);
         else if (!want && b.attachedItemId) await detachBooking(b.id, true);
         // 일정표에 들어간 그 예약 일정도 고친 내용으로 (사용자 요청 2026-10-26) — 연결한 일정은 그대로
-        await syncBookingToPlan(b.id, (airport) => t('plan.arriveAt', { airport }));
+        await syncBookingToPlan(
+          b.id,
+          (airport) => t('plan.arriveAt', { airport }),
+          (airport) => t('plan.checkinAt', { airport }),
+        );
         toast(t('form.saved'));
       } else {
         const want = ATTACH_KINDS.has(input.kind) ? attachTo : '';

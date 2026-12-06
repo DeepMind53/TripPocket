@@ -193,7 +193,11 @@ function PlanView({
   useEffect(() => {
     if (unplanned > 0)
       // 실패하면(화면을 벗어나 DB가 닫힘 등) 다음에 일정을 열 때 다시
-      placeBookingsInPlan(trip.id, (airport) => t('plan.arriveAt', { airport })).catch(() => {});
+      placeBookingsInPlan(
+        trip.id,
+        (airport) => t('plan.arriveAt', { airport }),
+        (airport) => t('plan.checkinAt', { airport }),
+      ).catch(() => {});
   }, [unplanned, trip.id, t]);
   // 일정 메모에 붙인 사진·문서도 서버와 맞춘다 (2026-12-03, 예약 화면과 같은 방식)
   useEffect(() => {

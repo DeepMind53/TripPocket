@@ -81,8 +81,20 @@ describe('예약 → 일정표 (처음 한 번)', () => {
       place: { name: '인천국제공항' },
     });
     expect(dep?.place?.coords?.lat).toBeCloseTo(37.46, 1);
-    expect(arr).toMatchObject({ title: '나리타국제공항 도착', startTime: '11:30' });
+    // 도착 공항은 도착 1시간 뒤 (2026-12-06)
+    expect(arr).toMatchObject({ title: '나리타국제공항 도착', startTime: '12:30' });
     expect(arr?.place?.coords).toBeDefined();
+    // 출발 공항 이름을 주면 출발 2시간 전에 출발 공항 일정이 앞에 (자정 넘으면 전날)
+    const three = planDraftsFromBooking(
+      { ...b, start: { ...b.start, time: '01:00' } },
+      arrive,
+      (a) => `${a} 체크인`,
+    );
+    expect(three.map((d) => [d.date, d.startTime, d.title])).toEqual([
+      ['2026-10-31', '23:00', '인천국제공항 체크인'],
+      ['2026-11-01', '01:00', '대한항공 KE703'],
+      ['2026-11-01', '12:30', '나리타국제공항 도착'],
+    ]);
   });
 
   it('숙소: 체크인 날·체크인 시각, 주소', () => {
@@ -169,7 +181,7 @@ describe('예약 고치면 일정에 반영', () => {
     ];
     expect(pairDrafts(linked, drafts).map((p) => [p.item.id, p.draft.startTime])).toEqual([
       ['dep', '10:00'],
-      ['arr', '12:30'],
+      ['arr', '13:30'],
     ]);
   });
 
@@ -199,4 +211,30 @@ describe('예약 고치면 일정에 반영', () => {
     );
     expect(moved.place).toEqual({ name: '호텔', address: '신주쿠' });
   });
+});
+
+it('예전 예약(출발 공항 일정 없음)은 도착 공항 일정과 공항 이름으로 짝짓고, 새 출발 공항 일정은 만들지 않는다 (2026-12-06)', () => {
+  const flight = {
+    id: 'b',
+    tripId: 't',
+    createdAt: '',
+    updatedAt: '',
+    kind: 'flight',
+    title: 'KE705',
+    start: { date: '2026-10-25', time: '10:00', place: 'ICN' },
+    end: { date: '2026-10-25', time: '12:30', place: 'NRT' },
+  } as Booking;
+  const drafts = planDraftsFromBooking(
+    flight,
+    (a) => `${a} 도착`,
+    (a) => `${a} 체크인`,
+  );
+  const linked = [
+    { id: 'arr', transport: undefined, place: { name: '나리타국제공항' } },
+    { id: 'dep', transport: { mode: 'flight' as const }, place: { name: '인천국제공항' } },
+  ];
+  expect(pairDrafts(linked, drafts).map((p) => [p.item.id, p.draft.title])).toEqual([
+    ['dep', 'KE705'],
+    ['arr', '나리타국제공항 도착'],
+  ]);
 });

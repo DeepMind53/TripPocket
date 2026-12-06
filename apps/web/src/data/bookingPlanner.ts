@@ -19,6 +19,8 @@ const running = new Set<string>();
 export async function placeBookingsInPlan(
   tripId: string,
   arriveLabel: (airport: string) => string,
+  /** 항공 출발 공항 일정 이름 (출발 2시간 전, 2026-12-06) — 없으면 넣지 않는다 */
+  checkinLabel?: (airport: string) => string,
 ): Promise<number> {
   if (running.has(tripId)) return 0;
   running.add(tripId);
@@ -29,7 +31,7 @@ export async function placeBookingsInPlan(
     ]);
     let added = 0;
     for (const b of bookingsToPlan(bookings, items)) {
-      for (const d of planDraftsFromBooking(b, arriveLabel)) {
+      for (const d of planDraftsFromBooking(b, arriveLabel, checkinLabel)) {
         const day = await itemRepo.listByDay(tripId, d.date);
         await itemRepo.create({ tripId, ...d }, timeSlotIndex(day, d.startTime));
         added++;
@@ -50,6 +52,7 @@ export async function placeBookingsInPlan(
 export async function syncBookingToPlan(
   bookingId: string,
   arriveLabel: (airport: string) => string,
+  checkinLabel?: (airport: string) => string,
 ): Promise<number> {
   const booking = await bookingRepo.get(bookingId);
   // 기존 일정에 연결한 투어·티켓은 그 일정을 그대로 둔다 (2026-11-26 사용자 결정)
@@ -57,7 +60,7 @@ export async function syncBookingToPlan(
   const linked = (await itemRepo.listByTrip(booking.tripId)).filter(
     (i) => i.bookingId === bookingId,
   );
-  const pairs = pairDrafts(linked, planDraftsFromBooking(booking, arriveLabel));
+  const pairs = pairDrafts(linked, planDraftsFromBooking(booking, arriveLabel, checkinLabel));
   for (const { item, draft } of pairs) {
     await itemRepo.update(item.id, draftPatch(item, draft));
     if (item.date !== draft.date) {

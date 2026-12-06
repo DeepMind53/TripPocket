@@ -261,7 +261,7 @@ describe('예약', () => {
     expect(line).toHaveTextContent('R-55');
   });
 
-  it('예약은 일정표에 처음 한 번 시각 순 자리에 들어간다 · 밤 비행기는 도착 공항이 다음 날에', async () => {
+  it('예약은 일정표에 처음 한 번 시각 순 자리에 들어간다 · 출발 공항은 2시간 전, 도착 공항은 1시간 뒤 (다음 날) (2026-12-06)', async () => {
     const early = await itemRepo.create({
       tripId,
       date: '2026-10-24',
@@ -284,17 +284,19 @@ describe('예약', () => {
       end: { date: '2026-10-25', time: '02:10', place: 'BKK' },
     });
     renderAt([`/trips/${tripId}/plan?day=all`]);
-    await waitFor(async () => expect(await itemRepo.listByTrip(tripId)).toHaveLength(4));
+    await waitFor(async () => expect(await itemRepo.listByTrip(tripId)).toHaveLength(5));
     const items = await itemRepo.listByTrip(tripId);
     expect(items.map((i) => [i.date, i.startTime, i.title])).toEqual([
       ['2026-10-24', '10:00', early.title],
+      ['2026-10-24', '20:30', '김해국제공항 체크인'],
       ['2026-10-24', '22:30', 'KE123 PUS→BKK'],
       ['2026-10-24', '23:30', late.title],
-      ['2026-10-25', '02:10', '수완나품국제공항 도착'],
+      ['2026-10-25', '03:10', '수완나품국제공항 도착'],
     ]);
     // 공항이 지도에 보이도록 좌표
     expect(items[1]?.place?.coords).toBeDefined();
-    expect(items[3]?.place?.coords).toBeDefined();
+    expect(items[2]?.place?.coords).toBeDefined();
+    expect(items[4]?.place?.coords).toBeDefined();
     // 일정으로 들어간 예약은 위쪽 예약 줄에서 빠진다
     await waitFor(() =>
       expect(
