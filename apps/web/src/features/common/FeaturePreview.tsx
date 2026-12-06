@@ -645,7 +645,7 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
       return day(
         <>
           <div className="px-4">
-            <DayDistanceLine walkKm={11.2} rideKm={120} />
+            <DayDistanceLine byMode={{ unset: 11.2, subway: 8.4, train: 120 }} walkKm={11.2} />
           </div>
           {row(1, '09:00', t('sample.sensoji'))}
           {row(2, '12:00', t('sample.tsukiji'))}

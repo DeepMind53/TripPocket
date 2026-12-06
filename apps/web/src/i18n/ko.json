@@ -1590,7 +1590,7 @@
       },
       "dayDistance": {
         "name": "하루 이동 거리",
-        "desc": "날짜 아래에 걷는 거리·시간과\n기차 거리를 보여요"
+        "desc": "날짜 아래에 걷는 거리와\n이동 수단별 거리를 보여요"
       },
       "luggageHold": {
         "name": "짐 맡기기 안내",
@@ -3558,9 +3558,9 @@
   },
   "dayDistance": {
     "walk": "걷기 {{km}} · 약 {{min}}",
-    "train": "기차 {{km}}",
     "straight": "(직선)",
-    "heavy": "많이 걷는 날"
+    "heavy": "많이 걷는 날",
+    "part": "{{mode}} {{km}}"
   },
   "luggage": {
     "chip": "출발까지 {{h}}시간 · 짐 맡기기",
@@ -3654,5 +3654,21 @@
     "group": "언젠가",
     "label": "날짜 미정",
     "setDates": "날짜 정하기"
+  },
+  "legMode": {
+    "title": "이동 수단",
+    "to": "{{to}}까지",
+    "pickFor": "{{from}}→{{to}}번 이동 수단: {{mode}}",
+    "unset": "안 고름",
+    "clear": "선택 안 함",
+    "walk": "도보",
+    "subway": "지하철",
+    "train": "기차",
+    "car": "자동차",
+    "flight": "비행기",
+    "bus": "버스",
+    "taxi": "택시",
+    "bike": "자전거",
+    "other": "기타"
   }
 }

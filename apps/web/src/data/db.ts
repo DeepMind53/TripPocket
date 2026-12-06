@@ -151,6 +151,8 @@ export class TripPocketDB extends Dexie {
     // 예약 시각 그대로 두기(bookingDriftOk)·받은 필수 항목 원본(checklistItems.sourceId)·날짜 미정 여행(trips.undated, docs/35 B19②)
     // — 모두 인덱스 없음, 예전 행은 그대로
     this.version(19).stores({});
+    // v20 (2026-12-06): 일정 사이 이동 수단(items.legMode) — 인덱스 없음, 예전 일정은 안 고름(?)
+    this.version(20).stores({});
   }
 }
 

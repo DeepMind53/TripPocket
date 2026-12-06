@@ -754,4 +754,45 @@ describe('3단계 실험실 (docs/35)', () => {
       await within(day('1일차 · 10.24 (토)')).findByText(/^걷기 2\.\dkm · 약/),
     ).toBeInTheDocument();
   });
+
+  it('일정 사이 [?]를 눌러 이동 수단을 고르면 그 아이콘만, 하루 이동 거리는 수단별 (2026-12-06)', async () => {
+    const user = userEvent.setup();
+    await updateSettings({ dayDistance: true });
+    const place = (title: string, lat: number, lng: number) =>
+      itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'place',
+        title,
+        place: { name: title, coords: { lat, lng } },
+      });
+    await place('숙소', 35.69, 139.7);
+    await place('센소지', 35.7148, 139.7967);
+    await renderPlan('?day=all');
+    const d1 = day('1일차 · 10.24 (토)');
+    const chip = await within(d1).findByRole('button', { name: '1→2번 이동 수단: 안 고름' });
+    expect(chip).toHaveTextContent('?');
+    expect(within(d1).getByText(/걷기 9\.\d ?km/)).toBeInTheDocument();
+    await user.click(chip);
+    const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
+    for (const n of [
+      '도보',
+      '지하철',
+      '기차',
+      '자동차',
+      '비행기',
+      '버스',
+      '택시',
+      '자전거',
+      '기타',
+    ])
+      expect(within(sheet).getByRole('button', { name: n })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: '지하철' }));
+    const picked = await within(d1).findByRole('button', { name: '1→2번 이동 수단: 지하철' });
+    expect(picked).not.toHaveTextContent('?');
+    expect(picked.querySelector('svg')).not.toBeNull();
+    expect((await itemRepo.listByTrip(tripId))[1]?.legMode).toBe('subway');
+    // 지하철로 간 거리는 걷기에서 빠지고 따로
+    await waitFor(() => expect(within(d1).getByText(/^지하철 9\.\d ?km/)).toBeInTheDocument());
+  });
 });

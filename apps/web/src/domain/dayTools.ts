@@ -1,4 +1,10 @@
-import { distanceKm, type Booking, type Coords, type ItineraryItem } from '@trippocket/shared';
+import {
+  distanceKm,
+  type Booking,
+  type Coords,
+  type ItineraryItem,
+  type LegMode,
+} from '@trippocket/shared';
 
 /** 이보다 먼 구간은 걷거나 대중교통으로 가는 거리가 아니다 (비행기·다른 나라) — 거리·이동 시간 표시에서 뺀다 (km) */
 export const FAR_LEG_KM = 200;
@@ -224,25 +230,35 @@ export const LEAVE_MARGIN_MIN = 10;
 /** 많이 걷는 날 기준 (직선거리 합, docs/35 B6) */
 export const HEAVY_WALK_KM = 10;
 
+/** 하루 이동 거리를 나누는 칸 — 고른 이동 수단, 안 고른 구간은 unset (2026-12-06) */
+export type LegBucket = LegMode | 'unset';
+
 /**
- * 하루 이동 거리 (실험실 "하루 이동 거리", docs/35 B6): 걷는 구간 합 + 기차·버스 구간 합 (모두 직선거리).
- * 다른 나라로 건너가는 먼 구간(FAR_LEG_KM 넘음)은 걷기에서 뺀다
+ * 하루 이동 거리 (설정 "하루 이동 거리", docs/35 B6): 일정 사이 구간을 고른 이동 수단별로 더한다 (모두 직선거리, 2026-12-06).
+ * 기차·버스 예약 구간(출발역 → 도착역)은 기차로. 안 고른 구간·도보는 다른 나라로 건너가는 먼 구간(FAR_LEG_KM 넘음)을 뺀다.
+ * walkKm = 도보 + 안 고른 구간 (많이 걷는 날 판단 — 예전처럼 안 고르면 걷는다고 본다)
  */
 export function dayDistance<
-  T extends Pick<ItineraryItem, 'id' | 'kind' | 'place' | 'transport' | 'bookingId'>,
+  T extends Pick<ItineraryItem, 'id' | 'kind' | 'place' | 'transport' | 'bookingId' | 'legMode'>,
 >(
   items: readonly T[],
   endsOf: (item: T) => StationEnds | null,
-): { walkKm: number; rideKm: number } {
-  let walkKm = 0;
-  for (const leg of dayLegs(items, endsOf).values()) {
+): { byMode: Partial<Record<LegBucket, number>>; walkKm: number } {
+  const byMode: Partial<Record<LegBucket, number>> = {};
+  const add = (k: LegBucket, km: number) => {
+    byMode[k] = (byMode[k] ?? 0) + km;
+  };
+  const byId = new Map(items.map((i) => [i.id, i]));
+  for (const [id, leg] of dayLegs(items, endsOf)) {
     const km = distanceKm(leg.from, leg.to);
-    if (km <= FAR_LEG_KM) walkKm += km;
+    const mode = byId.get(id)?.legMode;
+    if (!mode || mode === 'walk') {
+      if (km <= FAR_LEG_KM) add(mode ?? 'unset', km);
+    } else add(mode, km);
   }
-  let rideKm = 0;
   for (const i of items) {
     const ends = endsOf(i);
-    if (ends?.enter && ends.exit) rideKm += distanceKm(ends.enter, ends.exit);
+    if (ends?.enter && ends.exit) add('train', distanceKm(ends.enter, ends.exit));
   }
-  return { walkKm, rideKm };
+  return { byMode, walkKm: (byMode.walk ?? 0) + (byMode.unset ?? 0) };
 }

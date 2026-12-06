@@ -75,6 +75,7 @@ import { RollingSlot } from '../../shared/ui';
 import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
+import { LegModeSheet } from './LegModeSheet';
 import { ItemRow } from './ItemRow';
 import { SunLine } from './SunLine';
 
@@ -241,6 +242,7 @@ export const DaySection = memo(function DaySection({
   const miniMapOn = useSettings((st) => st.routeMap);
   // 여행 중 오늘: 지난 일정은 여행 모드처럼 접어 둔다 — [지난 일정 N]으로 펼침 (사용자 요청 2026-11-10)
   const [pastOpen, setPastOpen] = useState(false);
+  const [legFor, setLegFor] = useState<ItineraryItem | null>(null);
   const todayPast = isToday ? pastIds : null;
   const folded = todayPast && !pastOpen ? todayPast : null;
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
@@ -435,8 +437,8 @@ export const DaySection = memo(function DaySection({
         </p>
       ))}
       {/* 실험실 "하루 이동 거리" (docs/35 B6): 걷는 거리·시간과 기차 거리 (직선) */}
-      {distance && (distance.walkKm >= 0.05 || distance.rideKm >= 0.05) && (
-        <DayDistanceLine walkKm={distance.walkKm} rideKm={distance.rideKm} />
+      {distance && Object.values(distance.byMode).some((km) => km >= 0.05) && (
+        <DayDistanceLine byMode={distance.byMode} walkKm={distance.walkKm} />
       )}
       {/* 현지 공휴일: 날짜 아래 작은 한 줄 (간단하게, 사용자 요청 2026-10-28) */}
       {holiday && (
@@ -599,8 +601,14 @@ export const DaySection = memo(function DaySection({
                       <LegLine leg={{ from: ends.enter, to: ends.exit }} ride />
                     ) : null;
                   })()}
-                {legTo && items[i + 1] && legTo.get(items[i + 1]!.id) && (
-                  <LegLine leg={legTo.get(items[i + 1]!.id)!} />
+                {/* 일정 사이 이동 수단 [?] — 고른 값은 다음 일정에 (사용자 요청 2026-12-06), 거리는 설정 "다음 장소까지 거리" */}
+                {items[i + 1] && (
+                  <LegLine
+                    leg={legTo?.get(items[i + 1]!.id)}
+                    mode={items[i + 1]!.legMode}
+                    between={{ from: i + 1, to: i + 2 }}
+                    onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
+                  />
                 )}
               </>
             )}
@@ -660,6 +668,7 @@ export const DaySection = memo(function DaySection({
             </li>
           )}
       </ol>
+      {legFor && <LegModeSheet item={legFor} onClose={() => setLegFor(null)} />}
       {/* 더 짧은 순서 (설정 "일정", 2026-11-13 실험실에서 정식) */}
       {date && items.length > 2 && <ShorterOrderHint items={items} />}
       {noteTrip && date && myNotes && (
