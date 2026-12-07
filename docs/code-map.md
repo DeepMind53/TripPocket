@@ -74,6 +74,8 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **실험실 → 설정 정식 (2026-12-05, 사용자 요청 "2,3,6,7 빼고 모두 적용")**: 22개가 설정 "일정" 항목(`PLAN_FEATURES`, 설정 키 = 예전 실험실 id)으로. 실험실에는 남은 일정 미루기·캘린더로 내보내기·단위 바꾸기·타이머만. 일정 기능 묶음은 7개(일정 화면·일정 만들기·여행 준비·여행 중·알림·안내·날씨·현지 정보·빠른 메뉴). 켜 둔 기기는 `migrateGraduatedLabs`, 처음엔 끔 + 접속마다 `PlanFeaturePrompt`가 하나씩 묻는다
 - **항공 예약 → 일정 (2026-12-06)**: `domain/bookingPlan.ts` `planDraftsFromBooking` — [출발 공항 "OO 체크인", 출발 2시간 전] → [항공편, 출발 시각] → [도착 공항 "OO 도착", 도착 1시간 뒤], 자정을 넘으면 날짜도(`shiftTime`). 예약을 고치면 `pairDrafts`가 공항 이름으로 짝지어 맞춘다(예전 예약은 출발 공항 일정을 새로 만들지 않음)
 - **일정 사이 이동 수단 (2026-12-06, 사용자 요청)**: 일정 사이 [?] (`features/itinerary/LegLine.tsx`, 늘 보임) → `LegModeSheet` 9가지(도보·지하철·기차·자동차·비행기·버스·택시·자전거·기타, 선 아이콘 `legModes.ts`). 값은 도착하는 일정 `ItineraryItem.legMode`(shared 스키마, Dexie v20 — 인덱스 없음, 동기화됨). 하루 이동 거리(`domain/dayTools.ts` `dayDistance`)는 수단별 합, 걷기 = 도보 + 안 고른 구간(많이 걷는 날 판단)
+- **시간 입력 (2026-12-07, 사용자 요청)**: `shared/ui/TimeInput.tsx` 시·분 두 칸(시 두 자리 → 분 칸으로, "0930" 붙여 넣기도), 치는 동안 [확인], 시를 비우면 시간 지움. 치는 동안엔 바깥 값으로 덮지 않는다(늦게 돌아온 저장값이 칸을 되돌리던 문제). 테스트는 `test/time.ts` `typeTime`·`timeOf`
+- **주의 — 공용 스키마를 바꾸면 서버도 다시 빌드·재시작**: 서버 동기화가 `parseRecord`(shared zod)로 거르며 모르는 칸을 지운다. 2026-12-07 `legMode`가 옛 서버에서 지워져 고른 이동 수단이 사라졌다
 - **새 설정 항목**: shared `settings/settings.ts`(검사·기본값) → `SettingsPage`
 - **일정 표시 기능 (설정 "일정")**: shared `PLAN_FEATURES`에 추가 + `features/settings/planLabels.ts` + `FeaturePreview` 샘플. 처음엔 끔, `features/me/PlanFeaturePrompt.tsx`가 접속마다 하나씩 묻고 `planPromptSeen`(계정 설정, 서버가 합침)에 남긴다. `planPromptV`가 없는 옛 설정은 모두 끄고 다시 묻는다
 - **앱 안 국내 지도**: 설정 `domesticMap` → `data/mapChoice.ts`(매번 묻기는 메모리에만) → `shared/maps` `chooseProvider`

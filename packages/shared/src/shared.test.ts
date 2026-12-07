@@ -4,6 +4,7 @@ import { dayNumberOf, daysUntil, getTripDays, getTripStatus } from './date/tripD
 import { uuidv7 } from './id/uuidv7';
 import { compareKeys, keyBetween, keysBetween } from './order/fractionalIndex';
 import { ItineraryItemSchema, TripSchema } from './schema/entities';
+import { parseRecord } from './sync/sync';
 
 describe('날짜', () => {
   it('일 단위 더하기·빼기는 월말·연말을 넘어간다', () => {
@@ -149,4 +150,19 @@ describe('스키마', () => {
     expect(ItineraryItemSchema.safeParse({ ...item, startTime: '24:00' }).success).toBe(false);
     expect(ItineraryItemSchema.safeParse({ ...item, kind: 'expense' }).success).toBe(false);
   });
+});
+
+it('동기화 검사는 일정 사이 이동 수단(legMode)을 지우지 않는다 (2026-12-07 — 서버가 옛 검사로 지워 사라지던 문제)', () => {
+  const r = parseRecord('items', {
+    id: uuidv7(),
+    tripId: uuidv7(),
+    date: '2026-12-07',
+    order: 'a',
+    kind: 'place',
+    title: 'A',
+    legMode: 'subway',
+    createdAt: '2026-12-07T00:00:00.000Z',
+    updatedAt: '2026-12-07T00:00:00.000Z',
+  });
+  expect(r?.legMode).toBe('subway');
 });

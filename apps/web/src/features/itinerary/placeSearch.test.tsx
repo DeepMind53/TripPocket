@@ -7,6 +7,7 @@ import { resetLocalDb } from '../../data/dev';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
+import { typeTime } from '../../test/time';
 
 let tripId = '';
 let searches: string[];
@@ -109,7 +110,7 @@ describe('일정 입력 장소 검색', () => {
       expect(within(sheet).getByLabelText('주소')).toHaveValue('도쿄 신주쿠구');
       expect(within(sheet).queryByRole('listbox')).not.toBeInTheDocument();
 
-      await user.type(within(sheet).getByLabelText('시작'), '0930');
+      await typeTime(user, within(sheet).getByLabelText('시작'), '0930');
       await user.click(within(sheet).getByRole('button', { name: /영업시간·평점 보기/ }));
       expect(await within(sheet).findByText('월요일: 오전 10:00~오후 10:00')).toBeInTheDocument();
       expect(await within(sheet).findByRole('alert')).toHaveTextContent(

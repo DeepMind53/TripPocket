@@ -11,6 +11,7 @@ import { Toaster } from '../../shared/ui';
 import { ReadOnlyTripError, setMemberCounts, setTripRoles } from '../../data/tripRoles';
 import { acceptDelete } from '../../test/confirm';
 import { updateSettings } from '../../data/settingsStore';
+import { timeOf, typeTime } from '../../test/time';
 
 let tripId = '';
 
@@ -190,9 +191,9 @@ describe('일정 화면', () => {
     await user.click(within(sheet).getByRole('button', { name: '맛집' }));
     await user.type(within(sheet).getByLabelText('이름'), '이치란 라멘');
     // 맛집을 고르면 시작이 12:00으로 채워진다 (2026-11-04)
-    expect(within(sheet).getByLabelText('시작')).toHaveValue('12:00');
+    expect(timeOf(within(sheet).getByLabelText('시작'))).toBe('12:00');
     await user.clear(within(sheet).getByLabelText('시작'));
-    await user.type(within(sheet).getByLabelText('시작'), '11:30');
+    await typeTime(user, within(sheet).getByLabelText('시작'), '11:30');
     await user.type(within(sheet).getByLabelText('주소'), '신주쿠 3-34-11');
     await user.click(within(sheet).getByRole('button', { name: '일정에 추가' }));
 
@@ -648,7 +649,7 @@ it('일정 상세 오른쪽 위에서 방문 시간을 바로 적는다 (열 때
   const sheet = await screen.findByRole('dialog', { name: '이치란 라멘' });
   const input = within(sheet).getByRole('textbox', { name: '방문 시간' });
   expect(input).not.toHaveFocus();
-  await user.type(input, '1130');
+  await typeTime(user, input, '1130');
   await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBe('11:30'));
   await user.clear(input);
   await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBeUndefined());

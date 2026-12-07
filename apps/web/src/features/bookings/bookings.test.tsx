@@ -9,6 +9,7 @@ import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
 import { acceptDelete } from '../../test/confirm';
+import { timeOf, typeTime } from '../../test/time';
 
 // 캡처 줄이기는 브라우저 그림판이 필요해서 시험에서는 그대로 넘긴다
 vi.mock('../../shared/lib/shrinkImage', () => ({ shrinkImage: async (b: Blob) => b }));
@@ -181,7 +182,7 @@ describe('예약', () => {
     await user.click(await within(sheet).findByRole('option', { name: /KIX/ }));
     await user.type(within(sheet).getByLabelText('출발 터미널'), 'T2');
     await user.type(within(sheet).getByLabelText('도착 터미널'), 'T1');
-    await user.type(within(sheet).getByLabelText('출발 시간'), '0905');
+    await typeTime(user, within(sheet).getByLabelText('출발 시간'), '0905');
     await user.click(within(sheet).getByRole('button', { name: '예약 추가' }));
     expect(await screen.findByText('예약을 추가했어요')).toBeInTheDocument();
     const [saved] = await bookingRepo.listByTrip(tripId);
@@ -201,7 +202,7 @@ describe('예약', () => {
     await user.type(within(sheet).getByLabelText('편명'), 'ke703');
     await user.type(within(sheet).getByLabelText('출발 공항'), 'icn');
     await user.type(within(sheet).getByLabelText('도착 공항'), 'nrt');
-    await user.type(within(sheet).getByLabelText('출발 시간'), '09:10');
+    await typeTime(user, within(sheet).getByLabelText('출발 시간'), '09:10');
     await user.type(within(sheet).getByLabelText('예약번호'), 'AB12CD');
     await user.click(within(sheet).getByRole('button', { name: '예약 추가' }));
 
@@ -227,9 +228,9 @@ describe('예약', () => {
     await user.type(within(sheet).getByLabelText('음식점 이름'), '해운대 암소갈비');
     fireEvent.change(within(sheet).getByLabelText('날짜'), { target: { value: '2026-10-25' } });
     // 새 음식점은 12:00으로 채워져 있다 (2026-11-04)
-    expect(within(sheet).getByLabelText('시간')).toHaveValue('12:00');
+    expect(timeOf(within(sheet).getByLabelText('시간'))).toBe('12:00');
     await user.clear(within(sheet).getByLabelText('시간'));
-    await user.type(within(sheet).getByLabelText('시간'), '19:00');
+    await typeTime(user, within(sheet).getByLabelText('시간'), '19:00');
     await user.type(within(sheet).getByLabelText('인원'), '4');
     await user.type(within(sheet).getByLabelText('예약번호'), 'R-55');
     await user.click(within(sheet).getByRole('button', { name: '예약 추가' }));
@@ -398,7 +399,7 @@ describe('예약', () => {
       within(region('2일차 · 10.25 (일)')).getByRole('button', { name: /2번째 밤 숙소/ }),
     );
     const sheet = await screen.findByRole('dialog', { name: '해운대 호텔' });
-    expect(within(sheet).getByLabelText('방문 시간')).toHaveValue('15:00');
+    expect(timeOf(within(sheet).getByLabelText('방문 시간'))).toBe('15:00');
     expect(within(sheet).getByText('조식 없음')).toBeInTheDocument();
     const dir = within(sheet).getByRole('region', { name: '길찾기' });
     expect(within(dir).getByRole('link', { name: '네이버 지도로 열기' })).toBeInTheDocument();
@@ -591,7 +592,7 @@ describe('편명으로 불러오기', () => {
     expect(within(sheet).getByLabelText('출발 공항')).toHaveValue('ICN');
     expect(within(sheet).getByLabelText('도착 공항')).toHaveValue('HNL');
     expect(within(sheet).getByLabelText('출발 터미널')).toHaveValue('T2');
-    expect(within(sheet).getByLabelText('출발 시간')).toHaveValue('20:30');
+    expect(timeOf(within(sheet).getByLabelText('출발 시간'))).toBe('20:30');
     await user.click(within(sheet).getByRole('button', { name: '예약 추가' }));
     expect(await screen.findByText('예약을 추가했어요')).toBeInTheDocument();
     const [saved] = await bookingRepo.listByTrip(tripId);
@@ -771,7 +772,7 @@ it('드랍: 숙소 → 공항을 고르면 차로 가는 시간으로 추천 출
     expect(await within(sheet).findByText('추천 출발 10:40')).toBeInTheDocument();
     expect(within(sheet).getByText('차로 52분 · 이륙 1시간 전 도착')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '넣기' }));
-    expect(within(sheet).getByLabelText('시간')).toHaveValue('10:40');
+    expect(timeOf(within(sheet).getByLabelText('시간'))).toBe('10:40');
   } finally {
     vi.unstubAllGlobals();
   }
@@ -822,7 +823,7 @@ describe('픽업·드랍 예약 (사용자 요청 2026-10-25)', () => {
     await user.click(within(sheet).getByRole('button', { name: '픽업·드랍' }));
     await user.click(within(sheet).getByRole('button', { name: 'KKday' }));
     expect(within(sheet).getByLabelText('예약 사이트')).toHaveValue('KKday');
-    await user.type(within(sheet).getByLabelText('시간'), '1030');
+    await typeTime(user, within(sheet).getByLabelText('시간'), '1030');
     await user.type(within(sheet).getByLabelText('타는 곳'), '김해공항');
     await user.type(within(sheet).getByLabelText('내리는 곳'), '해운대 호텔');
     await user.type(within(sheet).getByLabelText('인원'), '3');
@@ -978,7 +979,7 @@ it('사진으로 채우기: 읽은 글에서 예약번호·편명·공항·날�
     await waitFor(() => expect(within(sheet).getByLabelText('예약번호')).toHaveValue('AB12CD'));
     expect(within(sheet).getByLabelText('편명')).toHaveValue('KE703');
     expect(within(sheet).getByLabelText('출발 공항')).toHaveValue('ICN');
-    expect(within(sheet).getByLabelText('출발 시간')).toHaveValue('09:00');
+    expect(timeOf(within(sheet).getByLabelText('출발 시간'))).toBe('09:00');
     expect(await screen.findByText(/캡처에서 \d+칸을 채웠어요/)).toBeInTheDocument();
   } finally {
     vi.unstubAllGlobals();
@@ -1020,8 +1021,8 @@ it('사진으로 채우기: 항공 탭에서 숙소 사진을 고르면 숙소�
     await waitFor(() => expect(lodgingChip).toHaveAttribute('aria-pressed', 'true'));
     expect(within(sheet).getByLabelText('숙소 이름')).toHaveValue('Hotel Nikko Kansai Airport');
     expect(within(sheet).getByLabelText('예약번호')).toHaveValue('4821553190');
-    expect(within(sheet).getByLabelText('체크인 시간')).toHaveValue('16:00');
-    expect(within(sheet).getByLabelText('체크아웃 시간')).toHaveValue('10:00');
+    expect(timeOf(within(sheet).getByLabelText('체크인 시간'))).toBe('16:00');
+    expect(timeOf(within(sheet).getByLabelText('체크아웃 시간'))).toBe('10:00');
   } finally {
     vi.unstubAllGlobals();
   }
@@ -1059,10 +1060,10 @@ it('사진으로 채우기: 탑승권 바코드는 기기 안에서 읽고, 시�
     const sheet = screen.getByRole('dialog', { name: '예약 추가' });
     const file = new File([new Uint8Array([1, 2, 3])], 'pass.png', { type: 'image/png' });
     await user.upload(within(sheet).getByLabelText('사진으로 예약 정보 자동 채우기'), file);
-    await waitFor(() => expect(within(sheet).getByLabelText('출발 시간')).toHaveValue('09:00'));
+    await waitFor(() => expect(timeOf(within(sheet).getByLabelText('출발 시간'))).toBe('09:00'));
     expect(within(sheet).getByLabelText('예약번호')).toHaveValue('AB12CD');
     expect(within(sheet).getByLabelText('편명')).toHaveValue('KE703');
-    expect(within(sheet).getByLabelText('도착 시간')).toHaveValue('11:20');
+    expect(timeOf(within(sheet).getByLabelText('도착 시간'))).toBe('11:20');
     expect(await screen.findByText(/탑승권 바코드로 \d+칸을 채웠어요/)).toBeInTheDocument();
     // 사진은 글자 인식으로 보내지 않았다
     expect(urls).not.toContain('/api/ocr');
