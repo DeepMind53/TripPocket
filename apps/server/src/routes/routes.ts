@@ -1,11 +1,29 @@
-import { RouteEtaBody, type RouteEta } from '@trippocket/shared';
+import {
+  LegEtaBody,
+  legMeasure,
+  RouteEtaBody,
+  type LegEta,
+  type RouteEta,
+} from '@trippocket/shared';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
 import { apiAllowed } from '../services/apiUsage';
-import { geoapifyDrive, geoapifyEta, googleDrive, googleEta } from '../services/routes';
-import { ROUTE_DAILY_LIMIT, routeUsageRepo } from '../repositories/routeUsageRepo';
+import {
+  geoapifyDrive,
+  geoapifyEta,
+  geoapifyLeg,
+  googleDrive,
+  googleEta,
+  googleLeg,
+} from '../services/routes';
+import {
+  LEG_DAILY_LIMIT,
+  legUsageRepo,
+  ROUTE_DAILY_LIMIT,
+  routeUsageRepo,
+} from '../repositories/routeUsageRepo';
 
 /**
  * 두 곳 사이 걸어서·대중교통 소요 시간 (+ drive: 자동차 시간·거리, 2026-11-13) (일정 화면 "다음 일정" 바·구간 시간).
@@ -81,5 +99,42 @@ export function routeEtaRoutes(app: FastifyInstance, config: Config, db: Db): vo
         // 웹이 직선거리 어림으로 대신하므로 한도 팝업(api_paused)을 띄우지 않는다 (대체 기능 있음, 2026-10-27)
         .send({ error: 'no_route', api: google ? 'google_routes' : 'geoapify', left })
     );
+  });
+
+  // 일정 사이 이동 수단으로 재기 (사용자 요청 2026-12-07): 고른 뒤 한 번·[다시 재기]만 — 한 사람 하루 50번(길 조회와 따로, 사용자 결정)
+  const legUsage = legUsageRepo(db);
+  app.post('/api/routes/leg', auth, async (req, reply) => {
+    const body = LegEtaBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad_request' });
+    const { from, to, google, modes } = body.data;
+    const measure = legMeasure(modes);
+    if (!measure) return reply.code(400).send({ error: 'bad_request' });
+    reply.header('cache-control', 'no-store');
+    const userId = req.user!.userId;
+    const n = legUsage.used(userId);
+    if (n >= LEG_DAILY_LIMIT)
+      return reply.code(429).send({ error: 'leg_daily', limit: LEG_DAILY_LIMIT, left: 0 });
+    legUsage.bump(userId);
+    const left = LEG_DAILY_LIMIT - n - 1;
+    const gkey = config.GOOGLE_PLACES_KEY;
+    const okey = config.GEOAPIFY_KEY;
+    let eta: LegEta | null = null;
+    if (gkey && apiAllowed('google_routes')) {
+      try {
+        eta = await googleLeg(from, to, measure, gkey);
+      } catch (e) {
+        req.log.warn(`google routes(leg) 실패: ${String(e)}`);
+      }
+    }
+    // Google에 길이 없으면(한국 걷기 등) Google 좌표가 아닐 때만 Geoapify (약관)
+    if (eta?.min === undefined && !google && okey && apiAllowed('geoapify')) {
+      try {
+        eta = await geoapifyLeg(from, to, measure, okey);
+      } catch (e) {
+        req.log.warn(`geoapify routing(leg) 실패: ${String(e)}`);
+      }
+    }
+    // 길이 없어도 200 — 웹은 "경로 없음"과 직선거리
+    return { ...(eta ?? { source: google ? 'google' : 'osm' }), left };
   });
 }

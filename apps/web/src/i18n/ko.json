@@ -3659,7 +3659,6 @@
   },
   "legMode": {
     "title": "이동 수단",
-    "to": "{{to}}까지",
     "pickFor": "{{from}}→{{to}}번 이동 수단: {{mode}}",
     "unset": "안 고름",
     "clear": "선택 안 함",
@@ -3672,6 +3671,14 @@
     "taxi": "택시",
     "bike": "자전거",
     "other": "기타",
-    "none": "없음"
+    "none": "없음",
+    "multi": "대중교통은 여러 개 고를 수 있어요",
+    "done": "확인",
+    "measuring": "재는 중",
+    "noRoute": "경로 없음",
+    "stops": "정류장 {{n}}",
+    "stations": "역 {{n}}",
+    "remeasure": "다시 재기",
+    "transit": "대중교통"
   }
 }

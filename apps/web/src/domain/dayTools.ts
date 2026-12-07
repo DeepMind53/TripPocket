@@ -5,6 +5,7 @@ import {
   type ItineraryItem,
   type LegMode,
 } from '@trippocket/shared';
+import { legModesOf } from './legModes';
 
 /** 이보다 먼 구간은 걷거나 대중교통으로 가는 거리가 아니다 (비행기·다른 나라) — 거리·이동 시간 표시에서 뺀다 (km) */
 export const FAR_LEG_KM = 200;
@@ -231,7 +232,7 @@ export const LEAVE_MARGIN_MIN = 10;
 export const HEAVY_WALK_KM = 10;
 
 /** 하루 이동 거리를 나누는 칸 — 고른 이동 수단, 안 고른 구간은 unset (2026-12-06) */
-export type LegBucket = LegMode | 'unset';
+export type LegBucket = LegMode | 'unset' | 'transit';
 
 /**
  * 하루 이동 거리 (설정 "하루 이동 거리", docs/35 B6): 일정 사이 구간을 고른 이동 수단별로 더한다 (모두 직선거리, 2026-12-06).
@@ -239,7 +240,10 @@ export type LegBucket = LegMode | 'unset';
  * walkKm = 도보 + 안 고른 구간 (많이 걷는 날 판단 — 예전처럼 안 고르면 걷는다고 본다)
  */
 export function dayDistance<
-  T extends Pick<ItineraryItem, 'id' | 'kind' | 'place' | 'transport' | 'bookingId' | 'legMode'>,
+  T extends Pick<
+    ItineraryItem,
+    'id' | 'kind' | 'place' | 'transport' | 'bookingId' | 'legMode' | 'legModes'
+  >,
 >(
   items: readonly T[],
   endsOf: (item: T) => StationEnds | null,
@@ -251,7 +255,10 @@ export function dayDistance<
   const byId = new Map(items.map((i) => [i.id, i]));
   for (const [id, leg] of dayLegs(items, endsOf)) {
     const km = distanceKm(leg.from, leg.to);
-    const mode = byId.get(id)?.legMode;
+    const it = byId.get(id);
+    const modes = it ? legModesOf(it) : [];
+    // 대중교통 여러 개(버스+지하철 등)는 "대중교통" 한 칸으로 (2026-12-07)
+    const mode: LegBucket | undefined = modes.length > 1 ? 'transit' : modes[0];
     if (mode === 'none') continue;
     if (!mode || mode === 'walk') {
       if (km <= FAR_LEG_KM) add(mode ?? 'unset', km);

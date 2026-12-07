@@ -1,4 +1,4 @@
-import type { Coords, RouteEta } from '@trippocket/shared';
+import type { Coords, LegEta, LegMeasure, RouteEta } from '@trippocket/shared';
 import { guardApi, trackApi } from './apiUsage';
 
 /**
@@ -13,6 +13,8 @@ const timeout = () => AbortSignal.timeout(8000);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX = 500;
 const cache = new Map<string, { at: number; eta: RouteEta }>();
+/** 일정 사이 이동 수단 결과 (같은 두 곳·같은 수단은 하루 메모리에만) */
+const legCache = new Map<string, { at: number; eta: LegEta }>();
 
 const key = (a: Coords, b: Coords, provider: string) =>
   [a.lat, a.lng, b.lat, b.lng].map((n) => n.toFixed(4)).join(',') + provider;
@@ -36,6 +38,7 @@ function remember(k: string, eta: RouteEta): RouteEta {
 /** 시험용: 메모리 보관 비우기 */
 export function clearRouteCache(): void {
   cache.clear();
+  legCache.clear();
 }
 
 const kmOf = (meters: number | undefined) =>
@@ -192,4 +195,127 @@ export async function geoapifyDrive(
   const p = d.features?.[0]?.properties;
   const eta: RouteEta = { drive: minutesOf(p?.time), driveKm: kmOf(p?.distance), source: 'osm' };
   return live ? eta : remember(k, eta);
+}
+
+// ── 일정 사이 이동 수단으로 재기 (사용자 요청 2026-12-07) ──
+// Compute Routes Essentials 그대로: 교통 반영(TRAFFIC_AWARE)·경유지 최적화 없음. 대중교통 종류 고르기·단계 정보는
+// Pro 조건이 아니다 (Google SKU 문서의 Pro·Enterprise 조건 목록에 없음, 2026-12-07 확인)
+
+/** 고른 대중교통 → Google allowedTravelModes */
+const TRANSIT_GOOGLE: Record<'bus' | 'subway' | 'train', string[]> = {
+  bus: ['BUS'],
+  subway: ['SUBWAY', 'LIGHT_RAIL'],
+  train: ['TRAIN', 'RAIL'],
+};
+/** 정류장으로 세는 탈것 (나머지는 역) */
+const BUS_TYPES = new Set(['BUS', 'INTERCITY_BUS', 'TROLLEYBUS', 'SHARE_TAXI']);
+
+interface GoogleLegRoute {
+  duration?: string;
+  distanceMeters?: number;
+  legs?: {
+    steps?: {
+      travelMode?: string;
+      transitDetails?: { stopCount?: number; transitLine?: { vehicle?: { type?: string } } };
+    }[];
+  }[];
+}
+
+/** 이동 수단 하나 또는 대중교통 조합 → 시간·거리·정류장·역 (Google Routes) */
+export async function googleLeg(
+  from: Coords,
+  to: Coords,
+  measure: NonNullable<LegMeasure>,
+  apiKey: string,
+): Promise<LegEta> {
+  const via = measure.kind === 'transit' ? measure.via.join('+') : '';
+  const k = key(from, to, `gl:${measure.kind}:${via}`);
+  const hit = legCache.get(k);
+  if (hit && Date.now() - hit.at < DAY_MS) return hit.eta;
+  guardApi('google_routes');
+  trackApi('google_routes');
+  const ll = (c: Coords) => ({ location: { latLng: { latitude: c.lat, longitude: c.lng } } });
+  const travelMode =
+    measure.kind === 'walk'
+      ? 'WALK'
+      : measure.kind === 'bike'
+        ? 'BICYCLE'
+        : measure.kind === 'drive'
+          ? 'DRIVE'
+          : 'TRANSIT';
+  const transit = measure.kind === 'transit';
+  const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'X-Goog-Api-Key': apiKey,
+      'X-Goog-FieldMask': transit
+        ? 'routes.duration,routes.distanceMeters,routes.legs.steps.travelMode,routes.legs.steps.transitDetails.stopCount,routes.legs.steps.transitDetails.transitLine.vehicle.type'
+        : 'routes.duration,routes.distanceMeters',
+    },
+    body: JSON.stringify({
+      origin: ll(from),
+      destination: ll(to),
+      travelMode,
+      ...(transit
+        ? {
+            transitPreferences: {
+              // 가장 빠른 길 (환승 적게·덜 걷기 같은 선호는 두지 않는다)
+              allowedTravelModes: measure.via.flatMap((m) => TRANSIT_GOOGLE[m]),
+            },
+          }
+        : {}),
+    }),
+    signal: timeout(),
+  });
+  if (!res.ok) throw new Error(`google routes ${res.status}`);
+  const r = ((await res.json()) as { routes?: GoogleLegRoute[] }).routes?.[0];
+  let stops = 0;
+  let stations = 0;
+  for (const s of r?.legs?.flatMap((l) => l.steps ?? []) ?? []) {
+    const n = s.transitDetails?.stopCount;
+    if (s.travelMode !== 'TRANSIT' || !n) continue;
+    if (BUS_TYPES.has(s.transitDetails?.transitLine?.vehicle?.type ?? '')) stops += n;
+    else stations += n;
+  }
+  const eta: LegEta = {
+    min: minutesOf(r?.duration ? Number.parseFloat(r.duration) : undefined),
+    km: kmOf(r?.distanceMeters),
+    ...(stops ? { stops } : {}),
+    ...(stations ? { stations } : {}),
+    source: 'google',
+  };
+  if (legCache.size >= CACHE_MAX) legCache.delete(legCache.keys().next().value!);
+  legCache.set(k, { at: Date.now(), eta });
+  return eta;
+}
+
+/** Google에 길이 없을 때(한국 걷기 등) — Google 좌표가 아닐 때만. 대중교통은 OSM 어림 시간만 */
+export async function geoapifyLeg(
+  from: Coords,
+  to: Coords,
+  measure: NonNullable<LegMeasure>,
+  apiKey: string,
+): Promise<LegEta> {
+  guardApi('geoapify');
+  trackApi('geoapify');
+  const mode =
+    measure.kind === 'walk'
+      ? 'walk'
+      : measure.kind === 'bike'
+        ? 'bicycle'
+        : measure.kind === 'drive'
+          ? 'drive'
+          : 'approximated_transit';
+  const url = new URL('https://api.geoapify.com/v1/routing');
+  url.searchParams.set('waypoints', `${from.lat},${from.lng}|${to.lat},${to.lng}`);
+  url.searchParams.set('mode', mode);
+  url.searchParams.set('apiKey', apiKey);
+  const res = await fetch(url, { signal: timeout() });
+  if (!res.ok) throw new Error(`geoapify routing ${res.status}`);
+  const d = (await res.json()) as {
+    features?: { properties?: { time?: number; distance?: number } }[];
+  };
+  const p = d.features?.[0]?.properties;
+  return { min: minutesOf(p?.time), km: kmOf(p?.distance), source: 'osm' };
 }

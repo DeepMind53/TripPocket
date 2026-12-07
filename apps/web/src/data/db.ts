@@ -3,6 +3,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { upgradeToV2 } from './migrations/v2';
 import { upgradeToV6 } from './migrations/v6';
 import { upgradeToV17 } from './migrations/v17';
+import { upgradeToV21 } from './migrations/v21';
 import type {
   Booking,
   ChecklistItem,
@@ -153,6 +154,8 @@ export class TripPocketDB extends Dexie {
     this.version(19).stores({});
     // v20 (2026-12-06): 일정 사이 이동 수단(items.legMode) — 인덱스 없음, 예전 일정은 안 고름(?)
     this.version(20).stores({});
+    // v21 (2026-12-07): 이동 수단 여러 개(items.legModes) — 예전 legMode를 목록으로
+    this.version(21).stores({}).upgrade(upgradeToV21);
   }
 }
 

@@ -1,24 +1,43 @@
-import { distanceKm, formatDistance, walkMinutes, type LegMode } from '@trippocket/shared';
-import { TrainFront } from 'lucide-react';
+import {
+  distanceKm,
+  formatDistance,
+  legMeasure,
+  walkMinutes,
+  type LegMode,
+} from '@trippocket/shared';
+import { RefreshCw, TrainFront } from 'lucide-react';
+import { useEffect } from 'react';
+import { legKey, measureLeg, useLegEtas } from '../../data/api/legEta';
 import { FAR_LEG_KM, type Leg } from '../../domain/dayTools';
 import { useTranslation } from '../../i18n';
+import { cn } from '../../shared/lib/cn';
 import { LEG_MODE_ICON } from './legModes';
 
 /**
- * 일정 사이 한 줄 (사용자 요청 2026-12-06): 이동 수단 칸 — 안 골랐으면 [?], 고르면 그 선 아이콘만. 누르면 고르기.
- * 설정 "다음 장소까지 거리"를 켰으면 옆에 거리 (도보·안 고름이면 걷는 시간도). 역·터미널 예약은 이전 장소 → 출발역,
- * 도착역 → 다음 장소 (2026-12-03). ride = 기차·버스 예약 구간(출발역 → 도착역 직선거리) — 고르기 칸 없음
+ * 일정 사이 한 줄 (사용자 요청 2026-12-06): 그날 노선 선 위 이동 수단 칸 — 안 골랐으면 [?], 고르면 선 아이콘(여러 개면 세로로). 누르면 고르기.
+ * 고른 수단으로 잰 시간·정류장·역·거리 (2026-12-07): 고른 뒤 한 번만 재고, 맨 뒤 [다시 재기]로 다시. 결과는 이 기기에만.
+ * 재지 않는 수단(비행기·기타·없음)이나 재기 전에는 설정 "다음 장소까지 거리"를 켰을 때 직선거리.
+ * ride = 기차·버스 예약 구간(출발역 → 도착역 직선거리) — 고르기 칸 없음
  */
 export function LegLine({
   leg,
   ride = false,
-  mode,
+  modes = [],
+  itemId,
+  google = false,
+  showKm = false,
   onPick,
   between,
 }: {
   leg?: Leg | undefined;
   ride?: boolean;
-  mode?: LegMode | undefined;
+  modes?: readonly LegMode[];
+  /** 도착하는 일정 id — 잰 결과를 이 기기에 둘 열쇠 */
+  itemId?: string;
+  /** 둘 중 하나라도 Google 좌표 (약관상 Google 길찾기만) */
+  google?: boolean;
+  /** 설정 "다음 장소까지 거리" */
+  showKm?: boolean;
   /** 고르기 (고칠 수 없으면 없음) */
   onPick?: (() => void) | undefined;
   /** 몇 번 → 몇 번 사이 (화면 읽기용) */
@@ -26,6 +45,22 @@ export function LegLine({
 }) {
   const { t } = useTranslation();
   const km = leg ? distanceKm(leg.from, leg.to) : null;
+  const measurable = !ride && !!leg && !!itemId && km !== null && km >= 0.05 && !!legMeasure(modes);
+  const key = measurable && leg && itemId ? legKey(itemId, modes, leg.from, leg.to) : null;
+  const result = useLegEtas((s) => (key ? s.results[key] : undefined));
+  const busy = useLegEtas((s) => (key ? !!s.busy[key] : false));
+  const measure = () => {
+    if (!key || !leg) return;
+    void measureLeg(key, { from: leg.from, to: leg.to, google, modes: [...modes] });
+  };
+  // 고른 뒤 한 번만 (잰 결과가 이 기기에 없을 때). 오프라인이면 다음에
+  useEffect(() => {
+    if (!key || !leg || result || !navigator.onLine) return;
+    void measureLeg(key, { from: leg.from, to: leg.to, google, modes: [...modes] });
+    // 열쇠(일정·수단·좌표)가 바뀔 때만 — modes·leg는 열쇠에 들어 있다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, !!result]);
+
   if (ride) {
     if (km === null || km < 0.01) return null;
     return (
@@ -39,26 +74,63 @@ export function LegLine({
       </li>
     );
   }
-  const walking = !mode || mode === 'walk';
-  // 비행기로 건너갈 거리(다른 나라 등)는 걷는 시간을 적지 않는다 (2026-10-27). 같은 곳이면 거리 없음
-  const showKm = km !== null && km >= 0.01 && (!walking || km <= FAR_LEG_KM);
-  const Icon = mode ? LEG_MODE_ICON[mode] : null;
+
   const label = t('legMode.pickFor', {
     from: between?.from ?? '',
     to: between?.to ?? '',
-    mode: mode ? t(`legMode.${mode}`) : t('legMode.unset'),
+    mode: modes.length ? modes.map((m) => t(`legMode.${m}`)).join('+') : t('legMode.unset'),
   });
+  // 여러 개면 아이콘을 노선 선을 따라 세로로 — 칸이 옆으로 넓어지지 않아 선 가운데에 그대로
   const chip = (
     <span
-      className={
-        mode
-          ? 'relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface text-fg-sub'
-          : 'relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-fg-muted bg-surface text-caption font-semibold text-fg-muted'
-      }
+      className={cn(
+        'relative z-[1] flex w-7 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full bg-surface',
+        modes.length
+          ? 'min-h-7 border border-line py-1 text-fg-sub'
+          : 'h-7 border border-dashed border-fg-muted text-caption font-semibold text-fg-muted',
+      )}
     >
-      {Icon ? <Icon aria-hidden="true" className="size-4" /> : '?'}
+      {modes.length
+        ? modes.map((m) => {
+            const Icon = LEG_MODE_ICON[m];
+            return <Icon key={m} aria-hidden="true" className="size-4" />;
+          })
+        : '?'}
     </span>
   );
+
+  const duration = (min: number) =>
+    min >= 60
+      ? t('tool.timerHM', { h: Math.floor(min / 60), m: min % 60 })
+      : t('tool.timerM', { m: min });
+  const eta = result?.eta;
+  const walking = modes.length === 0 || (modes.length === 1 && modes[0] === 'walk');
+  const straight =
+    km !== null && km >= 0.01 && (!walking || km <= FAR_LEG_KM)
+      ? walking
+        ? t('labs.leg', { distance: formatDistance(km), min: walkMinutes(km) })
+        : formatDistance(km)
+      : null;
+  const text = busy
+    ? t('legMode.measuring')
+    : eta && eta.min !== undefined
+      ? [
+          duration(eta.min),
+          eta.stops ? t('legMode.stops', { n: eta.stops }) : null,
+          eta.stations ? t('legMode.stations', { n: eta.stations }) : null,
+          eta.km !== undefined ? formatDistance(eta.km) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : result
+        ? // 길이 없었음 (일본 대중교통 등) — 직선거리
+          [t('legMode.noRoute'), km !== null ? formatDistance(km) : null]
+            .filter(Boolean)
+            .join(' · ')
+        : showKm
+          ? straight
+          : null;
+
   // 그날 노선 선 위, 번호 점과 같은 세로줄 (점 중심 = 줄 왼쪽 12px + 점 반지름 12px = 24px, 2026-12-06 사용자 요청).
   // 버튼 36px의 가운데가 24px에 오게 왼쪽 6px. 칸은 불투명 — 선을 덮는다
   return (
@@ -77,12 +149,16 @@ export function LegLine({
           {chip}
         </span>
       )}
-      {showKm && (
-        <span className="tabular truncate text-caption text-fg-sub">
-          {walking
-            ? t('labs.leg', { distance: formatDistance(km), min: walkMinutes(km) })
-            : formatDistance(km)}
-        </span>
+      {text && <span className="tabular min-w-0 truncate text-caption text-fg-sub">{text}</span>}
+      {measurable && !busy && (
+        <button
+          type="button"
+          aria-label={t('legMode.remeasure')}
+          onClick={measure}
+          className="grid size-9 shrink-0 place-items-center text-fg-muted"
+        >
+          <RefreshCw aria-hidden="true" className="size-3.5" />
+        </button>
       )}
     </li>
   );

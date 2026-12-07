@@ -11,6 +11,7 @@ import { Toaster } from '../../shared/ui';
 import { ReadOnlyTripError, setMemberCounts, setTripRoles } from '../../data/tripRoles';
 import { acceptDelete } from '../../test/confirm';
 import { updateSettings } from '../../data/settingsStore';
+import { useLegEtas } from '../../data/api/legEta';
 import { timeOf, typeTime } from '../../test/time';
 
 let tripId = '';
@@ -756,45 +757,81 @@ describe('3단계 실험실 (docs/35)', () => {
     ).toBeInTheDocument();
   });
 
-  it('일정 사이 [?]를 눌러 이동 수단을 고르면 그 아이콘만, 하루 이동 거리는 수단별 (2026-12-06)', async () => {
+  it('일정 사이 [?]를 눌러 이동 수단을 고르면 그 아이콘만, 잰 시간, 하루 이동 거리는 수단별 (2026-12-06)', async () => {
     const user = userEvent.setup();
-    await updateSettings({ dayDistance: true });
-    const place = (title: string, lat: number, lng: number) =>
-      itemRepo.create({
-        tripId,
-        date: '2026-10-24',
-        kind: 'place',
-        title,
-        place: { name: title, coords: { lat, lng } },
+    useLegEtas.setState({ results: {}, busy: {} });
+    localStorage.removeItem('tp-leg-eta');
+    const legCalls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/routes/leg') {
+        legCalls.push(String(init?.body));
+        return Response.json({
+          min: 32,
+          km: 9.4,
+          stops: 5,
+          stations: 7,
+          source: 'google',
+          left: 49,
+        });
+      }
+      return Response.json({}, { status: 404 });
+    });
+    try {
+      await updateSettings({ dayDistance: true });
+      const place = (title: string, lat: number, lng: number) =>
+        itemRepo.create({
+          tripId,
+          date: '2026-10-24',
+          kind: 'place',
+          title,
+          place: { name: title, coords: { lat, lng } },
+        });
+      await place('숙소', 35.69, 139.7);
+      await place('센소지', 35.7148, 139.7967);
+      await renderPlan('?day=all');
+      const d1 = day('1일차 · 10.24 (토)');
+      const chip = await within(d1).findByRole('button', { name: '1→2번 이동 수단: 안 고름' });
+      expect(chip).toHaveTextContent('?');
+      expect(within(d1).getByText(/걷기 9\.\d ?km/)).toBeInTheDocument();
+      await user.click(chip);
+      const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
+      for (const n of [
+        '도보',
+        '지하철',
+        '기차',
+        '자동차',
+        '비행기',
+        '버스',
+        '택시',
+        '자전거',
+        '기타',
+        '없음',
+      ])
+        expect(within(sheet).getByRole('button', { name: n })).toBeInTheDocument();
+      // 버스·지하철은 함께 고르고 [확인] (2026-12-07)
+      await user.click(within(sheet).getByRole('button', { name: '지하철' }));
+      await user.click(within(sheet).getByRole('button', { name: '버스' }));
+      await user.click(within(sheet).getByRole('button', { name: '확인' }));
+      const picked = await within(d1).findByRole('button', {
+        name: '1→2번 이동 수단: 지하철+버스',
       });
-    await place('숙소', 35.69, 139.7);
-    await place('센소지', 35.7148, 139.7967);
-    await renderPlan('?day=all');
-    const d1 = day('1일차 · 10.24 (토)');
-    const chip = await within(d1).findByRole('button', { name: '1→2번 이동 수단: 안 고름' });
-    expect(chip).toHaveTextContent('?');
-    expect(within(d1).getByText(/걷기 9\.\d ?km/)).toBeInTheDocument();
-    await user.click(chip);
-    const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
-    for (const n of [
-      '도보',
-      '지하철',
-      '기차',
-      '자동차',
-      '비행기',
-      '버스',
-      '택시',
-      '자전거',
-      '기타',
-      '없음',
-    ])
-      expect(within(sheet).getByRole('button', { name: n })).toBeInTheDocument();
-    await user.click(within(sheet).getByRole('button', { name: '지하철' }));
-    const picked = await within(d1).findByRole('button', { name: '1→2번 이동 수단: 지하철' });
-    expect(picked).not.toHaveTextContent('?');
-    expect(picked.querySelector('svg')).not.toBeNull();
-    expect((await itemRepo.listByTrip(tripId))[1]?.legMode).toBe('subway');
-    // 지하철로 간 거리는 걷기에서 빠지고 따로
-    await waitFor(() => expect(within(d1).getByText(/^지하철 9\.\d ?km/)).toBeInTheDocument());
+      expect(picked).not.toHaveTextContent('?');
+      expect(picked.querySelectorAll('svg')).toHaveLength(2);
+      expect((await itemRepo.listByTrip(tripId))[1]).toMatchObject({
+        legModes: ['subway', 'bus'],
+        legMode: 'subway',
+      });
+      // 고른 뒤 한 번만 잰다 — 시간·정류장·역·거리
+      expect(await within(d1).findByText('32분 · 정류장 5 · 역 7 · 9.4km')).toBeInTheDocument();
+      expect(legCalls).toHaveLength(1);
+      expect(JSON.parse(legCalls[0]!)).toMatchObject({ modes: ['subway', 'bus'], google: false });
+      // [다시 재기]로만 다시
+      await user.click(within(d1).getByRole('button', { name: '다시 재기' }));
+      await waitFor(() => expect(legCalls).toHaveLength(2));
+      // 대중교통 조합 거리는 걷기에서 빠지고 "대중교통"으로
+      await waitFor(() => expect(within(d1).getByText(/^대중교통 9\.\d ?km/)).toBeInTheDocument());
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

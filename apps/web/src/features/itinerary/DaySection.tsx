@@ -76,6 +76,7 @@ import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
+import { legModesOf } from '../../domain/legModes';
 import { ItemRow } from './ItemRow';
 import { SunLine } from './SunLine';
 
@@ -191,7 +192,16 @@ export const DaySection = memo(function DaySection({
   // 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)
   const endsOf = (i: ItineraryItem) =>
     stationEnds(i, i.bookingId ? bookingById.get(i.bookingId) : undefined);
-  const legTo = legs ? dayLegs(items, endsOf) : null;
+  // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 거리 글자는 설정 "다음 장소까지 거리"일 때만
+  const allLegs = dayLegs(items, endsOf);
+  const legTo = legs ? allLegs : null;
+  /** 구간 양 끝 중 Google 좌표가 있으면 Google 길찾기만 (약관) */
+  const googleLeg = (i: number) =>
+    items[i + 1]?.place?.coordsSource === 'google' ||
+    items
+      .slice(0, i + 1)
+      .reverse()
+      .find((x) => x.place?.coords)?.place?.coordsSource === 'google';
   // 2026-10-27 정식: 하루 일정 글로 복사·하루 동선 지도
   const copyDayOn = true;
   const dayRouteOn = true;
@@ -604,8 +614,11 @@ export const DaySection = memo(function DaySection({
                 {/* 일정 사이 이동 수단 [?] — 고른 값은 다음 일정에 (사용자 요청 2026-12-06), 거리는 설정 "다음 장소까지 거리" */}
                 {items[i + 1] && (
                   <LegLine
-                    leg={legTo?.get(items[i + 1]!.id)}
-                    mode={items[i + 1]!.legMode}
+                    leg={allLegs.get(items[i + 1]!.id)}
+                    modes={legModesOf(items[i + 1]!)}
+                    itemId={items[i + 1]!.id}
+                    google={googleLeg(i)}
+                    showKm={legs}
                     between={{ from: i + 1, to: i + 2 }}
                     onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
                   />

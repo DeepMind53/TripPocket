@@ -190,3 +190,72 @@ describe('출발 시각 (두 장소 소요 시간)', () => {
     expect(calls.at(-1)!.url).toContain('mode=drive');
   });
 });
+
+describe('일정 사이 이동 수단으로 재기 (2026-12-07)', () => {
+  const leg = (payload: object, cookie: string | null = `__Host-sid=${sid}`) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/routes/leg',
+      headers: { [PROXY_HEADER]: SECRET, origin: ORIGIN, ...(cookie ? { cookie } : {}) },
+      payload,
+    });
+
+  it('로그인 필요', async () => {
+    expect((await leg({ from, to, google: false, modes: ['bus'] }, null)).statusCode).toBe(401);
+  });
+
+  it('버스+지하철 → 그 종류만 허락한 대중교통 길, 정류장·역 수를 센다 (교통 반영 등 Pro 옵션 없음)', async () => {
+    vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), body: String(init?.body ?? ''), headers: {} });
+      return Response.json({
+        routes: [
+          {
+            duration: '1920s',
+            distanceMeters: 9400,
+            legs: [
+              {
+                steps: [
+                  { travelMode: 'WALK' },
+                  {
+                    travelMode: 'TRANSIT',
+                    transitDetails: { stopCount: 5, transitLine: { vehicle: { type: 'BUS' } } },
+                  },
+                  {
+                    travelMode: 'TRANSIT',
+                    transitDetails: { stopCount: 7, transitLine: { vehicle: { type: 'SUBWAY' } } },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    });
+    const res = await leg({ from, to, google: false, modes: ['bus', 'subway'] });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ min: 32, km: 9.4, stops: 5, stations: 7, left: 49 });
+    const body = JSON.parse(calls[0]!.body) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      travelMode: 'TRANSIT',
+      transitPreferences: { allowedTravelModes: ['BUS', 'SUBWAY', 'LIGHT_RAIL'] },
+    });
+    expect(body).not.toHaveProperty('routingPreference');
+    expect(body).not.toHaveProperty('departureTime');
+  });
+
+  it('택시는 차로, 비행기·섞인 조합은 받지 않는다', async () => {
+    const res = await leg({ from, to, google: false, modes: ['taxi'] });
+    expect(res.json()).toMatchObject({ min: 12, km: 5.3 });
+    expect(JSON.parse(calls[0]!.body)).toMatchObject({ travelMode: 'DRIVE' });
+    expect((await leg({ from, to, google: false, modes: ['flight'] })).statusCode).toBe(400);
+    expect((await leg({ from, to, google: false, modes: ['bus', 'taxi'] })).statusCode).toBe(400);
+  });
+
+  it('길 조회와 따로 하루 50번', async () => {
+    db.prepare(
+      "INSERT INTO places_usage (user_id, date, kind, count) VALUES ('u1', ?, 'leg_eta', 50)",
+    ).run(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()));
+    expect((await leg({ from, to, google: false, modes: ['walk'] })).statusCode).toBe(429);
+    expect((await eta({ from, to, google: false })).statusCode).toBe(200);
+  });
+});

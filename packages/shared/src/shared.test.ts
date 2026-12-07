@@ -5,6 +5,7 @@ import { uuidv7 } from './id/uuidv7';
 import { compareKeys, keyBetween, keysBetween } from './order/fractionalIndex';
 import { ItineraryItemSchema, TripSchema } from './schema/entities';
 import { parseRecord } from './sync/sync';
+import { legMeasure } from './places/route';
 
 describe('날짜', () => {
   it('일 단위 더하기·빼기는 월말·연말을 넘어간다', () => {
@@ -165,4 +166,15 @@ it('동기화 검사는 일정 사이 이동 수단(legMode)을 지우지 않는
     updatedAt: '2026-12-07T00:00:00.000Z',
   });
   expect(r?.legMode).toBe('subway');
+});
+
+it('이동 수단 → 재는 방법: 대중교통끼리는 조합, 나머지는 하나만, 비행기·기타·없음은 안 잰다 (2026-12-07)', () => {
+  expect(legMeasure(['bus', 'subway'])).toEqual({ kind: 'transit', via: ['bus', 'subway'] });
+  expect(legMeasure(['walk'])).toEqual({ kind: 'walk' });
+  expect(legMeasure(['taxi'])).toEqual({ kind: 'drive' });
+  expect(legMeasure(['bike'])).toEqual({ kind: 'bike' });
+  expect(legMeasure(['flight'])).toBeNull();
+  expect(legMeasure(['none'])).toBeNull();
+  expect(legMeasure(['bus', 'taxi'])).toBeNull();
+  expect(legMeasure([])).toBeNull();
 });

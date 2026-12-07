@@ -205,8 +205,10 @@ export const ItineraryItemSchema = z.object({
   reserveLinks: z.optional(ReserveLinksSchema),
   /** 연결한 예약과 날짜·시각이 달라도 그대로 두기로 한 예약 시각 "YYYY-MM-DD HH:mm" (docs/35 B5) */
   bookingDriftOk: z.optional(z.string().check(z.maxLength(40))),
-  /** 앞 일정에서 이 일정까지 이동 수단 (2026-12-06) — 없으면 아직 안 고름 */
+  /** 앞 일정에서 이 일정까지 이동 수단 (2026-12-06) — 없으면 아직 안 고름. 2026-12-07부터 legModes[0]과 같게 (예전 앱용) */
   legMode: z.optional(z.enum(LEG_MODES)),
+  /** 고른 이동 수단들 (2026-12-07) — 대중교통(버스·지하철·기차)은 여러 개, 나머지는 하나 */
+  legModes: z.optional(z.array(z.enum(LEG_MODES)).check(z.minLength(1), z.maxLength(3))),
 });
 export type ItineraryItem = z.infer<typeof ItineraryItemSchema>;
 

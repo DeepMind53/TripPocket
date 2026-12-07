@@ -108,7 +108,16 @@ export {
   type PlaceSource,
   type PlaceSummary,
 } from './places/placeSearch';
-export { RouteEtaBody, type Coords, type RouteEta } from './places/route';
+export {
+  LegEtaBody,
+  legMeasure,
+  RouteEtaBody,
+  TRANSIT_LEG_MODES,
+  type Coords,
+  type LegEta,
+  type LegMeasure,
+  type RouteEta,
+} from './places/route';
 export {
   OCR_DAILY_LIMIT,
   OCR_MAX_BYTES,
