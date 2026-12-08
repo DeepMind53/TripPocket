@@ -138,6 +138,47 @@ describe('저장한 장소 (일정과 따로)', () => {
     expect(within(form).getByRole('button', { name: '숙소', pressed: true })).toBeInTheDocument();
   });
 
+  it('일정 추가: 좌표 없는 숙소 예약은 [이날 숙소]를 누를 때 한 번 찾아 지도·거리에 쓴다 (2026-12-08)', async () => {
+    const trip = await lodgingTrip();
+    const searched: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/places/search') {
+        searched.push(JSON.parse(String(init?.body)).q);
+        return Response.json({
+          places: [
+            {
+              source: 'google',
+              id: 'g-shinjuku',
+              name: '신주쿠 호텔',
+              address: '신주쿠 1-1',
+              coords: { lat: 35.69, lng: 139.7 },
+            },
+          ],
+          google: true,
+        });
+      }
+      return Response.json({}, { status: 404 });
+    });
+    const user = userEvent.setup();
+    renderAt(`/trips/${trip.id}/plan?day=1`);
+    await user.click(await screen.findByRole('button', { name: '일정 추가' }));
+    const form = await screen.findByRole('dialog', { name: '일정 추가' });
+    await user.click(await within(form).findByRole('button', { name: /^이날 숙소$/ }));
+    await waitFor(() => expect(searched).toEqual(['신주쿠 호텔']));
+    await user.click(within(form).getByRole('button', { name: '일정에 추가' }));
+    await waitFor(async () => {
+      const items = await db.items.where('tripId').equals(trip.id).toArray();
+      const item = items.find((i) => i.kind === 'lodging' && !i.bookingId);
+      expect(item?.place).toMatchObject({
+        name: '신주쿠 호텔',
+        address: '신주쿠 1-1',
+        coords: { lat: 35.69, lng: 139.7 },
+        coordsSource: 'google',
+        googlePlaceId: 'g-shinjuku',
+      });
+    });
+  });
+
   it('일정 추가: 숙소를 옮기는 날은 [이날 숙소 · 2]에서 고른다', async () => {
     const trip = await lodgingTrip();
     const user = userEvent.setup();

@@ -37,3 +37,24 @@ export async function resolvePlace(p: PlaceSummary): Promise<PlaceSummary> {
   if (!r.ok) return rest;
   return { ...rest, address: r.data.address ?? p.address, coords: r.data.coords };
 }
+
+/**
+ * 이름·주소로 좌표 찾기 (2026-12-08 사용자 신고 — 이름을 직접 쳐서 좌표 없이 만든 숙소 예약을
+ * "이날 숙소"로 넣으면 지도·거리에 안 나왔다). 이름으로 먼저, 없으면 주소로. 못 찾으면 null
+ */
+export async function findPlace(
+  name: string,
+  address: string | undefined,
+  scope: 'domestic' | 'overseas',
+  near?: { lat: number; lng: number },
+): Promise<PlaceSummary | null> {
+  for (const q of [name, address]) {
+    if (!q?.trim()) continue;
+    const r = await placesApi.search(q.trim(), scope, near);
+    const first = r.ok ? r.data.places[0] : undefined;
+    if (!first) continue;
+    const p = await resolvePlace(first);
+    if (p.coords) return p;
+  }
+  return null;
+}

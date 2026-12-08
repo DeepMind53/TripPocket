@@ -1,3 +1,4 @@
+import { findPlace } from '../../data/api/places';
 import { useTrip, useTripItems } from '../../data/hooks';
 import { itemDocKey } from '../../data/repositories/attachmentRepo';
 import { BookingDocs } from '../bookings/BookingDocs';
@@ -305,11 +306,40 @@ function ItemForm({
                       changeKind('lodging');
                       setTitle(b.title);
                       setAddress(b.details?.address ?? '');
-                      setPicked({
+                      // 예약에 좌표가 있으면 예약에서 일정 만들 때처럼 (bookingPlan)
+                      const own: PlaceRef = {
                         name: b.title,
                         ...(b.details?.address ? { address: b.details.address } : {}),
-                        ...(b.start.coords ? { coords: b.start.coords } : {}),
-                      });
+                        ...(b.start.coords
+                          ? { coords: b.start.coords, coordsSource: 'user' as const }
+                          : {}),
+                      };
+                      setPicked(own);
+                      if (b.start.coords || !navigator.onLine) return;
+                      // 이름만 쳐서 만든 예약은 좌표가 없다 → 한 번 찾아 채운다 (지도 핀·이동 거리)
+                      const scope = trip && !isDomesticTrip(trip) ? 'overseas' : 'domestic';
+                      void findPlace(b.title, b.details?.address, scope, near)
+                        .catch(() => null)
+                        .then((p) => {
+                          if (!p?.coords) return;
+                          const coords = p.coords;
+                          // 그새 다른 장소를 골랐으면 덮지 않는다
+                          setPicked((cur) =>
+                            cur && cur.name === own.name && !cur.coords
+                              ? {
+                                  ...own,
+                                  coords,
+                                  coordsSource: p.source,
+                                  ...(p.source === 'google'
+                                    ? {
+                                        googlePlaceId: p.id,
+                                        coordsFetchedAt: new Date().toISOString(),
+                                      }
+                                    : {}),
+                                }
+                              : cur,
+                          );
+                        });
                     }}
                   />
                 )
