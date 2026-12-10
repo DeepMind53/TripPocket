@@ -33,21 +33,27 @@ beforeEach(async () => {
 });
 
 describe('실험실', () => {
-  it('마이 → 실험실: 2026-11-13 3차 실제 기능 7개 + 2026-11-25 여행 모드 3개 + 2026-12-03 여행 아이콘·도장, 모두 [샘플], 켜면 이 기기에 저장', async () => {
+  it('마이 → 실험실: 2026-12-11 아이디어 12개, 모두 [샘플], 켜면 이 기기에 저장 (2026-12-10 남은 4개는 뺐다)', async () => {
     const user = userEvent.setup();
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
-    const sw = await screen.findByRole('switch', { name: /타이머/ });
+    expect(LABS).toHaveLength(12);
+    const sw = await screen.findByRole('switch', { name: /도움말 검색/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
-    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ quickTimer: true });
-    expect(LABS).toEqual(['shiftDay', 'calendarExport', 'unitConvert', 'quickTimer']);
-    expect(screen.getAllByRole('switch')).toHaveLength(4);
-    // 항목마다 1부터 번호 (사용자 요청 2026-12-05)
-    expect(screen.getByText('1.')).toBeInTheDocument();
-    expect(screen.getByText('4.')).toBeInTheDocument();
-    // 실험마다 [샘플] (사용자 요청 2026-11-10)
-    expect(screen.getAllByRole('button', { name: / 샘플$/ })).toHaveLength(4);
+    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ helpSearch: true });
+    expect(screen.getAllByRole('switch')).toHaveLength(12);
+    expect(screen.getByText('12.')).toBeInTheDocument();
+    // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다
+    const samples = screen.getAllByRole('button', { name: / 샘플$/ });
+    expect(samples).toHaveLength(12);
+    for (const b of samples) {
+      await user.click(b);
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+    expect(screen.getByRole('button', { name: '샘플 테스트' })).toBeInTheDocument();
     // 정식이 됐거나 뺀 것은 실험실에 없다
     for (const name of [
       /현지 공휴일/,
@@ -81,9 +87,14 @@ describe('실험실', () => {
       /더 짧은 순서/,
       /예약 날짜 점검/,
       /몇 년 전 오늘/,
+      // 2026-12-10 뺐다
+      /타이머/,
+      /단위 바꾸기/,
+      /미루기/,
+      /캘린더/,
     ])
       expect(screen.queryByRole('switch', { name })).toBeNull();
-    setLab('quickTimer', false);
+    setLab('helpSearch', false);
   });
 
   it('정식: 날씨 주의 그림·현지 공휴일·늦은 귀가 + 실험: 장소 맞춤 팁', async () => {

@@ -24,6 +24,7 @@ export function ItemRow({
   arrivalColor,
   nearLodging = false,
   rideDistance,
+  changed = false,
   onOpen,
   onVisit,
   onConfirmFlight,
@@ -58,6 +59,8 @@ export function ItemRow({
   nearLodging?: boolean | undefined;
   /** 기차·버스 출발역 → 도착역 직선거리 글 (표 점선 위, 2026-12-10) */
   rideDistance?: string | undefined;
+  /** 실험실 "새로 바뀐 일정 표시": 일행·다른 기기에서 바뀐 뒤 아직 안 열어 봄 */
+  changed?: boolean;
   onOpen: () => void;
 }) {
   const { time, wide } = useTimeText();
@@ -240,6 +243,12 @@ export function ItemRow({
               )}
             >
               {item.title}
+              {changed && (
+                <span className="ml-1 inline-flex items-center gap-1 align-middle text-micro font-normal text-primary">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+                  {t('idea.changed')}
+                </span>
+              )}
               {/* 공항 픽업·드랍은 예약처를 제목 옆에 (사용자 요청 2026-10-27) */}
               {booking?.kind === 'transfer' && booking.provider && (
                 <span className="text-body-2 font-normal text-fg-sub"> ({booking.provider})</span>

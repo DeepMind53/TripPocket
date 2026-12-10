@@ -21,6 +21,7 @@ import { db, toDomain } from '../db';
  */
 export { useSync, type SyncState } from './syncStore';
 import { useSync } from './syncStore';
+import { markChanged } from '../changedItems';
 
 const LAST_REV = 'lastRev';
 const USER_ID = 'userId';
@@ -190,6 +191,8 @@ async function push(): Promise<Step> {
 async function pull(): Promise<Step> {
   const fill = !(await getSyncValue<boolean>(OWNER_FILL));
   let since = fill ? 0 : ((await getSyncValue<number>(LAST_REV)) ?? 0);
+  // 처음부터 받는 중이면(새 기기·다시 받기) 바뀐 일정으로 세지 않는다
+  const incremental = since > 0;
   for (;;) {
     const res = await api<PullResult>(`/api/sync/pull?since=${since}&limit=${SYNC_BATCH}`);
     if (!res.ok) return fail(res.reason);
@@ -198,10 +201,19 @@ async function pull(): Promise<Step> {
     // 주인이 떠나 내가 새 주인이 됨 (docs/35 A7) — 서버가 한 번만 내려준다
     for (const n of res.data.notices ?? [])
       if (n.kind === 'ownerLeft') toast(t('share.ownerLeft', { name: n.from }));
+    // 실험실 "새로 바뀐 일정 표시": 처음 받기가 아닐 때, 이 기기와 다른 내용으로 온 일정
+    const changedIds: string[] = [];
     await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
       for (const c of res.data.changes) {
         const local = await table(c.table).get(c.record.id);
         if (local?.dirty) continue; // 기기에서 고친 것이 이긴다 (다음 push)
+        if (
+          c.table === 'items' &&
+          incremental &&
+          !c.record.deletedAt &&
+          local?.updatedAt !== (c.record as Row).updatedAt
+        )
+          changedIds.push(c.record.id);
         if (isExpiredTombstone(c.record)) {
           await table(c.table).delete(c.record.id);
           continue;
@@ -212,6 +224,7 @@ async function pull(): Promise<Step> {
       since = res.data.nextRev;
       await setSyncValue(LAST_REV, since);
     });
+    markChanged(changedIds);
     if (!res.data.hasMore) {
       if (fill) await dropUnownedChecklist();
       return true;

@@ -1,5 +1,5 @@
 import type { LocalDate } from '@trippocket/shared';
-import { ScanText } from 'lucide-react';
+import { ClipboardPaste, ScanText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
   guessBookingKind,
@@ -9,7 +9,8 @@ import {
 } from '../../domain/bookingScan';
 import { useTranslation } from '../../i18n';
 import { shrinkImage } from '../../shared/lib/shrinkImage';
-import { Button, toast } from '../../shared/ui';
+import { BottomSheet, Button, toast } from '../../shared/ui';
+import { useLab } from '../../data/labsStore';
 
 /** 브라우저 바코드 읽기 (Android Chrome 등 — 없는 브라우저는 글자 인식으로) */
 type Detector = { detect: (img: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
@@ -60,8 +61,58 @@ export function BookingScanButton({
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // 실험실 "예약 글 붙여 넣기" (2026-12-11): 메일·문자 글을 같은 해석기로 — 인터넷 요청 없음
+  const pasteOn = useLab('pasteBooking');
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState('');
   return (
     <>
+      {pasteOn && (
+        <>
+          <Button
+            variant="secondary"
+            fullWidth
+            leading={<ClipboardPaste aria-hidden="true" className="size-4" />}
+            onClick={() => setPasteOpen(true)}
+          >
+            {t('idea.pasteButton')}
+          </Button>
+          <BottomSheet open={pasteOpen} onOpenChange={setPasteOpen} title={t('idea.pasteTitle')}>
+            <div className="flex flex-col gap-3 pb-2">
+              <p className="text-caption text-fg-muted">{t('idea.pasteHint')}</p>
+              <textarea
+                aria-label={t('idea.pasteTitle')}
+                value={pasted}
+                maxLength={8000}
+                rows={8}
+                onChange={(e) => setPasted(e.target.value)}
+                className="w-full rounded-btn border border-line bg-surface p-3 text-body-2"
+              />
+              <Button
+                fullWidth
+                disabled={!pasted.trim()}
+                onClick={() => {
+                  const text = pasted.trim();
+                  const k = guessBookingKind(text) ?? kind;
+                  const scan = scanBooking(text, { kind: k, ref: refDate });
+                  const found = Object.values(scan).some((v) =>
+                    Array.isArray(v) ? v.length > 0 : v !== undefined,
+                  );
+                  if (!found) {
+                    toast(t('idea.pasteNone'));
+                    return;
+                  }
+                  onScan(scan, k, 'text');
+                  setPasted('');
+                  setPasteOpen(false);
+                }}
+              >
+                {t('idea.pasteApply')}
+              </Button>
+            </div>
+          </BottomSheet>
+        </>
+      )}
       <Button
         variant="secondary"
         fullWidth

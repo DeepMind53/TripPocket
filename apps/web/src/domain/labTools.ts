@@ -1,12 +1,7 @@
-import type { ItineraryItem, Trip } from '@trippocket/shared';
-
 /**
- * 2026-11-13 실험 3차 (사용자 요청 "정보만 주는 것 말고 실제 기능"): 순수 계산만 — 화면은 features/labs/*
+ * 2026-11-13 실험 3차에서 정식이 된 계산 (여러 일정 붙여 넣기·지도 링크·나눠 내기): 순수 계산만 — 화면은 features/labs/*
  */
 
-const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const hhmm = (m: number) =>
-  `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const pad = (n: string) => n.padStart(2, '0');
 const validHM = (h: string, m: string) => Number(h) < 24 && Number(m) < 60;
 
@@ -43,90 +38,6 @@ export function parseBulkLines(
     if (out.length >= BULK_MAX) break;
   }
   return out;
-}
-
-/**
- * 남은 일정 미루기·당기기: 시각이 있는 일정의 시작·끝을 delta분만큼. 예약에서 넘어온 일정(항공·숙소)은 그대로,
- * after를 주면 그 시각 이후 시작하는 것만. 자정을 넘거나 0시 앞으로 가면 그 일정은 건너뛴다(skipped)
- */
-export function shiftPatches(
-  items: readonly Pick<ItineraryItem, 'id' | 'startTime' | 'endTime' | 'bookingId' | 'kind'>[],
-  delta: number,
-  after?: string,
-): { patches: { id: string; startTime: string; endTime?: string }[]; skipped: number } {
-  const patches: { id: string; startTime: string; endTime?: string }[] = [];
-  let skipped = 0;
-  for (const i of items) {
-    if (!i.startTime || i.bookingId || i.kind === 'note') continue;
-    if (after && i.startTime < after) continue;
-    const s = toMin(i.startTime) + delta;
-    const e = i.endTime ? toMin(i.endTime) + delta : null;
-    if (s < 0 || s > 23 * 60 + 59 || (e !== null && (e < 0 || e > 23 * 60 + 59))) {
-      skipped++;
-      continue;
-    }
-    patches.push({ id: i.id, startTime: hhmm(s), ...(e !== null ? { endTime: hhmm(e) } : {}) });
-  }
-  return { patches, skipped };
-}
-
-/** 캘린더 글자 이스케이프 (RFC 5545) */
-const esc = (s: string) =>
-  s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-const ymd = (d: string) => d.replaceAll('-', '');
-const nextDay = (d: string) => {
-  const [y, m, dd] = d.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, m - 1, dd + 1)).toISOString().slice(0, 10).replaceAll('-', '');
-};
-
-/**
- * 캘린더 파일(.ics): 날짜가 있는 일정(메모 빼고)을 여행지 시간대로. 시각이 없으면 종일,
- * 끝 시각이 없으면 1시간. 휴대폰 캘린더·구글 캘린더에서 열면 한 번에 들어간다
- */
-export function icsText(
-  trip: Pick<Trip, 'title' | 'timezone'>,
-  items: readonly Pick<
-    ItineraryItem,
-    'id' | 'date' | 'kind' | 'title' | 'startTime' | 'endTime' | 'place' | 'memo'
-  >[],
-  stamp: Date,
-): string {
-  const now = stamp
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d+Z$/, 'Z');
-  const tz = trip.timezone;
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//TripPocket//KO',
-    'CALSCALE:GREGORIAN',
-    `X-WR-CALNAME:${esc(trip.title)}`,
-  ];
-  for (const i of items) {
-    if (!i.date || i.kind === 'note') continue;
-    lines.push('BEGIN:VEVENT', `UID:${i.id}@trippocket.day`, `DTSTAMP:${now}`);
-    if (i.startTime) {
-      const end =
-        i.endTime && i.endTime > i.startTime
-          ? i.endTime
-          : hhmm(Math.min(toMin(i.startTime) + 60, 23 * 60 + 59));
-      lines.push(
-        `DTSTART;TZID=${tz}:${ymd(i.date)}T${i.startTime.replace(':', '')}00`,
-        `DTEND;TZID=${tz}:${ymd(i.date)}T${end.replace(':', '')}00`,
-      );
-    } else {
-      lines.push(`DTSTART;VALUE=DATE:${ymd(i.date)}`, `DTEND;VALUE=DATE:${nextDay(i.date)}`);
-    }
-    lines.push(`SUMMARY:${esc(i.title)}`);
-    const where = i.place?.address ?? i.place?.name;
-    if (where) lines.push(`LOCATION:${esc(where)}`);
-    if (i.memo) lines.push(`DESCRIPTION:${esc(i.memo)}`);
-    if (i.place?.coords) lines.push(`GEO:${i.place.coords.lat};${i.place.coords.lng}`);
-    lines.push('END:VEVENT');
-  }
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
 }
 
 const okCoords = (lat: number, lng: number) =>
@@ -175,23 +86,4 @@ export function splitShare(total: number, people: number, digits: number): numbe
   if (people < 1) return total;
   const f = 10 ** digits;
   return Math.ceil((total / people) * f) / f;
-}
-
-export type UnitKind = 'temp' | 'length' | 'weight' | 'height';
-/**
- * 단위 바꾸기: 미국·영국 여행 단위 ↔ 우리 단위. dir = 'toMetric'이면 °F·mile·lb·inch → °C·km·kg·cm
- */
-export function convertUnit(kind: UnitKind, value: number, dir: 'toMetric' | 'fromMetric'): number {
-  const r = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
-  const to = dir === 'toMetric';
-  switch (kind) {
-    case 'temp':
-      return to ? r(((value - 32) * 5) / 9) : r((value * 9) / 5 + 32);
-    case 'length':
-      return to ? r(value * 1.609344, 2) : r(value / 1.609344, 2);
-    case 'weight':
-      return to ? r(value * 0.45359237, 2) : r(value / 0.45359237, 2);
-    case 'height':
-      return to ? r(value * 2.54) : r(value / 2.54);
-  }
 }

@@ -10,6 +10,10 @@ import { LodgingPick } from './LodgingPick';
 import { focusField } from '../../shared/lib/reveal';
 import { MapLinkField } from '../labs/MapLinkField';
 import { PlaceHours } from './PlaceHours';
+import { RecentPlacePick } from './RecentPlacePick';
+import { useLab } from '../../data/labsStore';
+import { addMinutes, travelPadMin } from '../../domain/labIdeas';
+import { distanceKm } from '@trippocket/shared';
 import { useSettings } from '../../data/settingsStore';
 import {
   COUNTRY_CURRENCY,
@@ -111,6 +115,12 @@ function ItemForm({
   // 새 일정의 시작 = 그날 일정이 끝난 뒤 (docs/31 C3) — 일정을 불러온 뒤 한 번만, 손대기 전일 때
   const tripItems = useTripItems(tripId);
   const [seeded, setSeeded] = useState(!!item || !date);
+  // 실험실 "시작 시각에 이동 시간" (2026-12-11): 미리 채운 시각(base)에 앞 장소에서 오는 시간을 더한다 — 손대면 그만
+  const suggestOn = useLab('suggestStart');
+  const recentOn = useLab('recentPlaces');
+  const [baseStart, setBaseStart] = useState('');
+  const [autoStart, setAutoStart] = useState('');
+  const [padMin, setPadMin] = useState(0);
   const [endTime, setEndTime] = useState(item?.endTime ?? '');
   const [address, setAddress] = useState(item?.place?.address ?? '');
   // 검색에서 고른 장소 (좌표·제공자 id). 직접 고치면 이름·주소만 바뀐다
@@ -166,11 +176,44 @@ function ItemForm({
         );
     if (start) {
       setStartTime(start);
+      setBaseStart(start);
+      setAutoStart(start);
       // 미리 채운 값은 "바뀐 내용"이 아니다 — 그대로 닫아도 묻지 않게
       setInitial(JSON.stringify([kind, title, start, endTime, address, memo, url, picked, meetup]));
     }
   }
   useSheetDirty(!saving && snapshot !== initial);
+
+  // 고른 장소의 좌표가 바뀌면 한 번 다시 계산 (렌더 중 이전 값과 비교 — 효과 안 setState 대신)
+  const toKey = suggestOn && picked?.coords ? `${picked.coords.lat},${picked.coords.lng}` : '';
+  const [padFor, setPadFor] = useState('');
+  if (toKey !== padFor && tripItems) {
+    setPadFor(toKey);
+    if (suggestOn && !item && baseStart && startTime === autoStart) {
+      // 그날 가장 늦게 끝나는 일정 = 미리 채운 시각의 기준 (nextStartAfter와 같게)
+      let last: ItineraryItem | undefined;
+      let lastEnd = -1;
+      const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+      for (const i of tripItems) {
+        if (i.date !== date || i.planId !== planId || !i.startTime || i.deletedAt) continue;
+        const st = toMin(i.startTime);
+        const end = i.endTime && toMin(i.endTime) > st ? toMin(i.endTime) : st + 60;
+        if (end > lastEnd) {
+          lastEnd = end;
+          last = i;
+        }
+      }
+      const from = last?.place?.coords;
+      const to = picked?.coords;
+      const pad = from && to ? travelPadMin(distanceKm(from, to)) : 0;
+      const next = (pad && addMinutes(baseStart, pad)) || baseStart;
+      setPadMin(next === baseStart ? 0 : pad);
+      if (next !== startTime) {
+        setStartTime(next);
+        setAutoStart(next);
+      }
+    }
+  }
 
   // 새 일정이면 종류에 맞는 시각 초기값 (직접 고친 시각은 그대로)
   const changeKind = (k: ItemKind) => {
@@ -346,6 +389,17 @@ function ItemForm({
               }
             />
           )}
+          {recentOn && !item && trip && (
+            <RecentPlacePick
+              trip={trip}
+              onPick={(p) => {
+                changeKind(p.kind);
+                setTitle(p.title);
+                setAddress(p.place?.address ?? '');
+                setPicked(p.place);
+              }}
+            />
+          )}
           <Field label={t('form.name')}>
             <input
               id="item-title"
@@ -401,6 +455,9 @@ function ItemForm({
           <TimeInput id="item-end" step={timeStep} value={endTime} onChange={setEndTime} />
         </Field>
       </div>
+      {padMin > 0 && startTime === autoStart && (
+        <p className="-mt-3 text-caption text-fg-muted">{t('idea.paddedStart', { min: padMin })}</p>
+      )}
 
       {meetupOn && !isNote && date && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-bg-subtle px-3 py-2.5">

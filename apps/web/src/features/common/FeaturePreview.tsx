@@ -1,7 +1,5 @@
 import {
-  CalendarPlus,
   ClipboardPaste,
-  Clock4,
   Footprints,
   Link2,
   Luggage,
@@ -11,10 +9,8 @@ import {
   Navigation,
   PenLine,
   Route,
-  Ruler,
   Sun,
   Sunset,
-  Timer,
   BellRing,
   Send,
   Users,
@@ -481,24 +477,6 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           </span>
         </div>
       );
-    case 'shiftDay':
-      return day(
-        <>
-          {row(1, '10:30', t('sample.sensoji'))}
-          {row(2, '13:30', t('sample.skytree'))}
-          {hint(Clock4, t('tool.shiftedLater', { n: 2, m: 30 }), 'primary')}
-        </>,
-      );
-    case 'calendarExport':
-      return (
-        <div className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3">
-          <CalendarPlus aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-          <span className="flex flex-col">
-            <span className="text-body-1">{t('tool.icsTitle')}</span>
-            <span className="text-caption text-fg-muted">{t('tool.icsDesc')}</span>
-          </span>
-        </div>
-      );
     case 'mapLink':
       return (
         <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-3">
@@ -524,25 +502,6 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           <span className="tabular text-body-1 font-semibold">
             {t('tool.splitEach', { foreign: '¥1,327', krw: '12,040' })}
           </span>
-        </div>
-      );
-    case 'unitConvert':
-      return (
-        <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-3">
-          <span className="flex items-center gap-2 text-caption font-semibold text-fg-sub">
-            <Ruler aria-hidden="true" className="size-4" />
-            {t('tool.unitTitle')}
-          </span>
-          <span className="tabular text-body-1">77 °F</span>
-          <span className="tabular text-title-1 font-semibold">25 °C</span>
-        </div>
-      );
-    case 'quickTimer':
-      return (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface p-4">
-          <Timer aria-hidden="true" className="size-5 text-primary" />
-          <span className="tabular text-[2rem] leading-none font-semibold">29:41</span>
-          <span className="text-caption text-fg-muted">{t('tool.timerM', { m: 30 })}</span>
         </div>
       );
     // 2026-11-25 여행 모드 실험 3개 (docs/27 §6.2)
@@ -736,6 +695,77 @@ ${t('taxiPick.stay')} · ${t('sample.shinjukuHotel')}`,
         t('undated.group'),
         `${t('sample.trip')} · ${t('undated.label')}
 [${t('undated.setDates')}]`,
+      );
+    // 2026-12-11 실험실 (domain/labIdeas.ts)
+    case 'shareToSaved':
+      return info(
+        t('idea.shareTitle'),
+        `${t('sample.ichiran')}
+${t('idea.shareFound')}
+[${t('idea.shareSave')}]`,
+      );
+    case 'appShortcuts':
+      return info(t('labs.item.appShortcuts.name'), t('idea.sampleShortcut'));
+    case 'pasteBooking':
+      return info(
+        t('idea.pasteTitle'),
+        `${t('idea.samplePaste')}
+[${t('idea.pasteApply')}]`,
+      );
+    case 'groupChanges':
+      return day(
+        <>
+          {row(1, '10:00', `${t('sample.sensoji')} · ${t('idea.changed')}`)}
+          {row(2, '12:30', t('sample.ichiran'))}
+        </>,
+      );
+    case 'suggestStart':
+      return info(
+        t('form.start'),
+        `12:15
+${t('idea.paddedStart', { min: 15 })}`,
+      );
+    case 'dayTravelTime':
+      return info(
+        t('labs.item.dayTravelTime.name'),
+        t('idea.dayTravel', { time: t('tool.timerHM', { h: 1, m: 25 }), n: 4 }),
+      );
+    case 'dayLegMode':
+      return info(
+        t('idea.dayLegTitle'),
+        [t('legMode.walk'), t('legMode.subway'), t('legMode.bus'), t('legMode.taxi')]
+          .map((m) => `[${m}]`)
+          .join(' '),
+      );
+    case 'legSuggest':
+      return day(
+        <>
+          {row(1, '10:00', t('sample.sensoji'))}
+          {hint(Footprints, t('idea.suggest', { mode: t('legMode.walk') }))}
+          {row(2, '11:30', t('sample.skytree'))}
+        </>,
+      );
+    case 'noPlaceFix':
+      return day(
+        <>
+          {row(1, '10:00', t('sample.sensoji'))}
+          {hint(MapIcon, `${t('legMode.noPlace')} → ${t('idea.fixPlace')}`, 'primary')}
+          {row(2, '12:30', t('sample.ichiran'))}
+        </>,
+      );
+    case 'helpSearch':
+      return info(t('idea.helpSearch'), t('help.tips.profile'));
+    case 'firstTripGuide':
+      return info(
+        t('idea.guideTitle'),
+        `✓ 1. ${t('idea.guideFlight')}
+2. ${t('idea.guideLodging')}
+3. ${t('idea.guidePlan')}`,
+      );
+    case 'recentPlaces':
+      return info(
+        t('idea.recentTitle'),
+        `[${t('sample.ichiran')}] [${t('sample.sensoji')}] [${t('sample.ameyoko')}]`,
       );
     case 'placeTips':
       return day(

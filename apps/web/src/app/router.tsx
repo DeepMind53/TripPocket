@@ -182,6 +182,19 @@ const allRoutes: RouteObject[] = [
       Component: (await import('../features/reviews/MyReviewsPage')).MyReviewsPage,
     }),
   },
+  // 실험실 "공유로 장소 저장"·"앱 아이콘 바로가기" (2026-12-11, manifest share_target·shortcuts)
+  {
+    path: 'share',
+    lazy: async () => ({
+      Component: (await import('../features/labs/SharePage')).SharePage,
+    }),
+  },
+  {
+    path: 'go/:target',
+    lazy: async () => ({
+      Component: (await import('../features/labs/GoShortcutPage')).GoShortcutPage,
+    }),
+  },
   {
     path: 'labs',
     lazy: async () => ({

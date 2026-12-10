@@ -29,6 +29,8 @@ export function LegLine({
   showKm = false,
   onPick,
   between,
+  suggest,
+  onFixPlace,
 }: {
   leg?: Leg | undefined;
   ride?: boolean;
@@ -43,6 +45,10 @@ export function LegLine({
   onPick?: (() => void) | undefined;
   /** 몇 번 → 몇 번 사이 (화면 읽기용) */
   between?: { from: number; to: number };
+  /** 실험실 "이동 수단 추천": 안 고른 구간에 흐린 추천 — 누르면 그 수단으로 */
+  suggest?: { mode: LegMode; onApply: () => void } | undefined;
+  /** 실험실 "위치 없을 때 바로 고치기": "위치가 없어 못 재요"를 누르면 위치 없는 일정 열기 */
+  onFixPlace?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const km = leg ? distanceKm(leg.from, leg.to) : null;
@@ -156,7 +162,32 @@ export function LegLine({
           {chip}
         </span>
       )}
-      {shown && <span className="tabular min-w-0 truncate text-caption text-fg-sub">{shown}</span>}
+      {noPlace && onFixPlace ? (
+        <button
+          type="button"
+          onClick={onFixPlace}
+          aria-label={t('idea.fixPlace')}
+          className="min-h-9 min-w-0 truncate text-left text-caption text-primary underline underline-offset-2"
+        >
+          {shown}
+        </button>
+      ) : (
+        shown && <span className="tabular min-w-0 truncate text-caption text-fg-sub">{shown}</span>
+      )}
+      {suggest && modes.length === 0 && (
+        <button
+          type="button"
+          onClick={suggest.onApply}
+          aria-label={t('idea.suggestFor', { mode: t(`legMode.${suggest.mode}`) })}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2 text-caption text-fg-muted"
+        >
+          {(() => {
+            const Icon = LEG_MODE_ICON[suggest.mode];
+            return <Icon aria-hidden="true" className="size-3.5" />;
+          })()}
+          {t('idea.suggest', { mode: t(`legMode.${suggest.mode}`) })}
+        </button>
+      )}
       {measurable && !busy && (
         <button
           type="button"

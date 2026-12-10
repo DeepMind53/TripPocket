@@ -1,35 +1,39 @@
-import type { ItineraryItem, LocalDate, Trip } from '@trippocket/shared';
+import type { ItineraryItem, LocalDate } from '@trippocket/shared';
 import {
   ArrowDownWideNarrow,
   BedDouble,
-  CalendarPlus,
   ClipboardCopy,
   ClipboardPaste,
-  Clock4,
   CopyPlus,
   MapPinned,
+  Shuffle,
   Route,
 } from 'lucide-react';
-import { useLab } from '../../data/labsStore';
 import { dayText } from '../../domain/dayTools';
-import { icsText } from '../../domain/labTools';
 import { useTranslation } from '../../i18n';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
-import { BottomSheet } from '../../shared/ui';
-import { saveFile } from '../backup/backupUtils';
+import { BottomSheet, Chip, toast } from '../../shared/ui';
+import { useState } from 'react';
+import type { LegMode } from '@trippocket/shared';
+import { useLab } from '../../data/labsStore';
+import { legModesPatch } from '../../domain/legModes';
+import { itemRepo } from '../../data/repositories/itemRepo';
+import { LEG_MODE_ICON } from './legModes';
+
+/** 실험실 "이동 수단 한 번에" 고를 수 있는 수단 */
+const DAY_MODES: readonly LegMode[] = ['walk', 'subway', 'bus', 'train', 'car', 'taxi', 'bike'];
 import { useSettings } from '../../data/settingsStore';
 
 /** 날짜 메뉴에서 넘어가는 시트 */
-export type DayMenuNext = 'dup-day' | 'lodging-stops' | 'bulk-add' | 'shift-day';
+export type DayMenuNext = 'dup-day' | 'lodging-stops' | 'bulk-add';
 
 /**
- * 날짜 ⋯ 메뉴 (PlanPage에서 뺌, docs/35 A3): 글로 복사·하루 동선·복제·숙소 일정·붙여 넣기·시간 밀기·캘린더·시간순·동선 짧게
+ * 날짜 ⋯ 메뉴 (PlanPage에서 뺌, docs/35 A3): 글로 복사·하루 동선·복제·숙소 일정·붙여 넣기·시간순·동선 짧게
  */
 export function DayMenuSheet({
   open,
   onOpenChange,
-  trip,
   items,
   date,
   dayLabel,
@@ -42,8 +46,7 @@ export function DayMenuSheet({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  trip: Trip;
-  /** 보이는 일정 전부 (캘린더로 내보내기) */
+  /** 보이는 일정 전부 */
   items: ItineraryItem[];
   /** 메뉴를 연 날 (가고 싶은 곳이면 null) */
   date: LocalDate | null;
@@ -59,11 +62,13 @@ export function DayMenuSheet({
 }) {
   const { t } = useTranslation();
   const { time: timeText } = useTimeText();
-  // 실험실 (2026-11-13 3차): 여러 일정 붙여 넣기 · 남은 일정 미루기 · 캘린더로 내보내기
+  // 여러 일정 붙여 넣기 (설정 "일정")
   const bulkOn = useSettings((st) => st.bulkAdd);
-  const shiftOn = useLab('shiftDay');
-  const icsOn = useLab('calendarExport');
   const dayItems = items.filter((i) => i.date === date);
+  // 실험실 "이동 수단 한 번에" (2026-12-11): 그날 첫 일정 다음부터 메모 빼고 같은 수단으로
+  const dayLegOn = useLab('dayLegMode') && canEdit && !!date;
+  const legTargets = dayItems.slice(1).filter((i) => i.kind !== 'note');
+  const [legOpen, setLegOpen] = useState(false);
   return (
     <BottomSheet
       open={open}
@@ -143,39 +148,42 @@ export function DayMenuSheet({
           </span>
         </button>
       )}
-      {shiftOn && canEdit && dayItems.some((i) => i.startTime) && (
-        <button
-          type="button"
-          onClick={() => onSwitch('shift-day')}
-          className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-        >
-          <Clock4 aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-          <span className="flex flex-col">
-            <span className="text-body-1">{t('tool.shiftTitle')}</span>
-            <span className="text-caption text-fg-muted">{t('tool.shiftMenuDesc')}</span>
-          </span>
-        </button>
-      )}
-      {icsOn && items.some((i) => i.date && i.kind !== 'note') && (
-        <button
-          type="button"
-          onClick={() => {
-            onOpenChange(false);
-            void saveFile(
-              `${trip.title}.ics`,
-              icsText(trip, items, new Date()),
-              trip.title,
-              'text/calendar',
-            );
-          }}
-          className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
-        >
-          <CalendarPlus aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
-          <span className="flex flex-col">
-            <span className="text-body-1">{t('tool.icsTitle')}</span>
-            <span className="text-caption text-fg-muted">{t('tool.icsDesc')}</span>
-          </span>
-        </button>
+      {dayLegOn && legTargets.length > 0 && (
+        <div className="flex flex-col gap-2 py-3">
+          <button
+            type="button"
+            aria-expanded={legOpen}
+            onClick={() => setLegOpen((v) => !v)}
+            className="flex w-full items-start gap-3 rounded-btn text-left"
+          >
+            <Shuffle aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
+            <span className="flex flex-col">
+              <span className="text-body-1">{t('idea.dayLegTitle')}</span>
+              <span className="text-caption text-fg-muted">{t('idea.dayLegDesc')}</span>
+            </span>
+          </button>
+          {legOpen && (
+            <div className="flex flex-wrap gap-2 pl-8">
+              {DAY_MODES.map((m) => {
+                const Icon = LEG_MODE_ICON[m];
+                return (
+                  <Chip
+                    key={m}
+                    leading={<Icon aria-hidden="true" className="size-4" />}
+                    onClick={() => {
+                      onOpenChange(false);
+                      void Promise.all(
+                        legTargets.map((i) => itemRepo.update(i.id, legModesPatch([m]))),
+                      ).then(() => toast(t('idea.dayLegDone', { n: legTargets.length })));
+                    }}
+                  >
+                    {t(`legMode.${m}`)}
+                  </Chip>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
       {canEdit && (
         <>

@@ -37,12 +37,8 @@ export type PreviewId =
   | 'daylightLeft'
   | 'shorterOrder'
   | 'bulkAdd'
-  | 'shiftDay'
-  | 'calendarExport'
   | 'mapLink'
   | 'splitBill'
-  | 'unitConvert'
-  | 'quickTimer'
   | 'leavePush'
   | 'todayShare'
   | 'meetup'
@@ -61,7 +57,19 @@ export type PreviewId =
   | 'packCheck'
   | 'taxiPick'
   | 'cloneTrip'
-  | 'undatedTrip';
+  | 'undatedTrip'
+  | 'shareToSaved'
+  | 'appShortcuts'
+  | 'pasteBooking'
+  | 'groupChanges'
+  | 'suggestStart'
+  | 'dayTravelTime'
+  | 'dayLegMode'
+  | 'legSuggest'
+  | 'noPlaceFix'
+  | 'helpSearch'
+  | 'firstTripGuide'
+  | 'recentPlaces';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -101,12 +109,8 @@ const IDS: readonly string[] = [
   'daylightLeft',
   'shorterOrder',
   'bulkAdd',
-  'shiftDay',
-  'calendarExport',
   'mapLink',
   'splitBill',
-  'unitConvert',
-  'quickTimer',
   'leavePush',
   'todayShare',
   'meetup',
@@ -126,6 +130,18 @@ const IDS: readonly string[] = [
   'taxiPick',
   'cloneTrip',
   'undatedTrip',
+  'shareToSaved',
+  'appShortcuts',
+  'pasteBooking',
+  'groupChanges',
+  'suggestStart',
+  'dayTravelTime',
+  'dayLegMode',
+  'legSuggest',
+  'noPlaceFix',
+  'helpSearch',
+  'firstTripGuide',
+  'recentPlaces',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

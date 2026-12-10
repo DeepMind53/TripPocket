@@ -25,7 +25,6 @@ import { earlierVisits, type Visit } from '../../domain/visit';
 import { applyVisit } from '../../data/skippedToSaved';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { BulkAddSheet } from '../labs/BulkAddSheet';
-import { ShiftDaySheet } from '../labs/ShiftDaySheet';
 import {
   lazy,
   Suspense,
@@ -38,6 +37,7 @@ import {
 } from 'react';
 import { placeBookingsInPlan } from '../../data/bookingPlanner';
 import { bookingsToPlan } from '../../domain/bookingPlan';
+import { FirstTripGuide } from './FirstTripGuide';
 import { useTranslation } from '../../i18n';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -369,12 +369,10 @@ function PlanView({
   }
   const [dupOpen, setDupOpen] = useRouteSheet('dup-day');
   // 날짜 메뉴와 거기서 넘어가는 시트(복제·붙여 넣기·시간 밀기)는 같은 날을 대상으로
-  const menuDate =
-    useSheetArg<LocalDate | null>(['day-menu', 'dup-day', 'bulk-add', 'shift-day']) ?? null;
+  const menuDate = useSheetArg<LocalDate | null>(['day-menu', 'dup-day', 'bulk-add']) ?? null;
   const [bulkOpen, setBulkOpen] = useRouteSheet('bulk-add');
   // [숙소 일정 추가] (2026-11-25): 그날 숙소 출발·도착을 일정 두 줄로
   const [lodgingStopsOpen, setLodgingStopsOpen] = useRouteSheet('lodging-stops');
-  const [shiftOpen, setShiftOpen] = useRouteSheet('shift-day');
   const dirDest = useSheetArg<Destination>(['directions']) ?? null;
   // 고른 일정은 이 탭에 기억한다 — 상세 시트는 새로고침(앱 다시 열기)해도 다시 열리는데,
   // 무엇을 보던 중인지 모르면 빈 시트가 일정을 가렸다 (2026-10-28, 아이폰 오프라인 확인 중 발견)
@@ -638,6 +636,15 @@ function PlanView({
       {/* 실험실 "여권 만료 경고" (docs/35 B2) */}
       <div className="flex flex-col gap-2 px-5 empty:hidden">
         <PassportBanner trip={trip} />
+        {/* 실험실 "첫 여행 시작 안내" (2026-12-11) */}
+        <FirstTripGuide
+          trip={trip}
+          bookings={bookings}
+          items={allItems}
+          canEdit={canEdit}
+          onBookings={() => void navigate(`/trips/${trip.id}/bookings`)}
+          onAddPlan={() => openAdd(trip.undated ? null : trip.startDate)}
+        />
         {trip.undated && (
           <p className="flex items-center justify-between gap-2 rounded-btn bg-bg-subtle px-3 py-2 text-caption text-fg-sub">
             {t('undated.label')}
@@ -977,7 +984,6 @@ function PlanView({
       <DayMenuSheet
         open={dayMenuOpen}
         onOpenChange={setDayMenuOpen}
-        trip={trip}
         items={items}
         date={menuDate}
         dayLabel={dayTitle(menuDate)}
@@ -1002,14 +1008,6 @@ function PlanView({
       )}
       {bulkOpen && menuDate && (
         <BulkAddSheet open={bulkOpen} onOpenChange={setBulkOpen} tripId={trip.id} date={menuDate} />
-      )}
-      {shiftOpen && menuDate && (
-        <ShiftDaySheet
-          open={shiftOpen}
-          onOpenChange={setShiftOpen}
-          items={items.filter((i) => i.date === menuDate)}
-          now={menuDate === today ? (timeIn(trip.timezone, new Date()) ?? undefined) : undefined}
-        />
       )}
       {dupOpen && (
         <DuplicateDaySheet

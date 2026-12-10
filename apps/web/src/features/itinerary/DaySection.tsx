@@ -27,6 +27,7 @@ import {
   Shirt,
   SunMedium,
   TreePalm,
+  Timer,
 } from 'lucide-react';
 import {
   currentItemId,
@@ -76,7 +77,12 @@ import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
-import { legModesOf } from '../../domain/legModes';
+import { legModesOf, legModesPatch } from '../../domain/legModes';
+import { useLab } from '../../data/labsStore';
+import { legKey, useLegEtas } from '../../data/api/legEta';
+import { suggestLegMode } from '../../domain/labIdeas';
+import { itemRepo } from '../../data/repositories/itemRepo';
+import { useChangedItems, clearChanged } from '../../data/changedItems';
 import { fillPlaceCoords, fillStationCoords } from '../../data/placeCoordsFill';
 import { ItemRow } from './ItemRow';
 import { SunLine } from './SunLine';
@@ -286,6 +292,27 @@ export const DaySection = memo(function DaySection({
   // 여행 중 오늘: 지난 일정은 여행 모드처럼 접어 둔다 — [지난 일정 N]으로 펼침 (사용자 요청 2026-11-10)
   const [pastOpen, setPastOpen] = useState(false);
   const [legFor, setLegFor] = useState<ItineraryItem | null>(null);
+  // 실험실 2026-12-11: 이동 수단 추천·위치 없을 때 바로 고치기·하루 이동 시간 합계·새로 바뀐 일정
+  const suggestOn = useLab('legSuggest') && canEdit;
+  const fixOn = useLab('noPlaceFix');
+  const travelOn = useLab('dayTravelTime');
+  const changed = useChangedItems(useLab('groupChanges'));
+  const legResults = useLegEtas((s) => (travelOn ? s.results : null));
+  const travel = (() => {
+    if (!legResults) return null;
+    let min = 0;
+    let n = 0;
+    for (const it of items) {
+      const leg = allLegs.get(it.id);
+      const modes = legModesOf(it);
+      if (!leg || !legMeasure(modes) || distanceKm(leg.from, leg.to) < 0.05) continue;
+      const m = legResults[legKey(it.id, modes, leg.from, leg.to)]?.eta?.min;
+      if (m === undefined) continue;
+      min += m;
+      n += 1;
+    }
+    return n ? { min, n } : null;
+  })();
   const todayPast = isToday ? pastIds : null;
   const folded = todayPast && !pastOpen ? todayPast : null;
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
@@ -483,6 +510,19 @@ export const DaySection = memo(function DaySection({
       {distance && Object.values(distance.byMode).some((km) => km >= 0.05) && (
         <DayDistanceLine byMode={distance.byMode} walkKm={distance.walkKm} />
       )}
+      {/* 실험실 "하루 이동 시간 합계" (2026-12-11): 고른 수단으로 잰 구간만 */}
+      {travel && (
+        <p className="tabular flex items-center gap-1 pt-1 text-caption text-fg-muted">
+          <Timer aria-hidden="true" className="size-3.5 shrink-0" />
+          {t('idea.dayTravel', {
+            time:
+              travel.min >= 60
+                ? t('tool.timerHM', { h: Math.floor(travel.min / 60), m: travel.min % 60 })
+                : t('tool.timerM', { m: travel.min }),
+            n: travel.n,
+          })}
+        </p>
+      )}
       {/* 현지 공휴일: 날짜 아래 작은 한 줄 (간단하게, 사용자 요청 2026-10-28) */}
       {holiday && (
         <p className="mx-4 mt-2 flex items-center gap-1.5 text-caption text-danger">
@@ -601,7 +641,11 @@ export const DaySection = memo(function DaySection({
                     const km = ends?.enter && ends.exit ? distanceKm(ends.enter, ends.exit) : 0;
                     return km >= 0.01 ? t('plan.rideLeg', { distance: rideKm(km) }) : undefined;
                   })()}
-                  onOpen={() => onOpen(item)}
+                  changed={changed.has(item.id)}
+                  onOpen={() => {
+                    if (changed.has(item.id)) clearChanged(item.id);
+                    onOpen(item);
+                  }}
                   // 고른 뒤에도 버튼은 남고 고른 것만 칠해진다 (사용자 요청 2026-11-06)
                   onVisit={visitable?.has(item.id) ? (v) => onVisitItem(item, v) : undefined}
                   history={historyOf(item)}
@@ -665,6 +709,26 @@ export const DaySection = memo(function DaySection({
                     showKm={legs}
                     between={{ from: i + 1, to: i + 2 }}
                     onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
+                    suggest={(() => {
+                      const next = items[i + 1]!;
+                      const leg = allLegs.get(next.id);
+                      if (!suggestOn || !leg || legModesOf(next).length) return undefined;
+                      const km = distanceKm(leg.from, leg.to);
+                      if (km < 0.05) return undefined;
+                      const mode = suggestLegMode(km);
+                      return {
+                        mode,
+                        onApply: () => void itemRepo.update(next.id, legModesPatch([mode])),
+                      };
+                    })()}
+                    onFixPlace={
+                      fixOn
+                        ? () => {
+                            const next = items[i + 1]!;
+                            onOpen(next.place?.coords ? item : next);
+                          }
+                        : undefined
+                    }
                   />
                 )}
               </>

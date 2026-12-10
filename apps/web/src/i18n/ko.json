@@ -1540,14 +1540,6 @@
         "name": "여러 일정 붙여 넣기",
         "desc": "메모·카톡의 일정을 붙여 넣으면\n한 번에 일정으로 만들어요"
       },
-      "shiftDay": {
-        "name": "남은 일정 미루기",
-        "desc": "늦어졌을 때 그날 일정 시각을\n한 번에 미루거나 당겨요"
-      },
-      "calendarExport": {
-        "name": "캘린더로 내보내기",
-        "desc": "일정을 캘린더 파일로 만들어\n휴대폰 캘린더에 넣어요"
-      },
       "mapLink": {
         "name": "지도 링크로 장소",
         "desc": "구글·네이버 지도 링크를 붙이면\n그 위치를 장소로 넣어요"
@@ -1555,14 +1547,6 @@
       "splitBill": {
         "name": "나눠 내기",
         "desc": "환율 화면에서 인원을 고르면\n1명당 금액을 계산해요"
-      },
-      "unitConvert": {
-        "name": "단위 바꾸기",
-        "desc": "°F·마일·파운드·인치를\n우리 단위로 바꿔요"
-      },
-      "quickTimer": {
-        "name": "타이머",
-        "desc": "주차·짐 보관 시간을 맞춰 두면\n끝날 때 알려 줘요"
       },
       "leavePush": {
         "name": "나갈 시각 알림",
@@ -1639,6 +1623,54 @@
       "undatedTrip": {
         "name": "날짜 미정 여행",
         "desc": "날짜 없이 가고 싶은 곳만 모아요"
+      },
+      "shareToSaved": {
+        "name": "공유로 장소 저장",
+        "desc": "지도·인스타에서 [공유] → 트립포켓\n저장 탭에 바로 담겨요\n안드로이드에 설치한 앱에서 돼요"
+      },
+      "appShortcuts": {
+        "name": "앱 아이콘 바로가기",
+        "desc": "앱 아이콘을 꾹 누르면\n오늘 일정·환율·번역으로 바로 가요\n안드로이드에 설치한 앱에서 돼요"
+      },
+      "pasteBooking": {
+        "name": "예약 글 붙여 넣기",
+        "desc": "예약 확인 메일 글을 붙여 넣으면\n예약 칸을 채워요\n인터넷 없이 이 기기에서 읽어요"
+      },
+      "groupChanges": {
+        "name": "새로 바뀐 일정 표시",
+        "desc": "일행이나 다른 기기에서 바꾼 일정에\n점이 붙어요\n눌러서 보면 사라져요"
+      },
+      "suggestStart": {
+        "name": "시작 시각에 이동 시간",
+        "desc": "새 일정 장소를 고르면\n앞 장소에서 오는 시간을 더해\n시작 시각을 바꿔 둬요"
+      },
+      "dayTravelTime": {
+        "name": "하루 이동 시간 합계",
+        "desc": "날짜 아래에 잰 이동 시간을\n모두 더해 보여 줘요"
+      },
+      "dayLegMode": {
+        "name": "이동 수단 한 번에",
+        "desc": "날짜 ⋯ 메뉴에서\n그날 이동 수단을 한 번에 골라요"
+      },
+      "legSuggest": {
+        "name": "이동 수단 추천",
+        "desc": "안 고른 구간에 추천 수단이 보여요\n누르면 그 수단으로 정해요"
+      },
+      "noPlaceFix": {
+        "name": "위치 없을 때 바로 고치기",
+        "desc": "\"위치가 없어 못 재요\"를 누르면\n위치 없는 일정을 열어요"
+      },
+      "helpSearch": {
+        "name": "도움말 검색",
+        "desc": "도움말 맨 위 검색 칸으로\n궁금한 것을 바로 찾아요"
+      },
+      "firstTripGuide": {
+        "name": "첫 여행 시작 안내",
+        "desc": "새 여행 일정 화면 위에\n항공 → 숙소 → 첫 일정 순서를 보여 줘요\n하나씩 하면 체크돼요"
+      },
+      "recentPlaces": {
+        "name": "최근 장소에서 고르기",
+        "desc": "일정을 추가할 때\n같은 나라 다른 여행에서 쓴 장소를\n먼저 보여 줘요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2469,7 +2501,9 @@
       "trash": "지운 것은 7일 안에 마이에서 복원",
       "alerts": "여행지 특보는 날씨 정보 맨 위에",
       "localNow": "현지 시각은 빠른 메뉴 제목 옆에",
-      "profile": "여권 만료일은 마이 → 개인정보에"
+      "profile": "여권 만료일은 마이 → 개인정보에",
+      "legMode": "일정 사이 줄을 누르면 이동 수단 고르기",
+      "settingsSearch": "설정은 맨 위 검색 칸으로 바로 찾기"
     },
     "askTitle": "모르는 게 있나요?",
     "askDesc": "개선 제안으로 물어보면\n관리자가 답장해요"
@@ -3472,19 +3506,6 @@
     "bulkPreview": "넣을 일정",
     "bulkAdd": "{{n}}개 넣기",
     "bulkAdded": "일정 {{n}}개를 넣었어요",
-    "shiftTitle": "남은 일정 미루기",
-    "shiftMenuDesc": "일정 시각을 한 번에 옮겨요",
-    "shiftDesc": "시각이 있는 일정을 한 번에 옮겨요\n예약에서 온 일정은 그대로예요",
-    "shiftDescToday": "{{time}} 이후 일정만 옮겨요\n예약에서 온 일정은 그대로예요",
-    "later": "{{m}}분 늦게",
-    "earlier": "{{m}}분 일찍",
-    "shiftApply": "일정 {{n}}개 옮기기",
-    "shiftNone": "옮길 일정이 없어요",
-    "shiftedLater": "일정 {{n}}개를 {{m}}분 미뤘어요",
-    "shiftedEarlier": "일정 {{n}}개를 {{m}}분 당겼어요",
-    "shiftSkipped": "자정을 넘는 일정 {{n}}개는 그대로예요",
-    "icsTitle": "캘린더로 내보내기",
-    "icsDesc": "이 여행 일정을 캘린더 파일로",
     "mapLink": "지도 링크로 위치 넣기",
     "scanButton": "사진으로 예약 정보 자동 채우기",
     "scanFilled": "캡처에서 {{n}}칸을 채웠어요\n맞는지 확인해 주세요",
@@ -3497,37 +3518,8 @@
     "splitLabel": "나눠 내기",
     "splitPeople": "{{n}}명",
     "splitEach": "1명당 {{foreign}} · {{krw}}원",
-    "unitTitle": "단위 바꾸기",
-    "unitSwap": "반대로 바꾸기",
-    "unit": {
-      "temp": {
-        "name": "온도",
-        "us": "°F",
-        "metric": "°C"
-      },
-      "length": {
-        "name": "거리",
-        "us": "마일",
-        "metric": "km"
-      },
-      "weight": {
-        "name": "무게",
-        "us": "파운드",
-        "metric": "kg"
-      },
-      "height": {
-        "name": "길이",
-        "us": "인치",
-        "metric": "cm"
-      }
-    },
-    "timerTitle": "타이머",
-    "timerDesc": "주차·짐 보관·온천 시간에 맞춰요\n앱이 열려 있으면 끝날 때 알려요",
     "timerM": "{{m}}분",
-    "timerH": "{{h}}시간",
-    "timerHM": "{{h}}시간 {{m}}분",
-    "timerStop": "타이머 끄기",
-    "timerDone": "타이머가 끝났어요"
+    "timerHM": "{{h}}시간 {{m}}분"
   },
   "tripIcon": {
     "plane": "비행기",
@@ -3681,5 +3673,44 @@
     "stations": "역 {{n}}",
     "remeasure": "다시 재기",
     "transit": "대중교통"
+  },
+  "idea": {
+    "shareTitle": "공유받은 장소",
+    "shareName": "장소 이름",
+    "shareCountry": "나라",
+    "shareNoCountry": "나라 없이 저장",
+    "shareFound": "지도 링크에서 위치를 찾았어요",
+    "shareSearch": "이름으로 위치 찾기",
+    "shareNotFound": "위치를 못 찾았어요\n이름만 저장해요",
+    "shareSave": "저장 탭에 담기",
+    "shareSaved": "저장 탭에 담았어요",
+    "shareOff": "실험실에서 \"공유로 장소 저장\"을 켜면\n여기서 바로 담을 수 있어요",
+    "shareEmpty": "공유받은 내용이 없어요",
+    "shortcutNoTrip": "진행 중인 여행이 없어요",
+    "pasteButton": "예약 글 붙여 넣기",
+    "pasteTitle": "예약 확인 글 붙여 넣기",
+    "pasteHint": "메일·문자의 예약 확인 글을 통째로 붙여 넣어요",
+    "pasteApply": "칸 채우기",
+    "pasteNone": "읽을 수 있는 내용이 없어요",
+    "changed": "새로 바뀜",
+    "paddedStart": "앞 장소에서 이동 약 {{min}}분을 더했어요",
+    "dayTravel": "이동 시간 합계 {{time}} (잰 구간 {{n}}곳)",
+    "dayLegTitle": "이동 수단 한 번에",
+    "dayLegDesc": "그날 일정 사이를 모두 같은 수단으로",
+    "dayLegDone": "{{n}}곳의 이동 수단을 바꿨어요",
+    "suggest": "{{mode}} 추천",
+    "suggestFor": "{{mode}}로 정하기",
+    "fixPlace": "위치 고치기",
+    "helpSearch": "도움말 검색",
+    "helpNone": "찾는 내용이 없어요\n아래 개선 제안으로 물어보세요",
+    "guideTitle": "여행 준비 3단계",
+    "guideFlight": "항공 예약 넣기",
+    "guideLodging": "숙소 예약 넣기",
+    "guidePlan": "첫 일정 추가",
+    "guideDone": "다 했어요",
+    "guideHide": "닫기",
+    "recentTitle": "최근 장소",
+    "sampleShortcut": "오늘 일정\n환율\n번역·회화",
+    "samplePaste": "[트립포켓 호텔] 예약 확정\n체크인 2026-10-28 15:00"
   }
 }
