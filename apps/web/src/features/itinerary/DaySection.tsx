@@ -43,7 +43,7 @@ import { type Visit } from '../../domain/visit';
 import { flightSignature, flightsToReconfirm } from '../../domain/flightCheck';
 import { confirmFlight, useFlightChecks } from '../../data/flightCheckStore';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
-import { memo, useState, Fragment, useRef } from 'react';
+import { memo, useEffect, useState, Fragment, useRef } from 'react';
 import { bookingDrift } from '../../domain/bookingDrift';
 import { DriftNote } from './DriftNote';
 import { DayDistanceLine } from './DayDistanceLine';
@@ -67,7 +67,7 @@ import { DayNoteField } from './DayNoteField';
 import { useTripDayNotes } from '../../data/hooks';
 import { ShorterOrderHint } from './ShorterOrderHint';
 import { type DayPlanInfo } from './usePlanView';
-import { distanceKm, formatDistance, walkMinutes } from '@trippocket/shared';
+import { distanceKm, formatDistance, legMeasure, walkMinutes } from '@trippocket/shared';
 import { DayWeatherBadge } from '../common/DayWeatherBadge';
 import { DayRoll } from './DayRoll';
 import { type TripDayWeather } from '../common/useTripWeather';
@@ -77,6 +77,7 @@ import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
 import { legModesOf } from '../../domain/legModes';
+import { fillPlaceCoords } from '../../data/placeCoordsFill';
 import { ItemRow } from './ItemRow';
 import { SunLine } from './SunLine';
 
@@ -195,6 +196,20 @@ export const DaySection = memo(function DaySection({
   // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 거리 글자는 설정 "다음 장소까지 거리"일 때만
   const allLegs = dayLegs(items, endsOf);
   const legTo = legs ? allLegs : null;
+  // 잴 수 있는 수단을 골랐는데 구간이 없으면 앞뒤 일정 중 주소만 있는 쪽 좌표를 한 번 찾는다 (2026-12-10)
+  const noCoords = canEdit
+    ? items
+        .flatMap((it, i) =>
+          i > 0 && !allLegs.has(it.id) && legMeasure(legModesOf(it)) ? [items[i - 1]!, it] : [],
+        )
+        .filter((it) => it.place && !it.place.coords && !endsOf(it))
+    : [];
+  const noCoordsKey = noCoords.map((it) => it.id).join(',');
+  useEffect(() => {
+    for (const it of noCoords) void fillPlaceCoords(it);
+    // 대상 일정이 바뀔 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noCoordsKey]);
   /** 구간 양 끝 중 Google 좌표가 있으면 Google 길찾기만 (약관) */
   const googleLeg = (i: number) =>
     items[i + 1]?.place?.coordsSource === 'google' ||

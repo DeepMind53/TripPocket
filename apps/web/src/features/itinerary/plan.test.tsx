@@ -12,6 +12,7 @@ import { ReadOnlyTripError, setMemberCounts, setTripRoles } from '../../data/tri
 import { acceptDelete } from '../../test/confirm';
 import { updateSettings } from '../../data/settingsStore';
 import { useLegEtas } from '../../data/api/legEta';
+import { resetPlaceCoordsFill } from '../../data/placeCoordsFill';
 import { timeOf, typeTime } from '../../test/time';
 
 let tripId = '';
@@ -830,6 +831,75 @@ describe('3단계 실험실 (docs/35)', () => {
       await waitFor(() => expect(legCalls).toHaveLength(2));
       // 대중교통 조합 거리는 걷기에서 빠지고 "대중교통"으로
       await waitFor(() => expect(within(d1).getByText(/^대중교통 9\.\d ?km/)).toBeInTheDocument());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('주소만 있는 숙소 예약 일정은 주소로 좌표를 한 번 찾아 이동 시간을 잰다 (2026-12-10)', async () => {
+    useLegEtas.setState({ results: {}, busy: {} });
+    localStorage.removeItem('tp-leg-eta');
+    resetPlaceCoordsFill();
+    const searched: string[] = [];
+    const legCalls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/places/search') {
+        searched.push(JSON.parse(String(init?.body)).q);
+        return Response.json({
+          places: [
+            {
+              source: 'kakao',
+              id: 'k-home',
+              name: '봉영로 1432-36',
+              address: '경기 수원시 영통구 봉영로 1432-36',
+              coords: { lat: 37.25, lng: 127.07 },
+            },
+          ],
+          google: false,
+        });
+      }
+      if (url === '/api/routes/leg') {
+        legCalls.push(String(init?.body));
+        return Response.json({ min: 18, km: 13.9, source: 'osm' });
+      }
+      return Response.json({}, { status: 404 });
+    });
+    try {
+      const b = await bookingRepo.create({
+        tripId,
+        kind: 'lodging',
+        title: '우리집',
+        start: { date: '2026-10-24', time: '10:00' },
+        details: { address: '경기 수원시 영통구 봉영로 1432-36' },
+      });
+      const home = await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'lodging',
+        title: '우리집',
+        bookingId: b.id,
+        place: { name: '우리집', address: '경기 수원시 영통구 봉영로 1432-36' },
+      });
+      await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'place',
+        title: '아트센터',
+        place: { name: '아트센터', coords: { lat: 37.4, lng: 127.13 } },
+        legModes: ['car'],
+        legMode: 'car',
+      });
+      await renderPlan('?day=all');
+      const d1 = day('1일차 · 10.24 (토)');
+      expect(await within(d1).findByText('18분 · 13.9km')).toBeInTheDocument();
+      expect(searched).toEqual(['경기 수원시 영통구 봉영로 1432-36']);
+      expect(legCalls).toHaveLength(1);
+      expect((await itemRepo.get(home.id))?.place).toMatchObject({
+        coords: { lat: 37.25, lng: 127.07 },
+        coordsSource: 'kakao',
+      });
+      // 예약에도 — 예약을 고쳐도 좌표가 남게
+      expect((await bookingRepo.get(b.id))?.start.coords).toEqual({ lat: 37.25, lng: 127.07 });
     } finally {
       vi.unstubAllGlobals();
     }
