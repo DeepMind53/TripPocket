@@ -22,6 +22,7 @@ import {
   PAYMENT_KINDS,
   PHONE_KINDS,
   PICK_KINDS,
+  terminalLabel,
   VOUCHER_KINDS,
 } from './bookingForm';
 import {
@@ -237,8 +238,8 @@ function BookingForm({
       to: x.to.iata ?? prev.to,
       startTime: x.from.time ?? prev.startTime,
       endTime: x.to.time ?? prev.endTime,
-      terminal: x.from.terminal ? `T${x.from.terminal}` : prev.terminal,
-      arrivalTerminal: x.to.terminal ? `T${x.to.terminal}` : prev.arrivalTerminal,
+      terminal: terminalLabel(x.from.terminal ?? '') || prev.terminal,
+      arrivalTerminal: terminalLabel(x.to.terminal ?? '') || prev.arrivalTerminal,
       endDate: nextDay ? addDays(prev.startDate, 1) : prev.startDate,
     }));
     setLookedUp(true);

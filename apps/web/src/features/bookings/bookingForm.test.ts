@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Trip } from '@trippocket/shared';
-import { bookingEndDate, buildBooking, initialBookingForm, morningsOf } from './bookingForm';
+import {
+  bookingEndDate,
+  buildBooking,
+  initialBookingForm,
+  morningsOf,
+  terminalLabel,
+} from './bookingForm';
 
 const trip = {
   id: 't1',
@@ -9,6 +15,14 @@ const trip = {
 } as Trip;
 
 describe('bookingForm', () => {
+  it('조회한 터미널은 T를 한 번만 붙인다', () => {
+    expect(terminalLabel('1')).toBe('T1');
+    expect(terminalLabel('T1')).toBe('T1');
+    expect(terminalLabel('t2')).toBe('T2');
+    expect(terminalLabel('Terminal 1')).toBe('T1');
+    expect(terminalLabel(' ')).toBe('');
+  });
+
   it('새 숙소의 체크아웃 기본값은 여행 마지막 날, 아침은 체크인 다음 날부터', () => {
     const f = initialBookingForm(trip, undefined, 'lodging');
     expect(f.startTime).toBe('15:00');

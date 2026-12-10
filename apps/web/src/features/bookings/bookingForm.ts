@@ -120,6 +120,12 @@ export function bookingEndDate(kind: Booking['kind'], f: BookingFormValues, trip
   );
 }
 
+/** 조회한 터미널 → 'T1' 꼴. API가 '1'·'T1'·'Terminal 1' 어느 쪽으로 줘도 같게 ('TT1' 방지) */
+export function terminalLabel(raw: string): string {
+  const v = raw.trim().replace(/^(terminal|t)\s*/i, '');
+  return v ? `T${v.toUpperCase()}` : '';
+}
+
 /** 조식 아침들: 체크인 다음 날 ~ 체크아웃 날 */
 export function morningsOf(start: string, end: string): string[] {
   const out: string[] = [];
