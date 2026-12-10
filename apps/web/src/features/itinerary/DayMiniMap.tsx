@@ -63,7 +63,8 @@ export function DayMiniMap({
           cx={x}
           cy={y}
           r="2.2"
-          fill="var(--tp-surface)"
+          // 시작점은 채운 점 — 어디서 출발하는지 (사용자 요청 2026-12-10)
+          fill={i === 0 ? 'var(--route-ink)' : 'var(--tp-surface)'}
           stroke="var(--route-ink)"
           strokeWidth="1.2"
         />
