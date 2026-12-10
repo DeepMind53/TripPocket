@@ -1,4 +1,4 @@
-import type { ItineraryItem } from '@trippocket/shared';
+import type { Booking, ItineraryItem, Trip } from '@trippocket/shared';
 import { isDomesticTrip } from '../domain/tripPlace';
 import { findPlace } from './api/places';
 import { nowIso } from './clock';
@@ -22,9 +22,7 @@ export async function fillPlaceCoords(item: ItineraryItem): Promise<void> {
   const first = place.address?.trim() || place.name?.trim();
   if (!first || !navigator.onLine) return;
   tried.add(item.id);
-  const trip = await tripRepo.get(item.tripId);
-  const scope = trip && !isDomesticTrip(trip) ? 'overseas' : 'domestic';
-  const near = trip?.destinations.find((d) => d.coords)?.coords;
+  const { scope, near } = searchScope(await tripRepo.get(item.tripId));
   const second = place.address?.trim() ? place.name : undefined;
   const p = await findPlace(first, second, scope, near).catch(() => null);
   if (!p?.coords) return;
@@ -44,6 +42,39 @@ export async function fillPlaceCoords(item: ItineraryItem): Promise<void> {
   const b = await bookingRepo.get(cur.bookingId);
   if (!b || b.start.coords || (b.kind !== 'lodging' && b.kind !== 'restaurant')) return;
   await bookingRepo.update(b.id, { start: { ...b.start, coords } });
+}
+
+function searchScope(trip: Trip | undefined) {
+  return {
+    scope: trip && !isDomesticTrip(trip) ? ('overseas' as const) : ('domestic' as const),
+    near: trip?.destinations.find((d) => d.coords)?.coords,
+  };
+}
+
+/**
+ * 기차·버스 예약의 출발역(start)·도착역(end) 좌표가 비었으면 역 이름으로 한 번 찾아 예약에 채운다
+ * (2026-12-10 사용자 신고 — 국내 역은 고를 때 장소 검색으로 좌표를 받는데, 그 전에 저장하거나 직접 치면 비어
+ * 도착역 → 다음 장소 구간이 없었다). Google 좌표는 남기지 않는다 (예약 좌표에는 출처가 없다)
+ */
+export async function fillStationCoords(booking: Booking, side: 'start' | 'end'): Promise<void> {
+  const point = side === 'start' ? booking.start : booking.end;
+  const key = `${booking.id}|${side}`;
+  if (tried.has(key) || !point || point.coords || !navigator.onLine) return;
+  if (booking.kind !== 'train' && booking.kind !== 'transfer') return;
+  const name = point.place?.trim();
+  if (!name) return;
+  tried.add(key);
+  const { scope, near } = searchScope(await tripRepo.get(booking.tripId));
+  const p = await findPlace(name, point.address, scope, near).catch(() => null);
+  if (!p?.coords || p.source === 'google') return;
+  const coords = p.coords;
+  const cur = await bookingRepo.get(booking.id);
+  const now = side === 'start' ? cur?.start : cur?.end;
+  if (!cur || !now || now.coords || now.place !== point.place || cur.deletedAt) return;
+  await bookingRepo.update(
+    cur.id,
+    side === 'start' ? { start: { ...now, coords } } : { end: { ...now, coords } },
+  );
 }
 
 /** 테스트용 */

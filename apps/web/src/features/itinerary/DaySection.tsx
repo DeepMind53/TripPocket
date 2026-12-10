@@ -77,7 +77,7 @@ import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
 import { legModesOf } from '../../domain/legModes';
-import { fillPlaceCoords } from '../../data/placeCoordsFill';
+import { fillPlaceCoords, fillStationCoords } from '../../data/placeCoordsFill';
 import { ItemRow } from './ItemRow';
 import { SunLine } from './SunLine';
 
@@ -196,20 +196,34 @@ export const DaySection = memo(function DaySection({
   // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 거리 글자는 설정 "다음 장소까지 거리"일 때만
   const allLegs = dayLegs(items, endsOf);
   const legTo = legs ? allLegs : null;
-  // 잴 수 있는 수단을 골랐는데 구간이 없으면 앞뒤 일정 중 주소만 있는 쪽 좌표를 한 번 찾는다 (2026-12-10)
-  const noCoords = canEdit
-    ? items
-        .flatMap((it, i) =>
-          i > 0 && !allLegs.has(it.id) && legMeasure(legModesOf(it)) ? [items[i - 1]!, it] : [],
-        )
-        .filter((it) => it.place && !it.place.coords && !endsOf(it))
+  // 잴 수 있는 수단을 골랐는데 구간이 없으면 앞뒤 일정 중 좌표가 빈 쪽을 한 번 찾는다 (2026-12-10):
+  // 주소만 있는 장소는 주소로, 기차·버스 예약은 앞 일정이면 도착역·이 일정이면 출발역 이름으로
+  const stationBooking = (it: ItineraryItem) => {
+    const b = it.kind === 'transport' && it.bookingId ? bookingById.get(it.bookingId) : undefined;
+    return b && (b.kind === 'train' || b.kind === 'transfer') ? b : undefined;
+  };
+  type Fill = { b: Booking; side: 'start' | 'end' } | { item: ItineraryItem };
+  const fills: Fill[] = canEdit
+    ? items.flatMap((it, i): Fill[] => {
+        if (i === 0 || allLegs.has(it.id) || !legMeasure(legModesOf(it))) return [];
+        const prev = items[i - 1]!;
+        return [
+          { it: prev, side: 'end' as const },
+          { it, side: 'start' as const },
+        ].flatMap(({ it: x, side }): Fill[] => {
+          const b = stationBooking(x);
+          if (b) return (side === 'end' ? b.end : b.start)?.coords ? [] : [{ b, side }];
+          return x.place && !x.place.coords ? [{ item: x }] : [];
+        });
+      })
     : [];
-  const noCoordsKey = noCoords.map((it) => it.id).join(',');
+  const fillsKey = fills.map((f) => ('b' in f ? `${f.b.id}|${f.side}` : f.item.id)).join(',');
   useEffect(() => {
-    for (const it of noCoords) void fillPlaceCoords(it);
-    // 대상 일정이 바뀔 때만
+    for (const f of fills)
+      void ('b' in f ? fillStationCoords(f.b, f.side) : fillPlaceCoords(f.item));
+    // 대상이 바뀔 때만
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noCoordsKey]);
+  }, [fillsKey]);
   /** 구간 양 끝 중 Google 좌표가 있으면 Google 길찾기만 (약관) */
   const googleLeg = (i: number) =>
     items[i + 1]?.place?.coordsSource === 'google' ||

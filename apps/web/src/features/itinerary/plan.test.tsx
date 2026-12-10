@@ -905,6 +905,69 @@ describe('3단계 실험실 (docs/35)', () => {
     }
   });
 
+  it('기차 예약 도착역 좌표가 비었으면 역 이름으로 한 번 찾아 도착역 → 다음 장소를 잰다 (2026-12-10)', async () => {
+    useLegEtas.setState({ results: {}, busy: {} });
+    localStorage.removeItem('tp-leg-eta');
+    resetPlaceCoordsFill();
+    const searched: string[] = [];
+    const legCalls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/places/search') {
+        searched.push(JSON.parse(String(init?.body)).q);
+        return Response.json({
+          places: [
+            { source: 'kakao', id: 'k-suwon', name: '수원역', coords: { lat: 37.266, lng: 127.0 } },
+          ],
+          google: false,
+        });
+      }
+      if (url === '/api/routes/leg') {
+        legCalls.push(String(init?.body));
+        return Response.json({ min: 21, km: 8.2, source: 'osm' });
+      }
+      return Response.json({}, { status: 404 });
+    });
+    try {
+      const b = await bookingRepo.create({
+        tripId,
+        kind: 'train',
+        title: 'KTX',
+        start: {
+          date: '2026-10-24',
+          time: '20:41',
+          place: '동대구역',
+          coords: { lat: 35.877, lng: 128.628 },
+        },
+        end: { date: '2026-10-24', time: '22:09', place: '수원역' },
+      });
+      await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'transport',
+        title: 'KTX',
+        bookingId: b.id,
+        place: { name: '동대구역', coords: { lat: 35.877, lng: 128.628 } },
+      });
+      await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'lodging',
+        title: '우리집',
+        place: { name: '우리집', coords: { lat: 37.25, lng: 127.07 } },
+        legModes: ['taxi'],
+        legMode: 'taxi',
+      });
+      await renderPlan('?day=all');
+      const d1 = day('1일차 · 10.24 (토)');
+      expect(await within(d1).findByText('21분 · 8.2km')).toBeInTheDocument();
+      expect(searched).toEqual(['수원역']);
+      expect(JSON.parse(legCalls[0]!)).toMatchObject({ from: { lat: 37.266, lng: 127.0 } });
+      expect((await bookingRepo.get(b.id))?.end?.coords).toEqual({ lat: 37.266, lng: 127.0 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('잴 수 있는 수단을 골랐는데 앞 일정에 위치가 없으면 "위치가 없어 못 재요" (2026-12-10)', async () => {
     useLegEtas.setState({ results: {}, busy: {} });
     const legCalls: string[] = [];
