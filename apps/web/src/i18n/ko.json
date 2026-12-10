@@ -3676,6 +3676,7 @@
     "done": "확인",
     "measuring": "재는 중",
     "noRoute": "경로 없음",
+    "noPlace": "위치가 없어 못 재요",
     "stops": "정류장 {{n}}",
     "stations": "역 {{n}}",
     "remeasure": "다시 재기",

@@ -834,4 +834,33 @@ describe('3단계 실험실 (docs/35)', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('잴 수 있는 수단을 골랐는데 앞 일정에 위치가 없으면 "위치가 없어 못 재요" (2026-12-10)', async () => {
+    useLegEtas.setState({ results: {}, busy: {} });
+    const legCalls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/api/routes/leg') legCalls.push(url);
+      return Response.json({}, { status: 404 });
+    });
+    try {
+      await itemRepo.create({ tripId, date: '2026-10-24', kind: 'activity', title: '케이크 픽업' });
+      await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'place',
+        title: '센소지',
+        place: { name: '센소지', coords: { lat: 35.7148, lng: 139.7967 } },
+        legModes: ['car'],
+        legMode: 'car',
+      });
+      await renderPlan('?day=all');
+      const d1 = day('1일차 · 10.24 (토)');
+      await within(d1).findByRole('button', { name: '1→2번 이동 수단: 자동차' });
+      expect(within(d1).getByText('위치가 없어 못 재요')).toBeInTheDocument();
+      expect(within(d1).queryByRole('button', { name: '다시 재기' })).toBeNull();
+      expect(legCalls).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

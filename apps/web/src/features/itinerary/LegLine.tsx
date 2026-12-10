@@ -17,6 +17,7 @@ import { LEG_MODE_ICON } from './legModes';
  * 일정 사이 한 줄 (사용자 요청 2026-12-06): 그날 노선 선 위 이동 수단 칸 — 안 골랐으면 [?], 고르면 선 아이콘(여러 개면 세로로). 누르면 고르기.
  * 고른 수단으로 잰 시간·정류장·역·거리 (2026-12-07): 고른 뒤 한 번만 재고, 맨 뒤 [다시 재기]로 다시. 결과는 이 기기에만.
  * 재지 않는 수단(비행기·기타·없음)이나 재기 전에는 설정 "다음 장소까지 거리"를 켰을 때 직선거리.
+ * 잴 수 있는 수단인데 앞뒤 중 위치(좌표)가 없으면 "위치가 없어 못 재요" (2026-12-10).
  * ride = 기차·버스 예약 구간(출발역 → 도착역 직선거리) — 고르기 칸 없음
  */
 export function LegLine({
@@ -130,6 +131,9 @@ export function LegLine({
         : showKm
           ? straight
           : null;
+  // 잴 수 있는 수단을 골랐는데 앞뒤 일정 중 위치를 모르는 쪽이 있음 (2026-12-10 사용자 요청)
+  const noPlace = !leg && !!legMeasure(modes);
+  const shown = noPlace ? t('legMode.noPlace') : text;
 
   // 그날 노선 선 위, 번호 점과 같은 세로줄 (점 중심 = 줄 왼쪽 12px + 점 반지름 12px = 24px, 2026-12-06 사용자 요청).
   // 버튼 36px의 가운데가 24px에 오게 왼쪽 6px. 칸은 불투명 — 선을 덮는다
@@ -149,7 +153,7 @@ export function LegLine({
           {chip}
         </span>
       )}
-      {text && <span className="tabular min-w-0 truncate text-caption text-fg-sub">{text}</span>}
+      {shown && <span className="tabular min-w-0 truncate text-caption text-fg-sub">{shown}</span>}
       {measurable && !busy && (
         <button
           type="button"
