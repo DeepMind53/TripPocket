@@ -228,6 +228,29 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     });
   });
 
+  it('공항 도착 일정(장소만 있는 이동) → 숙소를 잰다, 비행 구간은 끊는다 (2026-12-10)', () => {
+    const CJJ = { lat: 36.7166, lng: 127.4991 };
+    const TPE = { lat: 25.0777, lng: 121.2328 };
+    const HOTEL = { lat: 25.05, lng: 121.55 };
+    const flight: It = {
+      id: 'flight',
+      kind: 'transport',
+      bookingId: 'fl',
+      transport: { mode: 'flight', from: 'CJJ', to: 'TPE' },
+      place: { name: '청주국제공항', coords: CJJ },
+    };
+    const arrive: It = {
+      id: 'arrive',
+      kind: 'transport',
+      bookingId: 'fl',
+      place: { name: '타오위안국제공항', coords: TPE },
+    };
+    const m = dayLegs([place('home', A), flight, arrive, place('hotel', HOTEL)], () => null);
+    expect(m.get('flight')).toEqual({ from: A, to: CJJ });
+    expect(m.has('arrive')).toBe(false);
+    expect(m.get('hotel')).toEqual({ from: TPE, to: HOTEL });
+  });
+
   it('지도·동선 점: 출발역 다음에 도착역', () => {
     expect(routePoints([place('a', A), train, place('b', B)], endsOf)).toEqual([
       A,

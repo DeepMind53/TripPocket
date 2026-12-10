@@ -60,6 +60,13 @@ export function stationEnds(
   return { enter, exit };
 }
 
+/**
+ * 일정 사이 구간의 기준 장소 (2026-12-10 사용자 신고 — 공항 도착 → 숙소가 안 재졌다): 좌표가 있는 장소 일정,
+ * 그리고 비행·기차 정보 없이 장소만 있는 이동 일정(공항 도착·출발 공항 등)
+ */
+const isStop = (i: Pick<ItineraryItem, 'kind' | 'place' | 'transport'>) =>
+  !!i.place?.coords && i.kind !== 'note' && (i.kind !== 'transport' || !i.transport);
+
 /** 한 구간: 앞 일정에서 나온 곳 → 이 일정에 들어가는 곳 */
 export interface Leg {
   from: Coords;
@@ -83,7 +90,14 @@ export function dayLegs<
       prev = ends.exit ?? null;
       continue;
     }
-    if (!isLegAnchor(i)) continue;
+    // 비행: 앞 장소 → 출발 공항까지, 그 뒤는 하늘이라 끊는다 (다음 구간은 도착 공항부터)
+    if (i.transport?.mode === 'flight') {
+      const at = i.place?.coords;
+      if (prev && at) out.set(i.id, { from: prev, to: at });
+      prev = null;
+      continue;
+    }
+    if (!isStop(i)) continue;
     const here = i.place!.coords!;
     if (prev) out.set(i.id, { from: prev, to: here });
     prev = here;
