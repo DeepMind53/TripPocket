@@ -69,7 +69,9 @@ export function LegLine({
         <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-bg-subtle px-2.5 py-0.5 text-caption text-fg-sub">
           <TrainFront aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="tabular truncate">
-            {t('plan.rideLeg', { distance: formatDistance(km) })}
+            {t('plan.rideLeg', {
+              distance: km >= 10 ? `${Math.round(km)}km` : formatDistance(km),
+            })}
           </span>
         </span>
       </li>
@@ -138,7 +140,8 @@ export function LegLine({
   // 그날 노선 선 위, 번호 점과 같은 세로줄 (점 중심 = 줄 왼쪽 12px + 점 반지름 12px = 24px, 2026-12-06 사용자 요청).
   // 버튼 36px의 가운데가 24px에 오게 왼쪽 6px. 칸은 불투명 — 선을 덮는다
   return (
-    <li className="relative flex items-center gap-1.5 pl-1.5">
+    // data-leg: 목록(DaySection)이 위아래 줄 간격을 지운다 — 누르는 칸 36px은 그대로 (사용자 요청 2026-12-10)
+    <li data-leg="" className="relative flex items-center gap-1.5 pl-1.5">
       {onPick ? (
         <button
           type="button"

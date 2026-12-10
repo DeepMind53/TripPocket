@@ -96,6 +96,9 @@ const PLACE_TIP_ICON = {
 /** 도착역에서 숙소까지 이만큼이면 걸어서 (docs/35 B8) */
 const WALKABLE_KM = 1.5;
 
+/** 역 사이 직선거리: 10km 넘으면 정수 km ("212km", 사용자 요청 2026-12-10) */
+const rideKm = (km: number) => (km >= 10 ? `${Math.round(km)}km` : formatDistance(km));
+
 export const DaySection = memo(function DaySection({
   date,
   index,
@@ -191,6 +194,7 @@ export const DaySection = memo(function DaySection({
   const legs = useSettings((st) => st.legDistance);
   // 사이에 낀 예약·이동은 건너뛰고 앞 장소 기준으로 (2026-11-26)
   // 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)
+  const rideOf = (i: ItineraryItem) => (i.bookingId ? bookingById.get(i.bookingId) : undefined);
   const endsOf = (i: ItineraryItem) =>
     stationEnds(i, i.bookingId ? bookingById.get(i.bookingId) : undefined);
   // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 거리 글자는 설정 "다음 장소까지 거리"일 때만
@@ -541,7 +545,10 @@ export const DaySection = memo(function DaySection({
         className={cn(
           // 화면 밖 날짜의 일정 목록은 그리기를 건너뛴다 (docs/35 A3) — 날짜 머리(옆으로 넓은 고정 막대)는 빼고 목록에만
           'flex flex-col py-2 [contain-intrinsic-size:auto_240px] [content-visibility:auto]',
-          compact ? 'gap-0.5 [&_[data-item-row]]:py-1.5' : 'gap-1.5',
+          // 이동 수단 줄은 위아래 줄 간격을 지운다 (여백이 너무 크다, 사용자 요청 2026-12-10)
+          compact
+            ? 'gap-0.5 [&_[data-item-row]]:py-1.5 [&>[data-leg]]:-my-0.5'
+            : 'gap-1.5 [&>[data-leg]]:-my-1.5',
           date && ROUTE_LINE_CLASS,
         )}
       >
@@ -588,6 +595,12 @@ export const DaySection = memo(function DaySection({
                   arrivalColor={arrivalColorOf(item)}
                   // 숙소와 1km 안이면 이름 옆 "(숙소 근처)" (2026-11-25 사용자 요청)
                   nearLodging={isNearLodging(item, dayLodgings)}
+                  // 기차·버스 출발역 → 도착역 직선거리는 표 점선 위에 (설정 "다음 장소까지 거리", 2026-12-10)
+                  rideDistance={(() => {
+                    const ends = legTo && rideOf(item)?.kind === 'train' ? endsOf(item) : null;
+                    const km = ends?.enter && ends.exit ? distanceKm(ends.enter, ends.exit) : 0;
+                    return km >= 0.01 ? t('plan.rideLeg', { distance: rideKm(km) }) : undefined;
+                  })()}
                   onOpen={() => onOpen(item)}
                   // 고른 뒤에도 버튼은 남고 고른 것만 칠해진다 (사용자 요청 2026-11-06)
                   onVisit={visitable?.has(item.id) ? (v) => onVisitItem(item, v) : undefined}
@@ -633,7 +646,9 @@ export const DaySection = memo(function DaySection({
                       : undefined;
                   })()}
                 />
+                {/* 픽업·드랍은 표 모양이 아니라 카드 밑 한 줄로 (기차는 표 점선 위) */}
                 {legTo &&
+                  rideOf(item)?.kind === 'transfer' &&
                   (() => {
                     const ends = endsOf(item);
                     return ends?.enter && ends.exit ? (

@@ -197,7 +197,7 @@
     "dimPast": "지난 날은 흐리게 보여요"
   },
   "plan": {
-    "rideLeg": "출발역 → 도착역 {{distance}} (직선거리)",
+    "rideLeg": "{{distance}}(직선거리)",
     "dayChipsLabel": "날짜 선택",
     "toolsFold": "날짜·지도 줄 접기",
     "toolsUnfold": "날짜·지도 줄 펴기",

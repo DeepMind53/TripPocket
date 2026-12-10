@@ -23,6 +23,7 @@ export function ItemRow({
   booking,
   arrivalColor,
   nearLodging = false,
+  rideDistance,
   onOpen,
   onVisit,
   onConfirmFlight,
@@ -55,6 +56,8 @@ export function ItemRow({
   arrivalColor?: string | undefined;
   /** 그날 숙소와 1km 안 — 이름 옆 "(숙소 근처)" */
   nearLodging?: boolean | undefined;
+  /** 기차·버스 출발역 → 도착역 직선거리 글 (표 점선 위, 2026-12-10) */
+  rideDistance?: string | undefined;
   onOpen: () => void;
 }) {
   const { time, wide } = useTimeText();
@@ -176,7 +179,7 @@ export function ItemRow({
         {badge}
         <span className="flex min-w-0 flex-1 flex-col gap-2">
           {booking.kind === 'train' ? (
-            <TrainTicket booking={booking} />
+            <TrainTicket booking={booking} distance={rideDistance} />
           ) : (
             <FlightTicket booking={booking} />
           )}

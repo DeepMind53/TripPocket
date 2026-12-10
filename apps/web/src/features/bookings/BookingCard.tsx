@@ -370,9 +370,16 @@ const longDay = (date: string, t: ReturnType<typeof useTranslation>['t']) => {
 /**
  * 기차·버스 (사용자 요청 2026-11-03):
  * KTX 12월23일 (목요일)
- * 동대구역 13:32 ┈┈ 수원역 15:44  ← 탑승권 모양 (docs/29 §4.5, 사용자 결정 Q11 2026-11-09): 역 이름 크게, 시각은 아래
+ * 동대구역 13:32 ┈┈ 수원역 15:44 (일정 화면은 점선 위에 직선거리)  ← 탑승권 모양 (docs/29 §4.5, 사용자 결정 Q11 2026-11-09): 역 이름 크게, 시각은 아래
  */
-export function TrainTicket({ booking: b }: { booking: Booking }) {
+export function TrainTicket({
+  booking: b,
+  distance,
+}: {
+  booking: Booking;
+  /** 출발역 → 도착역 직선거리 글 — 점선 위에 (일정 화면, 사용자 요청 2026-12-10) */
+  distance?: string | undefined;
+}) {
   const { t } = useTranslation();
   const { time } = useTimeText();
   const end = (place: string | undefined, at: string | undefined, align: 'start' | 'end') => (
@@ -394,10 +401,17 @@ export function TrainTicket({ booking: b }: { booking: Booking }) {
           {end(b.start.place, b.start.time, 'start')}
           {b.end && (
             <>
-              <span
-                aria-hidden="true"
-                className="mb-3 h-px min-w-6 flex-1 border-t border-dashed border-fg-muted"
-              />
+              <span className="mb-3 flex min-w-6 flex-1 flex-col items-center gap-1">
+                {distance && (
+                  <span className="tabular max-w-full truncate text-micro text-fg-muted">
+                    {distance}
+                  </span>
+                )}
+                <span
+                  aria-hidden="true"
+                  className="h-px w-full border-t border-dashed border-fg-muted"
+                />
+              </span>
               {end(b.end.place, b.end.time, 'end')}
             </>
           )}

@@ -968,6 +968,43 @@ describe('3단계 실험실 (docs/35)', () => {
     }
   });
 
+  it('기차 표: 출발역 → 도착역 직선거리는 점선 위에 "212km(직선거리)"처럼 (2026-12-10)', async () => {
+    await updateSettings({ legDistance: true });
+    try {
+      const b = await bookingRepo.create({
+        tripId,
+        kind: 'train',
+        title: 'KTX',
+        start: {
+          date: '2026-10-24',
+          time: '20:41',
+          place: '동대구역',
+          coords: { lat: 35.877, lng: 128.628 },
+        },
+        end: {
+          date: '2026-10-24',
+          time: '22:09',
+          place: '수원역',
+          coords: { lat: 37.266, lng: 127.0 },
+        },
+      });
+      await itemRepo.create({
+        tripId,
+        date: '2026-10-24',
+        kind: 'transport',
+        title: 'KTX',
+        bookingId: b.id,
+        transport: { mode: 'train', from: '동대구역', to: '수원역' },
+        place: { name: '동대구역', coords: { lat: 35.877, lng: 128.628 } },
+      });
+      await renderPlan('?day=all');
+      const ticket = await within(day('1일차 · 10.24 (토)')).findByText(/^\d+km\(직선거리\)$/);
+      expect(ticket.closest('[data-item-row]')).not.toBeNull();
+    } finally {
+      await updateSettings({ legDistance: false });
+    }
+  });
+
   it('잴 수 있는 수단을 골랐는데 앞 일정에 위치가 없으면 "위치가 없어 못 재요" (2026-12-10)', async () => {
     useLegEtas.setState({ results: {}, busy: {} });
     const legCalls: string[] = [];
