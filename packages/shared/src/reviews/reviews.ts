@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
-import type { ItemKind, ItineraryItem } from '../schema/entities';
+import type { ItemKind } from '../schema/constants';
+import type { ItineraryItem } from '../schema/entities';
 
 type PlaceRef = NonNullable<ItineraryItem['place']>;
 

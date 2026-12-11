@@ -20,6 +20,7 @@ export {
 } from './date/tripDays';
 export { uuidv7 } from './id/uuidv7';
 export { compareKeys, keyBetween, keysBetween } from './order/fractionalIndex';
+export * from './schema/constants';
 export * from './schema/entities';
 export {
   allCities,

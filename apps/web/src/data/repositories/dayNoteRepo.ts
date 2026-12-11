@@ -1,4 +1,5 @@
-import { DayNoteSchema, uuidv7, type DayNote } from '@trippocket/shared';
+import { uuidv7, type DayNote } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 import { DAY_NOTE_MAX } from '../../domain/dayNotes';
@@ -26,6 +27,7 @@ export const dayNoteRepo = {
 
   /** 그 날짜의 한 줄 바꾸기. 앞뒤 공백·줄바꿈은 한 칸으로, 빈 글이면 지운다 */
   async set(tripId: string, date: string, text: string): Promise<void> {
+    const { DayNoteSchema } = await loadSchemas();
     const clean = text.replace(/\s+/g, ' ').trim().slice(0, DAY_NOTE_MAX);
     await db.transaction('rw', db.dayNotes, async () => {
       const rows = await db.dayNotes

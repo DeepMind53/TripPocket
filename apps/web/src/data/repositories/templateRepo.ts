@@ -1,11 +1,11 @@
 import {
-  ChecklistTemplateSchema,
   compareKeys,
   keyBetween,
   keysBetween,
   uuidv7,
   type ChecklistTemplate,
 } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 import { settingsRepo } from './settingsRepo';
@@ -25,6 +25,7 @@ export const templateRepo = {
    * 지운 기본 템플릿이 다시 생기지 않도록 "복사했음" 표시를 남긴다.
    */
   async seedOnce(seeds: readonly TemplateSeed[]): Promise<void> {
+    const { ChecklistTemplateSchema } = await loadSchemas();
     await db.transaction('rw', db.checklistTemplates, db.settings, async () => {
       if (await settingsRepo.get(SEEDED_KEY, false)) return;
       const keys = keysBetween(null, null, seeds.length);
@@ -63,6 +64,7 @@ export const templateRepo = {
     name: string,
     items: readonly NewChecklistEntry[],
   ): Promise<ChecklistTemplate> {
+    const { ChecklistTemplateSchema } = await loadSchemas();
     return db.transaction('rw', db.checklistTemplates, async () => {
       const last = (await templateRepo.list(list)).at(-1)?.order ?? null;
       const now = nowIso();
@@ -84,6 +86,7 @@ export const templateRepo = {
   },
 
   async rename(id: string, name: string): Promise<void> {
+    const { ChecklistTemplateSchema } = await loadSchemas();
     await db.transaction('rw', db.checklistTemplates, async () => {
       const row = await db.checklistTemplates.get(id);
       if (!row || row.deletedAt) throw new Error('템플릿을 찾을 수 없어요');

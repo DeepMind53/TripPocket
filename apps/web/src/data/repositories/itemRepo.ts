@@ -1,12 +1,12 @@
 import {
   compareKeys,
-  ItineraryItemSchema,
   keyBetween,
   keysBetween,
   uuidv7,
   type ItineraryItem,
   type LocalDate,
 } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain, type Stored } from '../db';
 import { visitPatch, type Visit } from '../../domain/visit';
@@ -41,6 +41,7 @@ async function dayRows(tripId: string, date: LocalDate | null): Promise<Row[]> {
 export const itemRepo = {
   /** 해당 날짜 맨 뒤에 추가 (index를 주면 그 자리에) */
   async create(input: NewItem, index?: number): Promise<ItineraryItem> {
+    const { ItineraryItemSchema } = await loadSchemas();
     // 방문·다녀옴은 일정이 아니라 내 기록에 (2026-11-25)
     const { visit, done, ...base } = input;
     const created = await db.transaction('rw', db.items, async () => {
@@ -128,6 +129,7 @@ export const itemRepo = {
   },
 
   async update(id: string, patch: ItemPatch): Promise<ItineraryItem> {
+    const { ItineraryItemSchema } = await loadSchemas();
     const { visit: _pv, done: _pd, ...rest } = patch;
     // 방문·다녀옴은 내 기록에만 (계정마다 따로, 2026-11-25) — 보기 전용 여행에서도 내 표시는 남길 수 있다
     if ('done' in patch || 'visit' in patch) {

@@ -1,6 +1,7 @@
 import { addDays, todayIn } from '@trippocket/shared';
 import { db } from './db';
 import { itemRepo } from './repositories/itemRepo';
+import { loadSchemas } from './repositories/schemas';
 import { tripRepo } from './repositories/tripRepo';
 
 // 개발·테스트 전용 도우미. 실제 화면에서 쓰지 않는다.
@@ -12,7 +13,9 @@ export async function resetLocalDb(): Promise<void> {
 }
 
 /** 3일 뒤 출발하는 도쿄 4박 5일 샘플 여행 (한 트랜잭션: 전부 저장되거나 전부 취소) */
-export function seedSampleTrip(): Promise<string> {
+export async function seedSampleTrip(): Promise<string> {
+  // 트랜잭션 안에서 처음 불러오면 트랜잭션이 끝나므로 미리 (repositories/schemas.ts)
+  await loadSchemas();
   return db.transaction('rw', db.trips, db.items, seedInTransaction);
 }
 

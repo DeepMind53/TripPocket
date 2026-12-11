@@ -1,4 +1,5 @@
-import { ItemMarkSchema, uuidv7, type ItemMark, type ItineraryItem } from '@trippocket/shared';
+import { uuidv7, type ItemMark, type ItineraryItem } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 
@@ -41,6 +42,7 @@ export function withMark<T extends ItineraryItem>(
 export const markRepo = {
   /** 내 표시 바꾸기 — 없으면 만든다. 값이 undefined면 그 칸을 지운다 */
   async set(item: Pick<ItineraryItem, 'id' | 'tripId'>, fields: Fields): Promise<void> {
+    const { ItemMarkSchema } = await loadSchemas();
     await db.transaction('rw', db.itemMarks, async () => {
       const existing = (await db.itemMarks.where('itemId').equals(item.id).toArray())
         .filter((r) => !r.deletedAt)

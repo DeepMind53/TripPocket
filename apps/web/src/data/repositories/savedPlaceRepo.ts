@@ -1,4 +1,5 @@
-import { SAVED_PLACES_MAX, SavedPlaceSchema, uuidv7, type SavedPlace } from '@trippocket/shared';
+import { SAVED_PLACES_MAX, uuidv7, type SavedPlace } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 
@@ -17,6 +18,7 @@ export class SavedLimitError extends Error {
 /** 저장한 장소 (S-04) — 여행과 상관없는 개인 목록, 동기화 대상. 한 사람 200곳까지 */
 export const savedPlaceRepo = {
   async create(input: NewSavedPlace): Promise<SavedPlace> {
+    const { SavedPlaceSchema } = await loadSchemas();
     const count = await db.savedPlaces.filter((r) => !r.deletedAt).count();
     if (count >= SAVED_PLACES_MAX) throw new SavedLimitError();
     const now = nowIso();

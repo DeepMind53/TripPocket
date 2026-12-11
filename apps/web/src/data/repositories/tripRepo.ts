@@ -1,4 +1,5 @@
-import { TripSchema, uuidv7, type Trip } from '@trippocket/shared';
+import { uuidv7, type Trip } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 
@@ -11,6 +12,7 @@ export type TripPatch = Partial<NewTrip>;
 /** 여행 저장소. 모든 쓰기는 검증 → updatedAt 갱신 → dirty 표시 (docs/conventions/coding-rules.md §4) */
 export const tripRepo = {
   async create(input: NewTrip): Promise<Trip> {
+    const { TripSchema } = await loadSchemas();
     const now = nowIso();
     const trip = TripSchema.parse({ ...input, id: uuidv7(), createdAt: now, updatedAt: now });
     await db.trips.add({ ...trip, dirty: 1 });
@@ -33,6 +35,7 @@ export const tripRepo = {
   },
 
   async update(id: string, patch: TripPatch): Promise<Trip> {
+    const { TripSchema } = await loadSchemas();
     return db.transaction('rw', db.trips, async () => {
       const row = await db.trips.get(id);
       if (!row || row.deletedAt) throw new Error(`여행을 찾을 수 없어요: ${id}`);

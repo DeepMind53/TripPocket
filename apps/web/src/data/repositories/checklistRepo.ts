@@ -1,11 +1,11 @@
 import {
-  ChecklistItemSchema,
   compareKeys,
   keyBetween,
   keysBetween,
   uuidv7,
   type ChecklistItem,
 } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { myUserId } from '../authStore';
 import { db, toDomain } from '../db';
@@ -98,6 +98,7 @@ export const checklistRepo = {
 
   /** 맨 뒤에 추가 */
   async add(tripId: string, list: ListKind, entry: NewChecklistEntry): Promise<ChecklistItem> {
+    const { ChecklistItemSchema } = await loadSchemas();
     return db.transaction('rw', db.checklistItems, async () => {
       const last = (await listRows(tripId, list)).at(-1)?.order ?? null;
       const now = nowIso();
@@ -126,6 +127,7 @@ export const checklistRepo = {
     list: ListKind,
     entries: readonly NewChecklistEntry[],
   ): Promise<number> {
+    const { ChecklistItemSchema } = await loadSchemas();
     return db.transaction('rw', db.checklistItems, async () => {
       const rows = await listRows(tripId, list);
       const seen = new Set(rows.map((r) => normalize(r.text)));
@@ -163,6 +165,7 @@ export const checklistRepo = {
    * - 순서는 화면 순서대로 다시 매긴다
    */
   async applyDraft(tripId: string, list: ListKind, draft: readonly DraftEntry[]): Promise<void> {
+    const { ChecklistItemSchema } = await loadSchemas();
     await db.transaction('rw', db.checklistItems, async () => {
       const rows = await listRows(tripId, list);
       const byId = new Map(rows.map((r) => [r.id, r]));
@@ -247,6 +250,7 @@ export const checklistRepo = {
    * @returns 새로 받은 개수
    */
   async adoptSharedEssentials(tripId: string): Promise<number> {
+    const { ChecklistItemSchema } = await loadSchemas();
     const me = myUserId();
     if (!me) return 0;
     const offered = (

@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 import { CoordsSchema } from '../schema/common';
-import { LEG_MODES, type LegMode } from '../schema/entities';
+import { LEG_MODES, type LegMode } from '../schema/constants';
 
 export type Coords = z.infer<typeof CoordsSchema>;
 

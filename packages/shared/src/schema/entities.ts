@@ -9,6 +9,7 @@ import {
   LocalTimeSchema,
   nonEmpty,
 } from './common';
+import { ITEM_KINDS, LEG_MODES, PLAN_CONDITION_TYPES, PLAN_WEATHER } from './constants';
 
 // 엔티티 정의: docs/04-data-model.md §3 (가계부 엔티티는 범위 제외)
 
@@ -31,16 +32,6 @@ export type Destination = z.infer<typeof DestinationSchema>;
  * Plan B (실험실, 2026-11-03): 날짜마다 기본 일정 대신 쓸 대안 플랜과 그 조건.
  * 조건이 맞으면 그날은 이 플랜의 일정(item.planId)이 먼저 보인다. 직접 고른 플랜이 조건보다 먼저(기기마다)
  */
-export const PLAN_CONDITION_TYPES = [
-  'weather',
-  'tempMax',
-  'tempMin',
-  'fatigue',
-  'air',
-  'weekday',
-  'holiday',
-] as const;
-export const PLAN_WEATHER = ['rain', 'snow', 'clear', 'cloudy', 'storm'] as const;
 export const PlanConditionSchema = z.object({
   type: z.enum(PLAN_CONDITION_TYPES),
   /** weather: 이 날씨 중 하나 */
@@ -63,9 +54,6 @@ export const DayPlanSchema = z.object({
   conditions: z.array(PlanConditionSchema).check(z.maxLength(8)),
 });
 export type DayPlan = z.infer<typeof DayPlanSchema>;
-
-/** 날짜 미정 여행의 날짜 칸 (아주 먼 날 — 늘 '다가오는' 여행) */
-export const UNDATED_DATE = '2999-12-31';
 
 export const TripSchema = z
   .object({
@@ -118,18 +106,6 @@ export const TripSchema = z
   );
 export type Trip = z.infer<typeof TripSchema>;
 
-export const ITEM_KINDS = [
-  'place',
-  'food',
-  'cafe',
-  'shopping',
-  'transport',
-  'lodging',
-  'activity',
-  'note',
-] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
-
 export const PlaceRefSchema = z.object({
   name: z.optional(z.string().check(z.maxLength(100))),
   address: z.optional(z.string().check(z.maxLength(200))),
@@ -142,9 +118,6 @@ export const PlaceRefSchema = z.object({
   externalUrl: z.optional(z.url()),
 });
 
-/** 음식점 예약 앱 (실험실 "음식점 예약 앱", 2026-12-04) */
-export const RESERVE_APPS = ['naver', 'catchtable', 'tabling'] as const;
-export type ReserveApp = (typeof RESERVE_APPS)[number];
 const httpsUrl = z.string().check(z.maxLength(500), z.regex(/^https:\/\/[^\s]+$/));
 /** 앱에서 복사해 붙여 둔 가게 링크 (https만) — 있으면 그 앱 예약 페이지를 바로 연다 */
 export const ReserveLinksSchema = z.object({
@@ -153,22 +126,6 @@ export const ReserveLinksSchema = z.object({
   tabling: z.optional(httpsUrl),
 });
 export type ReserveLinks = z.infer<typeof ReserveLinksSchema>;
-
-/** 앞 일정에서 이 일정까지 이동 수단 (사용자 요청 2026-12-06 — 일정 사이 [?]를 눌러 고른다) */
-export const LEG_MODES = [
-  'walk',
-  'subway',
-  'train',
-  'car',
-  'flight',
-  'bus',
-  'taxi',
-  'bike',
-  'other',
-  // 이동 없음 (같은 건물 안 등, 2026-12-06 사용자 요청) — 거리에 넣지 않는다
-  'none',
-] as const;
-export type LegMode = (typeof LEG_MODES)[number];
 
 export const ItineraryItemSchema = z.object({
   ...baseFields,
@@ -359,8 +316,6 @@ export const SavedPlaceSchema = z.object({
   sample: z.optional(z.boolean()),
 });
 export type SavedPlace = z.infer<typeof SavedPlaceSchema>;
-/** 한 사람이 저장할 수 있는 장소 수 (사용자 결정 2026-10-26) — 기기와 서버가 같이 지킨다 */
-export const SAVED_PLACES_MAX = 200;
 
 /** 준비물·할 일 템플릿 (여행과 무관, 사용자가 이름 수정·추가·삭제) */
 export const ChecklistTemplateSchema = z.object({

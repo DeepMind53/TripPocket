@@ -1,4 +1,5 @@
-import { BookingSchema, compareKeys, uuidv7, type Booking } from '@trippocket/shared';
+import { compareKeys, uuidv7, type Booking } from '@trippocket/shared';
+import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 
@@ -18,6 +19,7 @@ export function compareBookings(a: Booking, b: Booking): number {
 
 export const bookingRepo = {
   async create(input: NewBooking): Promise<Booking> {
+    const { BookingSchema } = await loadSchemas();
     const now = nowIso();
     const booking = BookingSchema.parse({ ...input, id: uuidv7(), createdAt: now, updatedAt: now });
     await db.bookings.add({ ...booking, dirty: 1 });
@@ -49,6 +51,7 @@ export const bookingRepo = {
   },
 
   async update(id: string, patch: BookingPatch): Promise<Booking> {
+    const { BookingSchema } = await loadSchemas();
     return db.transaction('rw', db.bookings, async () => {
       const row = await db.bookings.get(id);
       if (!row || row.deletedAt) throw new Error(`예약을 찾을 수 없어요: ${id}`);
