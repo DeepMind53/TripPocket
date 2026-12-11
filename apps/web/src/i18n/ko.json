@@ -1671,6 +1671,10 @@
       "recentPlaces": {
         "name": "최근 장소에서 고르기",
         "desc": "일정을 추가할 때\n같은 나라 다른 여행에서 쓴 장소를\n먼저 보여 줘요"
+      },
+      "osmHours": {
+        "name": "영업시간 OSM으로도",
+        "desc": "네이버·카카오로 고른 장소도\nOpenStreetMap에서 영업시간을 찾아요\n누를 때만 불러와요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3711,6 +3715,12 @@
     "guideHide": "닫기",
     "recentTitle": "최근 장소",
     "sampleShortcut": "오늘 일정\n환율\n번역·회화",
-    "samplePaste": "[트립포켓 호텔] 예약 확정\n체크인 2026-10-28 15:00"
+    "samplePaste": "[트립포켓 호텔] 예약 확정\n체크인 2026-10-28 15:00",
+    "osmShow": "영업시간 보기",
+    "osmNone": "OpenStreetMap에 영업시간이 없어요",
+    "osmUnknown": "{{day}} 영업시간 정보 없음",
+    "osmClosed": "{{day}} 쉬는 날",
+    "osmFrom": "© OpenStreetMap · {{name}}\n실제와 다를 수 있어요",
+    "osmSample": "토요일 06:00–17:00"
   }
 }

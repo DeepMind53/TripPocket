@@ -10,6 +10,7 @@ import { LodgingPick } from './LodgingPick';
 import { focusField } from '../../shared/lib/reveal';
 import { MapLinkField } from '../labs/MapLinkField';
 import { PlaceHours } from './PlaceHours';
+import { OsmHours } from './OsmHours';
 import { RecentPlacePick } from './RecentPlacePick';
 import { useLab } from '../../data/labsStore';
 import { addMinutes, travelPadMin } from '../../domain/labIdeas';
@@ -118,6 +119,7 @@ function ItemForm({
   // 실험실 "시작 시각에 이동 시간" (2026-12-11): 미리 채운 시각(base)에 앞 장소에서 오는 시간을 더한다 — 손대면 그만
   const suggestOn = useLab('suggestStart');
   const recentOn = useLab('recentPlaces');
+  const osmHoursOn = useLab('osmHours');
   const [baseStart, setBaseStart] = useState('');
   const [autoStart, setAutoStart] = useState('');
   const [padMin, setPadMin] = useState(0);
@@ -444,6 +446,19 @@ function ItemForm({
               time={startTime}
             />
           )}
+          {/* 실험실 "영업시간 OSM으로도" (2026-12-11): Google 좌표는 OSM에 보내지 않는다 (ADR-0007) */}
+          {osmHoursOn &&
+            picked?.coords &&
+            !picked.googlePlaceId &&
+            picked.coordsSource !== 'google' && (
+              <OsmHours
+                key={`${picked.coords.lat},${picked.coords.lng}`}
+                coords={picked.coords}
+                name={picked.name || title}
+                date={date}
+                time={startTime}
+              />
+            )}
         </>
       )}
 

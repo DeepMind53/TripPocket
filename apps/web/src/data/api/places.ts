@@ -1,6 +1,9 @@
 import type { PlaceDetails, PlaceSummary } from '@trippocket/shared';
 import { api } from './client';
 
+/** OSM opening_hours 원문 (서버 services/osmHours.ts) */
+export type OsmHoursResult = { found: false } | { found: true; name: string; hours: string };
+
 /** 장소 검색 (서버 프록시, 로그인 필요 — docs/10 §3.1). 여행지 좌표는 본문으로만 */
 export const placesApi = {
   search: (q: string, scope: 'domestic' | 'overseas', near?: { lat: number; lng: number }) =>
@@ -16,6 +19,12 @@ export const placesApi = {
   /** 평점·영업시간 — 볼 때마다 조회, 저장하지 않음 (Google 약관) */
   googleDetails: (placeId: string) =>
     api<PlaceDetails>(`/api/places/google/${encodeURIComponent(placeId)}`),
+  /** 영업시간 OSM 백업 (실험실 osmHours) — 좌표는 본문으로만, Google 좌표는 보내지 않는다 */
+  osmHours: (coords: { lat: number; lng: number }, name: string) =>
+    api<OsmHoursResult>('/api/places/osm-hours', {
+      method: 'POST',
+      body: JSON.stringify({ coords, name: name.slice(0, 100) }),
+    }),
   /** 택시 카드 현지어 이름 — Google(장소 id) → 무료량이 끝나면 Geoapify(좌표, 본문으로만) */
   localName: (body: { placeId?: string; coords?: { lat: number; lng: number }; lang: string }) =>
     api<{ name?: string; address?: string; source?: 'osm' }>('/api/places/local', {

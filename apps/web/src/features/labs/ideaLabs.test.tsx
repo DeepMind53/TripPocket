@@ -8,13 +8,15 @@ import { LABS, setLab } from '../../data/labsStore';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { savedPlaceRepo } from '../../data/repositories/savedPlaceRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
+import { placesApi } from '../../data/api/places';
 import { BookingScanButton } from '../bookings/BookingScanButton';
 import { DayMenuSheet } from '../itinerary/DayMenuSheet';
 import { FirstTripGuide } from '../itinerary/FirstTripGuide';
 import { LegLine } from '../itinerary/LegLine';
+import { OsmHours } from '../itinerary/OsmHours';
 import { RecentPlacePick } from '../itinerary/RecentPlacePick';
 
-/** 2026-12-11 실험실 아이디어 12개 — 켜야 보이고, 켜면 동작한다 */
+/** 2026-12-11 실험실 아이디어 12개 + 영업시간 OSM — 켜야 보이고, 켜면 동작한다 */
 beforeEach(async () => {
   await resetLocalDb();
   localStorage.removeItem('tp-changed-items');
@@ -211,4 +213,18 @@ it('최근 장소: 같은 나라 다른 여행에서 쓴 장소를 칩으로', a
   render(<RecentPlacePick trip={now} onPick={(i) => picked.push(i.title)} />);
   await user.click(await screen.findByRole('button', { name: '이치란' }));
   expect(picked).toEqual(['이치란']);
+});
+
+it('영업시간 OSM으로도: 누르면 그 요일 시간, 영업시간 밖이면 경고', async () => {
+  const spy = vi.spyOn(placesApi, 'osmHours').mockResolvedValue({
+    ok: true,
+    data: { found: true, name: '센소지', hours: 'Mo-Su 06:00-17:00' },
+  });
+  const user = userEvent.setup();
+  render(<OsmHours coords={at} name="센소지" date="2026-11-07" time="18:30" />);
+  await user.click(screen.getByRole('button', { name: '영업시간 보기' }));
+  expect(await screen.findByText('토요일 06:00–17:00')).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('18:30');
+  expect(spy).toHaveBeenCalledWith(at, '센소지');
+  spy.mockRestore();
 });

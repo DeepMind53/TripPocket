@@ -767,6 +767,13 @@ ${t('idea.paddedStart', { min: 15 })}`,
         t('idea.recentTitle'),
         `[${t('sample.ichiran')}] [${t('sample.sensoji')}] [${t('sample.ameyoko')}]`,
       );
+    case 'osmHours':
+      return info(
+        t('idea.osmShow'),
+        `${t('idea.osmSample')}
+${t('placeSearch.outsideHours', { time: '18:30' })}
+${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
+      );
     case 'placeTips':
       return day(
         <>

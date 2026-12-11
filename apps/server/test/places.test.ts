@@ -332,3 +332,56 @@ describe('무료량이 끝나면 백업 (docs/23, 사용자 결정 2026-10-26)',
     expect((await local({ lang: 'ja; drop' })).statusCode).toBe(400);
   });
 });
+
+describe('영업시간 OSM 백업 (실험실)', () => {
+  const headers = () => ({ [PROXY_HEADER]: SECRET, origin: ORIGIN, cookie: `__Host-sid=${sid}` });
+  const ask = (payload: object, h: Record<string, string> = headers()) =>
+    app.inject({ method: 'POST', url: '/api/places/osm-hours', headers: h, payload });
+  function stubOverpass(elements: object[]) {
+    vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
+      calls.push({
+        url: String(input),
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: String(init?.body ?? ''),
+      });
+      return Response.json({ elements });
+    });
+  }
+
+  it('이름이 맞는 곳의 opening_hours, 같은 장소는 다시 부르지 않는다', async () => {
+    stubOverpass([
+      { lat: 35.7149, lon: 139.7967, tags: { name: '옆 가게', opening_hours: '24/7' } },
+      {
+        type: 'way',
+        center: { lat: 35.7151, lon: 139.7969 },
+        tags: { name: '浅草寺', 'name:ko': '센소지', opening_hours: 'Mo-Su 06:00-17:00' },
+      },
+    ]);
+    const body = { coords: { lat: 35.7148, lng: 139.7967 }, name: '센소지' };
+    const res = await ask(body);
+    expect(res.json()).toEqual({ found: true, name: '센소지', hours: 'Mo-Su 06:00-17:00' });
+    expect(calls[0]!.url).toContain('overpass-api.de');
+    expect(calls[0]!.headers['user-agent']).toContain('TripPocket');
+    await ask(body);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('이름이 안 맞으면 25m 안의 가장 가까운 곳만, 아니면 없음', async () => {
+    stubOverpass([
+      { lat: 35.0004, lon: 135.0, tags: { name: '다른 가게', opening_hours: '24/7' } },
+    ]);
+    expect((await ask({ coords: { lat: 35, lng: 135 }, name: '모르는 곳' })).json()).toEqual({
+      found: false,
+    });
+  });
+
+  it('로그인·입력 검사, 한도를 다 쓰면 멈춤', async () => {
+    stubOverpass([]);
+    const body = { coords: { lat: 36, lng: 136 }, name: 'x' };
+    expect((await ask(body, { [PROXY_HEADER]: SECRET, origin: ORIGIN })).statusCode).toBe(401);
+    expect((await ask({ coords: { lat: 999, lng: 0 }, name: 'x' })).statusCode).toBe(400);
+    used('overpass', 100, 'UTC');
+    expect((await ask(body)).statusCode).toBe(503);
+    expect(calls).toHaveLength(0);
+  });
+});

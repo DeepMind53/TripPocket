@@ -33,20 +33,20 @@ beforeEach(async () => {
 });
 
 describe('실험실', () => {
-  it('마이 → 실험실: 2026-12-11 아이디어 12개, 모두 [샘플], 켜면 이 기기에 저장 (2026-12-10 남은 4개는 뺐다)', async () => {
+  it('마이 → 실험실: 2026-12-11 아이디어 12개 + 영업시간 OSM = 13개, 모두 [샘플], 켜면 이 기기에 저장 (2026-12-10 남은 4개는 뺐다)', async () => {
     const user = userEvent.setup();
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
-    expect(LABS).toHaveLength(12);
+    expect(LABS).toHaveLength(13);
     const sw = await screen.findByRole('switch', { name: /도움말 검색/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
     expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ helpSearch: true });
-    expect(screen.getAllByRole('switch')).toHaveLength(12);
-    expect(screen.getByText('12.')).toBeInTheDocument();
+    expect(screen.getAllByRole('switch')).toHaveLength(13);
+    expect(screen.getByText('13.')).toBeInTheDocument();
     // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다
     const samples = screen.getAllByRole('button', { name: / 샘플$/ });
-    expect(samples).toHaveLength(12);
+    expect(samples).toHaveLength(13);
     for (const b of samples) {
       await user.click(b);
       expect(await screen.findByRole('dialog')).toBeInTheDocument();

@@ -18,6 +18,7 @@ import {
 } from '../services/places';
 import { naverSearchKeys } from '../services/naverBlog';
 import { findStations } from '../services/stations';
+import { osmHours } from '../services/osmHours';
 import { apiAllowed } from '../services/apiUsage';
 import { statsRepo } from '../repositories/statsRepo';
 import { seoulToday, userDailyRepo } from '../repositories/userDailyRepo';
@@ -268,6 +269,27 @@ export function placesRoutes(app: FastifyInstance, config: Config, db: Db): void
     if (coords && config.GEOAPIFY_KEY && apiAllowed('geoapify'))
       return { ...(await geoapifyLocalName(coords, lang, config.GEOAPIFY_KEY)), source: 'osm' };
     return reply.code(503).send({ error: 'api_paused', api: 'google_places_local' });
+  });
+
+  // 영업시간 OSM 백업 (실험실 osmHours, docs/23 §2): 네이버·카카오·OSM으로 고른 장소 — 좌표는 본문으로만, 로그에 쓰지 않음
+  const OsmHoursBody = z.object({
+    coords: z.object({
+      lat: z.number().check(z.gte(-90), z.lte(90)),
+      lng: z.number().check(z.gte(-180), z.lte(180)),
+    }),
+    name: z.string().check(z.maxLength(100)),
+  });
+  app.post('/api/places/osm-hours', auth, async (req, reply) => {
+    const body = OsmHoursBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad_request' });
+    reply.header('cache-control', 'no-store');
+    if (!apiAllowed('overpass'))
+      return reply.code(503).send({ error: 'api_paused', api: 'overpass' });
+    try {
+      return await osmHours(body.data.coords, body.data.name);
+    } catch {
+      return reply.code(502).send({ error: 'upstream' });
+    }
   });
 
   // 택시용 현지어 이름·주소 (docs/20 G4) — 월 무료량 자동 중지만
