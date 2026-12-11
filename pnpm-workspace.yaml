@@ -5,3 +5,9 @@ packages:
 # pnpm 10은 설치 스크립트 실행을 기본 차단한다. 필요한 것만 허용.
 onlyBuiltDependencies:
   - esbuild
+
+# 공급망 공격 방어 (2026-12-12 보안 점검, docs/09 §7):
+# 새로 올라온 지 하루가 안 된 버전은 설치하지 않는다 — 탈취된 계정으로 올린 악성 버전은 보통 하루 안에 내려진다
+minimumReleaseAge: 1440
+# 예전 버전보다 출처 증명(신뢰 수준)이 낮아진 새 버전은 거부한다
+trustPolicy: no-downgrade
