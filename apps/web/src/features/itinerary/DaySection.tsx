@@ -236,6 +236,12 @@ export const DaySection = memo(function DaySection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fillsKey]);
   /** 구간 양 끝 중 Google 좌표가 있으면 Google 길찾기만 (약관) */
+  /** i 이하에서 메모가 아닌 마지막 일정 (메모 건너뛴 구간의 출발) */
+  const prevStop = (i: number) => {
+    let j = i;
+    while (j > 0 && items[j]!.kind === 'note') j--;
+    return j;
+  };
   const googleLeg = (i: number) =>
     items[i + 1]?.place?.coordsSource === 'google' ||
     items
@@ -711,37 +717,41 @@ export const DaySection = memo(function DaySection({
                     ) : null;
                   })()}
                 {/* 일정 사이 이동 수단 [?] — 고른 값은 다음 일정에 (사용자 요청 2026-12-06), 거리는 설정 "다음 장소까지 거리" */}
-                {items[i + 1] && (
-                  <LegLine
-                    leg={allLegs.get(items[i + 1]!.id)}
-                    modes={legModesOf(items[i + 1]!)}
-                    itemId={items[i + 1]!.id}
-                    google={googleLeg(i)}
-                    showKm={legs}
-                    between={{ from: i + 1, to: i + 2 }}
-                    onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
-                    suggest={(() => {
-                      const next = items[i + 1]!;
-                      const leg = allLegs.get(next.id);
-                      if (!suggestOn || !leg || legModesOf(next).length) return undefined;
-                      const km = distanceKm(leg.from, leg.to);
-                      if (km < 0.05) return undefined;
-                      const mode = suggestLegMode(km);
-                      return {
-                        mode,
-                        onApply: () => void itemRepo.update(next.id, legModesPatch([mode])),
-                      };
-                    })()}
-                    onFixPlace={
-                      fixOn
-                        ? () => {
-                            const next = items[i + 1]!;
-                            onOpen(next.place?.coords ? item : next);
-                          }
-                        : undefined
-                    }
-                  />
-                )}
+                {/* 메모는 위치가 없어 앞뒤에 이동 수단 줄을 두지 않는다 (사용자 요청 2026-12-11).
+                    장소 → 메모 → 장소면 그 사이 구간 한 줄만 다음 장소 바로 위에 */}
+                {items[i + 1] &&
+                  items[i + 1]!.kind !== 'note' &&
+                  items.slice(0, i + 1).some((x) => x.kind !== 'note') && (
+                    <LegLine
+                      leg={allLegs.get(items[i + 1]!.id)}
+                      modes={legModesOf(items[i + 1]!)}
+                      itemId={items[i + 1]!.id}
+                      google={googleLeg(i)}
+                      showKm={legs}
+                      between={{ from: prevStop(i) + 1, to: i + 2 }}
+                      onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
+                      suggest={(() => {
+                        const next = items[i + 1]!;
+                        const leg = allLegs.get(next.id);
+                        if (!suggestOn || !leg || legModesOf(next).length) return undefined;
+                        const km = distanceKm(leg.from, leg.to);
+                        if (km < 0.05) return undefined;
+                        const mode = suggestLegMode(km);
+                        return {
+                          mode,
+                          onApply: () => void itemRepo.update(next.id, legModesPatch([mode])),
+                        };
+                      })()}
+                      onFixPlace={
+                        fixOn
+                          ? () => {
+                              const next = items[i + 1]!;
+                              onOpen(next.place?.coords ? items[prevStop(i)]! : next);
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
               </>
             )}
           </Fragment>

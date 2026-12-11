@@ -1010,6 +1010,26 @@ describe('3단계 실험실 (docs/35)', () => {
     }
   });
 
+  it('메모 앞뒤에는 이동 수단 줄이 없고, 장소 → 메모 → 장소면 장소끼리 한 줄 (2026-12-11)', async () => {
+    const place = (title: string, lat: number) => ({
+      tripId,
+      date: '2026-10-24' as const,
+      kind: 'place' as const,
+      title,
+      place: { name: title, coords: { lat, lng: 139.79 } },
+    });
+    await itemRepo.create({ tripId, date: '2026-10-24', kind: 'note', title: '케이크 픽업' });
+    await itemRepo.create(place('센소지', 35.71));
+    await itemRepo.create({ tripId, date: '2026-10-24', kind: 'note', title: '점심 메모' });
+    await itemRepo.create(place('우에노', 35.72));
+    await renderPlan('?day=all');
+    const d1 = day('1일차 · 10.24 (토)');
+    await within(d1).findByRole('button', { name: /^2→4번 이동 수단/ });
+    expect(within(d1).queryByRole('button', { name: /^1→2번 이동 수단/ })).toBeNull();
+    expect(within(d1).queryByRole('button', { name: /^2→3번 이동 수단/ })).toBeNull();
+    expect(within(d1).queryByRole('button', { name: /^3→4번 이동 수단/ })).toBeNull();
+  });
+
   it('잴 수 있는 수단을 골랐는데 앞 일정에 위치가 없으면 "위치가 없어 못 재요" (2026-12-10)', async () => {
     useLegEtas.setState({ results: {}, busy: {} });
     const legCalls: string[] = [];
