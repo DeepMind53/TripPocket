@@ -449,4 +449,20 @@ export const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (user_id, attachment_id)
   );
   `,
+  // 29: 관찰 대상 사용 기록 (ADR-0015) — 관리자가 고른 사람만, 90일 보관, 관찰을 끄거나 탈퇴하면 지움
+  `
+  ALTER TABLE users ADD COLUMN observed_at TEXT;
+  CREATE TABLE observe_events (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    visit TEXT,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    screen TEXT,
+    ms INTEGER,
+    status INTEGER
+  );
+  CREATE INDEX observe_events_user_at ON observe_events(user_id, at);
+  `,
 ];

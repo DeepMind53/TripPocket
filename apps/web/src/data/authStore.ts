@@ -15,6 +15,8 @@ export interface Me {
   publicNo?: number;
   hideNickname?: boolean;
   points?: number;
+  /** 관리자가 관찰 대상으로 고른 계정 (ADR-0015) → 사용 기록을 모아 보낸다 */
+  usageDetail?: boolean;
 }
 
 export interface DeviceSession {

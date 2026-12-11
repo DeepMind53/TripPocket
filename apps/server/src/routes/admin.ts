@@ -46,7 +46,7 @@ export function adminRoutes(app: FastifyInstance, db: Db): void {
     }[];
     const users = db
       .prepare(
-        `SELECT u.id, u.nickname, u.status, u.is_admin, u.created_at,
+        `SELECT u.id, u.nickname, u.status, u.is_admin, u.created_at, u.observed_at,
            (SELECT group_concat(provider) FROM oauth_accounts o WHERE o.user_id = u.id) AS providers,
            (SELECT max(last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_seen_at
          FROM users u ORDER BY u.created_at`,
@@ -57,6 +57,7 @@ export function adminRoutes(app: FastifyInstance, db: Db): void {
       status: string;
       is_admin: number;
       created_at: string;
+      observed_at: string | null;
       providers: string | null;
       last_seen_at: string | null;
     }[];
@@ -77,6 +78,7 @@ export function adminRoutes(app: FastifyInstance, db: Db): void {
         createdAt: u.created_at,
         providers: u.providers ? u.providers.split(',') : [],
         lastSeenAt: u.last_seen_at,
+        observed: !!u.observed_at,
       })),
     };
   });

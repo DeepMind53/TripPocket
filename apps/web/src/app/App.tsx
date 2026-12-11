@@ -82,6 +82,12 @@ export function App() {
       last = key;
     });
   }, [router]);
+  // 관리자가 관찰 대상으로 고른 계정만 사용 기록을 모은다 (ADR-0015) — 그때만 불러온다
+  const usageDetail = useAuth((s) => s.status === 'user' && s.me?.usageDetail === true);
+  useEffect(() => {
+    if (!usageDetail) return;
+    void import('../data/observe').then((m) => m.startObserve());
+  }, [usageDetail]);
   const needChoice = useSync((st) => st.choiceFor !== null);
   const limited = useLimitNotice((s) => s.notice !== null);
   // 처음 로그인하면 닉네임부터 (멤버 목록에서 누가 누구인지 알아보게). 닫으면 이번에는 다시 묻지 않음

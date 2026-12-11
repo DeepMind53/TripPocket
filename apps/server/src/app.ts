@@ -27,6 +27,8 @@ import { visionRoutes } from './routes/vision';
 import { shareRoutes } from './routes/share';
 import { syncRoutes } from './routes/sync';
 import { statsRoutes } from './routes/stats';
+import { observeRoutes } from './routes/observe';
+import { observeRepo } from './repositories/observeRepo';
 import { translateRoutes } from './routes/translate';
 import { infoRoutes } from './routes/info';
 import { statsRepo } from './repositories/statsRepo';
@@ -89,12 +91,21 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
 
   // 사용 통계 (ADR-0009): 경로 패턴(값 없음)·결과·걸린 시간, 오늘 처음 쓴 사람 수. 누가 했는지는 남기지 않는다
   const stats = statsRepo(db);
+  const observe = observeRepo(db);
   app.addHook('onResponse', async (req, reply) => {
     const route = req.routeOptions.url;
     if (!route || route === '/healthz') return;
     try {
       stats.request(`${req.method} ${route}`, reply.statusCode, reply.elapsedTime, !!req.user);
       if (req.user) stats.markActive(req.user.userId);
+      // 관찰 대상(ADR-0015)이면 사람별로도: 경로 패턴·결과·걸린 시간 (기록 보내기 요청 자체는 빼고)
+      if (req.user && route !== '/api/observe/events' && observe.isObserved(req.user.userId))
+        observe.addApi(
+          req.user.userId,
+          `${req.method} ${route}`,
+          reply.statusCode,
+          reply.elapsedTime,
+        );
     } catch (e) {
       req.log.warn({ err: String(e) }, 'stats failed');
     }
@@ -121,6 +132,7 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
   usageRoutes(app, db);
   syncRoutes(app, db);
   statsRoutes(app, db);
+  observeRoutes(app, db);
   translateRoutes(app, config, db);
   infoRoutes(app, config, db);
   aiRoutes(app, config, db);

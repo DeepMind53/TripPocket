@@ -258,6 +258,12 @@ const allRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'observe',
+        lazy: async () => ({
+          Component: (await import('../features/me/AdminObservePage')).AdminObservePage,
+        }),
+      },
+      {
         path: 'ai',
         lazy: async () => ({
           Component: (await import('../features/dev/DevAiPage')).DevAiPage,

@@ -15,7 +15,7 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
     const userId = req.user!.userId;
     const user = db
       .prepare(
-        'SELECT id, nickname, created_at, is_admin, nickname_set, public_no, hide_nickname FROM users WHERE id = ?',
+        'SELECT id, nickname, created_at, is_admin, nickname_set, public_no, hide_nickname, observed_at FROM users WHERE id = ?',
       )
       .get(userId) as {
       id: string;
@@ -25,6 +25,7 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
       nickname_set: number;
       public_no: number;
       hide_nickname: number;
+      observed_at: string | null;
     };
     const points = db
       .prepare('SELECT COALESCE(SUM(delta), 0) AS n FROM point_ledger WHERE user_id = ?')
@@ -45,6 +46,8 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
       hideNickname: !!user.hide_nickname,
       points: Number(points.n),
       ...(user.is_admin ? { isAdmin: true } : {}),
+      // 관찰 대상 (ADR-0015) → 앱이 사용 기록을 모아 보낸다
+      ...(user.observed_at ? { usageDetail: true } : {}),
     };
   });
 

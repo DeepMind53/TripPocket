@@ -39,6 +39,9 @@ export function loadAllText(): Promise<void> {
   return loading;
 }
 
+/** 지금 실린 문구 전체 (관찰 기록이 버튼 글자 → 문구 키로 바꿀 때, ADR-0015) */
+export const allText = (): Record<string, unknown> => dict;
+
 /** 찾은 문구 기억 — 화면마다 같은 키를 수백 번 찾는다 */
 const found = new Map<string, string>();
 

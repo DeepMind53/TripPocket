@@ -19,6 +19,8 @@ export interface ManagedUser {
   createdAt: string;
   providers: string[];
   lastSeenAt: string | null;
+  /** 관찰 대상 (ADR-0015) */
+  observed?: boolean;
 }
 
 const enc = encodeURIComponent;
@@ -32,6 +34,78 @@ export const adminApi = {
   remove: (id: string) => api(`/api/admin/requests/${enc(id)}`, { method: 'DELETE' }),
   disable: (userId: string) => post(`/api/admin/users/${enc(userId)}/disable`),
   enable: (userId: string) => post(`/api/admin/users/${enc(userId)}/enable`),
+  observe: (userId: string, on: boolean) =>
+    api(`/api/admin/users/${enc(userId)}/observe`, {
+      method: 'POST',
+      body: JSON.stringify({ on }),
+    }),
+};
+
+/** 관찰 기록 (서버 routes/observe.ts, ADR-0015) */
+export interface ObserveFlag {
+  code: 'limit' | 'burst' | 'errors' | 'night' | 'devices';
+  value: number;
+}
+export interface ObservedUser {
+  id: string;
+  nickname: string;
+  status: string;
+  observedAt: string;
+  lastSeenAt: string | null;
+  visits: number;
+  activeMs: number;
+  api: number;
+  flags: ObserveFlag[];
+}
+export interface ObserveEvent {
+  at: string;
+  visit: string | null;
+  kind: string;
+  name: string;
+  screen: string | null;
+  ms: number | null;
+  status: number | null;
+}
+export interface ObserveReport {
+  user: { id: string; nickname: string; observedAt: string };
+  days: number;
+  totals: {
+    visits: number;
+    activeMs: number;
+    screens: number;
+    taps: number;
+    uses: number;
+    errors: number;
+    api: number;
+    apiFailed: number;
+    limit: number;
+    devices: number;
+  };
+  flags: ObserveFlag[];
+  daily: { date: string; activeMs: number; visits: number; api: number }[];
+  hours: StatRow[];
+  screens: StatRow[];
+  sheets: StatRow[];
+  taps: StatRow[];
+  uses: StatRow[];
+  api: { name: string; n: number; e4: number; e5: number; limit: number; ms: number }[];
+  visits: {
+    visit: string;
+    start: string;
+    end: string;
+    activeMs: number;
+    events: number;
+    offline: boolean;
+  }[];
+  recent: ObserveEvent[];
+}
+
+export const observeApi = {
+  list: () => api<{ keepDays: number; users: ObservedUser[] }>('/api/admin/observe'),
+  report: (id: string, days: number) =>
+    api<ObserveReport>(`/api/admin/observe/${enc(id)}?days=${days}`),
+  export: (id: string, days: number) =>
+    api<{ events: ObserveEvent[] }>(`/api/admin/observe/${enc(id)}/export?days=${days}`),
 };
 
 /** API 사용량 (서버 services/apiUsage.ts) */

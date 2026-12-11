@@ -1,4 +1,5 @@
 import {
+  Eye,
   ArchiveRestore,
   CalendarCheck,
   ChartColumn,
@@ -65,6 +66,7 @@ export function MePage() {
         {isAdmin && (
           <MenuGroup title={t('me.groupAdmin')}>
             <MenuRow to="/admin/users" icon={<Users />} label={t('admin.title')} />
+            <MenuRow to="/admin/observe" icon={<Eye />} label={t('observe.title')} />
             <MenuRow to="/admin/stats" icon={<ChartColumn />} label={t('me.stats')} />
             <MenuRow to="/admin/api-usage" icon={<Gauge />} label={t('apiUsage.title')} />
             <MenuRow to="/admin/entry-check" icon={<Stamp />} label={t('entryCheck.title')} />

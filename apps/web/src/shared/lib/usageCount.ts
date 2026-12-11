@@ -39,8 +39,15 @@ export function screenName(pathname: string): string {
   return `screen:${path === '' ? '/' : path}`.slice(0, 60);
 }
 
+/** 센 기능을 함께 받을 곳 (관찰 기록, ADR-0015 — 관찰 대상일 때만 연결) */
+let listener: ((name: string) => void) | null = null;
+export function onCountUse(fn: ((name: string) => void) | null): void {
+  listener = fn;
+}
+
 export function countUse(name: string, n = 1): void {
   if (!/^[a-z][a-zA-Z0-9_.:/-]{0,59}$/.test(name)) return;
+  listener?.(name);
   const c = loadUsage();
   const d = (c[usageToday()] ??= {});
   // 그날 처음 쓴 기능이면 "쓴 기기 수"도 하나 (몇 명이 쓰는지 — 횟수와 따로, 2026-11-02)
