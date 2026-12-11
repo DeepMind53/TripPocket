@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { uuidv7 } from '@trippocket/shared';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
+import { matchesSignature } from '../services/fileSignature';
 import { requireUser } from '../auth/session';
 import { ATTACHMENT_MAX, safeId } from '../services/attachments';
 import { sendPush } from '../services/push';
@@ -92,7 +93,7 @@ export function suggestionRoutes(app: FastifyInstance, config: Config, db: Db): 
       const mime = String(req.headers['content-type'] ?? '')
         .split(';')[0]!
         .trim();
-      if (!IMAGE.test(mime) || !Buffer.isBuffer(req.body))
+      if (!IMAGE.test(mime) || !Buffer.isBuffer(req.body) || !matchesSignature(mime, req.body))
         return reply.code(415).send({ error: 'unsupported_type' });
       if (req.body.length === 0 || req.body.length > ATTACHMENT_MAX)
         return reply.code(413).send({ error: 'too_large' });

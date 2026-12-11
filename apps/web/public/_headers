@@ -1,4 +1,5 @@
 # Cloudflare Pages 응답 헤더 (docs/09 §7 보안 체크리스트). vite preview도 같은 값을 쓴다 (vite.config.ts)
+# HSTS = 늘 HTTPS로만, X-Robots-Tag = 검색·AI 수집 로봇이 색인하지 않게 (로그인한 사람만 쓰는 앱, 2026-12-12 보안 점검)
 # connect-src: 공휴일(Nager.Date·jsDelivr)·날씨·대기질(Open-Meteo)·환율 보조(currency-api: Cloudflare·jsDelivr, Frankfurter). 홈 서버는 같은 주소(/api, ADR-0006)
 # 지도(17단계): Google Maps JS·네이버 지도 v3가 공식 문서에서 요구하는 주소만 (지도 화면에서만 불러옴)
 # 'wasm-unsafe-eval': 기기 안 영수증 글자 인식(Tesseract.js, ADR-0012)만 — 엔진은 우리 주소, 언어 파일은 jsDelivr(connect-src)
@@ -10,6 +11,9 @@
   Permissions-Policy: camera=(), microphone=(), payment=(), usb=(), geolocation=(self)
   Cross-Origin-Opener-Policy: same-origin
   X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cross-Origin-Resource-Policy: same-origin
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

@@ -159,6 +159,29 @@ GET  /api/sync/pull?since=<lastRev>&limit=500
 - [ ] 회원 탈퇴 시 서버 데이터 즉시 삭제(백업은 보관 주기 후 소멸) + 내 데이터 내보내기.
 - [ ] 위치 정보는 **서버로 전송·저장하지 않음** (길찾기·거리 계산은 기기에서만) → 위치정보법 부담 회피.
 
+### 7.7 2026-12-12 보안 점검 (OWASP Top 10:2025 기준)
+사용자 요청: 봇·DDoS·악성 파일 등 사이버 공격 방어 점검. 무료 방법만, 새 의존성 없음.
+
+이미 되어 있던 것 (확인)
+- 접근 통제(A01): 모든 데이터 요청은 `requireUser` + 여행 멤버 확인, 관리자 기능은 `requireAdmin`, 인가 누락 테스트
+- 설정(A02): helmet(API CSP `default-src 'none'`, HSTS, nosniff), 본문 1MB, 에러 내용 숨김, 127.0.0.1 바인딩, 홈 서버는 프록시 비밀 헤더(일정 시간 비교) 없으면 404
+- 인증(A07): 비밀번호 없음(소셜 로그인), state·PKCE, 세션 쿠키 `__Host-`·HttpOnly·Secure·SameSite=Lax, 로그인 요청 분당 10회, 가입 대기 수 상한
+- 요청 제한: IP별 분당 300회(Cloudflare가 알려 준 실제 IP), 기능별 상한·하루 한도, 외부 API 자동 중지
+- 상태 변경 요청 Origin 검사(CSRF), 웹 CSP·`frame-ancestors 'none'`
+- 이 PC: Windows Defender 실시간 보호 켜짐·정의 최신, 방화벽 3개 프로필 모두 켜짐, `.env`·데이터 폴더 권한 좁힘, 저장소 기록에 비밀값 흔적 없음
+
+이번에 더한 것
+- 악성 파일(A08): 올린 파일은 형식 이름뿐 아니라 내용의 첫 바이트(파일 서명)도 확인 — 문서·제안 사진·영수증·사진 분석 (`services/fileSignature.ts`). 내려줄 때는 알린 형식 + nosniff + CSP `default-src 'none'`
+- 공급망(A03): `react-router` 8.5.4(SSR 관련 고위험 2건 패치), eslint 아래 `cross-spawn` 7.1.2. pnpm `minimumReleaseAge: 1440`(올라온 지 하루 안 된 버전 설치 안 함)·`trustPolicy: no-downgrade`. 남은 것: eslint 아래 `minimatch` 보통 2건(개발 도구, eslint가 새 버전을 받아들일 때 갱신)
+- 봇: `robots.txt` 전체 금지 + `X-Robots-Tag: noindex` — 검색·AI 수집 로봇이 색인하지 않음. 웹에도 HSTS, `Cross-Origin-Resource-Policy: same-origin`
+- DDoS·남용: Pages 프록시가 쓰지 않는 요청 방식(405)·12MB 넘는 본문(413)을 홈 서버로 보내지 않음. 관찰 기록(ADR-0015)의 특이 행동 표시
+
+사용자가 Cloudflare 대시보드에서 켤 것 (무료, 코드 밖)
+- Security → Bots → Bot Fight Mode 켜기 + Block AI bots
+- Security → Settings → Security Level "Medium" 이상, 공격받을 때는 "I'm Under Attack"
+- Security → WAF → Rate limiting rules(무료 1개): `/api/` 경로 IP당 10초 100회 넘으면 차단
+- DDoS 보호는 Cloudflare가 무료로 늘 켜 둔다. Pages Functions는 무료 하루 10만 요청 — 넘으면 API만 멈추고 과금은 없다
+
 ## 8. API 목록 (초안)
 | 메서드 | 경로 | 설명 |
 |---|---|---|

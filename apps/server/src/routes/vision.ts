@@ -15,6 +15,7 @@ import { userDailyRepo } from '../repositories/userDailyRepo';
 import { apiAllowed } from '../services/apiUsage';
 import { llmProviders, translateLines } from '../services/llm';
 import { azureOcr, googleOcr, googleVisionNames, type OcrRead } from '../services/ocr';
+import { matchesSignature } from '../services/fileSignature';
 
 /** 번역할 줄 상한 (메뉴판 한 장이면 충분, 무료 AI 토큰 아끼기) */
 const MAX_LINES = 60;
@@ -38,7 +39,7 @@ export function visionRoutes(app: FastifyInstance, config: Config, db: Db): void
     if (
       req.headers['content-type'] !== 'image/jpeg' ||
       !Buffer.isBuffer(req.body) ||
-      req.body.length === 0
+      !matchesSignature('image/jpeg', req.body)
     ) {
       void reply.code(400).send({ error: 'bad_request' });
       return null;

@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { todayIn, uuidv7 } from '@trippocket/shared';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
+import { matchesSignature } from '../services/fileSignature';
 import { requireUser } from '../auth/session';
 import {
   ATTACHMENT_MAX,
@@ -115,6 +116,9 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
         .split(';')[0]!
         .trim();
       if (!ATTACHMENT_TYPES.test(mime) || !Buffer.isBuffer(req.body))
+        return reply.code(415).send({ error: 'unsupported_type' });
+      // 형식 이름만 바꾼 파일(HTML·실행 파일 등) 거부 — 내용의 첫 바이트로 확인
+      if (!matchesSignature(mime, req.body))
         return reply.code(415).send({ error: 'unsupported_type' });
       if (req.body.length === 0 || req.body.length > ATTACHMENT_MAX)
         return reply.code(413).send({ error: 'too_large' });

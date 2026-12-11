@@ -41,4 +41,20 @@ describe('Cloudflare Pages 프록시 (ADR-0006)', () => {
     expect((await proxy(new Request('https://a.dev/api/me'), env)).status).toBe(502);
     vi.unstubAllGlobals();
   });
+
+  it('쓰지 않는 방식·너무 큰 본문은 홈 서버로 보내지 않는다 (2026-12-12 보안 점검)', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(
+      (await proxy(new Request('https://a.dev/api/me', { method: 'PROPFIND' }), env)).status,
+    ).toBe(405);
+    const big = new Request('https://a.dev/api/x', {
+      method: 'POST',
+      headers: { 'content-length': String(13 * 1024 * 1024) },
+      body: 'x',
+    });
+    expect((await proxy(big, env)).status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

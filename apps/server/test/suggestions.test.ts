@@ -43,6 +43,9 @@ afterEach(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
+/** 실제 PNG 서명 (올린 파일 내용 검사) */
+const PNG = Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1');
+
 describe('개선 제안 (사용자 요청 2026-10-25)', () => {
   it('글 + 사진 1장(10MB) → 관리자가 보고 답장, 제안한 사람은 답장을 본다', async () => {
     const res = await app.inject({
@@ -56,7 +59,7 @@ describe('개선 제안 (사용자 요청 2026-10-25)', () => {
       method: 'POST',
       url: `/api/suggestions/${id}/image`,
       headers: h('U', { 'content-type': 'image/png' }),
-      payload: Buffer.from('png'),
+      payload: PNG,
     });
     expect(img.statusCode).toBe(200);
     const big = await app.inject({
@@ -86,7 +89,7 @@ describe('개선 제안 (사용자 요청 2026-10-25)', () => {
       url: `/api/admin/suggestions/${id}/image`,
       headers: h('A'),
     });
-    expect(pic.body).toBe('png');
+    expect(pic.rawPayload.equals(PNG)).toBe(true);
 
     await app.inject({
       method: 'POST',
@@ -155,7 +158,7 @@ it('관리자는 아무 제안이나 지운다 (사진도) — 일반 사용자�
     method: 'POST',
     url: `/api/suggestions/${id}/image`,
     headers: h('U', { 'content-type': 'image/png' }),
-    payload: Buffer.from('png'),
+    payload: PNG,
   });
   const del = (who: string, sid2 = id) =>
     app.inject({ method: 'DELETE', url: `/api/admin/suggestions/${sid2}`, headers: h(who) });

@@ -22,11 +22,19 @@ const DROP = [
   'x-real-ip',
 ];
 
+const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
+/** 서버에서 가장 큰 올리기(문서 10MB) + 여유 */
+const MAX_BODY = 12 * 1024 * 1024;
+
 export async function proxy(request: Request, env: ProxyEnv): Promise<Response> {
   if (!env.TP_SERVER_URL || !env.TP_PROXY_SECRET) {
     // 서버를 아직 연결하지 않았으면 앱은 로컬 모드로 동작 (로그인 버튼만 실패)
     return Response.json({ error: 'server_not_configured' }, { status: 503 });
   }
+  // 홈 PC를 지키는 첫 관문 (2026-12-12 보안 점검): 쓰지 않는 방식·너무 큰 본문은 홈 서버까지 보내지 않는다
+  if (!METHODS.has(request.method)) return Response.json({ error: 'method' }, { status: 405 });
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY)
+    return Response.json({ error: 'too_large' }, { status: 413 });
   const url = new URL(request.url);
   const target = new URL(url.pathname + url.search, env.TP_SERVER_URL);
 

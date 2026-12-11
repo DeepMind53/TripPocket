@@ -6,6 +6,7 @@ import { requireUser } from '../auth/session';
 import { userDailyRepo } from '../repositories/userDailyRepo';
 import { apiAllowed } from '../services/apiUsage';
 import { azureOcr, googleOcr, type OcrRead } from '../services/ocr';
+import { matchesSignature } from '../services/fileSignature';
 
 /**
  * 영수증 글자 인식 (ADR-0012, 실험실 "사진·영수증" — 2026-11-11). 로그인 필요, 사람마다 하루 20장.
@@ -26,7 +27,9 @@ export function ocrRoutes(app: FastifyInstance, config: Config, db: Db): void {
       if (req.headers['content-type'] !== 'image/jpeg' || !Buffer.isBuffer(req.body))
         return reply.code(400).send({ error: 'bad_request' });
       const image = req.body;
-      if (image.length === 0) return reply.code(400).send({ error: 'bad_request' });
+      // 내용이 실제 JPEG인지 (외부 API로 엉뚱한 파일을 보내지 않게)
+      if (!matchesSignature('image/jpeg', image))
+        return reply.code(400).send({ error: 'bad_request' });
       if (image.length > OCR_MAX_BYTES) return reply.code(413).send({ error: 'too_large' });
       const userId = req.user!.userId;
       const n = usage.used(userId);
