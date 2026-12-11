@@ -11,10 +11,6 @@ import { legModesOf } from './legModes';
 /** 이보다 먼 구간은 걷거나 대중교통으로 가는 거리가 아니다 (비행기·다른 나라) — 거리·이동 시간 표시에서 뺀다 (km) */
 export const FAR_LEG_KM = 200;
 
-/** 항공 출발 일정 다음 구간은 비행 — 걷는 거리·이동 시간을 따지지 않는다 (2026-10-26) */
-export const isFlightLeg = (from: Pick<ItineraryItem, 'transport'>) =>
-  from.transport?.mode === 'flight';
-
 /**
  * 거리를 잴 기준 장소인지: 좌표가 있는 장소 일정. 이동(항공·기차·버스 등)·메모, 좌표 없는 일정(티켓 등)은 건너뛴다
  * (사용자 요청 2026-11-26 "중간에 예약 티켓이나 항공이 있으면 빼고 전 장소 기준으로")

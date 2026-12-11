@@ -29,13 +29,6 @@ export interface SyncRecord {
   tripId?: string | undefined;
 }
 
-export interface PushChange {
-  table: SyncTable;
-  record: SyncRecord & Record<string, unknown>;
-  /** 이 기기가 마지막으로 본 서버 rev (새 행이면 null) */
-  baseRev: number | null;
-}
-
 const PushBody = z.object({
   changes: z
     .array(

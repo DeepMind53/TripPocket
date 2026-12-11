@@ -3,7 +3,6 @@ import {
   dayModeMinutes,
   currentItemId,
   dayText,
-  isFlightLeg,
   dayLegs,
   legSources,
   routePoints,
@@ -113,14 +112,6 @@ describe('visitableItemIds', () => {
       'free',
       'y',
     ]);
-  });
-});
-
-describe('isFlightLeg', () => {
-  it('항공 출발 일정이면 다음 구간은 비행', () => {
-    expect(isFlightLeg({ transport: { mode: 'flight' } })).toBe(true);
-    expect(isFlightLeg({ transport: { mode: 'walk' } })).toBe(false);
-    expect(isFlightLeg({})).toBe(false);
   });
 });
 
