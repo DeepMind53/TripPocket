@@ -1,5 +1,6 @@
 import {
   distanceKm,
+  walkMinutes,
   type Booking,
   type Coords,
   type ItineraryItem,
@@ -283,4 +284,43 @@ export function dayDistance<
     if (ends?.enter && ends.exit) add('train', distanceKm(ends.enter, ends.exit));
   }
   return { byMode, walkKm: (byMode.walk ?? 0) + (byMode.unset ?? 0) };
+}
+
+/**
+ * 하루 이동 거리 옆 수단별 시간 (사용자 요청 2026-12-11 "각 이동 수단마다 () 안에 몇 분"):
+ * 잰 구간 시간(minOf)을 dayDistance와 같은 칸으로 더한다. 걷기·안 고른 구간은 안 쟀으면 걷는 시간 어림.
+ * 탈것인데 안 잰 구간이 하나라도 있거나 기차 표 구간(시간 없음)이면 그 칸은 null — 일부만 더한 시간은 보이지 않는다
+ */
+export function dayModeMinutes<
+  T extends Pick<
+    ItineraryItem,
+    'id' | 'kind' | 'place' | 'transport' | 'bookingId' | 'legMode' | 'legModes'
+  >,
+>(
+  items: readonly T[],
+  endsOf: (item: T) => StationEnds | null,
+  minOf: (item: T, leg: Leg) => number | undefined,
+): Partial<Record<LegBucket, number | null>> {
+  const out: Partial<Record<LegBucket, number | null>> = {};
+  const add = (k: LegBucket, min: number | undefined) => {
+    const cur = out[k];
+    out[k] = cur === null || min === undefined ? null : (cur ?? 0) + min;
+  };
+  const byId = new Map(items.map((i) => [i.id, i]));
+  for (const [id, leg] of dayLegs(items, endsOf)) {
+    const km = distanceKm(leg.from, leg.to);
+    const it = byId.get(id);
+    if (!it || km < 0.05) continue;
+    const modes = legModesOf(it);
+    const mode: LegBucket | undefined = modes.length > 1 ? 'transit' : modes[0];
+    if (mode === 'none') continue;
+    if (!mode || mode === 'walk') {
+      if (km <= FAR_LEG_KM) add(mode ?? 'unset', minOf(it, leg) ?? walkMinutes(km));
+    } else add(mode, minOf(it, leg));
+  }
+  for (const i of items) {
+    const ends = endsOf(i);
+    if (ends?.enter && ends.exit) add('train', undefined);
+  }
+  return out;
 }

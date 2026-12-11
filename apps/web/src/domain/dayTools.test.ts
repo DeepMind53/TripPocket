@@ -1,5 +1,6 @@
-import { distanceKm } from '@trippocket/shared';
+import { distanceKm, walkMinutes } from '@trippocket/shared';
 import {
+  dayModeMinutes,
   currentItemId,
   dayText,
   isFlightLeg,
@@ -226,6 +227,22 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
       byMode: {},
       walkKm: 0,
     });
+  });
+
+  it('수단별 시간: 잰 구간 합, 걷기는 안 쟀으면 어림, 탈것에 모르는 구간·기차 표가 있으면 null (2026-12-11)', () => {
+    const C = { lat: A.lat + 0.05, lng: A.lng };
+    const items = [
+      place('a', A),
+      { ...place('b', B), legMode: 'bus' as const },
+      { ...place('c', C), legMode: 'bus' as const },
+    ];
+    expect(dayModeMinutes(items, endsOf, (it) => (it.id === 'b' ? 12 : 20))).toEqual({ bus: 32 });
+    expect(dayModeMinutes(items, endsOf, (it) => (it.id === 'b' ? 12 : undefined))).toEqual({
+      bus: null,
+    });
+    const walk = dayModeMinutes([place('a', A), place('b', B)], endsOf, () => undefined);
+    expect(walk.unset).toBe(walkMinutes(distanceKm(A, B)));
+    expect(dayModeMinutes([place('a', A), train, place('b', B)], endsOf, () => 5).train).toBeNull();
   });
 
   it('공항 도착 일정(장소만 있는 이동) → 숙소를 잰다, 비행 구간은 끊는다 (2026-12-10)', () => {

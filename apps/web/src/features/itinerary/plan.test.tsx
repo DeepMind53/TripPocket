@@ -754,7 +754,7 @@ describe('3단계 실험실 (docs/35)', () => {
       });
     await renderPlan('?day=all');
     expect(
-      await within(day('1일차 · 10.24 (토)')).findByText(/^걷기 2\.\dkm · 약/),
+      await within(day('1일차 · 10.24 (토)')).findByText(/^2\.\dkm \(\d+분\)$/),
     ).toBeInTheDocument();
   });
 
@@ -793,7 +793,8 @@ describe('3단계 실험실 (docs/35)', () => {
       const d1 = day('1일차 · 10.24 (토)');
       const chip = await within(d1).findByRole('button', { name: '1→2번 이동 수단: 안 고름' });
       expect(chip).toHaveTextContent('?');
-      expect(within(d1).getByText(/걷기 9\.\d ?km/)).toBeInTheDocument();
+      expect(within(d1).getByText(/^9\.\d ?km \(\d+시간 \d+분\)$/)).toBeInTheDocument();
+      expect(within(d1).getByRole('img', { name: '도보' })).toBeInTheDocument();
       await user.click(chip);
       const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
       for (const n of [
@@ -830,7 +831,11 @@ describe('3단계 실험실 (docs/35)', () => {
       await user.click(within(d1).getByRole('button', { name: '다시 재기' }));
       await waitFor(() => expect(legCalls).toHaveLength(2));
       // 대중교통 조합 거리는 걷기에서 빠지고 "대중교통"으로
-      await waitFor(() => expect(within(d1).getByText(/^대중교통 9\.\d ?km/)).toBeInTheDocument());
+      // 수단은 글자 없이 아이콘만 (2026-12-11)
+      await waitFor(() =>
+        expect(within(d1).getByRole('img', { name: '대중교통' })).toBeInTheDocument(),
+      );
+      expect(within(d1).getByText(/^9\.\d ?km \(32분\)$/)).toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
     }

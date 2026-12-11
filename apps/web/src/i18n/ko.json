@@ -3555,10 +3555,9 @@
     "fixed": "예약 시각에 맞췄어요"
   },
   "dayDistance": {
-    "walk": "걷기 {{km}} · 약 {{min}}",
+    "withMin": "{{km}} ({{min}})",
     "straight": "(직선)",
-    "heavy": "많이 걷는 날",
-    "part": "{{mode}} {{km}}"
+    "heavy": "많이 걷는 날"
   },
   "luggage": {
     "chip": "출발까지 {{h}}시간 · 짐 맡기기",

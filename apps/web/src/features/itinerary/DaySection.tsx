@@ -32,6 +32,7 @@ import {
 import {
   currentItemId,
   dayDistance,
+  dayModeMinutes,
   dayLegs,
   routePoints,
   stationEnds,
@@ -249,7 +250,17 @@ export const DaySection = memo(function DaySection({
   const stationStayOn = useSettings((st) => st.stationToStay);
   const luggageOn = useSettings((st) => st.luggageHold);
   const rainOn = useSettings((st) => st.rainHours);
-  const distance = useSettings((st) => st.dayDistance) && date ? dayDistance(items, endsOf) : null;
+  const distanceOn = useSettings((st) => st.dayDistance) && !!date;
+  const distance = distanceOn ? dayDistance(items, endsOf) : null;
+  // 수단마다 잰 시간 (2026-12-11): 구간 줄에서 잰 시간을 같은 칸으로 더한다
+  const etaResults = useLegEtas((s) => (distanceOn ? s.results : null));
+  const modeMin = etaResults
+    ? dayModeMinutes(
+        items,
+        endsOf,
+        (it, leg) => etaResults[legKey(it.id, legModesOf(it), leg.from, leg.to)]?.eta?.min,
+      )
+    : {};
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);
   const checkoutOn = useSettings((st) => st.checkoutNotice);
@@ -508,7 +519,7 @@ export const DaySection = memo(function DaySection({
       ))}
       {/* 실험실 "하루 이동 거리" (docs/35 B6): 걷는 거리·시간과 기차 거리 (직선) */}
       {distance && Object.values(distance.byMode).some((km) => km >= 0.05) && (
-        <DayDistanceLine byMode={distance.byMode} walkKm={distance.walkKm} />
+        <DayDistanceLine byMode={distance.byMode} walkKm={distance.walkKm} minutes={modeMin} />
       )}
       {/* 실험실 "하루 이동 시간 합계" (2026-12-11): 고른 수단으로 잰 구간만 */}
       {travel && (
