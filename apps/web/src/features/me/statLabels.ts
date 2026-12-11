@@ -1,4 +1,4 @@
-import ko from '../../i18n/ko.json';
+import { stats } from '../../i18n/ko.json';
 import { t } from '../../i18n';
 
 /**
@@ -6,7 +6,7 @@ import { t } from '../../i18n';
  * 이름에 "."·"/"가 들어 있어 t()의 점 경로로는 찾을 수 없으므로 ko.json의 stats.names를 직접 본다.
  * 모르는 이름은 그대로 보여 준다
  */
-const N = ko.stats.names;
+const N = stats.names;
 const pick = (map: Record<string, string>, key: string) => map[key];
 
 export function statLabel(name: string): string {

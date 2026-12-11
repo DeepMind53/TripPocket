@@ -1,0 +1,37 @@
+/**
+ * 첫 화면에 함께 싣는 문구 묶음 (ko.json 맨 위 키). 나머지는 화면을 그린 뒤 따로 받는다 (2026-12-11, 첫 화면 약 -30KB).
+ * 첫 화면 파일이 새 묶음을 쓰면 i18n/coreNs.test.ts가 알려 준다 — 여기에 더하면 된다
+ */
+export const CORE_NS: readonly string[] = [
+  'admin',
+  'app',
+  'backup',
+  'bookings',
+  'cloneTrip',
+  'common',
+  'confirm',
+  'date',
+  'flightCheck',
+  'header',
+  'help',
+  'home',
+  'labs',
+  'me',
+  'moved',
+  'nav',
+  'notFound',
+  'offline',
+  'print',
+  'pwa',
+  'quickMenu',
+  'saved',
+  'share',
+  'time',
+  'travel',
+  'tripSearch',
+  'trips',
+  'ui',
+  'undated',
+  'visit',
+  'weatherKind',
+];

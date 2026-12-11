@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { loadAllText } from '../i18n';
 import { HomePage } from '../features/home/HomePage';
 import { TripsPage } from '../features/trips/TripsPage';
 import { AdminGate } from './AdminGate';
@@ -302,10 +303,25 @@ const allRoutes: RouteObject[] = [
 const PUBLIC = new Set(['login', 'legal/:doc', 's/:shareId', 'invite/:token', '*']);
 const isPublic = (r: RouteObject) => r.path !== undefined && PUBLIC.has(r.path);
 
-export const routes: RouteObject[] = [
+/** 나중에 여는 화면은 첫 화면 밖 문구(i18n/index.ts)를 받은 뒤 그린다 — 문구가 비어 보이지 않게 */
+function withText(list: RouteObject[]): RouteObject[] {
+  return list.map((r) => {
+    const load = typeof r.lazy === 'function' ? r.lazy : undefined;
+    const children = r.children ? withText(r.children) : undefined;
+    const next = { ...r, ...(children ? { children } : {}) } as RouteObject;
+    if (load)
+      next.lazy = async () => {
+        const [route] = await Promise.all([load(), loadAllText()]);
+        return route;
+      };
+    return next;
+  });
+}
+
+export const routes: RouteObject[] = withText([
   { element: <AuthGate />, children: allRoutes.filter((r) => !isPublic(r)) },
   ...allRoutes.filter(isPublic),
-];
+]);
 
 export function createAppRouter() {
   return createBrowserRouter(routes);

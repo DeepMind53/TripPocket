@@ -1,6 +1,6 @@
 import { configure } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import '../i18n';
+import { loadAllText } from '../i18n';
 import 'fake-indexeddb/auto';
 
 // jsdom에 없는 브라우저 API (Radix Slider 등이 사용)
@@ -25,6 +25,9 @@ beforeEach(() => {
   localStorage.setItem('tp-signed-in', '1');
   localStorage.setItem('tp-quick-hint', '1'); // ⚡ 첫 안내 말풍선은 따로 시험
 });
+
+// 첫 화면 밖 문구도 미리 (앱에서는 화면을 그리는 동안 받는다)
+await loadAllText();
 
 // 시트·라디오 목록은 앱에서 나중에 불러오는 부품 — 시험에서는 미리 받아 둬서 누르자마자 보이게
 await Promise.all([
