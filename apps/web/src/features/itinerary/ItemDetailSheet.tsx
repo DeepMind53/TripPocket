@@ -36,7 +36,7 @@ import { DirectionsPanel } from '../common/DirectionsPanel';
 import { BookingDocs } from '../bookings/BookingDocs';
 import { itemDocKey } from '../../data/repositories/attachmentRepo';
 import { TaxiCard } from '../phrases/TaxiCard';
-import { KIND_ICON } from './itemKinds';
+import { KIND_ICON, TRANSFER_ICON } from './itemKinds';
 import { MemoFx } from './MemoFx';
 import { ItemPhotos } from '../photos/ItemPhotos';
 import { itemRepo } from '../../data/repositories/itemRepo';
@@ -143,7 +143,7 @@ export function ItemDetailSheet({
     domestic &&
     (!!reserveBooking || (item?.kind === 'food' && (!!address || !!item.place?.coords)));
 
-  const Icon = item ? KIND_ICON[item.kind] : null;
+  const Icon = item ? (booking?.kind === 'transfer' ? TRANSFER_ICON : KIND_ICON[item.kind]) : null;
   const { time: fmt } = useTimeText();
   const time = item?.startTime
     ? `${fmt(item.startTime)}${item.endTime ? ` – ${fmt(item.endTime)}` : ''}`

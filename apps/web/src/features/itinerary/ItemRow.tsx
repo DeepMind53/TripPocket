@@ -8,7 +8,7 @@ import { VisitToggle } from '../common/VisitToggle';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
-import { KIND_ICON } from './itemKinds';
+import { KIND_ICON, TRANSFER_ICON } from './itemKinds';
 import { FlightTicket, TrainTicket } from '../bookings/BookingCard';
 import { type WeatherCaution } from '../../domain/weather';
 import { CautionIcons } from '../common/CautionIcons';
@@ -65,7 +65,8 @@ export function ItemRow({
 }) {
   const { time, wide } = useTimeText();
   const { t } = useTranslation();
-  const Icon = KIND_ICON[item.kind];
+  // 공항 픽업·드랍은 택시 그림 (사용자 요청 2026-12-13)
+  const Icon = booking?.kind === 'transfer' ? TRANSFER_ICON : KIND_ICON[item.kind];
   const label =
     t('plan.itemLabel', {
       n,

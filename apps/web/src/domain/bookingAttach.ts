@@ -1,7 +1,7 @@
 import type { Booking, ItineraryItem } from '@trippocket/shared';
 
-/** 기존 일정에 연결할 수 있는 예약 종류 (2026-11-26 사용자 요청) */
-export const ATTACH_KINDS: ReadonlySet<Booking['kind']> = new Set(['tour', 'ticket']);
+/** 기존 일정에 연결할 수 있는 예약 종류 (2026-11-26 사용자 요청). 공항 픽업·드랍도 (2026-12-13 사용자 요청) */
+export const ATTACH_KINDS: ReadonlySet<Booking['kind']> = new Set(['tour', 'ticket', 'transfer']);
 
 /** 연결할 수 있는 일정 종류 — 메모·이동·숙소는 빼고 장소 일정만 */
 const STOP_KINDS = new Set<ItineraryItem['kind']>([
@@ -39,7 +39,7 @@ export function attachableStops<T extends Stop>(
     });
 }
 
-/** 일정 상세에서 고를 수 있는 예약: 투어·티켓 중 다른 일정에 연결되지 않은 것 */
+/** 일정 상세에서 고를 수 있는 예약: 투어·티켓·픽업·드랍 중 다른 일정에 연결되지 않은 것 */
 export function attachableBookings(bookings: readonly Booking[], itemId: string): Booking[] {
   return bookings.filter(
     (b) =>

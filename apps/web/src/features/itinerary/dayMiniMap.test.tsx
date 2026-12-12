@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DayMiniMap, startArrow } from './DayMiniMap';
+import { startArrow } from '../../domain/miniMapArrow';
+import { DayMiniMap } from './DayMiniMap';
 
 const at = (lat: number, lng = 127) => ({ kind: 'place', place: { coords: { lat, lng } } });
 
