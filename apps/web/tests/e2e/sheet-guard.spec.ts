@@ -16,6 +16,8 @@ const openAdd = async (page: Page) => {
     .click();
   const form = page.getByRole('dialog', { name: '일정 추가' });
   await expect(form).toBeVisible();
+  // 열리는 움직임(150ms)이 끝난 뒤 바깥을 누른다 — CI에서 너무 빨리 누르면 놓친다 (2026-12-13)
+  await page.waitForTimeout(300);
   return form;
 };
 

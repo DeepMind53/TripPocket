@@ -128,9 +128,9 @@ function playAudio(src: string, seq: number, fail: () => void) {
     fail();
   };
   audio.addEventListener('error', failOnce, { once: true });
-  // 그래도 아무 소식이 없으면 3초 뒤 확인 — 아직 한 조각도 못 받았으면(오류 없이 멈춤, 아이폰에서 확인) 끊고 실패로
+  // 그래도 3초 동안 한 조각도 못 틀었으면(오류 없이 멈춤 — 아이폰 엔진에서 확인) 끊고 실패로
   window.setTimeout(() => {
-    if (audio.currentTime === 0 && (audio.error || audio.readyState === 0)) {
+    if (audio.currentTime === 0) {
       audio.pause();
       failOnce();
     }
