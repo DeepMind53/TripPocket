@@ -32,6 +32,7 @@ import { observeRoutes } from './routes/observe';
 import { observeRepo } from './repositories/observeRepo';
 import { translateRoutes } from './routes/translate';
 import { infoRoutes } from './routes/info';
+import { krInfoRoutes } from './routes/krInfo';
 import { statsRepo } from './repositories/statsRepo';
 import { latestFx } from './services/fx';
 
@@ -137,6 +138,7 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
   messageRoutes(app, db);
   translateRoutes(app, config, db);
   infoRoutes(app, config, db);
+  krInfoRoutes(app, config, db);
   aiRoutes(app, config, db);
   shareRoutes(app, db);
   placesRoutes(app, config, db);

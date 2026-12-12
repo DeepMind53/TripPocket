@@ -92,6 +92,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
     도움말 검색 `helpSearch`(`me/HelpPage.tsx`)·첫 여행 시작 안내 `firstTripGuide`(`itinerary/FirstTripGuide.tsx`)·최근 장소 `recentPlaces`(`itinerary/RecentPlacePick.tsx`). 테스트 `labs/ideaLabs.test.tsx`
   - 13번째 영업시간 OSM으로도 `osmHours` (2026-12-11, docs/23 §2): `itinerary/OsmHours.tsx` → `POST /api/places/osm-hours`(`services/osmHours.ts`, Overpass 60m·이름 맞춤, 메모리 하루 캐시) → `domain/osmHours.ts`로 요일별 해석. Google 좌표는 보내지 않음
   - 해변 파도·자외선 `beachSea` (2026-12-12, docs/34 §4.3): `domain/beachSpot.ts`(바다 말 + 좌표) → `itinerary/useSeaWaves.ts` → `travelInfo.getMarine`(Open-Meteo Marine, 브라우저 직접, 3시간 캐시) → `itinerary/SeaNote.tsx`. 자외선은 예보 `uvMax`
+    국내 공식 해수욕장(이름 + 5km, `domain/krBeach.ts`, 표 `shared/data/krBeaches.ts` — `scripts/gen-kr-codes.mjs beach`로 생성, 켜질 때만 불러옴)은 `itinerary/useKrBeaches.ts` → `GET /api/info/beach-kr`(`routes/krInfo.ts`, `services/beachKr.ts` 기상청 15102239: 파고·수온·6~8월 물때, 번호·날짜만) 값이 먼저
   - 2026-12-04 실험 12개 (지금은 정식이 되거나 빠짐): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·지도 링크·나눠 내기 +
     여행 표시 `tripMark`·음식점 예약 앱 `restaurantReserve`(위 항목) +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
@@ -246,6 +247,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | mofa_alert | 무료 | 하루 10,000 | 외교부 여행경보·특별여행주의보 (공공데이터포털 `DATA_GO_KR_KEY`). 3시간 보관 |
 | kma_warning | 무료 | 하루 10,000 | 한국 기상청 특보 현황 (같은 키). 10분 보관 |
 | jma · nws · cwa · eccc | 무료 | 없음 | 일본·미국·대만(`CWA_API_KEY`)·캐나다 기상청 특보. 10분 보관. 기록만 |
+| kma_beach | 무료 | 하루 10,000 | 기상청 전국 해수욕장 날씨 (같은 키, 실험실 `beachSea`). 예보 3시간·수온 1시간·물때 하루 보관 |
 
 새 외부 API를 넣으면 이 표와 `APIS`를 함께 고친다. `test/apiUsage.test.ts`가 잡는 것: 등록 안 된 id, `guardApi`·`trackApi` 없이 부르는 서버 `fetch(`, 웹 `BrowserApi`와 서버 `browser` 목록 차이
 

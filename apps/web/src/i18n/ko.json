@@ -1473,6 +1473,7 @@
       "nws": "미국 기상청",
       "cwa": "대만 중앙기상서",
       "eccc": "캐나다 환경부 경보",
+      "kma_beach": "기상청 해수욕장 날씨",
       "google_places_local": "Google 장소 현지어 이름 (택시 카드)",
       "google_autocomplete": "Google 자동완성 (검색 백업)",
       "google_details_basic": "Google 장소 주소·좌표 (검색 백업)",
@@ -1527,6 +1528,7 @@
       "nws": "키 없음·10분마다",
       "cwa": "무료 회원 키·10분마다",
       "eccc": "키 없음·10분마다",
+      "kma_beach": "공공데이터포털 (하루 1만 건·3시간마다)",
       "google_places_local": "Place Details Pro · 무료 월 5,000회",
       "google_autocomplete": "장소 검색 무료량이 끝나면 대신 · 월 10,000회 무료",
       "google_details_basic": "자동완성에서 고른 장소 · Essentials · 월 10,000회 무료",
@@ -1757,7 +1759,7 @@
       },
       "beachSea": {
         "name": "해변 파도·자외선",
-        "desc": "해변이나 바닷가 일정 아래에\n그날 최대 파도 높이와 자외선을 보여 줘요\n바다 예보가 있는 곳만 보여요"
+        "desc": "해변이나 바닷가 일정 아래에\n그날 최대 파도 높이와 자외선을 보여 줘요\n바다 예보가 있는 곳만 보여요\n국내 해수욕장은 기상청 값이에요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3808,6 +3810,13 @@
   },
   "sea": {
     "wave": "파도 {{m}}m (Open-Meteo)",
-    "waveUv": "파도 {{m}}m · 자외선 {{uv}} (Open-Meteo)"
+    "waveUv": "파도 {{m}}m · 자외선 {{uv}} (Open-Meteo)",
+    "kma": "파도 {{m}}m (기상청)",
+    "kmaTemp": "파도 {{m}}m · 수온 {{t}}℃ (기상청)",
+    "kmaTempOnly": "수온 {{t}}℃ (기상청)",
+    "uvOnly": "자외선 {{uv}} (Open-Meteo)",
+    "high": "만조 {{time}}",
+    "low": "간조 {{time}}",
+    "tideBy": "(기상청 물때)"
   }
 }

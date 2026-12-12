@@ -61,7 +61,8 @@ export type ApiId =
   | 'jma'
   | 'nws'
   | 'cwa'
-  | 'eccc';
+  | 'eccc'
+  | 'kma_beach';
 
 type Tz = 'UTC' | 'America/Los_Angeles' | 'Asia/Seoul';
 
@@ -211,6 +212,9 @@ export const APIS: readonly ApiDef[] = [
   { id: 'cwa', group: 'free', tz: 'UTC' },
   // 캐나다 환경부 경보 (api.weather.gc.ca): 키·공식 한도 없음 → 기록만
   { id: 'eccc', group: 'free', tz: 'UTC' },
+  // 공공데이터포털 국내 실험실 (2026-12-12) — 개발 계정 하루 한도. 서버가 코드·날짜별로 잠깐 보관
+  // 기상청 전국 해수욕장 날씨(15102239): 하루 1만 건
+  { id: 'kma_beach', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

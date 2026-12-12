@@ -53,6 +53,7 @@ import { LuggageHint } from './LuggageHint';
 import { RainNote } from './RainNote';
 import { SeaNote } from './SeaNote';
 import { useSeaWaves } from './useSeaWaves';
+import { useKrBeaches } from './useKrBeaches';
 import { seaKey, seaSpotCoords } from '../../domain/beachSpot';
 import { rainAt } from '../../domain/rainHours';
 import type { LuggageGap } from '../../domain/luggage';
@@ -312,7 +313,10 @@ export const DaySection = memo(function DaySection({
   const suggestOn = useSettings((st) => st.legSuggest) && canEdit;
   const travelOn = useLab('dayTravelTime');
   // 실험실 "해변 파도·자외선" (docs/34 §4.3): 바다 일정 장소마다 그날 최대 파고
-  const waves = useSeaWaves(items, date, timezone, useLab('beachSea'));
+  const seaOn = useLab('beachSea');
+  const waves = useSeaWaves(items, date, timezone, seaOn);
+  // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
+  const krBeach = useKrBeaches(items, date, seaOn);
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const legResults = useLegEtas((s) => (travelOn ? s.results : null));
   const travel = (() => {
@@ -675,15 +679,17 @@ export const DaySection = memo(function DaySection({
                     // 실험실 "해변 파도·자외선": 바다 예보 값이 있는 바다 일정만 (내륙이면 값 없음)
                     const seaAt = seaSpotCoords(item);
                     const wave = seaAt ? waves.get(seaKey(seaAt)) : undefined;
+                    const kr = krBeach.get(item.id);
+                    const sea = wave !== undefined || kr !== undefined;
                     const attached =
                       b?.attachedItemId === item.id ? (
                         <AttachedBooking booking={b} stopTitle={item.title} onOpen={onBooking} />
                       ) : null;
-                    return attached || drift || rain || wave !== undefined ? (
+                    return attached || drift || rain || sea ? (
                       <>
                         {attached}
                         {drift && <DriftNote item={item} drift={drift} canEdit={canEdit} />}
-                        {wave !== undefined && <SeaNote wave={wave} uv={weather?.uvMax} />}
+                        {sea && <SeaNote wave={wave} uv={weather?.uvMax} kr={kr} />}
                         {rain && mapCtx && (
                           <RainNote
                             rain={rain}

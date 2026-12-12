@@ -1,9 +1,11 @@
 import { render, renderHook, screen, waitFor } from '@testing-library/react';
-import type { ItineraryItem } from '@trippocket/shared';
+import { todayIn, type ItineraryItem } from '@trippocket/shared';
 import { resetLocalDb } from '../../data/dev';
+import { krBeaches } from '../../domain/krBeach';
 import { dailyWaves, getForecast } from '../../data/services/travelInfo';
 import { SeaNote } from './SeaNote';
 import { useSeaWaves } from './useSeaWaves';
+import { resetKrBeachMemo, useKrBeaches } from './useKrBeaches';
 
 const item = (id: string, title: string, lat: number, lng: number) =>
   ({
@@ -17,7 +19,16 @@ let urls: string[] = [];
 beforeEach(async () => {
   await resetLocalDb();
   urls = [];
+  resetKrBeachMemo();
   vi.stubGlobal('fetch', (url: string) => {
+    if (url.startsWith('/api/info/beach-kr')) {
+      urls.push(url);
+      return Promise.resolve(
+        Response.json({
+          beach: { wave: 0.5, waterTemp: 10.6, tides: [{ time: '09:11', type: 'high' }] },
+        }),
+      );
+    }
     if (url.startsWith('/api/')) return Promise.resolve(Response.json({}));
     urls.push(url);
     // 바다 좌표만 값이 있고 내륙은 빈 값 (실제 Marine API와 같게)
@@ -73,5 +84,49 @@ describe('해변 파도·자외선 (docs/34 §4.3)', () => {
   it('줄: 파도와 자외선, 출처만 (판단 문구 없음)', () => {
     render(<SeaNote wave={1.8} uv={11} />);
     expect(screen.getByText('파도 1.8m · 자외선 11 (Open-Meteo)')).toBeInTheDocument();
+  });
+
+  it('국내 공식 해수욕장: 기상청 값(번호·날짜만 보냄), 해외·이름 없는 곳은 묻지 않음', async () => {
+    const eul = krBeaches().find((b) => b.name === '을왕리 해수욕장')!;
+    const today = todayIn('Asia/Seoul');
+    const items = [
+      item('k', '을왕리 해수욕장', eul.lat, eul.lng),
+      item('p', '파통 비치', 7.8961, 98.2964),
+    ];
+    const { result } = renderHook(() => useKrBeaches(items, today, true));
+    await waitFor(() => expect(result.current.size).toBe(1));
+    expect(result.current.get('k')?.waterTemp).toBe(10.6);
+    const kr = urls.filter((u) => u.startsWith('/api/info/beach-kr'));
+    expect(kr).toEqual([`/api/info/beach-kr?num=${eul.num}&date=${today}`]);
+  });
+
+  it('꺼져 있으면 기상청도 부르지 않는다', async () => {
+    const eul = krBeaches().find((b) => b.name === '을왕리 해수욕장')!;
+    renderHook(() =>
+      useKrBeaches([item('k', '을왕리 해수욕장', eul.lat, eul.lng)], todayIn('Asia/Seoul'), false),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(urls).toEqual([]);
+  });
+
+  it('줄: 기상청 파도·수온이 먼저, 자외선은 Open-Meteo, 물때 한 줄', () => {
+    render(
+      <SeaNote
+        wave={1.8}
+        uv={11}
+        kr={{
+          wave: 0.5,
+          waterTemp: 10.6,
+          tides: [
+            { time: '02:52', type: 'low' },
+            { time: '09:11', type: 'high' },
+          ],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText('파도 0.5m · 수온 10.6℃ (기상청) · 자외선 11 (Open-Meteo)'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('간조 02:52 · 만조 09:11 (기상청 물때)')).toBeInTheDocument();
   });
 });

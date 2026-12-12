@@ -43,6 +43,7 @@ export const PRIVACY: Section[] = [
       '날씨: 여행지 도시 좌표와 날짜를 Open-Meteo로 보냅니다.\n내 현재 위치가 아닙니다.',
       '미세먼지·자외선: 여행지 도시 좌표를 Open-Meteo로 보냅니다.\n국내 여행의 오늘 값은 시도 이름만 서버가 에어코리아로 보냅니다.',
       '해변 파도(실험실에서 켰을 때): 해변·바닷가 일정 장소 좌표를 Open-Meteo로 보냅니다.\n내 현재 위치가 아닙니다.',
+      '국내 해수욕장 날씨(실험실에서 켰을 때): 공식 해수욕장 번호와 날짜만 서버가 기상청(공공데이터포털)으로 보냅니다.\n해수욕장은 이 기기에서 일정 이름으로 찾습니다.',
       '여행지 소개: 여행지 이름만 서버가 위키백과로 보냅니다.\n받은 요약은 서버에 30일 보관합니다.',
       '외교부 안전공지(설정에서 켰을 때): 나라 코드만 서버가 외교부(공공데이터포털)로 보냅니다.',
       '축제·행사(설정에서 켰을 때): 여행 날짜만 서버가 한국관광공사로 보냅니다.\n여행지와 가까운 행사는 서버가 골라냅니다.',
@@ -209,6 +210,12 @@ export const DATA_SOURCES: { name: string; use: string; license: string; url: st
     use: '해변 일정의 파도 높이 예보',
     license: 'CC BY 4.0',
     url: 'https://open-meteo.com/en/docs/marine-weather-api',
+  },
+  {
+    name: '기상청 전국 해수욕장 날씨 (공공데이터포털)',
+    use: '국내 해수욕장 파고·수온·물때',
+    license: '공공데이터 (이용허락 범위 제한 없음)',
+    url: 'https://www.data.go.kr/data/15102239/openapi.do',
   },
   {
     name: 'Wikimedia Commons',
