@@ -1,6 +1,8 @@
 import {
   DEVICE_SETTINGS,
   mergePlanSeen,
+  PLAN_FEATURES,
+  type PlanFeature,
   parseSettings,
   SETTINGS_DEFAULTS,
   type Settings,
@@ -119,7 +121,14 @@ function migrateGraduatedLabs(): void {
   const cur = currentSettings();
   updateSettings({
     ...Object.fromEntries(keys.map((k) => [k, true])),
-    planPromptSeen: [...new Set([...cur.planPromptSeen, ...keys])],
+    // 늘 켜짐이 된 기능(2026-12-12)은 설정 목록에 없으니 물어본 기록에서 뺀다
+    planPromptSeen: [
+      ...new Set([
+        ...cur.planPromptSeen,
+        // reason: 위 includes로 걸렀으므로 PlanFeature
+        ...(keys.filter((k) => (PLAN_FEATURES as readonly string[]).includes(k)) as PlanFeature[]),
+      ]),
+    ],
   });
   try {
     for (const id of Object.keys(GRADUATED_LABS)) delete labs[id];

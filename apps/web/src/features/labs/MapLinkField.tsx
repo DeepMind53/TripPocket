@@ -2,7 +2,6 @@ import { Link2 } from 'lucide-react';
 import { useState } from 'react';
 import { parseMapLink } from '../../domain/labTools';
 import { useTranslation } from '../../i18n';
-import { useSettings } from '../../data/settingsStore';
 
 /**
  * 지도 링크로 장소 (실험실 mapLink, 2026-11-13): 구글·네이버·애플 지도에서 복사한 링크를 붙여 넣으면
@@ -14,9 +13,7 @@ export function MapLinkField({
   onFound: (p: { lat: number; lng: number; name?: string }) => void;
 }) {
   const { t } = useTranslation();
-  const on = useSettings((st) => st.mapLink);
   const [text, setText] = useState('');
-  if (!on) return null;
   const found = text.trim() ? parseMapLink(text) : null;
   return (
     <div className="flex flex-col gap-1">

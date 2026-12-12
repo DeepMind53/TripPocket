@@ -252,7 +252,6 @@ export const DaySection = memo(function DaySection({
   const copyDayOn = true;
   const dayRouteOn = true;
   const compact = useSettings((st) => st.compactList);
-  const driftOn = useSettings((st) => st.bookingDrift);
   const stationStayOn = useSettings((st) => st.stationToStay);
   const luggageOn = useSettings((st) => st.luggageHold);
   const rainOn = useSettings((st) => st.rainHours);
@@ -278,7 +277,6 @@ export const DaySection = memo(function DaySection({
   // 실험실 (2026-11-03): 장소 맞춤 팁
   const tipsOn = useSettings((st) => st.placeTips);
   const dupOn = true;
-  const bulkOn = useSettings((st) => st.bulkAdd);
   // 여행 당일: 현지 시각으로 지금 진행 중인 일정 (1분마다 다시 계산)
   const now = useMinuteClock(isToday);
   const nowTime = isToday ? timeIn(timezone, now) : null;
@@ -311,7 +309,6 @@ export const DaySection = memo(function DaySection({
   const [legFor, setLegFor] = useState<ItineraryItem | null>(null);
   // 실험실 2026-12-11: 이동 수단 추천·위치 없을 때 바로 고치기·하루 이동 시간 합계·새로 바뀐 일정
   const suggestOn = useSettings((st) => st.legSuggest) && canEdit;
-  const fixOn = useSettings((st) => st.noPlaceFix);
   const travelOn = useLab('dayTravelTime');
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const legResults = useLegEtas((s) => (travelOn ? s.results : null));
@@ -456,8 +453,8 @@ export const DaySection = memo(function DaySection({
           )}
           {((canEdit && items.length > 1) ||
             ((copyDayOn || dayRouteOn || (dupOn && canEdit)) && items.length > 0) ||
-            // 실험실 "여러 일정 붙여 넣기": 빈 날에도 메뉴
-            (bulkOn && canEdit && !!date) ||
+            // 여러 일정 붙여 넣기: 빈 날에도 메뉴
+            (canEdit && !!date) ||
             // [숙소 일정 추가]: 그날 숙소가 있으면 빈 날에도 메뉴 (2026-11-25)
             (canEdit && dayLodgings.length > 0)) && (
             <IconButton
@@ -670,7 +667,7 @@ export const DaySection = memo(function DaySection({
                   below={(() => {
                     const b = item.bookingId ? bookingById.get(item.bookingId) : undefined;
                     // 실험실 "예약 시각 맞추기" (docs/35 B5): 연결한 예약과 날짜·시각이 다르면
-                    const drift = driftOn ? bookingDrift(item, b) : null;
+                    const drift = bookingDrift(item, b);
                     // 실험실 "비 오는 시간 일정" (docs/35 B18)
                     const rain = rainOn && mapCtx ? rainAt(weather, item) : null;
                     const attached =
@@ -742,14 +739,10 @@ export const DaySection = memo(function DaySection({
                           onApply: () => void itemRepo.update(next.id, legModesPatch([mode])),
                         };
                       })()}
-                      onFixPlace={
-                        fixOn
-                          ? () => {
-                              const next = items[i + 1]!;
-                              onOpen(next.place?.coords ? items[prevStop(i)]! : next);
-                            }
-                          : undefined
-                      }
+                      onFixPlace={() => {
+                        const next = items[i + 1]!;
+                        onOpen(next.place?.coords ? items[prevStop(i)]! : next);
+                      }}
                     />
                   )}
               </>

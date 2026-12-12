@@ -2,7 +2,6 @@ import { useAuth } from '../../data/authStore';
 import { useSync } from '../../data/sync/syncStore';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
-import { useSettings } from '../../data/settingsStore';
 
 /** 마이 제목 줄의 동기화 상태: "동기화됨" / "올릴 변경 3개" / "서버에 연결할 수 없어요" */
 export function SyncStatus() {
@@ -13,7 +12,6 @@ export function SyncStatus() {
   const pending = useSync((s) => s.pending);
   const rejected = useSync((s) => s.rejected);
   // 실험실 "동기화 상태" (docs/35 B4): 안 올린 변경 [지금 올리기], 서버가 받지 않은 변경 수
-  const lineOn = useSettings((st) => st.syncLine);
   const syncNow = () => void import('../../data/sync/syncEngine').then((m) => m.syncNow());
   if (!loggedIn) return null;
   const text =
@@ -24,9 +22,7 @@ export function SyncStatus() {
         : state === 'error'
           ? t('sync.error')
           : pending > 0
-            ? lineOn
-              ? t('syncLine.pending', { n: pending })
-              : t('sync.pending', { n: pending })
+            ? t('syncLine.pending', { n: pending })
             : t('sync.done');
   return (
     <span
@@ -50,12 +46,12 @@ export function SyncStatus() {
           {t('sync.retry')}
         </button>
       )}
-      {lineOn && state === 'idle' && pending > 0 && (
+      {state === 'idle' && pending > 0 && (
         <button type="button" onClick={syncNow} className="ml-1 font-semibold text-primary">
           {t('syncLine.push')}
         </button>
       )}
-      {lineOn && rejected > 0 && (
+      {rejected > 0 && (
         <span className="basis-full text-right text-warning">
           {t('syncLine.rejected', { n: rejected })}
         </span>

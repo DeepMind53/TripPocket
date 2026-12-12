@@ -47,7 +47,6 @@ import { useTripHolidays } from '../itinerary/useTripHolidays';
 import { useTripPlanItems } from '../itinerary/usePlanView';
 import { OngoingTrip } from '../home/OngoingTrip';
 import { TripStrip } from '../home/TripStrip';
-import { useSettings } from '../../data/settingsStore';
 
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
@@ -116,8 +115,6 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
   const tabParam = params.get('tab');
   const tab = isTravelTab(tabParam) ? tabParam : null;
   const today = todayIn(trip.timezone);
-  const todayShareOn = useSettings((st) => st.todayShare);
-  const taxiOn = useSettings((st) => st.taxiPick);
   const tomorrow = addDays(today, 1);
   const clock = useMinuteClock(true);
   const now = timeIn(trip.timezone, clock) ?? '00:00';
@@ -217,7 +214,7 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
               onClick={() => setTravelPrefs({ sun: !sun, sunAsked: true })}
             />
             {/* 실험실 "택시 카드 바로 열기" (docs/35 B16): 해외 여행만 */}
-            {taxiOn && !domestic && (
+            {!domestic && (
               <TaxiPickButton
                 items={dayItems.filter((i) => !i.startTime || i.startTime >= now)}
                 stay={stay}
@@ -228,9 +225,7 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
               />
             )}
             {/* 실험실 "오늘 일정 보내기" (docs/27 E1) */}
-            {todayShareOn && (
-              <TodayShareButton trip={trip} today={today} items={items ?? []} bookings={bookings} />
-            )}
+            {<TodayShareButton trip={trip} today={today} items={items ?? []} bookings={bookings} />}
             {/* 오른쪽 위 긴급 연락처 버튼은 뺐다 (사용자 요청 2026-11-10, 전에는 D1) */}
           </header>
 

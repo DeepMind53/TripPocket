@@ -49,7 +49,6 @@ export function TripMenuSheet({
   const [searchOpen, setSearchOpen] = useRouteSheet(keys.search);
   const travelLab = useSettings((s) => s.tripMode);
   const canEdit = useCanEdit(trip?.id);
-  const cloneOn = useSettings((st) => st.cloneTrip);
   const [cloneOpen, setCloneOpen] = useState(false);
   const base = trip ? `/trips/${encodeURIComponent(trip.id)}` : '';
   const item = (icon: typeof Search, label: string, onClick: () => void, danger = false) => {
@@ -85,7 +84,7 @@ export function TripMenuSheet({
             )}
             {item(Share2, t('share.title'), () => switchTo(keys.share))}
             {/* 실험실 "여행 복제" (docs/35 B19①) */}
-            {cloneOn && item(CopyPlus, t('cloneTrip.menu'), () => setCloneOpen(true))}
+            {item(CopyPlus, t('cloneTrip.menu'), () => setCloneOpen(true))}
             {canEdit && (
               <>
                 {item(

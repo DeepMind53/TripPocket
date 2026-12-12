@@ -29,7 +29,6 @@ import { useChecklistDraft, type Draft, type DraftItem } from './useChecklistDra
 import { WeatherPackingTips } from './WeatherPackingTips';
 import { SharePackingSheet } from './SharePackingSheet';
 import { SharedPacking } from './SharedPacking';
-import { useSettings } from '../../data/settingsStore';
 
 /**
  * S-18 준비: 준비물 / 할 일.
@@ -49,7 +48,6 @@ export function ChecklistPage() {
   const [shareOpen, setShareOpen] = useRouteSheet('checklist-share');
   const [templateOpen, setTemplateOpen] = useRouteSheet('checklist-template');
   const [saving, setSaving] = useState(false);
-  const packCheckOn = useSettings((st) => st.packCheck);
   const unpacked = draft?.packing.filter((i) => !i.checked) ?? [];
   const [checkItems, setCheckItems] = useState<DraftItem[] | null>(null);
   // 해외 여행이면 맨 위에 나라별 필수 항목 바로가기 (docs/19)
@@ -178,7 +176,7 @@ export function ChecklistPage() {
       )}
 
       {/* 실험실 "준비물 마지막 확인" (docs/35 B15): 안 챙긴 준비물이 있으면 */}
-      {packCheckOn && list === 'packing' && unpacked.length > 0 && (
+      {list === 'packing' && unpacked.length > 0 && (
         <Button
           variant="secondary"
           className="self-start"

@@ -602,7 +602,7 @@ describe('실험실', () => {
     expect(within(sheet).getByText('오늘 11:00 체크아웃 · 신주쿠 호텔')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().checkoutNotice).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63) — 7묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44) — 7묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
     for (const id of ['view', 'plan', 'prep', 'trip', 'local', 'quick']) {
       cleanup();
@@ -614,7 +614,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(63);
+    expect(samples).toBe(44);
     updateSettings({ checkoutNotice: true });
   });
 

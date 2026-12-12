@@ -1,6 +1,5 @@
 import { ChevronRight, Search } from 'lucide-react';
 import { useState } from 'react';
-import { useSettings } from '../../data/settingsStore';
 import { matchesQuery } from '../../domain/labIdeas';
 import { Link } from 'react-router';
 import { useTranslation } from '../../i18n';
@@ -32,16 +31,15 @@ const TIPS = [
 export function HelpPage() {
   const { t } = useTranslation();
   // 실험실 "도움말 검색" (2026-12-11): 팁·자주 묻는 질문을 낱말로 거른다, 찾으면 답을 펼친다
-  const searchOn = useSettings((st) => st.helpSearch);
   const [q, setQ] = useState('');
-  const query = searchOn ? q.trim() : '';
+  const query = q.trim();
   const tips = TIPS.filter((k) => matchesQuery(t(`help.tips.${k}`), query));
   const faqs = HELP.filter((s) => matchesQuery([s.title, ...s.body].join(' '), query));
   return (
     <>
       <TopBar title={t('help.title')} backTo="/" />
       <div className="flex flex-col gap-6 px-5 pt-2 pb-8">
-        {searchOn && (
+        {
           <label className="flex h-12 items-center gap-2 rounded-btn bg-bg-subtle px-3">
             <Search aria-hidden="true" className="size-[18px] shrink-0 text-fg-muted" />
             <input
@@ -53,7 +51,7 @@ export function HelpPage() {
               className="min-w-0 flex-1 bg-transparent text-body-2 outline-none"
             />
           </label>
-        )}
+        }
         {query && tips.length === 0 && faqs.length === 0 && (
           <p className="text-center text-body-2 whitespace-pre-line text-fg-muted">
             {t('idea.helpNone')}

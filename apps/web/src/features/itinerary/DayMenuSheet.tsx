@@ -23,7 +23,6 @@ import { LEG_MODE_ICON } from './legModes';
 
 /** 실험실 "이동 수단 한 번에" 고를 수 있는 수단 */
 const DAY_MODES: readonly LegMode[] = ['walk', 'subway', 'bus', 'train', 'car', 'taxi', 'bike'];
-import { useSettings } from '../../data/settingsStore';
 
 /** 날짜 메뉴에서 넘어가는 시트 */
 export type DayMenuNext = 'dup-day' | 'lodging-stops' | 'bulk-add';
@@ -63,7 +62,6 @@ export function DayMenuSheet({
   const { t } = useTranslation();
   const { time: timeText } = useTimeText();
   // 여러 일정 붙여 넣기 (설정 "일정")
-  const bulkOn = useSettings((st) => st.bulkAdd);
   const dayItems = items.filter((i) => i.date === date);
   // 실험실 "이동 수단 한 번에" (2026-12-11): 그날 첫 일정 다음부터 메모 빼고 같은 수단으로
   const dayLegOn = useLab('dayLegMode') && canEdit && !!date;
@@ -135,7 +133,7 @@ export function DayMenuSheet({
           </span>
         </button>
       )}
-      {bulkOn && canEdit && date && (
+      {canEdit && date && (
         <button
           type="button"
           onClick={() => onSwitch('bulk-add')}

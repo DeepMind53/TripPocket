@@ -20,7 +20,6 @@ import { formatMonthDay, formatTripLength } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
 import { Button, Chip, TopBar, toast } from '../../shared/ui';
 import { TripCalendar } from './TripCalendar';
-import { useSettings } from '../../data/settingsStore';
 
 type Step = 1 | 2 | 3;
 
@@ -37,7 +36,6 @@ export function NewTripPage() {
   const rawStep = Number(params.get('step'));
   const step: Step = rawStep === 2 || rawStep === 3 ? rawStep : 1;
 
-  const undatedOn = useSettings((st) => st.undatedTrip);
   const [undated, setUndated] = useState(false);
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [range, setRange] = useState<DateRange>({ start: null, end: null });
@@ -176,7 +174,7 @@ export function NewTripPage() {
                 {t('common.next')}
               </Button>
               {/* 실험실 "날짜 미정 여행" (docs/35 B19②): 가고 싶은 곳만 모으는 여행 */}
-              {undatedOn && (
+              {
                 <Button
                   variant="ghost"
                   fullWidth
@@ -188,7 +186,7 @@ export function NewTripPage() {
                 >
                   {t('undated.later')}
                 </Button>
-              )}
+              }
             </div>
           }
         >

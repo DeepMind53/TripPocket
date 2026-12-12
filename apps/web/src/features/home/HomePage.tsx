@@ -53,8 +53,6 @@ export function HomePage() {
   const upcoming = withStatus.find((x) => x.status === 'upcoming' && !x.trip.undated)?.trip;
   const featured = ongoing ?? upcoming;
   const recap = recapTrip(trips ?? []);
-  const passportOn = useSettings((st) => st.passportWarn);
-  const prepOn = useSettings((st) => st.offlinePrep);
   const recapOn = useSettings((st) => st.tripRecap);
   // 위 카드 말고 보여 줄 여행(여행 중·다가오는)이 없으면 "내 여행" 제목을 숨기고 [+ 새 여행]만 (2026-11-14 다듬기)
   const moreTrips = withStatus.some((x) => x.status !== 'past' && x.trip.id !== featured?.id);
@@ -114,9 +112,9 @@ export function HomePage() {
         <AutoTripBackup />
         <Suspense fallback={null}>
           {/* 실험실 "여권 만료 경고" (docs/35 B2): 다가오는(또는 여행 중) 첫 여행 */}
-          {passportOn && featured && <PassportBanner trip={featured} />}
+          {featured && <PassportBanner trip={featured} />}
           {/* 실험실 "오프라인 준비" (docs/35 B1): 출발 2일 전부터 */}
-          {prepOn && featured && <OfflinePrepCard trip={featured} />}
+          {featured && <OfflinePrepCard trip={featured} />}
           {/* 여행 마지막 날: 내일 정리될 서버 문서 (docs/35 B10) */}
           {ongoing && <DocsExpiryCard trip={ongoing} />}
           {/* 실험실 "여행 회고 카드" (docs/35 B13): 귀국 뒤 3일 */}

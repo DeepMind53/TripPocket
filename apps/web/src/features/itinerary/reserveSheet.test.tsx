@@ -19,7 +19,7 @@ afterEach(() => {
 
 const base = { timezone: 'Asia/Seoul', cover: {}, destinations: [] as never[] };
 
-it('음식점 예약 앱 (실험실, 2026-12-04): 실험실을 켜야 보이고, 링크를 붙이면 그 앱만 바로 열기', async () => {
+it('음식점 예약 앱 (2026-12-04, 2026-12-12 늘 켜짐): 링크를 붙이면 그 앱만 바로 열기', async () => {
   const trip = await tripRepo.create({
     ...base,
     title: '서울',
@@ -41,12 +41,6 @@ it('음식점 예약 앱 (실험실, 2026-12-04): 실험실을 켜야 보이고,
         <Toaster />
       </>,
     );
-  const first = show();
-  await screen.findByRole('button', { name: /을지면옥/ });
-  expect(screen.queryByRole('button', { name: '예약하기' })).not.toBeInTheDocument();
-  first.unmount();
-
-  updateSettings({ restaurantReserve: true });
   show();
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: '예약하기' }));

@@ -27,7 +27,6 @@ import {
   snackbar,
   TopBar,
 } from '../../shared/ui';
-import { useSettings } from '../../data/settingsStore';
 
 // 지도는 열 때만 (첫 화면 크기)
 const SavedMap = lazy(() => import('./SavedMap').then((m) => ({ default: m.SavedMap })));
@@ -68,7 +67,6 @@ function countryName(code: string): string {
  */
 export function SavedPage() {
   const { t } = useTranslation();
-  const toPlanOn = useSettings((st) => st.savedToPlan);
   const [toPlan, setToPlan] = useState<SavedPlace | null>(null);
   const places = useSavedPlaces();
   const trips = useTrips();
@@ -180,13 +178,13 @@ export function SavedPage() {
                       </span>
                     </span>
                     {/* 실험실 "저장 장소 일정에 넣기" (docs/35 B14) */}
-                    {toPlanOn && (
+                    {
                       <IconButton
                         label={`${p.name} ${t('savedToPlan.button')}`}
                         icon={<CalendarPlus />}
                         onClick={() => setToPlan(p)}
                       />
-                    )}
+                    }
                     <IconButton
                       label={t('placeSearch.openMap', { name: p.name })}
                       icon={<MapPin />}

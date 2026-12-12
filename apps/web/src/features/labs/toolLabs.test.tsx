@@ -5,7 +5,6 @@ import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { BulkAddSheet } from './BulkAddSheet';
 import { MapLinkField } from './MapLinkField';
-import { updateSettings } from '../../data/settingsStore';
 
 beforeEach(async () => {
   await resetLocalDb();
@@ -44,12 +43,9 @@ it('여러 일정 붙여 넣기: 줄마다 일정, 시각도 함께', async () =
   });
 });
 
-it('지도 링크로 장소: 켜야 칸이 보이고, 좌표를 찾으면 알려 준다', async () => {
+it('지도 링크로 장소 (2026-12-12 늘 켜짐): 좌표를 찾으면 알려 준다', async () => {
   const found: unknown[] = [];
-  const { rerender } = render(<MapLinkField onFound={(p) => found.push(p)} />);
-  expect(screen.queryByRole('textbox')).toBeNull();
-  updateSettings({ mapLink: true });
-  rerender(<MapLinkField onFound={(p) => found.push(p)} />);
+  render(<MapLinkField onFound={(p) => found.push(p)} />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('textbox', { name: '지도 링크로 위치 넣기' }));
   await user.paste('https://maps.google.com/?q=34.6687,135.5013');

@@ -137,7 +137,6 @@ export function FxPage() {
 
   const rate = fx?.rates[currency];
   // 실험실 "나눠 내기" (2026-11-13): 고른 인원으로 1명당 금액 (저장하지 않는 계산만)
-  const splitOn = useSettings((st) => st.splitBill);
   const [people, setPeople] = useState(2);
   const amount = Number(input || '0');
   const topCode = krwFirst ? 'KRW' : currency;
@@ -272,7 +271,7 @@ export function FxPage() {
           ))}
         </div>
 
-        {splitOn && result !== null && amount > 0 && (
+        {result !== null && amount > 0 && (
           <section
             aria-label={t('tool.splitLabel')}
             className="flex flex-col gap-2 rounded-card border border-line p-3"

@@ -81,7 +81,7 @@ it('앱 아이콘 바로가기: 켜면 /go/fx → 환율, 끄면 홈', async () 
   await waitFor(() => expect(on.state.location.pathname).toBe('/fx'));
 });
 
-it('예약 글 붙여 넣기: 켜야 버튼, 붙여 넣은 글을 같은 해석기로', async () => {
+it('예약 글 붙여 넣기 (2026-12-12 늘 켜짐): 붙여 넣은 글을 같은 해석기로', async () => {
   const user = userEvent.setup();
   const got: unknown[] = [];
   const props = {
@@ -90,10 +90,7 @@ it('예약 글 붙여 넣기: 켜야 버튼, 붙여 넣은 글을 같은 해석�
     currency: undefined,
     onScan: (scan: unknown, kind: string) => got.push([kind, scan]),
   };
-  const { rerender } = render(<BookingScanButton {...props} />);
-  expect(screen.queryByRole('button', { name: '예약 글 붙여 넣기' })).toBeNull();
-  updateSettings({ pasteBooking: true });
-  rerender(<BookingScanButton {...props} />);
+  render(<BookingScanButton {...props} />);
   await user.click(screen.getByRole('button', { name: '예약 글 붙여 넣기' }));
   await user.click(await screen.findByRole('textbox', { name: '예약 확인 글 붙여 넣기' }));
   await user.paste('KE703 ICN 2026-11-03 09:00 NRT 11:20\n예약번호 ABC123');
