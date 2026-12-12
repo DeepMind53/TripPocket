@@ -23,8 +23,10 @@ export function PlanFeaturePrompt() {
     let alive = true;
     void syncSettings().then(() => {
       if (!alive || planPromptRun.asked || !settingsConfirmed()) return;
-      const seen = currentSettings().planPromptSeen;
-      const next = nextPlanPrompt(seen);
+      const cur = currentSettings();
+      const seen = cur.planPromptSeen;
+      // 이미 켜 둔 기능은 묻지 않는다 (사용자 요청 2026-12-13)
+      const next = nextPlanPrompt(seen, Math.random, (f) => cur[f] === true);
       planPromptRun.asked = true;
       if (!next) return;
       updateSettings({ planPromptSeen: mergePlanSeen(seen, [next]) });

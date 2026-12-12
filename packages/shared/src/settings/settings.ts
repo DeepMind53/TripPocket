@@ -241,12 +241,16 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   },
 ];
 
-/** 아직 묻지 않은 기능 중 무작위 하나, 다 물었으면 null */
+/**
+ * 아직 묻지 않은 기능 중 무작위 하나, 다 물었으면 null.
+ * 이미 켜 둔 기능은 묻지 않는다 — 꺼진 것만 (사용자 요청 2026-12-13)
+ */
 export function nextPlanPrompt(
   seen: readonly string[],
   random: () => number = Math.random,
+  isOn: (f: PlanFeature) => boolean = () => false,
 ): PlanFeature | null {
-  const left = PLAN_FEATURES.filter((f) => !seen.includes(f));
+  const left = PLAN_FEATURES.filter((f) => !seen.includes(f) && !isOn(f));
   return left[Math.floor(random() * left.length)] ?? null;
 }
 

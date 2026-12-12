@@ -60,6 +60,21 @@ describe('설정 검사', () => {
     expect(nextPlanPrompt(['sunTimes'], () => 0)).toBe('dimPastItems');
     expect(nextPlanPrompt(PLAN_FEATURES)).toBeNull();
     for (let i = 0; i < 20; i++) expect(nextPlanPrompt(['jetLag'])).not.toBe('jetLag');
+    // 켜 둔 기능은 묻지 않는다 (2026-12-13)
+    expect(
+      nextPlanPrompt(
+        [],
+        () => 0,
+        (f) => f === 'dimPastItems',
+      ),
+    ).not.toBe('dimPastItems');
+    expect(
+      nextPlanPrompt(
+        [],
+        () => 0,
+        () => true,
+      ),
+    ).toBeNull();
     expect(mergePlanSeen(['jetLag'], ['jetLag', 'sunTimes'])).toEqual(['jetLag', 'sunTimes']);
   });
 
