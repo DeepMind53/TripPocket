@@ -73,6 +73,7 @@ export function MePage() {
             <MenuRow to="/admin/lodging" icon={<Hotel />} label={t('lodgingAdmin.title')} />
             <MenuRow to="/admin/ai" icon={<Sparkles />} label={t('me.devAi')} />
             <MenuRow to="/admin/suggestions" icon={<Inbox />} label={t('suggest.adminTitle')} />
+            <MenuRow to="/legal/licenses" icon={<Scale />} label={t('legal.licenses')} />
             <MenuRow
               icon={<CalendarCheck />}
               label={t('monthly.title')}
@@ -85,7 +86,6 @@ export function MePage() {
           <MenuRow to="/help" icon={<CircleHelp />} label={t('me.help')} />
           <MenuRow to="/legal/privacy" icon={<ShieldCheck />} label={t('legal.privacy')} />
           <MenuRow to="/legal/terms" icon={<FileText />} label={t('legal.terms')} />
-          <MenuRow to="/legal/licenses" icon={<Scale />} label={t('legal.licenses')} />
           {import.meta.env.DEV && (
             <>
               <MenuRow to="/dev/ui" icon={<Palette />} label={t('me.devUi')} />

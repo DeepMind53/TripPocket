@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { useAuth } from '../../data/authStore';
 import { useTranslation } from '../../i18n';
 import { TopBar } from '../../shared/ui';
 import { DATA_SOURCES, HELP, PRIVACY, TERMS, UPDATED, type Section } from './content.ko';
@@ -10,9 +11,12 @@ type Doc = 'privacy' | 'terms' | 'licenses' | 'help';
 export function LegalPage() {
   const { t } = useTranslation();
   const { doc = 'help' } = useParams();
-  const kind = (['privacy', 'terms', 'licenses', 'help'] as const).includes(doc as Doc)
-    ? (doc as Doc)
-    : 'help';
+  // 출처 목록은 아직 상업적으로 쓰지 않아 관리자에게만 (2026-12-12 사용자 요청)
+  const isAdmin = useAuth((s) => s.status === 'user' && s.me?.isAdmin === true);
+  const docs: readonly Doc[] = isAdmin
+    ? ['privacy', 'terms', 'licenses', 'help']
+    : ['privacy', 'terms', 'help'];
+  const kind = docs.includes(doc as Doc) ? (doc as Doc) : 'help';
 
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] pb-10">
