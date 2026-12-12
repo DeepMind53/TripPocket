@@ -11,6 +11,7 @@ import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { usageRoutes } from './routes/usage';
 import { flightRoutes } from './routes/flights';
+import { transportRoutes } from './routes/transport';
 import { reviewRoutes } from './routes/reviews';
 import { lodgingRoutes } from './routes/lodging';
 import { pushRoutes } from './routes/push';
@@ -144,6 +145,7 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
   ocrRoutes(app, config, db);
   visionRoutes(app, config, db);
   flightRoutes(app, config, db);
+  transportRoutes(app, config, db);
   reviewRoutes(app, db);
   lodgingRoutes(app, db, config);
   pushRoutes(app, config, db);

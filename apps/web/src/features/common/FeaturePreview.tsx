@@ -773,6 +773,16 @@ ${t('idea.paddedStart', { min: 15 })}`,
       );
     case 'beachSea':
       return info(t('idea.seaSample'), t('sea.waveUv', { m: '1.8', uv: 11 }));
+    case 'trainRun':
+      return info(
+        t('transitStatus.sampleTrain'),
+        `${t('transitStatus.trainActual')} · ${t('transitStatus.dep', { station: t('transitStatus.sampleFrom'), time: '08:15' })} · ${t('transitStatus.arr', { station: t('transitStatus.sampleTo'), time: '11:25' })} ${t('transitStatus.planned', { time: '11:16' })}\n${t('transitStatus.trainSource')}`,
+      );
+    case 'ferryStatus':
+      return info(
+        t('transitStatus.sampleFerry'),
+        `${t('transitStatus.ferryLine', { status: t('transitStatus.sampleStatus'), time: '08:30', from: t('transitStatus.samplePortA'), to: t('transitStatus.samplePortB') })}\n${t('transitStatus.ferrySource')}`,
+      );
     case 'osmHours':
       return info(
         t('idea.osmShow'),

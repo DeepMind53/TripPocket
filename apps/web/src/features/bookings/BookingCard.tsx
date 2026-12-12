@@ -23,6 +23,8 @@ import { membershipFor, useTravelProfile } from '../../data/travelProfile';
 import { FlightAirportInfo } from './FlightAirportInfo';
 import { BaggageInfo } from './BaggageInfo';
 import { FlightDelay } from './FlightDelay';
+import { TransportStatusLine } from './TransportStatusLine';
+import { bookingTransport } from '../../domain/transportStatus';
 import { useTripBookings } from '../../data/hooks';
 import { routeColor } from '../../shared/ui/routeColor';
 import { cn } from '../../shared/lib/cn';
@@ -157,6 +159,8 @@ export function BookingCard({
       {b.kind === 'flight' && <FlightAirportInfo booking={b} />}
       {b.kind === 'flight' && <FlightDelay booking={b} />}
       {b.kind === 'flight' && <BaggageInfo booking={b} />}
+      {/* 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) */}
+      <TransportStatusLine target={bookingTransport(b)} />
       {member && (
         <div className="flex items-center justify-between gap-2 border-t border-dashed border-line px-4 py-1.5">
           <span className="tabular min-w-0 truncate text-caption text-fg-sub">

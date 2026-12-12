@@ -92,6 +92,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
     도움말 검색 `helpSearch`(`me/HelpPage.tsx`)·첫 여행 시작 안내 `firstTripGuide`(`itinerary/FirstTripGuide.tsx`)·최근 장소 `recentPlaces`(`itinerary/RecentPlacePick.tsx`). 테스트 `labs/ideaLabs.test.tsx`
   - 13번째 영업시간 OSM으로도 `osmHours` (2026-12-11, docs/23 §2): `itinerary/OsmHours.tsx` → `POST /api/places/osm-hours`(`services/osmHours.ts`, Overpass 60m·이름 맞춤, 메모리 하루 캐시) → `domain/osmHours.ts`로 요일별 해석. Google 좌표는 보내지 않음
   - 해변 파도·자외선 `beachSea` (2026-12-12, docs/34 §4.3): `domain/beachSpot.ts`(바다 말 + 좌표) → `itinerary/useSeaWaves.ts` → `travelInfo.getMarine`(Open-Meteo Marine, 브라우저 직접, 3시간 캐시) → `itinerary/SeaNote.tsx`. 자외선은 예보 `uvMax`
+  - 열차 운행 정보 `trainRun`·여객선 운항 상태 `ferryStatus` (2026-12-12, 공공데이터포털): `domain/transportStatus.ts`(대상 고르기·열차 한 줄) → `data/api/transport.ts` → 서버 `routes/transport.ts` `GET /api/transport/train/:no`·`/api/transport/ferry`(`services/transportStatus.ts`, 코레일 5분·여객선 날짜마다 30분, 맞추기 `matchFerry`는 서버) → `bookings/TransportStatusLine.tsx`(BookingCard·DaySection). 코레일 운행 기록은 다음 날 올라옴
   - 2026-12-04 실험 12개 (지금은 정식이 되거나 빠짐): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·지도 링크·나눠 내기 +
     여행 표시 `tripMark`·음식점 예약 앱 `restaurantReserve`(위 항목) +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
@@ -233,6 +234,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | open_meteo | 무료 | 하루 10,000 | 비상업, IP당. 브라우저 |
 | nager_date · jsdelivr · frankfurter | 무료 | 없음 | 공휴일 · 대만 공휴일·환율 보조 · 환율 보조 2번째(유럽중앙은행, docs/26 C1). 브라우저 |
 | icn_flights · kac_flights | 무료 | 하루 500 · 5,000 | 국내 공항 정보: 인천공항 · 한국공항공사 (공공데이터포털 `DATA_GO_KR_KEY`) |
+| korail_train · ferry_status | 무료 | 하루 10,000 · 100 | 실험실 열차 운행 정보 · 여객선 운항 상태 (공공데이터포털 개발 계정, 2026-12-12) |
 | mofa_entry · mofa_safety · tourapi | 무료 | 하루 1,000씩 | 외교부 입국 정보 · 안전공지 · 관광공사 축제와 행사 (docs/26, 같은 키, 서비스마다 활용신청) |
 | airkorea | 무료 | 하루 500 | 미세먼지 안내 (같은 키) |
 | airlabs | 무료 | 월 1,000 | 항공편 지연 (docs/26) |
