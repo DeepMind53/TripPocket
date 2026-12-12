@@ -15,3 +15,6 @@ Thumbs.db
 
 # 홈 서버 데이터(SQLite) — 백업 대상, 저장소에 올리지 않음
 apps/server/data/
+
+# 에이전트 작업 폴더 (git worktree)
+.claude/worktrees/
