@@ -120,6 +120,21 @@ function playAudio(src: string, seq: number, fail: () => void) {
   }
   const audio = new Audio(src);
   player = audio;
+  // 한 번만 실패 처리 — 아이폰(WebKit)은 파일을 못 받아도 play()가 끝나지 않고 error 이벤트만 오는 일이 있다 (2026-12-13 CI)
+  let failed = false;
+  const failOnce = () => {
+    if (failed || seq !== playSeq) return;
+    failed = true;
+    fail();
+  };
+  audio.addEventListener('error', failOnce, { once: true });
+  // 그래도 아무 소식이 없으면 3초 뒤 확인 — 아직 한 조각도 못 받았으면(오류 없이 멈춤, 아이폰에서 확인) 끊고 실패로
+  window.setTimeout(() => {
+    if (audio.currentTime === 0 && (audio.error || audio.readyState === 0)) {
+      audio.pause();
+      failOnce();
+    }
+  }, 3000);
   const played = audio.play() as Promise<void> | undefined;
   if (!played) return;
   played.then(
@@ -131,7 +146,7 @@ function playAudio(src: string, seq: number, fail: () => void) {
       // 다시 눌러 앞 재생이 끊긴 것·지난 누름은 실패가 아니다
       if (seq !== playSeq || (e instanceof DOMException && e.name === 'AbortError')) return;
       // 그 밖(막힘·형식 오류 등)은 기기 읽기로, 그것도 안 되면 안내 — 아무 반응 없이 끝나지 않게
-      fail();
+      failOnce();
     },
   );
 }

@@ -19,9 +19,9 @@ jobs:
     # e2e가 늘어 20분에 걸려 취소됨 (실행 213, 2026-11-10) → 30분 (사용자 결정)
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -48,7 +48,7 @@ jobs:
           CI: true
           # 시험 코드(Node)도 브라우저(playwright.config timezoneId)와 같은 한국 시간으로
           TZ: Asia/Seoul
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report

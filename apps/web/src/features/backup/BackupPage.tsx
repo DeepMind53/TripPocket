@@ -172,7 +172,12 @@ export function BackupPage() {
                   {t('backup.photosDesc', { n: photos.count, size: formatBytes(photos.bytes) })}
                 </span>
               </label>
-              <Switch id="backup-photos" checked={withPhotos} onCheckedChange={setWithPhotos} />
+              <Switch
+                id="backup-photos"
+                label={t('backup.photos')}
+                checked={withPhotos}
+                onCheckedChange={setWithPhotos}
+              />
             </div>
           )}
           <div className="flex items-center gap-3">
@@ -180,7 +185,12 @@ export function BackupPage() {
               <span className="text-body-2 font-medium">{t('backup.autoLabel')}</span>
               <span className="text-caption text-fg-muted">{t('backup.autoDesc')}</span>
             </label>
-            <Switch id="backup-auto" checked={autoOn} onCheckedChange={setAutoOn} />
+            <Switch
+              id="backup-auto"
+              label={t('backup.autoLabel')}
+              checked={autoOn}
+              onCheckedChange={setAutoOn}
+            />
           </div>
           <Button size="lg" fullWidth loading={busy} onClick={() => void backup()}>
             <Download aria-hidden="true" className="size-5" />

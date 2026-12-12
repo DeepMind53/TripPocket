@@ -144,7 +144,8 @@ export function LegLine({
   const shown = noPlace ? t('legMode.noPlace') : text;
 
   // 그날 노선 선 위, 번호 점과 같은 세로줄 (점 중심 = 줄 왼쪽 12px + 점 반지름 12px = 24px, 2026-12-06 사용자 요청).
-  // 버튼 36px의 가운데가 24px에 오게 왼쪽 6px. 칸은 불투명 — 선을 덮는다
+  // 버튼 가운데가 24px에 오게: 왼쪽 6px - 4px + 폭 44px의 반 22px. 칸은 불투명 — 선을 덮는다.
+  // 누르는 칸은 높이 36px(줄 간격 그대로) × 폭 44px — 한쪽이 40px 넘어야 누르기 쉽다 (docs/20 U7, 2026-12-13)
   return (
     // data-leg: 목록(DaySection)이 위아래 줄 간격을 지운다 — 누르는 칸 36px은 그대로 (사용자 요청 2026-12-10)
     <li data-leg="" className="relative flex items-center gap-1.5 pl-1.5">
@@ -153,12 +154,12 @@ export function LegLine({
           type="button"
           aria-label={label}
           onClick={onPick}
-          className="grid min-h-9 min-w-9 place-items-center"
+          className="-ml-1 grid min-h-9 min-w-11 place-items-center"
         >
           {chip}
         </button>
       ) : (
-        <span aria-label={label} className="grid min-h-9 min-w-9 place-items-center">
+        <span aria-label={label} className="-ml-1 grid min-h-9 min-w-11 place-items-center">
           {chip}
         </span>
       )}
@@ -193,7 +194,7 @@ export function LegLine({
           type="button"
           aria-label={t('legMode.remeasure')}
           onClick={measure}
-          className="grid size-9 shrink-0 place-items-center text-fg-muted"
+          className="grid h-9 w-11 shrink-0 place-items-center text-fg-muted"
         >
           <RefreshCw aria-hidden="true" className="size-3.5" />
         </button>

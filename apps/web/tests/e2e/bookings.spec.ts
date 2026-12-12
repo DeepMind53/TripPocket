@@ -88,7 +88,8 @@ test('예약: 입력 시트에서 달력 시트를 열면 달력만 보이고, �
   // "뒤로"는 손가락으로 누를 만큼 크고(44px), 제목과 왼쪽 줄이 맞는다
   const back = stay.getByRole('button', { name: '뒤로' });
   const box = (await back.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  // 시트가 움직이는 중이면 43.99999처럼 소수점 오차가 난다 — 반올림해서 본다 (CI 2026-12-13)
+  expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: 'test-results/sheet-stack-inner-360.png' });
 
   await back.click();

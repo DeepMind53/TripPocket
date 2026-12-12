@@ -21,7 +21,7 @@ test('백업 파일을 만들고, 데이터를 지운 뒤 그 파일로 복원�
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '백업 파일에서 복원' }).click();
   await (await chooser).setFiles(file);
-  await expect(page.getByText(/여행 1개/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: '들어 있는 여행 1개' })).toBeVisible();
   await page.getByRole('radio', { name: /전체 바꾸기/ }).click();
   await page.getByRole('button', { name: '지우고 바꾸기' }).click();
   await expect(page.getByText('복원했어요')).toBeVisible();
@@ -48,7 +48,7 @@ test('백업하면 이 기기에도 한 벌 남아, 파일을 찾지 않고 바�
   await clearLocalData(page);
   await page.goto('/backup');
   await recent.getByRole('button', { name: /복원/ }).first().click();
-  await expect(page.getByText(/여행 1개/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: '들어 있는 여행 1개' })).toBeVisible();
   await page.getByRole('button', { name: '합치기' }).last().click();
   await expect(page.getByText('복원했어요')).toBeVisible();
   await page.goto('/trips');
