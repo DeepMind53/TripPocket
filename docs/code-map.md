@@ -93,6 +93,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
   - 13번째 영업시간 OSM으로도 `osmHours` (2026-12-11, docs/23 §2): `itinerary/OsmHours.tsx` → `POST /api/places/osm-hours`(`services/osmHours.ts`, Overpass 60m·이름 맞춤, 메모리 하루 캐시) → `domain/osmHours.ts`로 요일별 해석. Google 좌표는 보내지 않음
   - 해변 파도·자외선 `beachSea` (2026-12-12, docs/34 §4.3): `domain/beachSpot.ts`(바다 말 + 좌표) → `itinerary/useSeaWaves.ts` → `travelInfo.getMarine`(Open-Meteo Marine, 브라우저 직접, 3시간 캐시) → `itinerary/SeaNote.tsx`. 자외선은 예보 `uvMax`
   - 열차 운행 정보 `trainRun`·여객선 운항 상태 `ferryStatus` (2026-12-12, 공공데이터포털): `domain/transportStatus.ts`(대상 고르기·열차 한 줄) → `data/api/transport.ts` → 서버 `routes/transport.ts` `GET /api/transport/train/:no`·`/api/transport/ferry`(`services/transportStatus.ts`, 코레일 5분·여객선 날짜마다 30분, 맞추기 `matchFerry`는 서버) → `bookings/TransportStatusLine.tsx`(BookingCard·DaySection). 코레일 운행 기록은 다음 날 올라옴
+  - 검역감염병 지정 나라 `quarantineRegion` (2026-12-12): 서버 `services/quarantine.ts`(질병관리청 NationDisease `resType=2`, 전체 목록 하루 한 번, 한국어 나라 이름 → ISO `countryCodeFromKo` = Intl 이름 + 별칭) → `GET /api/info/quarantine/:cc` → 웹 `data/services/quarantineInfo.ts`(기기 하루 저장) → `weather/QuarantineNotice.tsx`(외교부 안전공지 아래)
   - 2026-12-04 실험 12개 (지금은 정식이 되거나 빠짐): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·지도 링크·나눠 내기 +
     여행 표시 `tripMark`·음식점 예약 앱 `restaurantReserve`(위 항목) +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
@@ -237,6 +238,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | korail_train · ferry_status | 무료 | 하루 10,000 · 100 | 실험실 열차 운행 정보 · 여객선 운항 상태 (공공데이터포털 개발 계정, 2026-12-12) |
 | mofa_entry · mofa_safety · tourapi | 무료 | 하루 1,000씩 | 외교부 입국 정보 · 안전공지 · 관광공사 축제와 행사 (docs/26, 같은 키, 서비스마다 활용신청) |
 | airkorea | 무료 | 하루 500 | 미세먼지 안내 (같은 키) |
+| kdca_quarantine | 무료 | 하루 1,000 | 질병관리청 검역관리지역 — 검역감염병 지정 나라 (같은 키, 전체 목록 하루 한 번) |
 | airlabs | 무료 | 월 1,000 | 항공편 지연 (docs/26) |
 | wikipedia | 무료 | 하루 5,000 | 여행지 소개 — 위키백과 요약, 서버가 30일 저장 (docs/26 A4) |
 | agoda_lookup | 무료 | 하루 100 (스스로 정함) | 숙소 최저가: 아고다 숙소 자동 찾기 (docs/28 §4.2). 공개 API가 아니라 사이트 부담·차단 위험을 줄이려는 한도 |

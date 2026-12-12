@@ -73,7 +73,8 @@ export type PreviewId =
   | 'osmHours'
   | 'beachSea'
   | 'trainRun'
-  | 'ferryStatus';
+  | 'ferryStatus'
+  | 'quarantineRegion';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -150,6 +151,7 @@ const IDS: readonly string[] = [
   'beachSea',
   'trainRun',
   'ferryStatus',
+  'quarantineRegion',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

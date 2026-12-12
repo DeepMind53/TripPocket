@@ -771,6 +771,8 @@ ${t('idea.paddedStart', { min: 15 })}`,
         t('idea.recentTitle'),
         `[${t('sample.ichiran')}] [${t('sample.sensoji')}] [${t('sample.ameyoko')}]`,
       );
+    case 'quarantineRegion':
+      return info(t('quarantine.title'), t('quarantine.sample'));
     case 'beachSea':
       return info(t('idea.seaSample'), t('sea.waveUv', { m: '1.8', uv: 11 }));
     case 'trainRun':
