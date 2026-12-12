@@ -7,22 +7,16 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
+  // 2026-12-12 정식(사용자 요청 "3,4,8,9,10,11,13", 설정 "일정"): 예약 글 붙여 넣기·새로 바뀐 일정 표시·이동 수단 추천·
+  // 위치 없을 때 바로 고치기·도움말 검색·첫 여행 시작 안내·영업시간 OSM. 켜 둔 기기는 migrateGraduatedLabs가 옮긴다
   // 2026-12-10 뺐다(사용자 결정): 남은 일정 미루기·캘린더로 내보내기·단위 바꾸기·타이머
   // 2026-12-11 (사용자 요청 "전부 실험실에 넣어줘", 계산 domain/labIdeas.ts)
   'shareToSaved',
   'appShortcuts',
-  'pasteBooking',
-  'groupChanges',
   'suggestStart',
   'dayTravelTime',
   'dayLegMode',
-  'legSuggest',
-  'noPlaceFix',
-  'helpSearch',
-  'firstTripGuide',
   'recentPlaces',
-  // 2026-12-11 (사용자 요청 "4번 영업시간도", docs/23 §2)
-  'osmHours',
   // 2026-12-05 정식(사용자 요청 "2,3,6,7 빼고 모두 적용", 설정 "일정"): 여러 일정 붙여 넣기·지도 링크로 장소·나눠 내기·
   // 나갈 시각 알림·오늘 일정 보내기·모이는 곳·여행 아이콘·음식점 예약 앱·예약 시각 맞추기·하루 이동 거리·짐 맡기기·
   // 도착역→숙소·비 오는 시간·오프라인 준비·여권 만료·동기화 상태·회고 카드·저장 장소 넣기·준비물 마지막 확인·택시·

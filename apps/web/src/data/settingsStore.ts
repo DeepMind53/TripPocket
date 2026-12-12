@@ -94,6 +94,14 @@ const GRADUATED_LABS = {
   taxiPick: 'taxiPick',
   cloneTrip: 'cloneTrip',
   undatedTrip: 'undatedTrip',
+  // 2026-12-12 정식 (사용자 요청 "3,4,8,9,10,11,13")
+  pasteBooking: 'pasteBooking',
+  groupChanges: 'groupChanges',
+  legSuggest: 'legSuggest',
+  noPlaceFix: 'noPlaceFix',
+  helpSearch: 'helpSearch',
+  firstTripGuide: 'firstTripGuide',
+  osmHours: 'osmHours',
 } as const;
 
 function migrateGraduatedLabs(): void {

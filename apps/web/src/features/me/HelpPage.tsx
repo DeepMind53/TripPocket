@@ -1,6 +1,6 @@
 import { ChevronRight, Search } from 'lucide-react';
 import { useState } from 'react';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { matchesQuery } from '../../domain/labIdeas';
 import { Link } from 'react-router';
 import { useTranslation } from '../../i18n';
@@ -32,7 +32,7 @@ const TIPS = [
 export function HelpPage() {
   const { t } = useTranslation();
   // 실험실 "도움말 검색" (2026-12-11): 팁·자주 묻는 질문을 낱말로 거른다, 찾으면 답을 펼친다
-  const searchOn = useLab('helpSearch');
+  const searchOn = useSettings((st) => st.helpSearch);
   const [q, setQ] = useState('');
   const query = searchOn ? q.trim() : '';
   const tips = TIPS.filter((k) => matchesQuery(t(`help.tips.${k}`), query));

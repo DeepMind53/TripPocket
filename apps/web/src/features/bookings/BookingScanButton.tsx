@@ -10,7 +10,7 @@ import {
 import { useTranslation } from '../../i18n';
 import { shrinkImage } from '../../shared/lib/shrinkImage';
 import { BottomSheet, Button, toast } from '../../shared/ui';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 
 /** 브라우저 바코드 읽기 (Android Chrome 등 — 없는 브라우저는 글자 인식으로) */
 type Detector = { detect: (img: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
@@ -62,7 +62,7 @@ export function BookingScanButton({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   // 실험실 "예약 글 붙여 넣기" (2026-12-11): 메일·문자 글을 같은 해석기로 — 인터넷 요청 없음
-  const pasteOn = useLab('pasteBooking');
+  const pasteOn = useSettings((st) => st.pasteBooking);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   return (

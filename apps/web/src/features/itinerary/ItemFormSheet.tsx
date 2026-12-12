@@ -119,7 +119,7 @@ function ItemForm({
   // 실험실 "시작 시각에 이동 시간" (2026-12-11): 미리 채운 시각(base)에 앞 장소에서 오는 시간을 더한다 — 손대면 그만
   const suggestOn = useLab('suggestStart');
   const recentOn = useLab('recentPlaces');
-  const osmHoursOn = useLab('osmHours');
+  const osmHoursOn = useSettings((st) => st.osmHours);
   const [baseStart, setBaseStart] = useState('');
   const [autoStart, setAutoStart] = useState('');
   const [padMin, setPadMin] = useState(0);

@@ -33,20 +33,24 @@ beforeEach(async () => {
 });
 
 describe('실험실', () => {
-  it('마이 → 실험실: 2026-12-11 아이디어 12개 + 영업시간 OSM = 13개, 모두 [샘플], 켜면 이 기기에 저장 (2026-12-10 남은 4개는 뺐다)', async () => {
+  afterEach(() => {
+    for (const id of LABS) setLab(id, false, { silent: true });
+  });
+
+  it('마이 → 실험실: 남은 6개 (2026-12-12 일곱 개는 설정으로), 모두 [샘플], 켜면 이 기기에 저장', async () => {
     const user = userEvent.setup();
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
-    expect(LABS).toHaveLength(13);
-    const sw = await screen.findByRole('switch', { name: /도움말 검색/ });
+    expect(LABS).toHaveLength(6);
+    const sw = await screen.findByRole('switch', { name: /최근 장소/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
-    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ helpSearch: true });
-    expect(screen.getAllByRole('switch')).toHaveLength(13);
-    expect(screen.getByText('13.')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ recentPlaces: true });
+    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    expect(screen.getByText('6.')).toBeInTheDocument();
     // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다
     const samples = screen.getAllByRole('button', { name: / 샘플$/ });
-    expect(samples).toHaveLength(13);
+    expect(samples).toHaveLength(6);
     for (const b of samples) {
       await user.click(b);
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -92,9 +96,16 @@ describe('실험실', () => {
       /단위 바꾸기/,
       /미루기/,
       /캘린더/,
+      // 2026-12-12 정식 (설정 "일정")
+      /예약 글 붙여 넣기/,
+      /새로 바뀐 일정/,
+      /이동 수단 추천/,
+      /위치 없을 때/,
+      /도움말 검색/,
+      /첫 여행 시작/,
+      /영업시간 OSM/,
     ])
       expect(screen.queryByRole('switch', { name })).toBeNull();
-    setLab('helpSearch', false);
   });
 
   it('정식: 날씨 주의 그림·현지 공휴일·늦은 귀가 + 실험: 장소 맞춤 팁', async () => {
@@ -591,7 +602,7 @@ describe('실험실', () => {
     expect(within(sheet).getByText('오늘 11:00 체크아웃 · 신주쿠 호텔')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().checkoutNotice).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56) — 7묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63) — 7묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
     for (const id of ['view', 'plan', 'prep', 'trip', 'local', 'quick']) {
       cleanup();
@@ -603,7 +614,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(56);
+    expect(samples).toBe(63);
     updateSettings({ checkoutNotice: true });
   });
 

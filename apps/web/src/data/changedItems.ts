@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { useLabs } from './labsStore';
+import { useSettings } from './settingsStore';
 
 /**
  * 실험실 "새로 바뀐 일정 표시" (2026-12-11): 동기화로 받은 일정(일행·내 다른 기기에서 바뀜) id를 이 기기에 둔다.
@@ -30,7 +30,7 @@ function save(ids: string[]): void {
 
 /** 동기화가 받은 일정 — 실험을 켰을 때만 남긴다 (처음 받기·지운 일정은 빼고 부른다) */
 export function markChanged(ids: readonly string[]): void {
-  if (ids.length === 0 || useLabs.getState().groupChanges !== true) return;
+  if (ids.length === 0 || useSettings.getState().groupChanges !== true) return;
   const cur = useChanged.getState().ids.filter((id) => !ids.includes(id));
   save([...ids, ...cur].slice(0, MAX));
 }

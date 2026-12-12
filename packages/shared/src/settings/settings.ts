@@ -114,6 +114,14 @@ export interface Settings {
   taxiPick: boolean;
   cloneTrip: boolean;
   undatedTrip: boolean;
+  // 2026-12-12 실험실에서 정식 (사용자 요청 "3,4,8,9,10,11,13") — 이름은 실험실 id 그대로
+  pasteBooking: boolean;
+  groupChanges: boolean;
+  legSuggest: boolean;
+  noPlaceFix: boolean;
+  helpSearch: boolean;
+  firstTripGuide: boolean;
+  osmHours: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
   /** AI 추천을 열 때 처음 골라 둘 카테고리 */
@@ -184,6 +192,13 @@ export const PLAN_FEATURES = [
   'taxiPick',
   'cloneTrip',
   'undatedTrip',
+  'pasteBooking',
+  'groupChanges',
+  'legSuggest',
+  'noPlaceFix',
+  'helpSearch',
+  'firstTripGuide',
+  'osmHours',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
@@ -204,6 +219,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'nextStopDayColor',
       'sunsetDark',
       'tripMark',
+      'helpSearch',
     ],
   },
   {
@@ -218,6 +234,10 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'savedToPlan',
       'cloneTrip',
       'undatedTrip',
+      'pasteBooking',
+      'legSuggest',
+      'noPlaceFix',
+      'firstTripGuide',
     ],
   },
   {
@@ -256,6 +276,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'dayRecap',
       'placeTips',
       'syncLine',
+      'groupChanges',
     ],
   },
   {
@@ -271,6 +292,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'bestWalkTime',
       'daylightLeft',
       'phraseOfDay',
+      'osmHours',
     ],
   },
   { id: 'quick', keys: ['transitGuide', 'nearbyFind', 'arrivalRoute'] },
@@ -361,6 +383,13 @@ export const SETTINGS_DEFAULTS: Settings = {
   taxiPick: false,
   cloneTrip: false,
   undatedTrip: false,
+  pasteBooking: false,
+  groupChanges: false,
+  legSuggest: false,
+  noPlaceFix: false,
+  helpSearch: false,
+  firstTripGuide: false,
+  osmHours: false,
   quickButton: true,
   aiCats: ['food', 'cafe'],
   aiAnchor: 'text',
@@ -444,6 +473,13 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   taxiPick: (v): v is boolean => typeof v === 'boolean',
   cloneTrip: (v): v is boolean => typeof v === 'boolean',
   undatedTrip: (v): v is boolean => typeof v === 'boolean',
+  pasteBooking: (v): v is boolean => typeof v === 'boolean',
+  groupChanges: (v): v is boolean => typeof v === 'boolean',
+  legSuggest: (v): v is boolean => typeof v === 'boolean',
+  noPlaceFix: (v): v is boolean => typeof v === 'boolean',
+  helpSearch: (v): v is boolean => typeof v === 'boolean',
+  firstTripGuide: (v): v is boolean => typeof v === 'boolean',
+  osmHours: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>
     Array.isArray(v) &&

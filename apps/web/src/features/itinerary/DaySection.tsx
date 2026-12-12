@@ -310,10 +310,10 @@ export const DaySection = memo(function DaySection({
   const [pastOpen, setPastOpen] = useState(false);
   const [legFor, setLegFor] = useState<ItineraryItem | null>(null);
   // 실험실 2026-12-11: 이동 수단 추천·위치 없을 때 바로 고치기·하루 이동 시간 합계·새로 바뀐 일정
-  const suggestOn = useLab('legSuggest') && canEdit;
-  const fixOn = useLab('noPlaceFix');
+  const suggestOn = useSettings((st) => st.legSuggest) && canEdit;
+  const fixOn = useSettings((st) => st.noPlaceFix);
   const travelOn = useLab('dayTravelTime');
-  const changed = useChangedItems(useLab('groupChanges'));
+  const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const legResults = useLegEtas((s) => (travelOn ? s.results : null));
   const travel = (() => {
     if (!legResults) return null;

@@ -61,4 +61,12 @@ export const PLAN_LABELS = {
   taxiPick: 'labs.item.taxiPick.name',
   cloneTrip: 'labs.item.cloneTrip.name',
   undatedTrip: 'labs.item.undatedTrip.name',
+  // 2026-12-12 실험실에서 정식
+  pasteBooking: 'labs.item.pasteBooking.name',
+  groupChanges: 'labs.item.groupChanges.name',
+  legSuggest: 'labs.item.legSuggest.name',
+  noPlaceFix: 'labs.item.noPlaceFix.name',
+  helpSearch: 'labs.item.helpSearch.name',
+  firstTripGuide: 'labs.item.firstTripGuide.name',
+  osmHours: 'labs.item.osmHours.name',
 } as const satisfies Record<PlanFeature, string>;

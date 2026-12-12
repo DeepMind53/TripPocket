@@ -5,6 +5,7 @@ import { routes } from '../../app/router';
 import { clearChanged, markChanged, useChangedItems } from '../../data/changedItems';
 import { resetLocalDb } from '../../data/dev';
 import { LABS, setLab } from '../../data/labsStore';
+import { updateSettings } from '../../data/settingsStore';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { savedPlaceRepo } from '../../data/repositories/savedPlaceRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
@@ -16,7 +17,7 @@ import { LegLine } from '../itinerary/LegLine';
 import { OsmHours } from '../itinerary/OsmHours';
 import { RecentPlacePick } from '../itinerary/RecentPlacePick';
 
-/** 2026-12-11 실험실 아이디어 12개 + 영업시간 OSM — 켜야 보이고, 켜면 동작한다 */
+/** 2026-12-11 실험실 아이디어 12개 + 영업시간 OSM — 켜야 보이고, 켜면 동작한다 (2026-12-12 일곱 개는 설정 "일정"으로) */
 beforeEach(async () => {
   await resetLocalDb();
   localStorage.removeItem('tp-changed-items');
@@ -24,6 +25,16 @@ beforeEach(async () => {
 });
 afterEach(() => {
   for (const id of LABS) setLab(id, false, { silent: true });
+  // 2026-12-12 정식이 된 것은 설정으로
+  updateSettings({
+    pasteBooking: false,
+    groupChanges: false,
+    legSuggest: false,
+    noPlaceFix: false,
+    helpSearch: false,
+    firstTripGuide: false,
+    osmHours: false,
+  });
 });
 
 const at = { lat: 35.7148, lng: 139.7967 };
@@ -81,7 +92,7 @@ it('예약 글 붙여 넣기: 켜야 버튼, 붙여 넣은 글을 같은 해석�
   };
   const { rerender } = render(<BookingScanButton {...props} />);
   expect(screen.queryByRole('button', { name: '예약 글 붙여 넣기' })).toBeNull();
-  setLab('pasteBooking', true, { silent: true });
+  updateSettings({ pasteBooking: true });
   rerender(<BookingScanButton {...props} />);
   await user.click(screen.getByRole('button', { name: '예약 글 붙여 넣기' }));
   await user.click(await screen.findByRole('textbox', { name: '예약 확인 글 붙여 넣기' }));
@@ -93,7 +104,7 @@ it('예약 글 붙여 넣기: 켜야 버튼, 붙여 넣은 글을 같은 해석�
 
 it('새로 바뀐 일정: 켰을 때만 남고, 열면 지운다', () => {
   markChanged(['a']);
-  setLab('groupChanges', true, { silent: true });
+  updateSettings({ groupChanges: true });
   markChanged(['b']);
   let seen: ReadonlySet<string> = new Set();
   function Probe() {
@@ -164,7 +175,7 @@ it('이동 수단 한 번에: 첫 일정 다음부터 메모 빼고 같은 수�
 });
 
 it('도움말 검색: 낱말로 팁·질문을 거른다', async () => {
-  setLab('helpSearch', true, { silent: true });
+  updateSettings({ helpSearch: true });
   const user = userEvent.setup();
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/help'] })} />);
   await user.type(await screen.findByRole('searchbox', { name: '도움말 검색' }), '실수로');
@@ -177,7 +188,7 @@ it('도움말 검색: 낱말로 팁·질문을 거른다', async () => {
 
 it('첫 여행 시작 안내: 한 것은 체크, 닫으면 이 여행은 숨김', async () => {
   const trip = await tokyo();
-  setLab('firstTripGuide', true, { silent: true });
+  updateSettings({ firstTripGuide: true });
   const user = userEvent.setup();
   const view = (
     <FirstTripGuide

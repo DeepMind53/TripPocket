@@ -1,7 +1,7 @@
 import type { Booking, ItineraryItem, Trip } from '@trippocket/shared';
 import { BedDouble, CircleCheck, Circle, MapPin, Plane, X } from 'lucide-react';
 import { useState } from 'react';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { firstTripSteps } from '../../domain/labIdeas';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
@@ -37,7 +37,7 @@ export function FirstTripGuide({
   onAddPlan: () => void;
 }) {
   const { t } = useTranslation();
-  const on = useLab('firstTripGuide');
+  const on = useSettings((st) => st.firstTripGuide);
   const [hidden, setHidden] = useState(() => hiddenTrips().includes(trip.id));
   if (!on || !canEdit || hidden) return null;
   const done = firstTripSteps(bookings, items);
