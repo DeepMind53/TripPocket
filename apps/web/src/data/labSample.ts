@@ -4,6 +4,7 @@ import {
   todayIn,
   uuidv7,
   type ItemKind,
+  type LegMode,
   type LocalDate,
 } from '@trippocket/shared';
 import { bookingRepo } from './repositories/bookingRepo';
@@ -15,28 +16,32 @@ import { tripRepo } from './repositories/tripRepo';
 
 /**
  * 실험실 "샘플 테스트" (2026-11-03 모든 사용자, 24시간 뒤 자동 삭제). 당장 볼 수 없는 화면을 한 번에 보려고.
- * 2026-11-23 사용자 요청: 일본·대만·한국 나라마다 하나씩, 모든 기능을 써 보거나 볼 수 있게 — 여행 시점을 나눈다
- * - 🇯🇵 도쿄 5일 (오늘 출발 = 여행 중): 예약 6종(항공·픽업·기차·숙소·식당·입장권), 지금 기준 지난/진행 중/다음 일정
- *   (방문 버튼·다음 일정 바·여행 모드), 이동 일정·메모·링크, Plan B 2개, 준비물·할 일, 하루 한 줄 기록, 가고 싶은 곳, 지운 일정 1개
- * - 🇹🇼 타이베이 4일 (6일 뒤 = 다가오는 여행): 항공·숙소(조식)·투어·기차, 준비물 일부 체크, 할 일, 필수 항목 일부 체크
- *   (준비 현황·D-day·여행지 특보·입국 항목)
- * - 🇰🇷 제주 3일 (한 달 전 = 지난 여행): 국내선·렌터카·숙소·식당, 방문/미방문 기록, 하루 한 줄 기록 (기록 탭·여행 회고)
- * - 나라마다 저장 장소. 제목·메모의 [샘플]로 알아보고 지운다. 만든 도쿄(여행 중) id를 돌려준다
+ * 2026-12-13 새로 구성 (사용자 요청 "모든 기능이 한 번씩 써지게, 실제 장소로, 비행기·숙소·교통수단 모두, 실험실 것도"):
+ * - 🇯🇵 오사카·교토 5일 (오늘 출발 = 여행 중): 인천 출발 날 공항(airportNow)·지연·수하물, 픽업·기차·숙소·식당·입장권·투어,
+ *   지금 기준 지난/진행 중/다음 일정, 이동 수단(지하철·버스+지하철·기차·걷기), 모이는 곳, 늦은 밤, Plan B 2개,
+ *   근처 가고 싶은 곳, 지운 일정, 하루 한 줄, 체크아웃 날 짐 맡기기(체크아웃 11:00 → 비행기 18:25), 재외공관(오사카)
+ * - 🇰🇷 제주 3일 (오늘 출발 = 여행 중): KTX 401(열차 운행 정보) → 목포항 여객선(오늘 운항 상태) → 렌터카,
+ *   공식 해수욕장 3곳(기상청 파도·수온, 오늘~3일 뒤), 관광지 방문 집중률(주소의 시군구), 음식점 예약 앱 링크,
+ *   제주 → 김포 비행기(공항 버스), 국내 축제·미세먼지
+ * - 🇹🇼 타이베이·지우펀 4일 (6일 뒤 = 다가오는 여행): 항공·숙소(조식)·투어·고속철, 준비물·할 일·필수 항목 일부
+ *   (준비 현황·D-day·여행지 특보·입국 항목·검역감염병·재외공관)
+ * - 🇰🇷 지난 부산 3일 (한 달 전 = 지난 여행): KTX·숙소·비행기, 방문/미방문, 하루 한 줄 (기록 탭·여행 회고)
+ * - 나라마다 저장 장소. 실험실 기능은 켜지 않는다 (사용자가 직접). 제목·메모의 [샘플]로 알아보고 지운다.
+ *   만든 오사카(여행 중) id를 돌려준다
  */
 export const SAMPLE_MARK = '[샘플]';
-const TZ = 'Asia/Tokyo';
 
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const hhmm = (m: number) => {
   const c = Math.min(Math.max(m, 0), 23 * 60 + 59);
   return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
 };
-const nowInTokyo = () =>
+const nowIn = (timeZone: string) =>
   new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-    timeZone: TZ,
+    timeZone,
   }).format(new Date());
 
 type Spot = { title: string; kind: ItemKind; lat: number; lng: number; address: string };
@@ -48,32 +53,13 @@ const P = (title: string, kind: ItemKind, lat: number, lng: number, address: str
   address,
 });
 
-const TOKYO: Spot[][] = [
-  [
-    P('센소지', 'place', 35.7148, 139.7967, '도쿄 다이토구 아사쿠사 2-3-1'),
-    P('아사쿠사 멘치', 'food', 35.7128, 139.7951, '도쿄 다이토구 아사쿠사 2-3-3'),
-    P('우에노 공원', 'place', 35.7156, 139.7745, '도쿄 다이토구 우에노 공원'),
-    P('아메요코 시장', 'shopping', 35.7107, 139.7745, '도쿄 다이토구 우에노 4'),
-    P('블루보틀 기요스미', 'cafe', 35.6804, 139.8001, '도쿄 고토구 히라노 1-4-8'),
-  ],
-  [
-    P('츠키지 장외시장', 'food', 35.6655, 139.7707, '도쿄 주오구 츠키지 4'),
-    P('긴자 이토야', 'shopping', 35.6727, 139.7666, '도쿄 주오구 긴자 2-7-15'),
-    P('도쿄타워', 'place', 35.6586, 139.7454, '도쿄 미나토구 시바코엔 4-2-8'),
-  ],
-  [
-    P('메이지 신궁', 'place', 35.6764, 139.6993, '도쿄 시부야구 요요기카미조노초 1-1'),
-    P('하라주쿠 다케시타 거리', 'shopping', 35.6716, 139.7029, '도쿄 시부야구 진구마에 1'),
-    P('이치란 시부야', 'food', 35.6611, 139.7001, '도쿄 시부야구 진난 1-22-7'),
-    P('시부야 스카이', 'activity', 35.6585, 139.7022, '도쿄 시부야구 시부야 2-24-12'),
-  ],
-  [
-    P('팀랩 플래닛', 'activity', 35.6492, 139.7899, '도쿄 고토구 도요스 6-1-16'),
-    P('오다이바 해변공원', 'place', 35.6298, 139.7754, '도쿄 미나토구 다이바 1-4'),
-  ],
-];
-
-async function makeItem(tripId: string, date: LocalDate, s: Spot, startTime?: string, extra = {}) {
+async function makeItem(
+  tripId: string,
+  date: LocalDate | null,
+  s: Spot,
+  startTime?: string,
+  extra = {},
+) {
   return itemRepo.create({
     tripId,
     date,
@@ -90,6 +76,9 @@ async function makeItem(tripId: string, date: LocalDate, s: Spot, startTime?: st
   });
 }
 
+/** 앞 일정에서 오는 이동 수단 (대중교통은 여러 개 — 하루 이동 거리에 수단마다 나눠 더함) */
+const leg = (...modes: LegMode[]) => ({ legMode: modes[0]!, legModes: modes });
+
 /** 준비물·할 일 [글, 분류, 체크] 넣기 */
 async function addPrep(
   tripId: string,
@@ -104,47 +93,56 @@ async function addPrep(
 
 export async function createLabSample(): Promise<string> {
   const id = await createJapan();
+  await createJeju();
   await createTaiwan();
-  await createKorea();
+  await createBusan();
   await createSavedPlaces();
   // 실험실 기능은 켜지 않는다 — 기본은 모두 꺼짐, 사용자가 직접 켠다 (사용자 요청 2026-11-03)
   return id;
 }
 
-/** 🇯🇵 오늘 출발 도쿄 5일 — 여행 중 화면 전부 */
+/** 🇯🇵 오늘 출발 오사카·교토 5일 — 여행 중 화면 전부 */
 async function createJapan(): Promise<string> {
-  const today = todayIn(TZ);
+  const tz = 'Asia/Tokyo';
+  const today = todayIn(tz);
   const day = (n: number) => addDays(today, n);
   const trip = await tripRepo.create({
     sample: true,
-    title: `${SAMPLE_MARK} 도쿄 5일`,
+    title: `${SAMPLE_MARK} 오사카·교토 5일`,
     destinations: [
       {
-        name: '도쿄',
+        name: '오사카',
         kind: 'city',
         countryCode: 'JP',
-        timezone: TZ,
-        coords: { lat: 35.6812, lng: 139.7671 },
+        timezone: tz,
+        coords: { lat: 34.6937, lng: 135.5023 },
+      },
+      {
+        name: '교토',
+        kind: 'city',
+        countryCode: 'JP',
+        timezone: tz,
+        coords: { lat: 35.0116, lng: 135.7681 },
       },
     ],
     startDate: today,
     endDate: day(4),
-    timezone: TZ,
-    cover: { emoji: '🗼', color: '#2F6BFF' },
-    memo: `${SAMPLE_MARK} 첫날은 숙소 근처에서 가볍게`,
+    timezone: tz,
+    cover: { emoji: '🏯', color: '#2F6BFF' },
+    memo: `${SAMPLE_MARK} 2일차 교토, 4일차 체크아웃 뒤 짐 맡기고 쇼핑`,
   });
 
-  // 항공: 오늘 아침 출국(출발 날이라 [확인]·빨간 깜빡임), 5일차 귀국 — 편명·좌석·터미널·수하물까지
+  // 항공: 오늘 인천 출발(출발 날 공항 지금·항공편 지연·수하물), 5일차 귀국
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'flight',
-    title: '대한항공 KE703',
+    title: '대한항공 KE723',
     provider: '대한항공',
     confirmationNo: 'SMPL01',
-    start: { date: today, time: '06:30', place: 'ICN' },
-    end: { date: today, time: '08:50', place: 'NRT' },
+    start: { date: today, time: '08:30', place: 'ICN' },
+    end: { date: today, time: '10:20', place: 'KIX' },
     details: {
-      flightNo: 'KE703',
+      flightNo: 'KE723',
       seat: '32A',
       terminal: 'T2',
       arrivalTerminal: 'T1',
@@ -155,54 +153,39 @@ async function createJapan(): Promise<string> {
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'flight',
-    title: '대한항공 KE704',
+    title: '대한항공 KE724',
     provider: '대한항공',
     confirmationNo: 'SMPL02',
-    start: { date: day(4), time: '18:30', place: 'NRT' },
-    end: { date: day(4), time: '21:10', place: 'ICN' },
-    details: { flightNo: 'KE704', seat: '32A', terminal: 'T1', arrivalTerminal: 'T2' },
+    start: { date: day(4), time: '18:25', place: 'KIX' },
+    end: { date: day(4), time: '20:20', place: 'ICN' },
+    details: { flightNo: 'KE724', seat: '32A', terminal: 'T1', arrivalTerminal: 'T2' },
   });
   // 공항 픽업 (만나는 곳·인원)
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'transfer',
-    title: '나리타 공항 픽업',
+    title: '간사이 공항 픽업',
     provider: '클룩',
     confirmationNo: 'PICK21',
-    start: { date: today, time: '09:30', place: '나리타 공항 T1 도착 로비' },
+    start: { date: today, time: '11:00', place: '간사이 공항 T1 도착 로비' },
     details: {
       direction: 'pickup',
       partySize: 2,
-      meetingPoint: '도착 로비 B 출구 앞',
+      meetingPoint: '1층 도착 로비 북쪽 출구 앞',
       payment: 'paid',
     },
   });
-  // 기차 (역 좌표 → 길찾기)
-  await bookingRepo.create({
-    tripId: trip.id,
-    kind: 'train',
-    title: '나리타 익스프레스',
-    confirmationNo: 'NEX44',
-    start: {
-      date: day(4),
-      time: '15:03',
-      place: '신주쿠역',
-      coords: { lat: 35.6896, lng: 139.7006 },
-    },
-    end: { date: day(4), time: '16:28', place: '나리타 공항역' },
-    details: { seat: '5호차 9D' },
-  });
-  // 숙소 (조식 날짜·객실·취소 마감·현장 결제)
+  // 숙소 (조식 날짜·객실·취소 마감·현장 결제) — 마지막 날 11:00 체크아웃 → 18:25 비행기 (짐 맡기기)
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'lodging',
-    title: '호텔 그레이스리 신주쿠',
+    title: '호텔 한큐 레스파이어 오사카',
     confirmationNo: 'HTL777',
-    start: { date: today, time: '15:00', coords: { lat: 35.6951, lng: 139.7017 } },
+    start: { date: today, time: '15:00', coords: { lat: 34.7036, lng: 135.4955 } },
     end: { date: day(4), time: '11:00' },
     details: {
-      address: '도쿄 신주쿠구 가부키초 1-19-1',
-      phone: '+81-3-6833-2489',
+      address: '오사카 기타구 오후카초 1-1',
+      phone: '+81-6-6376-8111',
       roomType: '더블룸 금연',
       breakfast: true,
       breakfastDates: [day(1), day(2)],
@@ -211,75 +194,219 @@ async function createJapan(): Promise<string> {
     },
     priceNote: '현장 결제 4박',
   });
+  // 투어 (만나는 곳)
   await bookingRepo.create({
     tripId: trip.id,
-    kind: 'restaurant',
-    title: '스시 잔마이 본점',
-    confirmationNo: 'RSV12',
-    start: { date: day(1), time: '19:00', place: '도쿄 주오구 츠키지 4-11-9' },
-    details: { partySize: 2, phone: '+81-3-3541-1117' },
+    kind: 'tour',
+    title: '아라시야마 반나절 투어',
+    provider: 'KKday',
+    confirmationNo: 'KK2244',
+    start: { date: day(2), time: '08:40', place: '오사카역 미도스지 북쪽 출구' },
+    end: { date: day(2), time: '14:00' },
+    details: { meetingPoint: '오사카역 미도스지 북쪽 출구 앞', partySize: 2, payment: 'paid' },
   });
+  // 입장권 (바우처 링크)
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'ticket',
-    title: '팀랩 플래닛 입장권',
-    confirmationNo: 'TLP3001',
-    start: { date: day(3), time: '10:00', place: '팀랩 플래닛 도쿄' },
-    details: { voucherUrl: 'https://www.teamlab.art/ko/e/planets/', payment: 'paid' },
+    title: '유니버설 스튜디오 재팬 1일권',
+    confirmationNo: 'USJ3001',
+    start: { date: day(3), time: '09:00', place: '유니버설 스튜디오 재팬' },
+    details: { voucherUrl: 'https://www.usj.co.jp/web/ko/kr', payment: 'paid' },
+  });
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'restaurant',
+    title: '쿠시카츠 다루마 신세카이 본점',
+    confirmationNo: 'RSV12',
+    start: { date: day(3), time: '19:00', place: '오사카 나니와구 에비스히가시 2-3-9' },
+    details: { partySize: 2 },
+  });
+  // 기차 (역 좌표 → 길찾기): 마지막 날 공항 가는 특급
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'train',
+    title: 'JR 특급 하루카',
+    confirmationNo: 'HRK44',
+    start: {
+      date: day(4),
+      time: '15:30',
+      place: '텐노지역',
+      coords: { lat: 34.6466, lng: 135.5133 },
+    },
+    end: { date: day(4), time: '16:05', place: '간사이 공항역' },
+    details: { seat: '5호차 9D' },
   });
 
-  // 오늘: 지금 시각 기준 — 앞의 둘은 끝남(방문 버튼), 하나는 진행 중(강조·출발 시각), 뒤는 다음 일정
-  const now = mins(nowInTokyo());
-  const [a, b, c, d, e] = TOKYO[0]!;
-  await makeItem(trip.id, today, a!, hhmm(now - 180), { endTime: hhmm(now - 120) });
-  await makeItem(trip.id, today, b!, hhmm(now - 100), { endTime: hhmm(now - 60) });
-  await makeItem(trip.id, today, c!, hhmm(now - 30), { endTime: hhmm(now + 60) });
+  // 오늘: 지금 시각 기준 — 앞의 둘은 끝남(방문 버튼), 하나는 진행 중(강조), 뒤는 다음 일정
+  const now = mins(nowIn(tz));
+  await makeItem(
+    trip.id,
+    today,
+    P('오사카성 천수각', 'place', 34.6873, 135.5262, '오사카 주오구 오사카조 1-1'),
+    hhmm(now - 180),
+    { endTime: hhmm(now - 120) },
+  );
+  await makeItem(
+    trip.id,
+    today,
+    P('구로몬 시장', 'food', 34.6654, 135.5066, '오사카 주오구 닛폰바시 2-4-1'),
+    hhmm(now - 100),
+    { endTime: hhmm(now - 60), ...leg('subway') },
+  );
+  await makeItem(
+    trip.id,
+    today,
+    P('도톤보리', 'place', 34.6687, 135.5013, '오사카 주오구 도톤보리 1'),
+    hhmm(now - 30),
+    { endTime: hhmm(now + 60), ...leg('walk') },
+  );
   // 이동 일정 (지하철 구간)
   await itemRepo.create({
     tripId: trip.id,
     date: today,
     kind: 'transport',
-    title: '긴자선 우에노 → 미쓰코시마에',
+    title: '미도스지선 난바 → 우메다',
     startTime: hhmm(now + 62),
-    transport: { mode: 'subway', from: '우에노', to: '미쓰코시마에' },
+    transport: { mode: 'subway', from: '난바', to: '우메다' },
   });
-  await makeItem(trip.id, today, d!, hhmm(now + 75));
+  // 버스+지하철 조합 (하루 이동 거리에 수단마다 나눠 더함)
+  await makeItem(
+    trip.id,
+    today,
+    P(
+      '우메다 스카이 빌딩 공중정원',
+      'activity',
+      34.7053,
+      135.4896,
+      '오사카 기타구 오요도나카 1-1-88',
+    ),
+    hhmm(now + 90),
+    leg('bus', 'subway'),
+  );
   // 링크·메모가 있는 일정
-  await makeItem(trip.id, today, e!, hhmm(now + 180), {
-    url: 'https://bluebottlecoffee.jp/',
-    memo: `${SAMPLE_MARK} 싱글 오리진 추천`,
-  });
+  await makeItem(
+    trip.id,
+    today,
+    P('나카자키초 카페 거리', 'cafe', 34.7071, 135.5056, '오사카 기타구 나카자키니시 1'),
+    hhmm(now + 180),
+    { url: 'https://osaka-info.jp/ko/', memo: `${SAMPLE_MARK} 골목 카페 산책`, ...leg('walk') },
+  );
   await itemRepo.create({
     tripId: trip.id,
     date: today,
     kind: 'note',
     title: '메모',
-    memo: `${SAMPLE_MARK} 스이카 충전 ¥3,000\n교통패스 챙기기`,
+    memo: `${SAMPLE_MARK} 이코카 충전 ¥3,000\n간사이 패스 챙기기`,
   });
-  for (const [n, spots] of TOKYO.slice(1).entries()) {
-    let t = 9 * 60;
-    for (const s of spots) {
-      await makeItem(trip.id, day(n + 1), s, hhmm(t));
-      t += 150;
-    }
-  }
-  // 날짜 없는 가고 싶은 곳
-  await itemRepo.create({ tripId: trip.id, date: null, kind: 'cafe', title: '사루타히코 커피' });
-  await itemRepo.create({
-    tripId: trip.id,
-    date: null,
-    kind: 'shopping',
-    title: '돈키호테 시부야',
-  });
+
+  // 2일차 교토: 모이는 곳, 기차·버스·버스+지하철, 늦은 밤 일정
+  await makeItem(
+    trip.id,
+    day(1),
+    P('교토역 중앙 출구', 'place', 34.9858, 135.7588, '교토 시모교구 히가시시오코지초'),
+    '09:00',
+    { meetup: true, ...leg('train') },
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('후시미 이나리 신사', 'place', 34.9671, 135.7727, '교토 후시미구 후카쿠사야부노우치초 68'),
+    '10:00',
+    leg('train'),
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('기요미즈데라', 'place', 34.9949, 135.785, '교토 히가시야마구 기요미즈 1-294'),
+    '13:00',
+    leg('bus'),
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('니시키 시장', 'food', 35.005, 135.7649, '교토 나카교구 니시키코지도리'),
+    '15:30',
+    leg('bus', 'subway'),
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('폰토초 골목', 'food', 35.005, 135.7708, '교토 나카교구 폰토초'),
+    '22:30',
+    leg('walk'),
+  );
+  // 3일차 아라시야마(투어) → 킨카쿠지
+  await makeItem(
+    trip.id,
+    day(2),
+    P('아라시야마 치쿠린', 'place', 35.017, 135.6713, '교토 우쿄구 사가오구라야마타부치야마초'),
+    '10:00',
+  );
+  await makeItem(
+    trip.id,
+    day(2),
+    P('덴류지', 'place', 35.0158, 135.6738, '교토 우쿄구 사가텐류지스스키노바바초 68'),
+    '11:30',
+    leg('walk'),
+  );
+  await makeItem(
+    trip.id,
+    day(2),
+    P('킨카쿠지', 'place', 35.0394, 135.7292, '교토 기타구 긴카쿠지초 1'),
+    '15:00',
+    leg('bus'),
+  );
+  // 4일차 USJ → 신세카이
+  await makeItem(
+    trip.id,
+    day(3),
+    P(
+      '유니버설 스튜디오 재팬',
+      'activity',
+      34.6654,
+      135.4323,
+      '오사카 고노하나구 사쿠라지마 2-1-33',
+    ),
+    '09:00',
+    leg('train'),
+  );
+  await makeItem(
+    trip.id,
+    day(3),
+    P('신세카이 쓰텐카쿠', 'place', 34.6525, 135.5063, '오사카 나니와구 에비스히가시 1-18-6'),
+    '18:00',
+    leg('train', 'subway'),
+  );
+  // 5일차 체크아웃 뒤 쇼핑 → 하루카
+  await makeItem(
+    trip.id,
+    day(4),
+    P('신사이바시스지 상점가', 'shopping', 34.6738, 135.5016, '오사카 주오구 신사이바시스지'),
+    '12:00',
+    leg('subway'),
+  );
+
+  // 날짜 없는 가고 싶은 곳 — 도톤보리 근처라 "근처 가고 싶은 곳"에 뜬다
+  await makeItem(
+    trip.id,
+    null,
+    P('호젠지 요코초', 'place', 34.6681, 135.5023, '오사카 주오구 난바 1-2-16'),
+  );
+  await makeItem(
+    trip.id,
+    null,
+    P('돈키호테 도톤보리점', 'shopping', 34.6688, 135.503, '오사카 주오구 소에몬초 7-13'),
+  );
   // 지운 일정 하나 (마이 → 삭제 기록 복원에서 되살리기)
   const gone = await makeItem(
     trip.id,
     day(1),
-    P('스카이트리', 'place', 35.7101, 139.8107, '도쿄 스미다구 오시아게 1-1-2'),
+    P('헵파이브 관람차', 'activity', 34.7038, 135.5004, '오사카 기타구 가쿠다초 5-15'),
   );
   await itemRepo.softDelete(gone.id);
 
-  // Plan B (실험실 "Plan B", 2026-11-03): 2일차에 비 오는 날 실내 플랜, 피곤한 날 쉬는 플랜
+  // Plan B: 2일차에 비 오는 날 실내 플랜, 피곤한 날 쉬는 플랜
   const rainy = uuidv7();
   const tired = uuidv7();
   await tripRepo.update(trip.id, {
@@ -300,20 +427,26 @@ async function createJapan(): Promise<string> {
       },
     ],
   });
-  // 하루 한 줄 기록 (실험실, 2026-11-10 — 내 기록, 2026-11-25)
-  await dayNoteRepo.set(trip.id, today, '아사쿠사 멘치카츠가 오늘의 발견');
   for (const [i, s] of [
-    P('도쿄 국립박물관', 'place', 35.7188, 139.7765, '도쿄 다이토구 우에노 공원 13-9'),
-    P('선샤인 시티', 'shopping', 35.729, 139.7193, '도쿄 도시마구 히가시이케부쿠로 3-1'),
+    P('교토 국립박물관', 'place', 34.99, 135.7732, '교토 히가시야마구 차야초 527'),
+    P('교토 수족관', 'activity', 34.9875, 135.7468, '교토 시모교구 간키지초 35-1'),
   ].entries())
     await makeItem(trip.id, day(1), s, hhmm(10 * 60 + i * 180), { planId: rainy });
   await makeItem(
     trip.id,
     day(1),
-    P('스파 라쿠아', 'activity', 35.7056, 139.7519, '도쿄 분쿄구 가스가 1-1-1'),
+    P(
+      '후나오카 온천',
+      'activity',
+      35.0379,
+      135.7429,
+      '교토 기타구 무라사키노미나미후나오카초 82-1',
+    ),
     '13:00',
     { planId: tired },
   );
+  // 하루 한 줄 기록
+  await dayNoteRepo.set(trip.id, today, '구로몬 시장 참치 초밥이 오늘의 발견');
 
   // 준비물·할 일 — 여행 중이라 거의 끝남
   await addPrep(trip.id, 'packing', [
@@ -324,21 +457,182 @@ async function createJapan(): Promise<string> {
     ['우산', '기타', false],
   ]);
   await addPrep(trip.id, 'todo', [
-    ['스이카 앱 설치', undefined, true],
+    ['이코카 앱 설치', undefined, true],
     ['유심 개통', undefined, true],
-    ['팀랩 입장 시간 확인', undefined, false],
+    ['USJ 익스프레스 시간 확인', undefined, false],
   ]);
   return trip.id;
 }
 
-/** 🇹🇼 6일 뒤 타이베이 4일 — 다가오는 여행 (준비 현황·D-day·여행지 특보·입국 항목) */
+/** 🇰🇷 오늘 출발 제주 3일 — KTX → 여객선 → 렌터카, 해수욕장·집중률·공항 버스 */
+async function createJeju(): Promise<void> {
+  const tz = 'Asia/Seoul';
+  const today = todayIn(tz);
+  const day = (n: number) => addDays(today, n);
+  const trip = await tripRepo.create({
+    sample: true,
+    title: `${SAMPLE_MARK} 제주 3일 (배로 가기)`,
+    destinations: [
+      {
+        name: '제주',
+        kind: 'city',
+        countryCode: 'KR',
+        timezone: tz,
+        coords: { lat: 33.4996, lng: 126.5312 },
+      },
+    ],
+    startDate: today,
+    endDate: day(2),
+    timezone: tz,
+    cover: { emoji: '🍊', color: '#F5A524' },
+    memo: `${SAMPLE_MARK} 용산에서 KTX, 목포항에서 배, 올 때는 비행기`,
+  });
+  // 열차 운행 정보: 코레일 열차 이름 + 번호
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'train',
+    title: 'KTX 401 용산 → 목포',
+    provider: '코레일',
+    confirmationNo: 'KTX401',
+    start: {
+      date: today,
+      time: '05:07',
+      place: '용산역',
+      coords: { lat: 37.5298, lng: 126.9648 },
+    },
+    end: { date: today, time: '07:39', place: '목포역' },
+    details: { seat: '3호차 7A' },
+  });
+  // 여객선 운항 상태: 배 이름·항구 이름 (예약 종류는 '기타')
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'other',
+    title: '퀸메리2 목포 → 제주 여객선',
+    provider: '씨월드고속훼리',
+    confirmationNo: 'SEA909',
+    start: { date: today, time: '09:00', place: '목포항 여객터미널' },
+    end: { date: today, time: '13:30', place: '제주항 연안여객터미널' },
+    details: { payment: 'paid' },
+  });
+  // 렌터카 (차종·번호·보험 — 여행 중이라 빠른 메뉴에 크게)
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'car',
+    title: '제주 렌터카',
+    provider: '롯데렌터카',
+    confirmationNo: 'CAR909',
+    start: { date: today, time: '14:00', place: '제주항 연안여객터미널' },
+    end: { date: day(2), time: '16:00', place: '제주공항 렌터카 하우스' },
+    details: { carModel: '아이오닉 5', plate: '12하 3456', insurance: '완전자차' },
+  });
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'lodging',
+    title: '함덕 바다 스테이',
+    confirmationNo: 'STAY32',
+    start: { date: today, time: '16:00', coords: { lat: 33.5411, lng: 126.6626 } },
+    end: { date: day(2), time: '11:00' },
+    details: { address: '제주 제주시 조천읍 함덕리', payment: 'paid' },
+  });
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'restaurant',
+    title: '우진해장국',
+    start: { date: day(1), time: '08:00', place: '제주 제주시 서사로 11' },
+    details: { partySize: 2 },
+  });
+  // 공항 버스·출발 날 공항(김포·제주): 제주 → 김포
+  await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'flight',
+    title: '제주항공 7C112',
+    provider: '제주항공',
+    confirmationNo: 'SMPL05',
+    start: { date: day(2), time: '17:30', place: 'CJU' },
+    end: { date: day(2), time: '18:40', place: 'GMP' },
+    details: { flightNo: '7C112', baggage: '위탁 15kg' },
+  });
+
+  // 공식 해수욕장(기상청 표 이름·5km 안) 3곳이 오늘~2일 뒤에 있다
+  await makeItem(
+    trip.id,
+    today,
+    P('동문재래시장', 'food', 33.5121, 126.5276, '제주 제주시 관덕로14길 20'),
+    '14:30',
+    leg('car'),
+  );
+  await makeItem(
+    trip.id,
+    today,
+    P('함덕서우봉 해수욕장', 'place', 33.5434, 126.6694, '제주 제주시 조천읍 함덕리'),
+    '16:30',
+    leg('car'),
+  );
+  // 음식점 예약 앱 링크
+  await makeItem(
+    trip.id,
+    today,
+    P('자매국수', 'food', 33.5146, 126.5229, '제주 제주시 탑동로11길 6'),
+    '19:00',
+    {
+      ...leg('car'),
+      reserveLinks: {
+        naver: 'https://map.naver.com/p/search/%EC%9E%90%EB%A7%A4%EA%B5%AD%EC%88%98',
+      },
+    },
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('협재 해수욕장', 'place', 33.3945, 126.24, '제주 제주시 한림읍 협재리'),
+    '10:00',
+    leg('car'),
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('한림공원', 'place', 33.3893, 126.2391, '제주 제주시 한림읍 한림로 300'),
+    '12:00',
+    leg('walk'),
+  );
+  await makeItem(
+    trip.id,
+    day(1),
+    P('오설록 티뮤지엄', 'cafe', 33.3059, 126.2894, '제주 서귀포시 안덕면 신화역사로 15'),
+    '14:30',
+    leg('car'),
+  );
+  await makeItem(
+    trip.id,
+    day(2),
+    P('성산 일출봉', 'place', 33.4581, 126.9425, '제주 서귀포시 성산읍 일출로 284-12'),
+    '07:00',
+    leg('car'),
+  );
+  await makeItem(
+    trip.id,
+    day(2),
+    P('이호테우 해수욕장', 'place', 33.498, 126.4527, '제주 제주시 이호일동'),
+    '12:00',
+    leg('car'),
+  );
+  await dayNoteRepo.set(trip.id, today, '새벽 KTX에 배까지, 바다 보며 입도');
+  await addPrep(trip.id, 'packing', [
+    ['신분증 (배 탈 때)', '서류', true],
+    ['운전면허증', '서류', true],
+    ['멀미약', '기타', false],
+    ['선크림', '세면도구', false],
+  ]);
+}
+
+/** 🇹🇼 6일 뒤 타이베이·지우펀 4일 — 다가오는 여행 (준비 현황·D-day·특보·입국 항목·검역감염병) */
 async function createTaiwan(): Promise<void> {
   const tz = 'Asia/Taipei';
   const today = todayIn(tz);
   const day = (n: number) => addDays(today, n);
   const trip = await tripRepo.create({
     sample: true,
-    title: `${SAMPLE_MARK} 타이베이 4일`,
+    title: `${SAMPLE_MARK} 타이베이·지우펀 4일`,
     destinations: [
       {
         name: '타이베이',
@@ -406,14 +700,26 @@ async function createTaiwan(): Promise<void> {
     end: { date: day(8), time: '10:05', place: '타이중역' },
     details: { seat: '7호차 12A' },
   });
-  const spots: [number, string, Spot][] = [
-    [6, '13:00', P('타이베이 101', 'place', 25.0339, 121.5645, '타이베이 신이구 신이로 5단 7')],
-    [6, '18:00', P('딘타이펑 신이점', 'food', 25.0331, 121.5654, '타이베이 신이구 숭가오로 194')],
-    [7, '20:00', P('스린 야시장', 'food', 25.0881, 121.5241, '타이베이 스린구 지허로 101')],
-    [8, '13:00', P('무지개 마을', 'place', 24.1338, 120.6098, '타이중 난툰구 춘안로 56')],
-    [8, '19:00', P('펑자 야시장', 'food', 24.1749, 120.6459, '타이중 시툰구 원화로')],
+  const spots: [number, string, Spot, LegMode[]][] = [
+    [6, '13:00', P('타이베이 101', 'place', 25.0339, 121.5645, '타이베이 신이구 신이로 5단 7'), []],
+    [
+      6,
+      '18:00',
+      P('딘타이펑 신이점', 'food', 25.0331, 121.5654, '타이베이 신이구 숭가오로 194'),
+      ['walk'],
+    ],
+    [
+      6,
+      '20:30',
+      P('라오허제 야시장', 'food', 25.0509, 121.5776, '타이베이 쑹산구 라오허제'),
+      ['subway', 'bus'],
+    ],
+    [7, '16:00', P('지우펀 옛거리', 'place', 25.1092, 121.8448, '신베이 루이팡구 지산제'), []],
+    [8, '13:00', P('무지개 마을', 'place', 24.1338, 120.6098, '타이중 난툰구 춘안로 56'), ['bus']],
+    [8, '19:00', P('펑자 야시장', 'food', 24.1749, 120.6459, '타이중 시툰구 원화로'), ['bus']],
   ];
-  for (const [n, time, s] of spots) await makeItem(trip.id, day(n), s, time);
+  for (const [n, time, s, modes] of spots)
+    await makeItem(trip.id, day(n), s, time, modes.length ? leg(...modes) : {});
   await addPrep(trip.id, 'packing', [
     ['여권', '서류', true],
     ['이지카드', '서류', false],
@@ -429,124 +735,118 @@ async function createTaiwan(): Promise<void> {
   await checklistRepo.setEssential(trip.id, essentialKey('ALL', 'data'), true);
 }
 
-/** 🇰🇷 한 달 전 제주 3일 — 지난 여행 (기록 탭·방문 기록·여행 회고) */
-async function createKorea(): Promise<void> {
+/** 🇰🇷 한 달 전 부산 3일 — 지난 여행 (기록 탭·방문 기록·여행 회고) */
+async function createBusan(): Promise<void> {
   const tz = 'Asia/Seoul';
   const s0 = addDays(todayIn(tz), -32);
   const day = (n: number) => addDays(s0, n);
   const trip = await tripRepo.create({
     sample: true,
-    title: `${SAMPLE_MARK} 지난 제주 3일`,
+    title: `${SAMPLE_MARK} 지난 부산 3일`,
     destinations: [
       {
-        name: '제주',
+        name: '부산',
         kind: 'city',
         countryCode: 'KR',
         timezone: tz,
-        coords: { lat: 33.4996, lng: 126.5312 },
+        coords: { lat: 35.1796, lng: 129.0756 },
       },
     ],
     startDate: s0,
     endDate: day(2),
     timezone: tz,
-    cover: { emoji: '🍊', color: '#F5A524' },
+    cover: { emoji: '🌊', color: '#0EA5E9' },
   });
   await bookingRepo.create({
     tripId: trip.id,
-    kind: 'flight',
-    title: '제주항공 7C101',
-    provider: '제주항공',
-    confirmationNo: 'SMPL05',
-    start: { date: s0, time: '07:00', place: 'GMP' },
-    end: { date: s0, time: '08:10', place: 'CJU' },
-    details: { flightNo: '7C101' },
-  });
-  // 렌터카 (차종·번호·보험 — 여행 중이면 빠른 메뉴에 크게)
-  await bookingRepo.create({
-    tripId: trip.id,
-    kind: 'car',
-    title: '제주 렌터카',
-    provider: '롯데렌터카',
-    confirmationNo: 'CAR909',
-    start: { date: s0, time: '09:00', place: '제주공항 렌터카 하우스' },
-    end: { date: day(2), time: '18:00', place: '제주공항 렌터카 하우스' },
-    details: { carModel: '아이오닉 5', plate: '12하 3456', insurance: '완전자차' },
+    kind: 'train',
+    title: 'KTX 101 서울 → 부산',
+    provider: '코레일',
+    confirmationNo: 'KTX101',
+    start: { date: s0, time: '05:13', place: '서울역', coords: { lat: 37.5547, lng: 126.9707 } },
+    end: { date: s0, time: '07:52', place: '부산역' },
+    details: { seat: '8호차 3D' },
   });
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'lodging',
-    title: '애월 바다 스테이',
-    confirmationNo: 'STAY32',
-    start: { date: s0, time: '16:00', coords: { lat: 33.4627, lng: 126.3094 } },
+    title: '해운대 오션 스테이',
+    confirmationNo: 'STAY51',
+    start: { date: s0, time: '15:00', coords: { lat: 35.1595, lng: 129.1604 } },
     end: { date: day(2), time: '11:00' },
-    details: { address: '제주 제주시 애월읍 애월해안로 272', payment: 'paid' },
+    details: { address: '부산 해운대구 해운대해변로 264', payment: 'paid' },
   });
   await bookingRepo.create({
     tripId: trip.id,
-    kind: 'restaurant',
-    title: '우진해장국',
-    start: { date: day(1), time: '08:00', place: '제주 제주시 서사로 11' },
-    details: { partySize: 2 },
+    kind: 'flight',
+    title: '에어부산 BX8815',
+    provider: '에어부산',
+    confirmationNo: 'SMPL06',
+    start: { date: day(2), time: '19:00', place: 'PUS' },
+    end: { date: day(2), time: '20:00', place: 'GMP' },
+    details: { flightNo: 'BX8815' },
   });
-  const jeju: [number, string, Spot, 'visited' | 'skipped'][] = [
+  const busan: [number, string, Spot, 'visited' | 'skipped'][] = [
+    [
+      0,
+      '09:00',
+      P('자갈치시장', 'food', 35.0966, 129.0306, '부산 중구 자갈치해안로 52'),
+      'visited',
+    ],
     [
       0,
       '11:00',
-      P('협재 해수욕장', 'place', 33.394, 126.2397, '제주 제주시 한림읍 협재리'),
+      P('감천문화마을', 'place', 35.0975, 129.0106, '부산 사하구 감내2로 203'),
       'visited',
     ],
-    [
-      0,
-      '14:00',
-      P('애월 카페거리', 'cafe', 33.4627, 126.3094, '제주 제주시 애월읍 애월리'),
-      'visited',
-    ],
-    [
-      1,
-      '06:30',
-      P('성산 일출봉', 'place', 33.4581, 126.9425, '제주 서귀포시 성산읍 일출로 284-12'),
-      'visited',
-    ],
+    [0, '16:00', P('해운대 해수욕장', 'place', 35.1589, 129.1617, '부산 해운대구 우동'), 'visited'],
     [
       1,
       '10:00',
-      P('섭지코지', 'place', 33.424, 126.9306, '제주 서귀포시 성산읍 섭지코지로'),
-      'skipped',
+      P('흰여울문화마을', 'place', 35.0786, 129.0446, '부산 영도구 영선동4가'),
+      'visited',
     ],
-    [1, '17:00', P('동문 시장', 'food', 33.5121, 126.5276, '제주 제주시 관덕로14길 20'), 'visited'],
+    [1, '13:00', P('태종대', 'place', 35.0532, 129.0873, '부산 영도구 전망로 24'), 'skipped'],
+    [
+      1,
+      '20:00',
+      P('광안리 해수욕장', 'place', 35.1536, 129.1194, '부산 수영구 광안2동'),
+      'visited',
+    ],
     [
       2,
-      '10:00',
-      P('오설록 티뮤지엄', 'cafe', 33.3059, 126.2894, '제주 서귀포시 안덕면 신화역사로 15'),
+      '11:00',
+      P('해동 용궁사', 'place', 35.1883, 129.2233, '부산 기장군 기장읍 용궁길 86'),
       'visited',
     ],
   ];
-  for (const [n, time, s, visit] of jeju) {
+  for (const [n, time, s, visit] of busan) {
     const it = await makeItem(trip.id, day(n), s, time);
     await itemRepo.setVisit(it.id, visit);
   }
   for (const [date, text] of [
-    [s0, '협재 바다 색이 사진보다 예뻤다'],
-    [day(1), '일출봉은 아침 일찍 가길 잘했다'],
-    [day(2), '오설록 녹차 롤케이크 또 먹고 싶다'],
+    [s0, '자갈치 회 한 접시로 시작'],
+    [day(1), '광안대교 야경은 사진보다 크다'],
+    [day(2), '용궁사 바닷바람이 시원했다'],
   ] as const)
     await dayNoteRepo.set(trip.id, date, text);
   await addPrep(trip.id, 'packing', [
-    ['운전면허증', '서류', true],
-    ['선크림', '세면도구', true],
+    ['신분증', '서류', true],
+    ['보조배터리', '전자기기', true],
   ]);
 }
 
 /** 저장한 장소 (저장 탭 나라 칸·일정 추가 고르기) — 나라마다 */
 async function createSavedPlaces(): Promise<void> {
   const saved = [
-    { name: '사루타히코 커피', kind: 'cafe', countryCode: 'JP', cityTag: '도쿄' },
-    { name: '스시 잔마이', kind: 'food', countryCode: 'JP', cityTag: '도쿄' },
-    { name: '나카메구로', kind: 'place', countryCode: 'JP', cityTag: '도쿄' },
+    { name: '551 호라이 난바 본점', kind: 'food', countryCode: 'JP', cityTag: '오사카' },
+    { name: '나카노시마 공원', kind: 'place', countryCode: 'JP', cityTag: '오사카' },
+    { name: '은각사', kind: 'place', countryCode: 'JP', cityTag: '교토' },
     { name: '딘타이펑 신이점', kind: 'food', countryCode: 'TW', cityTag: '타이베이' },
     { name: '융캉제', kind: 'place', countryCode: 'TW', cityTag: '타이베이' },
     { name: '오설록 티뮤지엄', kind: 'cafe', countryCode: 'KR', cityTag: '제주' },
     { name: '우진해장국', kind: 'food', countryCode: 'KR', cityTag: '제주' },
+    { name: '해운대 시장', kind: 'food', countryCode: 'KR', cityTag: '부산' },
   ] as const;
   for (const s of saved) {
     try {
