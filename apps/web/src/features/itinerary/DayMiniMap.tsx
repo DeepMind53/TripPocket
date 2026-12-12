@@ -43,6 +43,7 @@ export function DayMiniMap({
   const ox = (W - spanX * s) / 2;
   const oy = (H - spanY * s) / 2;
   const xy = pts.map((p) => [ox + (p.lng - minLng) * kx * s, oy + (maxLat - p.lat) * s] as const);
+  const arrow = startArrow(xy);
   return (
     <svg
       aria-hidden="true"
@@ -57,18 +58,43 @@ export function DayMiniMap({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {xy.map(([x, y], i) => (
-        <circle
-          key={i}
-          cx={x}
-          cy={y}
-          r="2.2"
-          // 시작점은 채운 점 — 어디서 출발하는지 (사용자 요청 2026-12-10)
-          fill={i === 0 ? 'var(--route-ink)' : 'var(--tp-surface)'}
-          stroke="var(--route-ink)"
-          strokeWidth="1.2"
-        />
-      ))}
+      {/* 출발 방향 화살표 하나 — 시작점에서 첫 구간 위 (사용자 요청 2026-12-13) */}
+      {arrow && <path data-start-arrow d={arrow} fill="var(--route-ink)" />}
+      {/* 시작점은 맨 나중에 그려 다른 점에 가리지 않게 (사용자 요청 2026-12-13) */}
+      {[...xy.keys()]
+        .slice(1)
+        .concat(0)
+        .map((i) => (
+          <circle
+            key={i}
+            data-start={i === 0 ? '' : undefined}
+            cx={xy[i]![0]}
+            cy={xy[i]![1]}
+            r="2.2"
+            // 시작점은 채운 점 — 어디서 출발하는지 (사용자 요청 2026-12-10)
+            fill={i === 0 ? 'var(--route-ink)' : 'var(--tp-surface)'}
+            stroke="var(--route-ink)"
+            strokeWidth="1.2"
+          />
+        ))}
     </svg>
   );
+}
+
+/**
+ * 시작점에서 처음으로 떨어진 점 쪽을 가리키는 작은 삼각형 (SVG path) — 선 위, 시작점 원 바로 바깥.
+ * 모든 점이 시작점과 겹치면 없음
+ */
+export function startArrow(xy: readonly (readonly [number, number])[]): string | null {
+  const [x0, y0] = xy[0]!;
+  const next = xy.slice(1).find(([x, y]) => Math.hypot(x - x0, y - y0) >= 6);
+  if (!next) return null;
+  const len = Math.hypot(next[0] - x0, next[1] - y0);
+  const [ux, uy] = [(next[0] - x0) / len, (next[1] - y0) / len];
+  // 화살 끝은 시작점에서 6.5px(구간이 짧으면 구간의 3/4), 길이 3px, 폭 2.4px
+  const tip = Math.min(6.5, len * 0.75);
+  const [tx, ty] = [x0 + ux * tip, y0 + uy * tip];
+  const [bx, by] = [tx - ux * 3, ty - uy * 3];
+  const f = (n: number) => n.toFixed(1);
+  return `M${f(tx)} ${f(ty)}L${f(bx - uy * 1.2)} ${f(by + ux * 1.2)}L${f(bx + uy * 1.2)} ${f(by - ux * 1.2)}Z`;
 }
