@@ -1497,7 +1497,9 @@
       "agoda_lookup": "아고다 숙소 자동 찾기",
       "serpapi_hotels": "SerpApi 구글 호텔",
       "google_vision_landmark": "Google Vision (사진 속 장소)",
-      "google_vision_labels": "Google Vision (사진 분류)"
+      "google_vision_labels": "Google Vision (사진 분류)",
+      "korail_train": "코레일 열차운행정보",
+      "ferry_status": "여객선 운항상태"
     },
     "note": {
       "google_places_search": "해외 장소 검색 · 월 5,000회 무료",
@@ -1553,7 +1555,9 @@
       "agoda_lookup": "숙소 최저가 · 스스로 정한 하루 100회 · 서버가 30일 저장",
       "serpapi_hotels": "숙소 참고 가격 · 무료 월 250회 · 검색 1번에 최대 2회",
       "google_vision_landmark": "누를 때만 · 월 1,000장 무료, 넘으면 1,000장당 $1.50",
-      "google_vision_labels": "분류하기를 누를 때만 · 월 1,000장 무료, 넘으면 1,000장당 $1.50"
+      "google_vision_labels": "분류하기를 누를 때만 · 월 1,000장 무료, 넘으면 1,000장당 $1.50",
+      "korail_train": "공공데이터포털 (하루 1만 건·5분 보관)",
+      "ferry_status": "공공데이터포털 (하루 100건·30분마다)"
     },
     "autoStoppedDay": "오늘 자동 중지",
     "monthMeter": "이번 달",
@@ -1762,6 +1766,14 @@
       "beachSea": {
         "name": "해변 파도·자외선",
         "desc": "해변이나 바닷가 일정 아래에\n그날 최대 파도 높이와 자외선을 보여 줘요\n바다 예보가 있는 곳만 보여요"
+      },
+      "trainRun": {
+        "name": "열차 운행 정보",
+        "desc": "기차 예약에 코레일 운행 시각을 보여 줘요\n열차 번호와 날짜만 보내요\n운행 기록은 다음 날 올라와요"
+      },
+      "ferryStatus": {
+        "name": "여객선 운항 상태",
+        "desc": "배 일정에 오늘 운항 상태를 보여 줘요\n배 이름이나 항구 이름이 있을 때만 보여요\n서버 밖으로는 날짜만 보내요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3815,5 +3827,24 @@
   "sea": {
     "wave": "파도 {{m}}m (Open-Meteo)",
     "waveUv": "파도 {{m}}m · 자외선 {{uv}} (Open-Meteo)"
+  },
+  "transitStatus": {
+    "trainActual": "운행 기록",
+    "trainPlan": "코레일 계획",
+    "dep": "{{station}} 출발 {{time}}",
+    "arr": "{{station}} 도착 {{time}}",
+    "planned": "(계획 {{time}})",
+    "trainSource": "한국철도공사",
+    "ferryLine": "{{status}} · {{time}} {{from}} → {{to}}",
+    "ferryRoute": "{{status}} · {{time}} {{route}}",
+    "ferryAt": "{{ship}} · {{time}} 기록",
+    "ferrySource": "한국해양교통안전공단",
+    "sampleTrain": "KTX 101 · 서울 → 부산",
+    "sampleFrom": "서울",
+    "sampleTo": "부산",
+    "sampleFerry": "포항 → 울릉 여객선 · 08:30",
+    "sampleStatus": "출항중",
+    "samplePortA": "포항",
+    "samplePortB": "울릉"
   }
 }

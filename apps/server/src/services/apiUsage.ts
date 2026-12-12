@@ -63,7 +63,9 @@ export type ApiId =
   | 'cwa'
   | 'eccc'
   | 'hko'
-  | 'meteoalarm';
+  | 'meteoalarm'
+  | 'korail_train'
+  | 'ferry_status';
 
 type Tz = 'UTC' | 'America/Los_Angeles' | 'Asia/Seoul';
 
@@ -216,6 +218,10 @@ export const APIS: readonly ApiDef[] = [
   // 홍콩 천문대 오픈데이터·유럽 MeteoAlarm 피드 (docs/34 §4.1·4.2): 키·공식 한도 없음 → 기록만
   { id: 'hko', group: 'free', tz: 'UTC' },
   { id: 'meteoalarm', group: 'free', tz: 'UTC' },
+  // 국내 교통 운행 상태 (실험실, 2026-12-12) — 공공데이터포털 개발 계정 하루 한도.
+  // 코레일 열차운행정보 1만 건(같은 열차·날짜 5분 보관), 여객선 운항상태 100건(날짜마다 30분에 한 번, 모두 나눠 씀)
+  { id: 'korail_train', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
+  { id: 'ferry_status', group: 'free', freeDaily: 100, tz: 'Asia/Seoul' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

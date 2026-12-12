@@ -53,6 +53,8 @@ import { DayDistanceLine } from './DayDistanceLine';
 import { LuggageHint } from './LuggageHint';
 import { RainNote } from './RainNote';
 import { SeaNote } from './SeaNote';
+import { TransportStatusLine } from '../bookings/TransportStatusLine';
+import { itemTransport } from '../../domain/transportStatus';
 import { useSeaWaves } from './useSeaWaves';
 import { seaKey, seaSpotCoords } from '../../domain/beachSpot';
 import { rainAt } from '../../domain/rainHours';
@@ -314,6 +316,8 @@ export const DaySection = memo(function DaySection({
   const travelOn = useLab('dayTravelTime');
   // 실험실 "해변 파도·자외선" (docs/34 §4.3): 바다 일정 장소마다 그날 최대 파고
   const waves = useSeaWaves(items, date, timezone, useLab('beachSea'));
+  const trainOn = useLab('trainRun');
+  const ferryOn = useLab('ferryStatus');
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const legResults = useLegEtas((s) => (travelOn ? s.results : null));
   const travel = (() => {
@@ -676,13 +680,21 @@ export const DaySection = memo(function DaySection({
                     // 실험실 "해변 파도·자외선": 바다 예보 값이 있는 바다 일정만 (내륙이면 값 없음)
                     const seaAt = seaSpotCoords(item);
                     const wave = seaAt ? waves.get(seaKey(seaAt)) : undefined;
+                    // 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) — 켠 사람만
+                    const ride = trainOn || ferryOn ? itemTransport(item, b, timezone) : null;
                     const attached =
                       b?.attachedItemId === item.id ? (
                         <AttachedBooking booking={b} stopTitle={item.title} onOpen={onBooking} />
                       ) : null;
-                    return attached || drift || rain || wave !== undefined ? (
+                    return attached || drift || rain || wave !== undefined || ride ? (
                       <>
                         {attached}
+                        {ride && (
+                          <TransportStatusLine
+                            target={ride}
+                            className="border-t-0 py-0 pr-0 pl-12 text-fg-muted"
+                          />
+                        )}
                         {drift && <DriftNote item={item} drift={drift} canEdit={canEdit} />}
                         {wave !== undefined && <SeaNote wave={wave} uv={weather?.uvMax} />}
                         {rain && mapCtx && (
