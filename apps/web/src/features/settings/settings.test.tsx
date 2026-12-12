@@ -135,34 +135,35 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
       '여행 중',
       '알림·안내',
       '날씨·현지 정보',
-      '빠른 메뉴',
     ])
       expect(within(plan).getByRole('link', { name: new RegExp(name) })).toBeInTheDocument();
+    // 빠른 메뉴 3개는 늘 켜짐이 되어 묶음째 빠졌다 (2026-12-12)
+    expect(within(plan).queryByRole('link', { name: /^빠른 메뉴/ })).toBeNull();
     expect(
-      within(plan).getByRole('link', { name: /빠른 메뉴s*3개 중 0개 켜짐/ }),
+      within(plan).getByRole('link', { name: /여행 준비\s*2개 중 0개 켜짐/ }),
     ).toBeInTheDocument();
     const back = () => user.click(screen.getByRole('button', { name: '뒤로' }));
-    const openQuick = async () => {
-      await user.click(await screen.findByRole('link', { name: /^빠른 메뉴/ }));
-      return screen.findByRole('region', { name: '빠른 메뉴' });
+    const openPrep = async () => {
+      await user.click(await screen.findByRole('link', { name: /^여행 준비/ }));
+      return screen.findByRole('region', { name: '여행 준비' });
     };
-    // 대중교통 안내 켜고 기본값으로 저장 → 끈 뒤 되돌리기 → 다시 켜짐
-    let quick = await openQuick();
-    await user.click(within(quick).getByRole('switch', { name: '대중교통 안내' }));
+    // 항공편 지연 켜고 기본값으로 저장 → 끈 뒤 되돌리기 → 다시 켜짐
+    let prep = await openPrep();
+    await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
     await back();
-    expect(await screen.findByRole('link', { name: /3개 중 1개 켜짐/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /2개 중 1개 켜짐/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '지금 설정을 내 기본으로 저장' }));
-    quick = await openQuick();
-    await user.click(within(quick).getByRole('switch', { name: '대중교통 안내' }));
-    expect(useSettings.getState().transitGuide).toBe(false);
-    await user.click(within(quick).getByRole('button', { name: '기본값으로 되돌리기' }));
-    expect(useSettings.getState().transitGuide).toBe(true);
+    prep = await openPrep();
+    await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
+    expect(useSettings.getState().flightDelay).toBe(false);
+    await user.click(within(prep).getByRole('button', { name: '기본값으로 되돌리기' }));
+    expect(useSettings.getState().flightDelay).toBe(true);
     // 저장한 기본값을 지우면 처음 기본값(끔)으로
     await back();
     await user.click(await screen.findByRole('button', { name: '내 기본 지우기' }));
-    quick = await openQuick();
-    await user.click(within(quick).getByRole('button', { name: '기본값으로 되돌리기' }));
-    expect(useSettings.getState().transitGuide).toBe(false);
+    prep = await openPrep();
+    await user.click(within(prep).getByRole('button', { name: '기본값으로 되돌리기' }));
+    expect(useSettings.getState().flightDelay).toBe(false);
   });
 });
 

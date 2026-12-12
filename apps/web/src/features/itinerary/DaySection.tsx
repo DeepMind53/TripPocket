@@ -251,7 +251,6 @@ export const DaySection = memo(function DaySection({
   // 2026-10-27 정식: 하루 일정 글로 복사·하루 동선 지도
   const copyDayOn = true;
   const dayRouteOn = true;
-  const compact = useSettings((st) => st.compactList);
   const stationStayOn = useSettings((st) => st.stationToStay);
   const luggageOn = useSettings((st) => st.luggageHold);
   const rainOn = useSettings((st) => st.rainHours);
@@ -303,7 +302,6 @@ export const DaySection = memo(function DaySection({
   const past = visitOn ? pastIds : null;
   // 방문·미방문 버튼: 지난 일정 + 지금 진행 중인 일정과 그 앞 일정 (사용자 요청 2026-11-17)
   const visitable = visitOn ? visitableItemIds(items, today, nowAt) : null;
-  const miniMapOn = useSettings((st) => st.routeMap);
   // 여행 중 오늘: 지난 일정은 여행 모드처럼 접어 둔다 — [지난 일정 N]으로 펼침 (사용자 요청 2026-11-10)
   const [pastOpen, setPastOpen] = useState(false);
   const [legFor, setLegFor] = useState<ItineraryItem | null>(null);
@@ -419,8 +417,8 @@ export const DaySection = memo(function DaySection({
               <span className="text-body-1 font-semibold">{title}</span>
             )}
           </h2>
-          {/* 설정 "노선도" (2026-11-10): 그날 동선 미니맵 — 누르면 여행 전체 노선도. 좌표가 모자라면 노선 아이콘 */}
-          {miniMapOn && date && (
+          {/* 노선도 (2026-11-10, 2026-12-12부터 늘 켜짐): 그날 동선 미니맵 — 누르면 여행 전체 노선도. 좌표가 모자라면 노선 아이콘 */}
+          {date && (
             <button
               type="button"
               onClick={onRouteMap}
@@ -600,9 +598,8 @@ export const DaySection = memo(function DaySection({
           // 화면 밖 날짜의 일정 목록은 그리기를 건너뛴다 (docs/35 A3) — 날짜 머리(옆으로 넓은 고정 막대)는 빼고 목록에만
           'flex flex-col py-2 [contain-intrinsic-size:auto_240px] [content-visibility:auto]',
           // 이동 수단 줄은 위아래 줄 간격을 지운다 (여백이 너무 크다, 사용자 요청 2026-12-10)
-          compact
-            ? 'gap-0.5 [&_[data-item-row]]:py-1.5 [&>[data-leg]]:-my-0.5'
-            : 'gap-1.5 [&>[data-leg]]:-my-1.5',
+          // 촘촘히 보기 늘 켜짐 (사용자 요청 2026-12-12)
+          'gap-0.5 [&_[data-item-row]]:py-1.5 [&>[data-leg]]:-my-0.5',
           date && ROUTE_LINE_CLASS,
         )}
       >

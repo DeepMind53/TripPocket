@@ -487,8 +487,7 @@ describe('실험실', () => {
         title: '요코하마',
         place: at(35.45, 139.63),
       });
-      // 정식(2026-10-27): 메모 외화·숙소까지 거리는 늘, 촘촘히 보기는 설정에서 켠다
-      updateSettings({ compactList: true });
+      // 메모 외화·숙소까지 거리·촘촘히 보기는 늘 켜짐 (촘촘히 보기 2026-12-12)
       const user = userEvent.setup();
       render(
         <>
@@ -513,7 +512,6 @@ describe('실험실', () => {
       await user.click(within(day).getByRole('button', { name: /센소지/ }));
       expect(await screen.findByText('¥200 (≈ 1,840원)', { exact: false })).toBeInTheDocument();
     } finally {
-      updateSettings({ compactList: false });
       vi.useRealTimers();
     }
   });
@@ -602,9 +600,9 @@ describe('실험실', () => {
     expect(within(sheet).getByText('오늘 11:00 체크아웃 · 신주쿠 호텔')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().checkoutNotice).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44) — 7묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39) — 6묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
-    for (const id of ['view', 'plan', 'prep', 'trip', 'local', 'quick']) {
+    for (const id of ['view', 'plan', 'prep', 'trip', 'local']) {
       cleanup();
       render(
         <RouterProvider
@@ -614,7 +612,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(44);
+    expect(samples).toBe(39);
     updateSettings({ checkoutNotice: true });
   });
 
@@ -622,9 +620,6 @@ describe('실험실', () => {
     updateSettings({
       offlineReady: true,
       missingStay: true,
-      transitGuide: true,
-      nearbyFind: true,
-      arrivalRoute: true,
     });
     vi.stubGlobal('fetch', async (url: string) =>
       String(url).includes('nager')
@@ -700,9 +695,6 @@ describe('실험실', () => {
       updateSettings({
         offlineReady: false,
         missingStay: false,
-        transitGuide: false,
-        nearbyFind: false,
-        arrivalRoute: false,
       });
       vi.unstubAllGlobals();
     }

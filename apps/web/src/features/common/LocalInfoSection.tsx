@@ -14,7 +14,6 @@ import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { openBlob } from '../../shared/lib/openBlob';
 import { IconButton } from '../../shared/ui';
 import { useTrip, useTripBookings } from '../../data/hooks';
-import { useSettings } from '../../data/settingsStore';
 import { arrivalToStay, voucherBookings } from '../../domain/localInfo';
 import { tripCountries } from '../../domain/tripPlace';
 import { cityLocalFor } from '../../data/cityLocal';
@@ -54,19 +53,15 @@ const localText = (group: 'transit' | 'pay', cc: string): string | null => {
  */
 export function LocalInfoSection({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
-  // 교통카드·결제 팁·바우처는 늘 켜짐 (2026-11-03 실험실에서 정식). 대중교통 안내·근처 찾기 등은 설정
+  // 교통카드·결제 팁·바우처는 늘 켜짐 (2026-11-03 실험실에서 정식). 대중교통 안내·근처 찾기·도착 길 안내도 늘 켜짐 (2026-12-12)
   const trip = useTrip(tripId);
   const bookings = useTripBookings(tripId) ?? [];
   // 붙인 예약 문서 (기기에 있는 것)
   const docs = useLiveQuery(() => attachmentRepo.listByTrip(tripId), [tripId]) ?? [];
-  const guideOn = useSettings((s) => s.transitGuide);
-  const nearbyOn = useSettings((s) => s.nearbyFind);
-  const arrivalOn = useSettings((s) => s.arrivalRoute);
-  const festivalsOn = useSettings((s) => s.festivals);
   if (!trip) return null;
   const all = tripCountries(trip);
   const countries = all.filter((c) => c !== 'KR');
-  const arrival = arrivalOn ? arrivalToStay(bookings) : null;
+  const arrival = arrivalToStay(bookings);
   // 목적지마다: 한국인이 많이 찾는 도시면 그 도시 정보, 아니면 나라 대표 정보(참고용) — 같은 도시·나라는 한 번 (2026-11-03)
   const groups: LocalGroup[] = [];
   const seen = new Set<string>();
@@ -102,7 +97,7 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
     }
   }
   // 국내 여행 대중교통 안내는 서울 기준 (도시 정보가 없을 때)
-  if (guideOn && !groups.length && all.includes('KR'))
+  if (!groups.length && all.includes('KR'))
     groups.push({
       key: 'cc:KR',
       name: countryName('KR'),
@@ -115,7 +110,6 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
   const docOf = new Map<string, (typeof docs)[number]>();
   for (const d of docs) if (d.blob && !docOf.has(d.bookingId)) docOf.set(d.bookingId, d);
   const vouchers = voucherBookings(bookings, new Set(docOf.keys()));
-  if (!groups.length && !vouchers.length && !nearbyOn && !arrival && !festivalsOn) return null;
   return (
     <section className="flex flex-col gap-2">
       {/* 머리말 오른쪽에 국기 + 나라 이름만 — 아래 따로 있던 "나라 대표 정보 · 참고용" 줄은 뺐다 (사용자 요청 2026-11-23).
@@ -132,7 +126,7 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
         <div key={g.key} className="flex flex-col gap-1.5">
           {groups.length > 1 && <span className="text-caption font-semibold">{g.title}</span>}
           {/* 대중교통 안내(실험실)는 교통카드 위에 (사용자 요청 2026-11-03) */}
-          {guideOn && <TransitGuide country={g.country} guide={g.guide} label={g.name} />}
+          <TransitGuide country={g.country} guide={g.guide} label={g.name} />
           {g.card && (
             <div className="flex flex-col rounded-card bg-bg-subtle px-3 py-2.5 text-caption whitespace-pre-line text-fg-sub">
               <span className="font-semibold text-fg">
@@ -156,7 +150,7 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
       ))}
       {arrival && <ArrivalRoute route={arrival} />}
       <FestivalsSection trip={trip} />
-      {nearbyOn && <NearbyFind domestic={countries.length === 0} />}
+      <NearbyFind domestic={countries.length === 0} />
       {vouchers.length > 0 && (
         <div className="flex flex-col rounded-card bg-bg-subtle px-3 py-2">
           <span className="text-caption font-semibold">
