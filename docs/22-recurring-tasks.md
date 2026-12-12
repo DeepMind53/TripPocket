@@ -5,6 +5,7 @@
 > 등록된 정기 작업: "트립포켓 월간 정보 갱신" (claude.ai 루틴, 매달 1일 10:17 KST, id trig_01XGzTbcm8KuLY8B3pzG9GFj, 2026-10-26 등록) — 저장소 접근이 안 되면 claude.ai에서 GitHub 연결 확인.
 > 사람이 직접 해도 같은 순서. 각 항목에 "어디를 고치나"를 적었다.
 > **관리자 앱 안내 (2026-10-27)**: 관리자에게만 한 달에 한 번 무작위 날짜에 "월간 갱신 요청문" 팝업이 뜬다 (마이 → 관리자에서도 열림). [요청문 복사] → Claude에게 붙여 넣으면 이 목록대로 확인한다. 요청문 원문: `apps/web/src/features/me/monthlyUpdate.ko.ts` — **이 문서에 항목을 더하면 거기에도 같은 번호로 더한다**.
+> **2026-12-12 정리 (사용자 요청 "요점 위주, 업데이트 날짜가 꼭 바뀌게")**: 요청문을 짧게 줄이고, 화면에 보이는 확인 날짜(`*_CHECKED_AT`·`TRAVEL_EVENTS[].checkedAt`·법적 고지 `UPDATED`)는 `apps/web/src/features/me/checkedDates.ts` 목록에서 요청문 [날짜] 칸을 만든다. 요청문에 오늘(한국 날짜)이 들어가 "확인했으면 그 날짜로"가 분명하다. 새 `*_CHECKED_AT`을 만들고 목록에 안 넣으면 `checkedDates.test.ts`가 실패한다. A5에 홍콩 천문대·MeteoAlarm, B2를 공공데이터포털 API 전체로 넓힘, D1은 `APIS` 전체를 차례로.
 > **2026-11-12 다시 정리**: 주제별 A~H로 묶고 번호를 차례대로. 새로 넣은 것: C1 숙소 최저가 링크, C4 영수증·사진 글자 인식, D1에 Vision·Azure·SerpApi·아고다, D3 Azure 종료 예정, E1 서비스 대조, G 문서 현행화, H Google 콘솔 할당량.
 
 ## A. 출국·안전 정보 (틀리면 여행자가 곤란해진다)
@@ -15,14 +16,14 @@
 | A2 | **나라별 이벤트·혜택** — 새 이벤트 추가, 끝난 것 정리 | 같은 파일 `TRAVEL_EVENTS` | 각국 관광청 공식 사이트 |
 | A3 | **전자여행허가** — ETIAS 시행일, ETA-IL, JESTA, 새로 생긴 나라 | `packages/shared/src/data/health.ts` `ENTRY_PERMITS`·`PERMIT_FOR_COUNTRY`, `essentials.ts` | 각국 공식 신청 사이트 |
 | A4 | **긴급 연락처** — 나라별 경찰·구급, 영사안전콜센터 (`EMERGENCY_CHECKED_AT`), 빠진 6곳 | `packages/shared/src/data/emergency.ts` | 각국 정부·공관 공식 안내 |
-| A5 | **여행지 특보** — 나라별 특보 링크, 새로 약관이 허락된 나라, 일본 기상청 새 코드표 | `packages/shared/src/alerts/alerts.ts`, 서버 `services/nationalAlerts.ts`, docs/24 §7 | 각 나라 기상청 |
+| A5 | **여행지 특보** — 나라별 특보 링크, 새로 약관이 허락된 나라, 일본 기상청 새 코드표, 홍콩 천문대 코드표, MeteoAlarm 피드 이름·이용 조건 | `packages/shared/src/alerts/alerts.ts`, 서버 `services/nationalAlerts.ts`, docs/24 §7 | 각 나라 기상청 |
 
 ## B. 이동·현지 정보
 
 | # | 무엇 | 어디 | 확인할 곳 |
 |---|---|---|---|
 | B1 | **공항 목록·터미널** | `packages/shared/src/data/airports.ts` | 공항 공식 사이트 |
-| B2 | **국내 공항 정보 API** — 인천·한국공항공사 주소·응답 항목·대상 공항 | 서버 `services/airportInfo.ts` | 공공데이터포털 |
+| B2 | **공공데이터포털 API 응답 형식·주소** — 인천공항·한국공항공사·외교부·기상청·코레일·해양교통안전공단·질병관리청·관광공사 (바뀌면 시험 fixture도) | 서버 `services/*` | 공공데이터포털 |
 | B3 | **항공사 수하물 대표값** (`BAGGAGE_CHECKED_AT`) — `official: false` 확인, 인천 취항 항공사 추가 | `packages/shared/src/data/baggage.ts` | 항공사 공식 페이지 |
 | B4 | **항공사 회원 등급 이름** (`AIRLINE_TIERS_CHECKED_AT`) | `packages/shared/src/data/airlineTiers.ts` | 항공사 회원 프로그램 |
 | B5 | **나라별 철도·지하철·버스 이름** (예약 칩, `TRANSIT_CHECKED_AT`) | `packages/shared/src/data/transit.ts` | 운영사 공식 사이트 |

@@ -1,3 +1,4 @@
+import { todayIn } from '@trippocket/shared';
 import { Copy } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { copyText } from '../../shared/lib/clipboard';
@@ -16,7 +17,8 @@ export function MonthlyUpdateSheet({
   month: string;
 }) {
   const { t } = useTranslation();
-  const text = monthlyUpdateRequest(month);
+  // 확인 날짜를 바꿀 "오늘" (한국 날짜)
+  const text = monthlyUpdateRequest(month, todayIn('Asia/Seoul'));
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title={t('monthly.title')}>
       <div className="flex flex-col gap-3 pb-2">
