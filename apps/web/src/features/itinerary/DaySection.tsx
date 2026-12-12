@@ -6,6 +6,7 @@ import { InlineIcon } from '../../shared/ui/InlineIcon';
 import {
   todayIn,
   type Booking,
+  type Coords,
   type ItineraryItem,
   type LocalDate,
   type Trip,
@@ -258,15 +259,15 @@ export const DaySection = memo(function DaySection({
   const luggageOn = useSettings((st) => st.luggageHold);
   const rainOn = useSettings((st) => st.rainHours);
   const distanceOn = useSettings((st) => st.dayDistance) && !!date;
-  const distance = distanceOn ? dayDistance(items, endsOf) : null;
   // 수단마다 잰 시간 (2026-12-11): 구간 줄에서 잰 시간을 같은 칸으로 더한다
   const etaResults = useLegEtas((s) => (distanceOn ? s.results : null));
+  const etaOf = (it: ItineraryItem, leg: { from: Coords; to: Coords }) =>
+    etaResults?.[legKey(it.id, legModesOf(it), leg.from, leg.to)]?.eta;
+  // 버스+지하철처럼 조합으로 잰 구간은 실제로 탄 수단마다 나눠 더한다 (사용자 요청 2026-12-12)
+  const partsOf = (it: ItineraryItem, leg: { from: Coords; to: Coords }) => etaOf(it, leg)?.parts;
+  const distance = distanceOn ? dayDistance(items, endsOf, partsOf) : null;
   const modeMin = etaResults
-    ? dayModeMinutes(
-        items,
-        endsOf,
-        (it, leg) => etaResults[legKey(it.id, legModesOf(it), leg.from, leg.to)]?.eta?.min,
-      )
+    ? dayModeMinutes(items, endsOf, (it, leg) => etaOf(it, leg)?.min, partsOf)
     : {};
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);

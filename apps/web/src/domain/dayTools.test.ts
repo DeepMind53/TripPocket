@@ -1,4 +1,5 @@
 import { distanceKm, walkMinutes } from '@trippocket/shared';
+import type { LegMode } from '@trippocket/shared';
 import {
   dayModeMinutes,
   currentItemId,
@@ -218,6 +219,40 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
       byMode: {},
       walkKm: 0,
     });
+  });
+
+  it('버스+지하철 조합: 잰 길이 있으면 실제로 탄 수단마다 나눠 더하고, 없으면 대중교통 한 칸 (2026-12-12)', () => {
+    const combo = {
+      ...place('b', B),
+      legModes: ['bus', 'subway'] as LegMode[],
+      legMode: 'bus' as const,
+    };
+    const items = [place('a', A), combo];
+    const parts = [
+      { mode: 'walk' as const, km: 0.4, min: 6 },
+      { mode: 'bus' as const, km: 3, min: 12 },
+      { mode: 'subway' as const, km: 10, min: 30 },
+    ];
+    const d = dayDistance(items, endsOf, () => parts);
+    expect(d.byMode).toEqual({ walk: 0.4, bus: 3, subway: 10 });
+    expect(d.walkKm).toBe(0.4);
+    expect(
+      dayModeMinutes(
+        items,
+        endsOf,
+        () => 48,
+        () => parts,
+      ),
+    ).toEqual({
+      walk: 6,
+      bus: 12,
+      subway: 30,
+    });
+    // 버스+지하철을 골라도 지하철만 탔으면 지하철에만
+    const subwayOnly = dayDistance(items, endsOf, () => [{ mode: 'subway', km: 8, min: 20 }]);
+    expect(subwayOnly.byMode).toEqual({ subway: 8 });
+    // 아직 안 쟀으면 예전처럼 "대중교통" 한 칸에 직선거리
+    expect(Object.keys(dayDistance(items, endsOf, () => undefined).byMode)).toEqual(['transit']);
   });
 
   it('수단별 시간: 잰 구간 합, 걷기는 안 쟀으면 어림, 탈것에 모르는 구간·기차 표가 있으면 null (2026-12-11)', () => {

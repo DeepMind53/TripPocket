@@ -1,4 +1,4 @@
-import type { Coords, LegEta, LegMeasure, RouteEta } from '@trippocket/shared';
+import type { Coords, LegEta, LegMeasure, LegPart, RouteEta } from '@trippocket/shared';
 import { guardApi, trackApi } from './apiUsage';
 
 /**
@@ -210,15 +210,64 @@ const TRANSIT_GOOGLE: Record<'bus' | 'subway' | 'train', string[]> = {
 /** 정류장으로 세는 탈것 (나머지는 역) */
 const BUS_TYPES = new Set(['BUS', 'INTERCITY_BUS', 'TROLLEYBUS', 'SHARE_TAXI']);
 
+interface GoogleLegStep {
+  travelMode?: string;
+  distanceMeters?: number;
+  staticDuration?: string;
+  transitDetails?: { stopCount?: number; transitLine?: { vehicle?: { type?: string } } };
+}
 interface GoogleLegRoute {
   duration?: string;
   distanceMeters?: number;
-  legs?: {
-    steps?: {
-      travelMode?: string;
-      transitDetails?: { stopCount?: number; transitLine?: { vehicle?: { type?: string } } };
-    }[];
-  }[];
+  legs?: { steps?: GoogleLegStep[] }[];
+}
+
+/** 지하철로 셀 탈것 (나머지 철도는 기차) */
+const SUBWAY_TYPES = new Set(['SUBWAY', 'METRO_RAIL', 'LIGHT_RAIL', 'MONORAIL', 'TRAM']);
+const RAIL_TYPES = new Set([
+  'RAIL',
+  'HEAVY_RAIL',
+  'COMMUTER_TRAIN',
+  'HIGH_SPEED_TRAIN',
+  'LONG_DISTANCE_TRAIN',
+]);
+
+/**
+ * 단계 → 수단별 거리·시간 (사용자 요청 2026-12-12 "버스 3km + 지하철 10km면 각각 더해 줘").
+ * 걷는 단계는 walk, 탈것은 종류로. 모르는 탈것(배 등)은 고른 첫 수단으로.
+ * 전체 시간에서 단계 시간을 뺀 나머지(기다리는 시간)는 가장 오래 탄 탈것에 더한다
+ */
+export function legParts(
+  steps: readonly GoogleLegStep[],
+  totalMin: number | undefined,
+  via: readonly LegPart['mode'][],
+): LegPart[] {
+  const sum = new Map<LegPart['mode'], { m: number; s: number }>();
+  for (const st of steps) {
+    const type = st.transitDetails?.transitLine?.vehicle?.type ?? '';
+    const mode: LegPart['mode'] =
+      st.travelMode !== 'TRANSIT'
+        ? 'walk'
+        : BUS_TYPES.has(type)
+          ? 'bus'
+          : SUBWAY_TYPES.has(type)
+            ? 'subway'
+            : RAIL_TYPES.has(type) || type === 'TRAIN'
+              ? 'train'
+              : (via[0] ?? 'bus');
+    const cur = sum.get(mode) ?? { m: 0, s: 0 };
+    cur.m += st.distanceMeters ?? 0;
+    cur.s += st.staticDuration ? Number.parseFloat(st.staticDuration) : 0;
+    sum.set(mode, cur);
+  }
+  const parts = [...sum.entries()]
+    .filter(([, v]) => v.m > 0)
+    .map(([mode, v]) => ({ mode, km: Math.round(v.m / 100) / 10, min: Math.round(v.s / 60) }));
+  const rides = parts.filter((p) => p.mode !== 'walk');
+  const longest = rides.sort((a, b) => b.min - a.min)[0];
+  const wait = (totalMin ?? 0) - parts.reduce((n, p) => n + p.min, 0);
+  if (longest && wait > 0) longest.min += wait;
+  return parts;
 }
 
 /** 이동 수단 하나 또는 대중교통 조합 → 시간·거리·정류장·역 (Google Routes) */
@@ -250,7 +299,7 @@ export async function googleLeg(
       'content-type': 'application/json',
       'X-Goog-Api-Key': apiKey,
       'X-Goog-FieldMask': transit
-        ? 'routes.duration,routes.distanceMeters,routes.legs.steps.travelMode,routes.legs.steps.transitDetails.stopCount,routes.legs.steps.transitDetails.transitLine.vehicle.type'
+        ? 'routes.duration,routes.distanceMeters,routes.legs.steps.travelMode,routes.legs.steps.distanceMeters,routes.legs.steps.staticDuration,routes.legs.steps.transitDetails.stopCount,routes.legs.steps.transitDetails.transitLine.vehicle.type'
         : 'routes.duration,routes.distanceMeters',
     },
     body: JSON.stringify({
@@ -278,11 +327,17 @@ export async function googleLeg(
     if (BUS_TYPES.has(s.transitDetails?.transitLine?.vehicle?.type ?? '')) stops += n;
     else stations += n;
   }
+  const min = minutesOf(r?.duration ? Number.parseFloat(r.duration) : undefined);
+  const parts =
+    transit && min !== undefined
+      ? legParts(r?.legs?.flatMap((l) => l.steps ?? []) ?? [], min, measure.via)
+      : [];
   const eta: LegEta = {
-    min: minutesOf(r?.duration ? Number.parseFloat(r.duration) : undefined),
+    min,
     km: kmOf(r?.distanceMeters),
     ...(stops ? { stops } : {}),
     ...(stations ? { stations } : {}),
+    ...(parts.length ? { parts } : {}),
     source: 'google',
   };
   if (legCache.size >= CACHE_MAX) legCache.delete(legCache.keys().next().value!);

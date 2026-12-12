@@ -20,7 +20,14 @@ export const legKey = (itemId: string, modes: readonly LegMode[], from: Coords, 
 function load(): Store {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Store;
-    return Object.fromEntries(Object.entries(all).filter(([, v]) => Date.now() - v.at < KEEP_MS));
+    return Object.fromEntries(
+      Object.entries(all).filter(
+        ([k, v]) =>
+          Date.now() - v.at < KEEP_MS &&
+          // 수단별 몫(parts)이 없던 예전 조합 측정은 버리고 한 번 더 잰다 (2026-12-12)
+          !(v.eta?.source === 'google' && k.split('|')[1]?.includes('+') && !v.eta.parts),
+      ),
+    );
   } catch {
     return {};
   }
