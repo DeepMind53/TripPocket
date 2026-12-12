@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { AirportNowLines } from '../bookings/AirportNowLines';
 import { DayDistanceLine } from '../itinerary/DayDistanceLine';
 import { RESERVE_LOGO } from '../../domain/reserveLinks';
 import { useTranslation } from '../../i18n';
@@ -773,6 +774,29 @@ ${t('idea.paddedStart', { min: 15 })}`,
       );
     case 'beachSea':
       return info(t('idea.seaSample'), t('sea.waveUv', { m: '1.8', uv: 11 }));
+    case 'airportNow':
+      return (
+        <div className="flex flex-col rounded-card bg-bg-subtle px-3 py-2.5">
+          <span className="text-caption font-semibold text-fg">{t('airportNow.sample')}</span>
+          <AirportNowLines
+            now={{
+              airport: 'ICN',
+              desk: { terminal: 'T1', counter: 'F08-F18', gate: '40' },
+              terminals: [
+                {
+                  terminal: 'T1',
+                  at: '08:40',
+                  gates: [
+                    { gate: '2', side: 'E', waitMin: 12, waitPeople: 60 },
+                    { gate: '3', side: 'E', waitMin: 25, waitPeople: 124 },
+                    { gate: '3', side: 'W', waitMin: 29, waitPeople: 131 },
+                  ],
+                },
+              ],
+            }}
+          />
+        </div>
+      );
     case 'osmHours':
       return info(
         t('idea.osmShow'),

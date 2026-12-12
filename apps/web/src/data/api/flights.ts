@@ -1,3 +1,4 @@
+import type { AirportNow } from '@trippocket/shared';
 import { api } from './client';
 
 /** 편명으로 항공편 불러오기 (서버 routes/flights.ts — AviationStack 무료, 최근 운항 기준) */
@@ -47,5 +48,11 @@ export const flightsApi = {
     return api<AirportReport>(
       `/api/flights/${encodeURIComponent(flightNo.replace(/\s+/g, ''))}/airport?${p}`,
     );
+  },
+  /** 출발 날 공항 지금 정보 (실험실 airportNow, docs/33 §2.1) — 공항 코드와 편명만 보낸다 */
+  now: (airport: string, flightNo?: string) => {
+    const p = new URLSearchParams({ airport });
+    if (flightNo) p.set('flight', flightNo.replace(/\s+/g, ''));
+    return api<AirportNow>(`/api/flights/airport-now?${p}`);
   },
 };

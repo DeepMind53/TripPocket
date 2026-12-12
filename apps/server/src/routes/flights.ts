@@ -1,3 +1,4 @@
+import { isAirportNowAirport } from '@trippocket/shared';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
@@ -11,6 +12,7 @@ import {
   kacSide,
   type AirportSide,
 } from '../services/airportInfo';
+import { airportNow } from '../services/airportNow';
 
 /** 편명으로 항공편 불러오기 (로그인 필요, 사람당 분당 10회) — services/flights.ts (AviationStack + 한국공항공사) */
 export function flightRoutes(app: FastifyInstance, config: Config, db: Db): void {
@@ -97,6 +99,29 @@ export function flightRoutes(app: FastifyInstance, config: Config, db: Db): void
       ]);
       reply.header('cache-control', 'no-store');
       return { checkedAt: new Date().toISOString(), dep, arr };
+    },
+  );
+
+  // 출발 날 공항 지금 정보 (docs/33 §2.1 K1, 실험실 airportNow, 2026-12-12): 인천 출국장 대기·편명별 카운터,
+  // 한국공항공사 소요시간·혼잡도. 공항 코드와 편명만 받는다. 값은 서버가 2~10분만 보관
+  app.get<{ Querystring: { airport?: string; flight?: string } }>(
+    '/api/flights/airport-now',
+    { preHandler: requireUser(db), config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      const key = config.DATA_GO_KR_KEY;
+      const airport = (req.query.airport ?? '').toUpperCase();
+      const flight = req.query.flight?.replace(/\s+/g, '').toUpperCase() || undefined;
+      if (!isAirportNowAirport(airport) || (flight && !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight)))
+        return reply.code(400).send({ error: 'bad_request' });
+      if (!key) return reply.code(503).send({ error: 'not_configured' });
+      try {
+        const now = await airportNow(key, airport, flight);
+        reply.header('cache-control', 'no-store');
+        return now;
+      } catch (e) {
+        req.log.warn({ err: String(e) }, 'airport now failed');
+        return reply.code(503).send({ error: 'unavailable' });
+      }
     },
   );
 }

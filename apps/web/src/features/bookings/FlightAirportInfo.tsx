@@ -7,6 +7,8 @@ import { saveFlightAirport, useFlightAirport } from '../../data/flightAirportSto
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { toast } from '../../shared/ui';
+import { AirportNowLines } from './AirportNowLines';
+import { useAirportNow } from './useAirportNow';
 
 /** 공공데이터포털로 정보를 받는 국내 공항 (인천 + 한국공항공사 14곳) */
 const KOREAN_AIRPORTS = new Set([
@@ -43,6 +45,8 @@ export function FlightAirportInfo({ booking: b }: { booking: Booking }) {
   const from = code(b.start.place);
   const to = code(b.end?.place);
   const domestic = [from, to].filter((c): c is string => !!c && KOREAN_AIRPORTS.has(c));
+  // 실험실 "출발 날 공항 지금": 출발 날에만 출국장 대기·소요시간 (오프라인이면 숨김)
+  const now = useAirportNow(from, flightNo, b.start.date);
   if (!flightNo || domestic.length === 0) return null;
   // 편명·날짜가 바뀌었으면 예전 확인 결과는 보여 주지 않는다
   const report = saved && saved.flightNo === flightNo && saved.date === b.start.date ? saved : null;
@@ -116,6 +120,7 @@ export function FlightAirportInfo({ booking: b }: { booking: Booking }) {
             {t('flightAirport.hint')}
           </p>
         )}
+        {now && <AirportNowLines now={now} />}
       </div>
       {/* 확인 시각·재확인 안내는 버튼 바로 아래에 짧게 (사용자 요청 2026-11-03) */}
       <span className="flex shrink-0 flex-col items-end">
