@@ -5,6 +5,7 @@ import {
   currentItemId,
   dayText,
   dayLegs,
+  isAirItem,
   legSources,
   routePoints,
   stationEnds,
@@ -292,6 +293,27 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     expect(m.get('flight')).toEqual({ from: A, to: CJJ });
     expect(m.has('arrive')).toBe(false);
     expect(m.get('hotel')).toEqual({ from: TPE, to: HOTEL });
+
+    // 일행이 다른 비행기: 비행·공항 도착끼리는 구간 없음, 마지막 도착 공항 → 다음 장소만 (2026-12-13)
+    const flight2: It = { ...flight, id: 'flight2', bookingId: 'fl2' };
+    const arrive2: It = {
+      ...arrive,
+      id: 'arrive2',
+      bookingId: 'fl2',
+      place: { name: 'x', coords: HOTEL },
+    };
+    const m2 = dayLegs(
+      [place('home', A), flight, flight2, arrive, arrive2, place('hotel', TPE)],
+      () => null,
+    );
+    expect(m2.get('flight')).toEqual({ from: A, to: CJJ });
+    expect(m2.has('flight2')).toBe(false);
+    expect(m2.has('arrive')).toBe(false);
+    expect(m2.has('arrive2')).toBe(false);
+    expect(m2.get('hotel')).toEqual({ from: HOTEL, to: TPE });
+    expect(isAirItem(flight)).toBe(true);
+    expect(isAirItem(arrive)).toBe(true);
+    expect(isAirItem(place('p', A))).toBe(false);
   });
 
   it('지도·동선 점: 출발역 다음에 도착역', () => {

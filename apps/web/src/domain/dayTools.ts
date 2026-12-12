@@ -75,30 +75,45 @@ export interface Leg {
  * 장소 사이 구간 (일정 id → 그 일정으로 오는 구간). legSources에 역·터미널 예약을 더한 것 (2026-12-03):
  * 이전 장소 → 출발역, 도착역 → 다음 장소. 도착역을 모르면 다음 장소 구간은 없다 (그 사이는 기차로 이동)
  */
+/** 항공 일정(비행 구간 또는 공항 도착) — 이것끼리는 이동 수단이 필요 없다 (사용자 요청 2026-12-13) */
+export function isAirItem(i: Pick<ItineraryItem, 'kind' | 'transport' | 'bookingId'>): boolean {
+  return (
+    i.transport?.mode === 'flight' || (i.kind === 'transport' && !!i.bookingId && !i.transport)
+  );
+}
+
 export function dayLegs<
   T extends Pick<ItineraryItem, 'id' | 'kind' | 'place' | 'transport' | 'bookingId'>,
 >(items: readonly T[], endsOf: (item: T) => StationEnds | null): Map<string, Leg> {
   const out = new Map<string, Leg>();
   // 앞에서 나온 곳 (null = 기차로 이동 중이라 모름)
   let prev: Coords | null | undefined;
+  // 바로 앞(메모 빼고)이 비행·공항 도착이었나 — 일행이 다른 비행기를 타면 표가 여럿 이어진다 (2026-12-13)
+  let prevAir = false;
   for (const i of items) {
     const ends = endsOf(i);
     if (ends) {
       if (prev && ends.enter) out.set(i.id, { from: prev, to: ends.enter });
       prev = ends.exit ?? null;
+      prevAir = false;
       continue;
     }
-    // 비행: 앞 장소 → 출발 공항까지, 그 뒤는 하늘이라 끊는다 (다음 구간은 도착 공항부터)
+    // 비행: 앞 장소 → 출발 공항까지 (귀국 날 장소 → 공항), 그 뒤는 하늘이라 끊는다 (다음 구간은 도착 공항부터).
+    // 비행·도착 다음 비행이면 구간 없음
     if (i.transport?.mode === 'flight') {
       const at = i.place?.coords;
-      if (prev && at) out.set(i.id, { from: prev, to: at });
+      if (prev && at && !prevAir) out.set(i.id, { from: prev, to: at });
       prev = null;
+      prevAir = true;
       continue;
     }
     if (!isStop(i)) continue;
     const here = i.place!.coords!;
-    if (prev) out.set(i.id, { from: prev, to: here });
+    // 공항 도착끼리는 구간 없음 — 여행 가는 날은 마지막 도착 공항 → 다음 장소만
+    const air = isAirItem(i);
+    if (prev && !(air && prevAir)) out.set(i.id, { from: prev, to: here });
     prev = here;
+    prevAir = air;
   }
   return out;
 }

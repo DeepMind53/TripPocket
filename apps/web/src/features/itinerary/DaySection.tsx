@@ -40,6 +40,7 @@ import {
   pastItemIds,
   visitableItemIds,
   FAR_LEG_KM,
+  isAirItem,
 } from '../../domain/dayTools';
 import { DayMiniMap } from './DayMiniMap';
 import { type Visit } from '../../domain/visit';
@@ -753,9 +754,11 @@ export const DaySection = memo(function DaySection({
                 {/* 일정 사이 이동 수단 [?] — 고른 값은 다음 일정에 (사용자 요청 2026-12-06), 거리는 설정 "다음 장소까지 거리" */}
                 {/* 메모는 위치가 없어 앞뒤에 이동 수단 줄을 두지 않는다 (사용자 요청 2026-12-11).
                     장소 → 메모 → 장소면 그 사이 구간 한 줄만 다음 장소 바로 위에 */}
+                {/* 비행·공항 도착끼리는 이동 수단이 필요 없다 (일행이 다른 비행기, 사용자 요청 2026-12-13) */}
                 {items[i + 1] &&
                   items[i + 1]!.kind !== 'note' &&
-                  items.slice(0, i + 1).some((x) => x.kind !== 'note') && (
+                  items.slice(0, i + 1).some((x) => x.kind !== 'note') &&
+                  !(isAirItem(items[prevStop(i)]!) && isAirItem(items[i + 1]!)) && (
                     <LegLine
                       leg={allLegs.get(items[i + 1]!.id)}
                       modes={legModesOf(items[i + 1]!)}
