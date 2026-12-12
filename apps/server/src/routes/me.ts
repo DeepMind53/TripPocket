@@ -1,4 +1,4 @@
-import { handOverOwnedTrips } from '../repositories/ownerHandover';
+import { deleteUserData } from '../repositories/userDelete';
 import type { FastifyInstance } from 'fastify';
 import { mergePlanSeen, normalizeNickname, parseSettings, pickSynced } from '@trippocket/shared';
 import type { Db } from '../db/database';
@@ -238,18 +238,10 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
   app.delete('/api/me', auth, async (req, reply) => {
     const userId = req.user!.userId;
     // 올린 예약 문서 파일도 (docs/20 G2) — DB에서 지운 것이 확정된 뒤에 파일을 지운다 (되돌리면 파일만 사라지지 않게)
-    const files = (
-      db.prepare('SELECT id FROM attachments WHERE owner_user_id = ?').all(userId) as {
-        id: string;
-      }[]
-    ).map((r) => r.id);
+    let files: string[];
     db.exec('BEGIN');
     try {
-      db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(userId);
-      // 함께 쓰던 여행은 먼저 들어온 편집 일행에게 넘긴다 (docs/35 A7)
-      handOverOwnedTrips(db, userId);
-      db.prepare('DELETE FROM records WHERE owner_user_id = ?').run(userId);
-      db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+      files = deleteUserData(db, userId);
       // 관리자가 탈퇴하면 가장 먼저 가입한 사람이 관리자를 이어받는다 (관리자가 없어지지 않게)
       // (관리자 고정 목록이 있으면 넘기지 않는다 — 목록 밖 사람은 관리자가 될 수 없음)
       if (fixedAdmins(config).length === 0)

@@ -380,6 +380,46 @@ describe('사용자 관리 (관리자 승인)', () => {
     expect((await loginMember()).sid).toBeTruthy();
   });
 
+  it('삭제: 사용 중지된 사용자만, 지우면 다시 가입 요청부터 (2026-12-12)', async () => {
+    const owner = await login('kakao');
+    await login('google');
+    await api('POST', '/api/admin/requests/google%3AG-3/approve', owner.sid);
+    const user = await login('google');
+    const userId = (await api('GET', '/api/me', user.sid)).json().id as string;
+    // 사용 중인 사람은 바로 지울 수 없다
+    expect((await api('DELETE', `/api/admin/users/${userId}`, owner.sid)).statusCode).toBe(409);
+    await api('POST', `/api/admin/users/${userId}/disable`, owner.sid);
+    expect((await api('DELETE', `/api/admin/users/${userId}`, owner.sid)).statusCode).toBe(200);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM users WHERE id = ?').get(userId)).toEqual({
+      n: 0,
+    });
+    expect(
+      db.prepare("SELECT COUNT(*) AS n FROM oauth_accounts WHERE provider_user_id = 'G-3'").get(),
+    ).toEqual({ n: 0 });
+    expect(
+      db.prepare("SELECT action FROM audit_log WHERE action = 'user_deleted'").get(),
+    ).toBeTruthy();
+    // 다시 로그인하면 들어오지 못하고 새 가입 요청이 된다
+    const again = await login('google');
+    expect(again.sid).toBeUndefined();
+    expect(String(again.res.headers.location)).toContain('error=pending');
+    expect((await list(owner.sid)).requests[0]).toMatchObject({
+      id: 'google:G-3',
+      status: 'pending',
+    });
+    expect((await api('DELETE', `/api/admin/users/${userId}`, owner.sid)).statusCode).toBe(404);
+  });
+
+  it('삭제 권한: 로그인 안 했으면 401, 관리자가 아니면 403, 관리자 자신은 400', async () => {
+    const owner = await login('kakao');
+    const member = await loginMember();
+    const ownerId = (await api('GET', '/api/me', owner.sid)).json().id as string;
+    const memberId = (await api('GET', '/api/me', member.sid)).json().id as string;
+    expect((await api('DELETE', `/api/admin/users/${memberId}`)).statusCode).toBe(401);
+    expect((await api('DELETE', `/api/admin/users/${ownerId}`, member.sid)).statusCode).toBe(403);
+    expect((await api('DELETE', `/api/admin/users/${ownerId}`, owner.sid)).statusCode).toBe(400);
+  });
+
   it('관리자가 아니면 403, 로그인 안 했으면 401, 관리자 자신은 중지 불가', async () => {
     const owner = await login('kakao');
     const member = await loginMember();

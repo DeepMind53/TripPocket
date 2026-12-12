@@ -92,6 +92,39 @@ describe('사용자 관리', () => {
     expect(within(self).queryByRole('button')).toBeNull();
   });
 
+  it('사용 중지된 사용자는 한 번 더 묻고 삭제 (2026-12-12)', async () => {
+    const calls: string[] = [];
+    let gone = false;
+    const paused = { id: 'u3', nickname: '모르는 사람', status: 'disabled', isAdmin: false };
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === '/api/me') return Response.json(admin);
+      if (url === '/api/admin/users')
+        return Response.json({
+          requests: [],
+          users: [
+            { ...admin, status: 'active', lastSeenAt: null },
+            ...(gone ? [] : [{ ...paused, createdAt: '', providers: ['kakao'], lastSeenAt: null }]),
+          ],
+        });
+      if (init?.method === 'DELETE') {
+        gone = true;
+        return Response.json({ ok: true });
+      }
+      return Response.json({ error: 'not_found' }, { status: 404 });
+    });
+    const user = userEvent.setup();
+    renderAt('/me');
+    await user.click(await screen.findByRole('link', { name: '사용자 관리' }));
+    const row = (await screen.findByText('모르는 사람')).closest('li')!;
+    await user.click(within(row).getByRole('button', { name: '삭제' }));
+    const dialog = await screen.findByRole('dialog', { name: '모르는 사람 님을 삭제할까요?' });
+    expect(dialog).toHaveTextContent('가입 요청부터');
+    await user.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(calls).toContain('DELETE /api/admin/users/u3'));
+    await waitFor(() => expect(screen.queryByText('모르는 사람')).toBeNull());
+  });
+
   it('거절한 요청은 오른쪽 X로 지운다 (2026-11-03)', async () => {
     const calls: string[] = [];
     let removed = false;

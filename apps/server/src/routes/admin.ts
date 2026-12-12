@@ -1,6 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { uuidv7 } from '@trippocket/shared';
 import type { Db } from '../db/database';
+import type { Config } from '../config';
+import { deleteUserData } from '../repositories/userDelete';
+import { attachmentsDir, removeFiles } from '../services/attachments';
 import { requireUser } from '../auth/session';
 import { audit } from './auth';
 import { revoke } from './reviews';
@@ -28,7 +31,7 @@ function splitRequestId(id: string): [string, string] | null {
  * 사용자 관리 (관리자 = 첫 계정): 가입 요청 승인·거절, 사용 중지·다시 허용.
  * 승인하면 그 자리에서 계정을 만들어 두고, 그 사람이 다시 로그인하면 바로 쓸 수 있다
  */
-export function adminRoutes(app: FastifyInstance, db: Db): void {
+export function adminRoutes(app: FastifyInstance, db: Db, config: Config): void {
   const admin = { preHandler: requireAdmin(db) };
 
   app.get('/api/admin/users', admin, async () => {
@@ -182,6 +185,29 @@ export function adminRoutes(app: FastifyInstance, db: Db): void {
     const res = db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(req.params.id);
     if (res.changes === 0) return reply.code(404).send({ error: 'not_found' });
     audit(db, req.user!.userId, 'user_enabled', req.params.id);
+    return { ok: true };
+  });
+
+  // 삭제: 사용 중지된 사용자만 (사용자 요청 2026-12-12). 서버 데이터·로그인 연결을 지우므로
+  // 그 사람은 다시 로그인하면 새 가입 요청부터 해야 한다. 함께 쓰던 여행은 탈퇴처럼 일행에게 넘긴다
+  app.delete<{ Params: { id: string } }>('/api/admin/users/:id', admin, async (req, reply) => {
+    const target = db
+      .prepare('SELECT is_admin, status FROM users WHERE id = ?')
+      .get(req.params.id) as { is_admin: number; status: string } | undefined;
+    if (!target) return reply.code(404).send({ error: 'not_found' });
+    if (target.is_admin) return reply.code(400).send({ error: 'admin' });
+    if (target.status !== 'disabled') return reply.code(409).send({ error: 'not_disabled' });
+    let files: string[];
+    db.exec('BEGIN');
+    try {
+      files = deleteUserData(db, req.params.id);
+      audit(db, req.user!.userId, 'user_deleted', req.params.id);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+    removeFiles(attachmentsDir(config.DATA_DIR), files);
     return { ok: true };
   });
 

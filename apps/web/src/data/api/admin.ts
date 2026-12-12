@@ -34,6 +34,8 @@ export const adminApi = {
   remove: (id: string) => api(`/api/admin/requests/${enc(id)}`, { method: 'DELETE' }),
   disable: (userId: string) => post(`/api/admin/users/${enc(userId)}/disable`),
   enable: (userId: string) => post(`/api/admin/users/${enc(userId)}/enable`),
+  /** 사용 중지된 사용자만 — 지우면 다시 가입 요청부터 */
+  removeUser: (userId: string) => api(`/api/admin/users/${enc(userId)}`, { method: 'DELETE' }),
   observe: (userId: string, on: boolean) =>
     api(`/api/admin/users/${enc(userId)}/observe`, {
       method: 'POST',

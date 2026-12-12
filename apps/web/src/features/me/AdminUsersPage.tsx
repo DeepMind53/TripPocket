@@ -9,7 +9,7 @@ import { confirmAction } from '../../shared/ui/confirmStore';
 
 type Data = { requests: JoinRequest[]; users: ManagedUser[] };
 
-/** 사용자 관리 (관리자만): 가입 요청 승인·거절, 사용 중지·다시 허용, 관찰 켜기·끄기 (ADR-0015) */
+/** 사용자 관리 (관리자만): 가입 요청 승인·거절, 사용 중지·다시 허용·삭제, 관찰 켜기·끄기 (ADR-0015) */
 export function AdminUsersPage() {
   const { t } = useTranslation();
   const isAdmin = useAuth((s) => s.me?.isAdmin === true);
@@ -136,15 +136,40 @@ export function AdminUsersPage() {
             )}
             {!u.isAdmin &&
               (u.status === 'disabled' ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  loading={busy === u.id}
-                  disabled={busy !== null}
-                  onClick={() => void act(u.id, () => adminApi.enable(u.id), t('admin.enabled'))}
-                >
-                  {t('admin.enable')}
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={busy === u.id}
+                    disabled={busy !== null}
+                    onClick={() => void act(u.id, () => adminApi.enable(u.id), t('admin.enabled'))}
+                  >
+                    {t('admin.enable')}
+                  </Button>
+                  {/* 삭제 (2026-12-12): 사용 중지된 사람만, 되돌릴 수 없어 한 번 더 묻는다 */}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={busy === `d:${u.id}`}
+                    disabled={busy !== null}
+                    onClick={() =>
+                      void (async () => {
+                        if (
+                          !(await confirmAction({
+                            title: t('admin.removeTitle', { name: u.nickname }),
+                            message: t('admin.removeConfirm'),
+                            ok: t('admin.remove'),
+                            danger: true,
+                          }))
+                        )
+                          return;
+                        await act(`d:${u.id}`, () => adminApi.removeUser(u.id), t('admin.removed'));
+                      })()
+                    }
+                  >
+                    {t('admin.remove')}
+                  </Button>
+                </>
               ) : (
                 <Button
                   size="sm"

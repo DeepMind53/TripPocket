@@ -128,7 +128,7 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
 
   authRoutes(app, config, db);
   meRoutes(app, db, config);
-  adminRoutes(app, db);
+  adminRoutes(app, db, config);
   usageRoutes(app, db);
   syncRoutes(app, db);
   statsRoutes(app, db);
