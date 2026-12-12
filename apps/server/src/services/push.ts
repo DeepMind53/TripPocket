@@ -1,5 +1,6 @@
 import { DEFAULT_PUSH_PREFS, PUSH_KINDS, type PushKind, type PushPrefs } from '@trippocket/shared';
-import webpush from 'web-push';
+// web-push 4.0은 기본 내보내기가 없다 (ESM, 2026-12-13) — 이름으로 가져온다
+import * as webpush from 'web-push';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
 import { apiAllowed, trackApi } from './apiUsage';
