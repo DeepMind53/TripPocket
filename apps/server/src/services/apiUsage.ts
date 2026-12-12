@@ -61,7 +61,9 @@ export type ApiId =
   | 'jma'
   | 'nws'
   | 'cwa'
-  | 'eccc';
+  | 'eccc'
+  | 'hko'
+  | 'meteoalarm';
 
 type Tz = 'UTC' | 'America/Los_Angeles' | 'Asia/Seoul';
 
@@ -211,6 +213,9 @@ export const APIS: readonly ApiDef[] = [
   { id: 'cwa', group: 'free', tz: 'UTC' },
   // 캐나다 환경부 경보 (api.weather.gc.ca): 키·공식 한도 없음 → 기록만
   { id: 'eccc', group: 'free', tz: 'UTC' },
+  // 홍콩 천문대 오픈데이터·유럽 MeteoAlarm 피드 (docs/34 §4.1·4.2): 키·공식 한도 없음 → 기록만
+  { id: 'hko', group: 'free', tz: 'UTC' },
+  { id: 'meteoalarm', group: 'free', tz: 'UTC' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

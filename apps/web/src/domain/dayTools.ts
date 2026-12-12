@@ -5,6 +5,7 @@ import {
   type Coords,
   type ItineraryItem,
   type LegMode,
+  type LegPart,
 } from '@trippocket/shared';
 import { legModesOf } from './legModes';
 
@@ -258,6 +259,8 @@ export function dayDistance<
 >(
   items: readonly T[],
   endsOf: (item: T) => StationEnds | null,
+  /** 대중교통 조합으로 잰 구간의 수단별 몫 (2026-12-12) — 있으면 "대중교통" 한 칸 대신 수단마다 */
+  partsOf?: (item: T, leg: Leg) => readonly LegPart[] | undefined,
 ): { byMode: Partial<Record<LegBucket, number>>; walkKm: number } {
   const byMode: Partial<Record<LegBucket, number>> = {};
   const add = (k: LegBucket, km: number) => {
@@ -268,7 +271,13 @@ export function dayDistance<
     const km = distanceKm(leg.from, leg.to);
     const it = byId.get(id);
     const modes = it ? legModesOf(it) : [];
-    // 대중교통 여러 개(버스+지하철 등)는 "대중교통" 한 칸으로 (2026-12-07)
+    // 대중교통 여러 개(버스+지하철 등): 잰 길이 있으면 실제로 탄 수단마다 나눠 (사용자 요청 2026-12-12),
+    // 아직 안 쟀으면 "대중교통" 한 칸에 직선거리 (2026-12-07)
+    const parts = it && modes.length > 1 ? partsOf?.(it, leg) : undefined;
+    if (parts?.length) {
+      for (const p of parts) add(p.mode, p.km);
+      continue;
+    }
     const mode: LegBucket | undefined = modes.length > 1 ? 'transit' : modes[0];
     if (mode === 'none') continue;
     if (!mode || mode === 'walk') {
@@ -296,6 +305,7 @@ export function dayModeMinutes<
   items: readonly T[],
   endsOf: (item: T) => StationEnds | null,
   minOf: (item: T, leg: Leg) => number | undefined,
+  partsOf?: (item: T, leg: Leg) => readonly LegPart[] | undefined,
 ): Partial<Record<LegBucket, number | null>> {
   const out: Partial<Record<LegBucket, number | null>> = {};
   const add = (k: LegBucket, min: number | undefined) => {
@@ -308,6 +318,12 @@ export function dayModeMinutes<
     const it = byId.get(id);
     if (!it || km < 0.05) continue;
     const modes = legModesOf(it);
+    // 조합으로 잰 길은 수단마다 (dayDistance와 같게)
+    const parts = modes.length > 1 ? partsOf?.(it, leg) : undefined;
+    if (parts?.length) {
+      for (const p of parts) add(p.mode, p.min);
+      continue;
+    }
     const mode: LegBucket | undefined = modes.length > 1 ? 'transit' : modes[0];
     if (mode === 'none') continue;
     if (!mode || mode === 'walk') {

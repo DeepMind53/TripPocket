@@ -115,6 +115,7 @@ export {
   TRANSIT_LEG_MODES,
   type Coords,
   type LegEta,
+  type LegPart,
   type LegMeasure,
   type RouteEta,
 } from './places/route';

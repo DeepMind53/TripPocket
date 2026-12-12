@@ -374,6 +374,18 @@ export const DATA_SOURCES: { name: string; use: string; license: string; url: st
     url: 'https://open.canada.ca/en/open-government-licence-canada',
   },
   {
+    name: '홍콩 천문대 (Hong Kong Observatory)',
+    use: '홍콩 태풍 신호·폭우 경보',
+    license: '홍콩 정부 오픈데이터 이용 조건 (출처 표기)',
+    url: 'https://data.weather.gov.hk/',
+  },
+  {
+    name: 'MeteoAlarm (EUMETNET)',
+    use: '유럽 나라 기상 특보',
+    license: 'MeteoAlarm 이용 조건 (출처 표기)',
+    url: 'https://meteoalarm.org/',
+  },
+  {
     name: '외교부 해외안전여행 · 각국 정부·관광청 공식 안내',
     use: '나라별 입국 준비·긴급 연락처·여행 이벤트 (앱에 포함, 확인 날짜 표시)',
     license: '공공 정보',

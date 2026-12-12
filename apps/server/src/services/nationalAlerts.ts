@@ -8,6 +8,8 @@ import { guardApi, trackApi, type ApiId } from './apiUsage';
  * - 대만 중앙기상서(W-C0033-001): 현·시별 특보 → 같은 특보끼리 묶어 지역 목록
  * - 미국 기상청(api.weather.gov): 목적지 좌표 지점 경보 (괌·사이판은 지역 코드로)
  * - 캐나다 환경부(api.weather.gc.ca, Open Government Licence – Canada): 목적지 주변 경보
+ * - 홍콩 천문대(warnsum): 태풍 신호·폭우 경보 등 (docs/34 §4.1)
+ * - 유럽 MeteoAlarm(나라 피드): 노랑 이상 특보, 종류·등급마다 지역 목록 (docs/34 §4.2)
  * - 일본 기상청(bosai r8, 2026-05 새 체계): 목적지에서 가까운 대표 관측소의 1차 세분 구역 경보·주의보
  *   새 체계 코드표가 공개되지 않아 아는 코드만 이름을 붙이고, 발표 요약(headline) 원문을 함께 보여 준다
  * 목적지 좌표는 도시 좌표를 약 10km로 줄인 것 — 사용자 현재 위치가 아니며 저장하지 않는다
@@ -396,8 +398,235 @@ async function fetchJma(point: [number, number]): Promise<DestinationAlert[]> {
   return parseJma(map, best.class10);
 }
 
+// ── 홍콩 천문대 (docs/34 §4.1 HK2) ──
+/** 신호·경보 코드 → 한국어 이름·등급. 모르는 코드는 원문 이름, info */
+const HKO_CODE: Record<string, [string, AlertLevel]> = {
+  TC1: ['1호 태풍 신호', 'info'],
+  TC3: ['3호 강풍 신호', 'orange'],
+  TC8NE: ['8호 폭풍 신호(북동)', 'red'],
+  TC8SE: ['8호 폭풍 신호(남동)', 'red'],
+  TC8NW: ['8호 폭풍 신호(북서)', 'red'],
+  TC8SW: ['8호 폭풍 신호(남서)', 'red'],
+  TC9: ['9호 폭풍 신호', 'red'],
+  TC10: ['10호 허리케인 신호', 'red'],
+  WRAINA: ['황색 폭우 경보', 'info'],
+  WRAINR: ['적색 폭우 경보', 'orange'],
+  WRAINB: ['흑색 폭우 경보', 'red'],
+  WTS: ['뇌우 경보', 'info'],
+  WL: ['산사태 경보', 'orange'],
+  WTMW: ['쓰나미 경보', 'red'],
+  WHOT: ['혹서 경보', 'info'],
+  WCOLD: ['한랭 경보', 'info'],
+  WMSGNL: ['강한 몬순 신호', 'info'],
+  WFROST: ['서리 경보', 'info'],
+  WFIREY: ['황색 화재 위험 경보', 'info'],
+  WFIRER: ['적색 화재 위험 경보', 'info'],
+  WFNTSA: ['신계 북부 홍수 특별 공지', 'orange'],
+};
+
+interface HkoWarn {
+  name?: string;
+  code?: string;
+  actionCode?: string;
+  issueTime?: string;
+  expireTime?: string;
+}
+
+/** warnsum: 지금 발효 중인 경보마다 하나 (해제·취소는 뺀다). 빈 객체 = 경보 없음 */
+export function parseHko(raw: unknown): DestinationAlert[] {
+  const map = (raw && typeof raw === 'object' ? raw : {}) as Record<string, HkoWarn>;
+  return Object.entries(map).flatMap(([type, w]): DestinationAlert[] => {
+    if (!w || typeof w !== 'object' || w.actionCode === 'CANCEL') return [];
+    const code = w.code || type;
+    const known = HKO_CODE[code];
+    const name = known?.[0] ?? w.name ?? code;
+    return [
+      {
+        // 재발표(EXTEND·REISSUE)에도 같은 경보면 같은 id
+        id: `hko-${code}`,
+        country: 'HK',
+        kind: code.startsWith('TC') ? 'cyclone' : 'weather',
+        level: known?.[1] ?? 'info',
+        title: w.name ?? name,
+        names: [name],
+        from: w.issueTime,
+        until: w.expireTime,
+        source: 'hko',
+        url: link('HK'),
+      },
+    ];
+  });
+}
+
+const fetchHko = () =>
+  cached('hko', 10 * MIN, async () =>
+    parseHko(
+      await getJson(
+        'hko',
+        'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=en',
+      ),
+    ),
+  );
+
+// ── 유럽 MeteoAlarm (docs/34 §4.2 EU1) ──
+/** 나라 코드 → 피드 이름 (feeds.meteoalarm.org/api/v1/warnings/feeds-<이름>) */
+export const METEOALARM_FEEDS: Readonly<Record<string, string>> = {
+  AT: 'austria',
+  BE: 'belgium',
+  BA: 'bosnia-herzegovina',
+  BG: 'bulgaria',
+  HR: 'croatia',
+  CY: 'cyprus',
+  CZ: 'czechia',
+  DK: 'denmark',
+  EE: 'estonia',
+  FI: 'finland',
+  FR: 'france',
+  DE: 'germany',
+  GR: 'greece',
+  HU: 'hungary',
+  IS: 'iceland',
+  IE: 'ireland',
+  IT: 'italy',
+  LV: 'latvia',
+  LT: 'lithuania',
+  LU: 'luxembourg',
+  MT: 'malta',
+  MD: 'moldova',
+  ME: 'montenegro',
+  NL: 'netherlands',
+  MK: 'republic-of-north-macedonia',
+  NO: 'norway',
+  PL: 'poland',
+  PT: 'portugal',
+  RO: 'romania',
+  RS: 'serbia',
+  SK: 'slovakia',
+  SI: 'slovenia',
+  ES: 'spain',
+  SE: 'sweden',
+  CH: 'switzerland',
+  GB: 'united-kingdom',
+};
+
+/** awareness_type 번호 → 한국어 */
+const MA_TYPE: Record<string, string> = {
+  '1': '강풍',
+  '2': '눈·결빙',
+  '3': '뇌우',
+  '4': '안개',
+  '5': '폭염',
+  '6': '한파',
+  '7': '높은 파도',
+  '8': '산불 위험',
+  '9': '눈사태',
+  '10': '호우',
+  '12': '홍수',
+  '13': '호우·홍수',
+};
+/** awareness_level: 2 노랑 → info(날씨 화면 안에서만), 3 주황, 4 빨강. 1 초록(없음)은 뺀다 (§9 Q2 사용자 결정) */
+const MA_LEVEL: Record<string, [AlertLevel, string]> = {
+  '2': ['info', '노랑'],
+  '3': ['orange', '주황'],
+  '4': ['red', '빨강'],
+};
+
+interface MaInfo {
+  language?: string;
+  event?: string;
+  headline?: string;
+  onset?: string;
+  expires?: string;
+
+  area?: { areaDesc?: string }[];
+  parameter?: { valueName?: string; value?: string }[];
+}
+
+/**
+ * 나라 피드 → 지금 유효한 노랑 이상 특보. 같은 종류·등급은 하나로 묶고 지역 목록을 붙인다 (대만과 같게).
+ * 지역 경계(폴리곤)가 피드에 없어 목적지 지역만 고르지는 못한다 — 나라 전체에서 지역 이름을 보여 준다
+ */
+export function parseMeteoalarm(
+  raw: unknown,
+  country: string,
+  now = Date.now(),
+): DestinationAlert[] {
+  const warnings = ((raw as { warnings?: unknown[] })?.warnings ?? []) as {
+    alert?: { msgType?: string; info?: MaInfo[] };
+  }[];
+  const groups = new Map<
+    string,
+    {
+      level: AlertLevel;
+      name: string;
+      title: string;
+      areas: Set<string>;
+      from?: string;
+      until?: string;
+    }
+  >();
+  for (const w of warnings) {
+    if (w.alert?.msgType === 'Cancel') continue;
+    const infos = w.alert?.info ?? [];
+    const info = infos.find((i) => i.language?.startsWith('en')) ?? infos[0];
+    if (!info) continue;
+    if (info.expires && Date.parse(info.expires) <= now) continue;
+    const param = (n: string) =>
+      info.parameter
+        ?.find((p) => p.valueName === n)
+        ?.value?.split(';')[0]
+        ?.trim() ?? '';
+    const lv = MA_LEVEL[param('awareness_level')];
+    if (!lv) continue;
+    const type = param('awareness_type');
+    const kind = MA_TYPE[type] ?? info.event ?? '';
+    const key = `${type}-${lv[0]}`;
+    const g = groups.get(key) ?? {
+      level: lv[0],
+      name: `${kind} (${lv[1]} 경보)`,
+      title: info.headline ?? info.event ?? kind,
+      areas: new Set<string>(),
+    };
+    for (const a of info.area ?? []) if (a.areaDesc) g.areas.add(a.areaDesc);
+    if (info.onset && (!g.from || info.onset < g.from)) g.from = info.onset;
+    if (info.expires && (!g.until || info.expires > g.until)) g.until = info.expires;
+    groups.set(key, g);
+  }
+  const rank = { red: 0, orange: 1, info: 2 } as const;
+  return [...groups.entries()]
+    .sort(([, a], [, b]) => rank[a.level] - rank[b.level])
+    .map(([key, g]) => {
+      const areas = [...g.areas];
+      return {
+        id: `ma-${country}-${key}`,
+        country,
+        kind: 'weather' as const,
+        level: g.level,
+        title: g.title,
+        names: [g.name],
+        // 지역이 많으면 앞 6곳 + "외 N곳"
+        area:
+          areas.length > 6
+            ? `${areas.slice(0, 6).join(', ')} 외 ${areas.length - 6}곳`
+            : areas.join(', '),
+        from: g.from,
+        until: g.until,
+        source: 'meteoalarm' as const,
+        url: 'https://meteoalarm.org/',
+      };
+    });
+}
+
+const fetchMeteoalarm = (country: string, feed: string) =>
+  cached(`ma-${feed}`, 30 * MIN, async () =>
+    parseMeteoalarm(
+      await getJson('meteoalarm', `https://feeds.meteoalarm.org/api/v1/warnings/feeds-${feed}`),
+      country,
+    ),
+  );
+
 // ── 묶기 ──
-export type NationalSource = 'jma' | 'kma' | 'nws' | 'cwa' | 'eccc';
+export type NationalSource = 'jma' | 'kma' | 'nws' | 'cwa' | 'eccc' | 'hko' | 'meteoalarm';
 
 export interface NationalKeys {
   dataGoKr?: string | undefined;
@@ -429,6 +658,11 @@ export async function nationalAlerts(
     for (const p of (points.get('CA') ?? []).slice(0, 3)) jobs.push(['eccc', fetchEccc(p)]);
   if (want.has('JP'))
     for (const p of (points.get('JP') ?? []).slice(0, 3)) jobs.push(['jma', fetchJma(p)]);
+  if (want.has('HK')) jobs.push(['hko', fetchHko()]);
+  for (const c of want) {
+    const feed = METEOALARM_FEEDS[c];
+    if (feed) jobs.push(['meteoalarm', fetchMeteoalarm(c, feed)]);
+  }
 
   const settled = await Promise.allSettled(jobs.map(([, p]) => p));
   const seen = new Set<string>();

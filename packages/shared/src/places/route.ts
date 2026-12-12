@@ -52,8 +52,19 @@ export interface LegEta {
   stops?: number | undefined;
   stations?: number | undefined;
   source: 'google' | 'osm';
+  /**
+   * 대중교통으로 잰 길의 수단별 몫 (Google 단계 정보, 2026-12-12 사용자 요청): 버스 3km·지하철 10km처럼
+   * 하루 이동 거리에서 수단마다 나눠 더한다. 갈아타며 걷는 길은 walk. 기다리는 시간은 가장 오래 탄 수단에
+   */
+  parts?: LegPart[] | undefined;
   /** 오늘 남은 측정 수 (한 사람 하루 50번, 길 조회와 따로) */
   left?: number | undefined;
+}
+
+export interface LegPart {
+  mode: 'walk' | (typeof TRANSIT_LEG_MODES)[number];
+  km: number;
+  min: number;
 }
 
 /** 어떻게 잴지: 걷기·자전거·차 / 대중교통(고른 종류만) / 재지 않음(비행기·기타·없음, 섞인 조합) */

@@ -5,6 +5,8 @@ import {
   parseCwa,
   parseJma,
   parseKma,
+  parseHko,
+  parseMeteoalarm,
   parseNws,
 } from '../src/services/nationalAlerts';
 
@@ -149,5 +151,108 @@ describe('캐나다', () => {
       ['Frost (advisory)', 'info', 'Burlington - Oakville'],
       ['snowfall warning', 'orange', undefined],
     ]);
+  });
+});
+
+describe('홍콩 천문대 (docs/34 §4.1)', () => {
+  it('8호 신호는 빨강 태풍, 황색 폭우는 info, 해제는 뺀다', () => {
+    const out = parseHko({
+      WTCSGNL: {
+        name: 'Tropical Cyclone Warning Signal',
+        code: 'TC8NE',
+        actionCode: 'ISSUE',
+        issueTime: '2026-09-01T14:20:00+08:00',
+      },
+      WRAIN: { name: 'Rainstorm Warning Signal', code: 'WRAINA', actionCode: 'ISSUE' },
+      WTS: { name: 'Thunderstorm Warning', code: 'WTS', actionCode: 'CANCEL' },
+    });
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({
+      id: 'hko-TC8NE',
+      country: 'HK',
+      kind: 'cyclone',
+      level: 'red',
+      names: ['8호 폭풍 신호(북동)'],
+      from: '2026-09-01T14:20:00+08:00',
+      source: 'hko',
+    });
+    expect(out[1]).toMatchObject({ kind: 'weather', level: 'info', names: ['황색 폭우 경보'] });
+  });
+
+  it('경보가 없으면(빈 객체) 빈 목록, 모르는 코드는 원문 이름', () => {
+    expect(parseHko({})).toEqual([]);
+    expect(parseHko(null)).toEqual([]);
+    expect(parseHko({ WX: { name: 'New Warning', code: 'WNEW' } })[0]).toMatchObject({
+      level: 'info',
+      names: ['New Warning'],
+    });
+  });
+});
+
+describe('유럽 MeteoAlarm (docs/34 §4.2)', () => {
+  const warn = (level: string, type: string, area: string, expires: string, extra = {}) => ({
+    alert: {
+      msgType: 'Alert',
+      info: [
+        {
+          language: 'fr-FR',
+          headline: 'Vigilance',
+          parameter: [],
+          area: [{ areaDesc: 'x' }],
+        },
+        {
+          language: 'en-GB',
+          headline: `${level} ${type} warning`,
+          onset: '2026-12-12T06:00:00+01:00',
+          expires,
+          area: [{ areaDesc: area }],
+          parameter: [
+            { valueName: 'awareness_level', value: `${level}; color; x` },
+            { valueName: 'awareness_type', value: `${type}; kind` },
+          ],
+          ...extra,
+        },
+      ],
+    },
+  });
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  const later = '2026-12-13T00:00:00+01:00';
+
+  it('같은 종류·등급은 지역을 묶고, 빨강·주황·노랑 순, 초록·만료·취소는 뺀다', () => {
+    const out = parseMeteoalarm(
+      {
+        warnings: [
+          warn('3', '1', 'Bretagne', later),
+          warn('3', '1', 'Normandie', later),
+          warn('4', '10', 'Var', later),
+          warn('2', '4', 'Paris', later),
+          warn('1', '1', 'Alsace', later),
+          warn('3', '5', 'Gard', '2026-12-12T08:00:00+01:00'),
+          { alert: { ...warn('4', '1', 'Nord', later).alert, msgType: 'Cancel' } },
+        ],
+      },
+      'FR',
+      now,
+    );
+    expect(out.map((a) => [a.level, a.names?.[0], a.area])).toEqual([
+      ['red', '호우 (빨강 경보)', 'Var'],
+      ['orange', '강풍 (주황 경보)', 'Bretagne, Normandie'],
+      ['info', '안개 (노랑 경보)', 'Paris'],
+    ]);
+    expect(out[1]).toMatchObject({
+      id: 'ma-FR-1-orange',
+      country: 'FR',
+      kind: 'weather',
+      source: 'meteoalarm',
+      title: '3 1 warning',
+    });
+  });
+
+  it('지역이 많으면 앞 6곳 + 외 N곳, 형식이 이상하면 빈 목록', () => {
+    const many = Array.from({ length: 8 }, (_, i) => warn('3', '1', `R${i}`, later));
+    expect(parseMeteoalarm({ warnings: many }, 'DE', now)[0]?.area).toBe(
+      'R0, R1, R2, R3, R4, R5 외 2곳',
+    );
+    expect(parseMeteoalarm(null, 'DE', now)).toEqual([]);
   });
 });
