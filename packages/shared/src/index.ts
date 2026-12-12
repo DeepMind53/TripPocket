@@ -178,3 +178,4 @@ export * from './data/baggage';
 export * from './data/emergency';
 export { DEFAULT_PUSH_PREFS, PUSH_KINDS, type PushKind, type PushPrefs } from './push/push';
 export type { FerrySailing, TrainRun, TrainStop } from './transportStatus';
+export * from './airport/airportNow';

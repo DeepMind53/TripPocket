@@ -1500,7 +1500,12 @@
       "google_vision_landmark": "Google Vision (사진 속 장소)",
       "google_vision_labels": "Google Vision (사진 분류)",
       "korail_train": "코레일 열차운행정보",
-      "ferry_status": "여객선 운항상태"
+      "ferry_status": "여객선 운항상태",
+      "icn_departure_t1": "인천공항 T1 출국장 대기",
+      "icn_departure_t2": "인천공항 T2 출국장 대기",
+      "icn_baggage": "인천공항 편명별 카운터",
+      "kac_process_time": "한국공항공사 소요시간",
+      "kac_congestion": "한국공항공사 혼잡도"
     },
     "note": {
       "google_places_search": "해외 장소 검색 · 월 5,000회 무료",
@@ -1559,7 +1564,12 @@
       "google_vision_landmark": "누를 때만 · 월 1,000장 무료, 넘으면 1,000장당 $1.50",
       "google_vision_labels": "분류하기를 누를 때만 · 월 1,000장 무료, 넘으면 1,000장당 $1.50",
       "korail_train": "공공데이터포털 (하루 1만 건·5분 보관)",
-      "ferry_status": "공공데이터포털 (하루 100건·30분마다)"
+      "ferry_status": "공공데이터포털 (하루 100건·30분마다)",
+      "icn_departure_t1": "출발 날 공항 지금 · 하루 1,000회 · 2분 보관",
+      "icn_departure_t2": "출발 날 공항 지금 · 하루 1,000회 · 2분 보관",
+      "icn_baggage": "출발 날 체크인 카운터 · 하루 1,000회",
+      "kac_process_time": "김포·김해·제주 등 · 하루 5,000회",
+      "kac_congestion": "김포·김해·제주 등 · 하루 5,000회"
     },
     "autoStoppedDay": "오늘 자동 중지",
     "monthMeter": "이번 달",
@@ -1780,6 +1790,10 @@
       "quarantineRegion": {
         "name": "검역감염병 지정 나라",
         "desc": "날씨 정보 화면에\n여행 나라의 검역감염병을 보여 줘요\n질병관리청 지정 목록이에요"
+      },
+      "airportNow": {
+        "name": "출발 날 공항 지금",
+        "desc": "출발 날 공항 정보 카드에\n출국장 대기와 소요시간을 보여 줘요\n공항공사 값을 그대로 보여 줘요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3857,5 +3871,23 @@
     "title": "검역감염병 지정 나라",
     "source": "출처: 질병관리청",
     "sample": "태국 뎅기열, 지카바이러스, 홍역\n출처: 질병관리청"
+  },
+  "airportNow": {
+    "desk": "오늘 {{v}}",
+    "queue": "{{terminal}} 출국장 대기",
+    "queueAt": "{{terminal}} 출국장 대기 ({{at}})",
+    "gate": "{{n}}번 {{min}}분 {{people}}명",
+    "process": "체크인→탑승 평균 {{min}}분",
+    "congestion": "혼잡도 {{level}}",
+    "at": "{{at}} 기준",
+    "level": {
+      "1": "원활",
+      "2": "보통",
+      "3": "혼잡",
+      "4": "매우혼잡"
+    },
+    "srcIcn": "인천국제공항공사 공공데이터",
+    "srcKac": "한국공항공사 공공데이터",
+    "sample": "인천공항 출발 날"
   }
 }

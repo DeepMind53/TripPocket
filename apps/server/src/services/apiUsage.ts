@@ -66,7 +66,12 @@ export type ApiId =
   | 'hko'
   | 'meteoalarm'
   | 'korail_train'
-  | 'ferry_status';
+  | 'ferry_status'
+  | 'icn_departure_t1'
+  | 'icn_departure_t2'
+  | 'icn_baggage'
+  | 'kac_process_time'
+  | 'kac_congestion';
 
 type Tz = 'UTC' | 'America/Los_Angeles' | 'Asia/Seoul';
 
@@ -225,6 +230,13 @@ export const APIS: readonly ApiDef[] = [
   // 코레일 열차운행정보 1만 건(같은 열차·날짜 5분 보관), 여객선 운항상태 100건(날짜마다 30분에 한 번, 모두 나눠 씀)
   { id: 'korail_train', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
   { id: 'ferry_status', group: 'free', freeDaily: 100, tz: 'Asia/Seoul' },
+  // 출발 날 공항 지금 정보 (docs/33 §2.1 K1, 2026-12-12) — 공공데이터포털 개발계정 하루 한도.
+  // 인천 출국장 T1·T2(2분 보관)·편명별 카운터(10분 보관) 1,000, 한국공항공사 소요시간·혼잡도(5분 보관) 5,000
+  { id: 'icn_departure_t1', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  { id: 'icn_departure_t2', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  { id: 'icn_baggage', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  { id: 'kac_process_time', group: 'free', freeDaily: 5000, tz: 'Asia/Seoul' },
+  { id: 'kac_congestion', group: 'free', freeDaily: 5000, tz: 'Asia/Seoul' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

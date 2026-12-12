@@ -44,6 +44,7 @@ describe('실험실', () => {
     expect(LABS).toContain('trainRun');
     expect(LABS).toContain('ferryStatus');
     expect(LABS).toContain('quarantineRegion');
+    expect(LABS).toContain('airportNow');
     const sw = await screen.findByRole('switch', { name: /최근 장소/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
