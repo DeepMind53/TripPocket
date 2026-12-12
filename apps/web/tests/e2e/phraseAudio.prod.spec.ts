@@ -111,6 +111,9 @@ test('소리를 못 틀면 큰 글씨 화면 위로 안내가 보인다 — 아�
   // 소리 파일도, 기기 읽기 기능도 없는 기기 (서비스 워커 요청도 막으려고 context에)
   await context.route('**/phrases/*.mp3', (r) => r.fulfill({ status: 404, body: '' }));
   await page.addInitScript(() => {
+    // 리눅스 WebKit은 서비스 워커 요청이 위 route를 거치지 않아 진짜 소리를 틀 수 있다 (CI 2026-12-13) — 재생 자체를 막는다
+    HTMLMediaElement.prototype.play = () =>
+      Promise.reject(new DOMException('blocked in test', 'NotSupportedError'));
     // 리눅스 WebKit은 speechSynthesis를 지울 수 없다 (CI 2026-12-13) — 지우지 못하면 읽기를 늘 실패하게
     try {
       Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
@@ -119,9 +122,17 @@ test('소리를 못 틀면 큰 글씨 화면 위로 안내가 보인다 — 아�
     }
     const synth = window.speechSynthesis as SpeechSynthesis | undefined;
     if (synth) {
-      synth.getVoices = () => [];
-      synth.speak = (u: SpeechSynthesisUtterance) =>
-        setTimeout(() => u.onerror?.({ error: 'synthesis-failed' } as SpeechSynthesisErrorEvent));
+      const proto = Object.getPrototypeOf(synth) as SpeechSynthesis;
+      for (const t of [synth, proto]) {
+        Object.defineProperty(t, 'getVoices', { value: () => [], configurable: true });
+        Object.defineProperty(t, 'speak', {
+          value: (u: SpeechSynthesisUtterance) =>
+            setTimeout(() =>
+              u.onerror?.({ error: 'synthesis-failed' } as SpeechSynthesisErrorEvent),
+            ),
+          configurable: true,
+        });
+      }
     }
   });
   await page.goto('/phrases');
