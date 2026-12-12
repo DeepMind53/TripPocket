@@ -35,6 +35,7 @@ export type ApiId =
   | 'kac_flights'
   | 'mofa_entry'
   | 'mofa_safety'
+  | 'kdca_quarantine'
   | 'tourapi'
   | 'airkorea'
   | 'airlabs'
@@ -166,6 +167,8 @@ export const APIS: readonly ApiDef[] = [
   // 무료 API 2·3단계 (docs/26, 2026-11-03) — 공공데이터포털 개발계정(하루 1,000 안팎, 서비스마다 활용신청), AirLabs 무료(월 1,000)
   { id: 'mofa_entry', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'mofa_safety', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  // 질병관리청 검역관리지역 (2026-12-12 실험실): 개발계정 하루 1,000 — 전체 목록을 하루 한 번만 받는다
+  { id: 'kdca_quarantine', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'tourapi', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'airkorea', group: 'free', freeDaily: 500, tz: 'Asia/Seoul' },
   { id: 'airlabs', group: 'free', freeMonthly: 1000, tz: 'UTC' },

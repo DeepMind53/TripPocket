@@ -14,6 +14,7 @@ import {
   safetyNotices,
   SIDO,
 } from '../services/publicInfo';
+import { quarantineFor } from '../services/quarantine';
 import { wikiSummary } from '../services/wikiSummary';
 import { requireAdmin } from './admin';
 
@@ -59,6 +60,18 @@ export function infoRoutes(app: FastifyInstance, config: Config, db: Db): void {
     if (!dataKey) return reply.code(503).send({ error: 'unavailable' });
     try {
       return { notices: await safetyNotices(cc.data, dataKey) };
+    } catch (err) {
+      return unavailable(req, reply, err);
+    }
+  });
+
+  // 질병관리청 검역감염병 지정 나라 (실험실) — 나라 코드만, 전체 목록은 서버가 하루 한 번
+  app.get<{ Params: { cc: string } }>('/api/info/quarantine/:cc', user, async (req, reply) => {
+    const cc = Cc.safeParse(req.params.cc);
+    if (!cc.success) return reply.code(400).send({ error: 'bad_request' });
+    if (!dataKey) return reply.code(503).send({ error: 'unavailable' });
+    try {
+      return { diseases: await quarantineFor(cc.data, dataKey) };
     } catch (err) {
       return unavailable(req, reply, err);
     }

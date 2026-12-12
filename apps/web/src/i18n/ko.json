@@ -1489,6 +1489,7 @@
       "wikipedia": "위키백과 요약",
       "mofa_entry": "외교부 입국허가요건",
       "mofa_safety": "외교부 안전공지",
+      "kdca_quarantine": "질병관리청 검역관리지역",
       "tourapi": "한국관광공사 행사정보",
       "airkorea": "에어코리아 대기오염",
       "airlabs": "AirLabs 항공편",
@@ -1543,6 +1544,7 @@
       "wikipedia": "여행지 소개 · 무료 · 서버가 30일 저장",
       "mofa_entry": "관리자 입국 정보 점검 · 활용신청 필요",
       "mofa_safety": "안전공지 · 활용신청 필요",
+      "kdca_quarantine": "검역감염병 지정 나라 · 하루 한 번",
       "tourapi": "국내 축제·행사 · 활용신청 필요",
       "airkorea": "국내 오늘 미세먼지 · 활용신청 필요",
       "airlabs": "출발 당일 지연 · 무료 월 1,000회",
@@ -1758,6 +1760,10 @@
       "beachSea": {
         "name": "해변 파도·자외선",
         "desc": "해변이나 바닷가 일정 아래에\n그날 최대 파도 높이와 자외선을 보여 줘요\n바다 예보가 있는 곳만 보여요"
+      },
+      "quarantineRegion": {
+        "name": "검역감염병 지정 나라",
+        "desc": "날씨 정보 화면에\n여행 나라의 검역감염병을 보여 줘요\n질병관리청 지정 목록이에요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3809,5 +3815,10 @@
   "sea": {
     "wave": "파도 {{m}}m (Open-Meteo)",
     "waveUv": "파도 {{m}}m · 자외선 {{uv}} (Open-Meteo)"
+  },
+  "quarantine": {
+    "title": "검역감염병 지정 나라",
+    "source": "출처: 질병관리청",
+    "sample": "태국 뎅기열, 지카바이러스, 홍역\n출처: 질병관리청"
   }
 }
