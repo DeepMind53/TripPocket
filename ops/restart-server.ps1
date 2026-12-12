@@ -30,6 +30,13 @@ if ($running) {
 
 Start-ScheduledTask -TaskName $task
 for ($i = 0; $i -lt 30 -and -not (Listening); $i++) { Start-Sleep -Milliseconds 500 }
+if (-not (Listening)) {
+  # 작업 스케줄러로 켜지지 않으면 직접 숨김 창으로 켠다 (2026-12-13, start-server-if-down.ps1)
+  Write-Host '작업 스케줄러로 안 켜져서 직접 켜요...'
+  Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
+  & (Join-Path $PSScriptRoot 'start-server-if-down.ps1')
+  for ($i = 0; $i -lt 30 -and -not (Listening); $i++) { Start-Sleep -Milliseconds 500 }
+}
 if (Listening) {
   Write-Host '서버를 켰어요 (127.0.0.1:8787).' -ForegroundColor Green
 } else {

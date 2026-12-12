@@ -18,7 +18,7 @@ PC가 꺼져 있어도 앱은 기기 안에서 그대로 동작하고, 다시 �
 
 - 바탕화면 **"TripPocket 서버 재시작.bat"** (= `ops
 estart-server.ps1`): 돌고 있으면 끄고 다시 켜고, 꺼져 있으면 바로 켠다
-- PC를 다시 켜면 작업 스케줄러가 자동으로 켠다 (로그인 안 해도). Tailscale도 서비스로 자동 시작, Funnel은 `--bg`라 유지
+- PC를 다시 켜면 작업 스케줄러가 자동으로 켠다 (로그인 안 해도). 2026-12-12부터 작업이 node만 띄우고 8787을 못 여는 일이 있어, 로그인할 때 `start-server-if-down.ps1`이 꺼져 있으면 숨김 창으로 켠다 (HKCU `Run` 값 `TripPocketServer`, 관리자 권한 불필요, 로그 `%LOCALAPPDATA%\TripPocket\server-*.log`). `restart-server.ps1`도 작업으로 안 켜지면 이 방법으로 켠다. Tailscale도 서비스로 자동 시작, Funnel은 `--bg`라 유지
 
 ## 2. 외부 주소 (Tailscale Funnel, 무료)
 
