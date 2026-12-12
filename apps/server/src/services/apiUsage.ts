@@ -73,7 +73,11 @@ export type ApiId =
   | 'icn_departure_t2'
   | 'icn_baggage'
   | 'kac_process_time'
-  | 'kac_congestion';
+  | 'kac_congestion'
+  | 'kma_beach'
+  | 'kto_crowd'
+  | 'icn_bus'
+  | 'kac_bus';
 
 type Tz = 'UTC' | 'America/Los_Angeles' | 'Asia/Seoul';
 
@@ -243,6 +247,15 @@ export const APIS: readonly ApiDef[] = [
   { id: 'icn_baggage', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'kac_process_time', group: 'free', freeDaily: 5000, tz: 'Asia/Seoul' },
   { id: 'kac_congestion', group: 'free', freeDaily: 5000, tz: 'Asia/Seoul' },
+  // 공공데이터포털 국내 실험실 (2026-12-12) — 개발 계정 하루 한도. 서버가 코드·날짜별로 잠깐 보관
+  // 기상청 전국 해수욕장 날씨(15102239): 하루 1만 건
+  { id: 'kma_beach', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
+  // 한국관광공사 관광지 집중률 방문자 추이 예측(15128555): 하루 1,000건 — 시군구마다 하루 한 번
+  { id: 'kto_crowd', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  // 공항 버스: 인천국제공항공사 버스정보(15095045)·한국공항공사 전국공항 버스노선(15158690) — 개발 계정 하루 1,000으로 셈.
+  // 공항마다 7일 보관이라 한 주에 15번 남짓
+  { id: 'icn_bus', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  { id: 'kac_bus', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

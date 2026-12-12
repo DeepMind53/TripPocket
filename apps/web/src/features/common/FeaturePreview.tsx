@@ -815,6 +815,15 @@ ${t('idea.paddedStart', { min: 15 })}`,
         `${t('emergency.missionTel')} +81-6-4256-2345
 ${t('emergency.missionUrgent')} +81-90-3050-0746`,
       );
+    case 'airportBus':
+      return info(
+        t('airportBus.open', { name: t('idea.busSampleAirport') }),
+        `${t('idea.busSampleNo')}
+${t('airportBus.times', { first: '05:50', last: '22:40' })}
+${t('airportBus.fare', { fare: '18,000' })}`,
+      );
+    case 'crowdForecast':
+      return info(t('idea.crowdSample'), `${t('crowd.rate', { rate: 98 })} ${t('crowd.by')}`);
     case 'osmHours':
       return info(
         t('idea.osmShow'),

@@ -95,6 +95,9 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
   - 해변 파도·자외선 `beachSea` (2026-12-12, docs/34 §4.3): `domain/beachSpot.ts`(바다 말 + 좌표) → `itinerary/useSeaWaves.ts` → `travelInfo.getMarine`(Open-Meteo Marine, 브라우저 직접, 3시간 캐시) → `itinerary/SeaNote.tsx`. 자외선은 예보 `uvMax`
   - 열차 운행 정보 `trainRun`·여객선 운항 상태 `ferryStatus` (2026-12-12, 공공데이터포털): `domain/transportStatus.ts`(대상 고르기·열차 한 줄) → `data/api/transport.ts` → 서버 `routes/transport.ts` `GET /api/transport/train/:no`·`/api/transport/ferry`(`services/transportStatus.ts`, 코레일 5분·여객선 날짜마다 30분, 맞추기 `matchFerry`는 서버) → `bookings/TransportStatusLine.tsx`(BookingCard·DaySection). 코레일 운행 기록은 다음 날 올라옴
   - 검역감염병 지정 나라 `quarantineRegion` (2026-12-12): 서버 `services/quarantine.ts`(질병관리청 NationDisease `resType=2`, 전체 목록 하루 한 번, 한국어 나라 이름 → ISO `countryCodeFromKo` = Intl 이름 + 별칭) → `GET /api/info/quarantine/:cc` → 웹 `data/services/quarantineInfo.ts`(기기 하루 저장) → `weather/QuarantineNotice.tsx`(외교부 안전공지 아래)
+    국내 공식 해수욕장(이름 + 5km, `domain/krBeach.ts`, 표 `shared/data/krBeaches.ts` — `scripts/gen-kr-codes.mjs beach`로 생성, 켜질 때만 불러옴)은 `itinerary/useKrBeaches.ts` → `GET /api/info/beach-kr`(`routes/krInfo.ts`, `services/beachKr.ts` 기상청 15102239: 파고·수온·6~8월 물때, 번호·날짜만) 값이 먼저
+  - 관광지 방문 집중률 `crowdForecast` (2026-12-12, 한국관광공사 15128555): `domain/krCrowd.ts`(주소·여행지 이름 → 시군구 코드, 표 `shared/data/krSigungu.ts` — `scripts/gen-kr-codes.mjs sigungu`; 관광지 이름 맞춤) → `itinerary/useKrCrowd.ts` → `GET /api/info/crowd-kr`(`services/crowdKr.ts`, 코드만, 하루 보관) → `itinerary/CrowdNote.tsx`
+  - 공항 버스 `airportBus` (2026-12-12, 15095045·15158690): `bookings/AirportBus.tsx`(국내 공항 항공 예약 카드 버튼, `domain/airportBus.ts`) → `bookings/AirportBusList.tsx`(기기 localStorage 7일) → `GET /api/info/airport-bus/:iata`(`services/airportBus.ts`, 공항 코드만, 7일 보관). 공항 출발일 카드(`airportInfo`)와 따로
   - 2026-12-04 실험 12개 (지금은 정식이 되거나 빠짐): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·지도 링크·나눠 내기 +
     여행 표시 `tripMark`·음식점 예약 앱 `restaurantReserve`(위 항목) +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
@@ -252,6 +255,9 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | mofa_alert | 무료 | 하루 10,000 | 외교부 여행경보·특별여행주의보 (공공데이터포털 `DATA_GO_KR_KEY`). 3시간 보관 |
 | kma_warning | 무료 | 하루 10,000 | 한국 기상청 특보 현황 (같은 키). 10분 보관 |
 | jma · nws · cwa · eccc | 무료 | 없음 | 일본·미국·대만(`CWA_API_KEY`)·캐나다 기상청 특보. 10분 보관. 기록만 |
+| kma_beach | 무료 | 하루 10,000 | 기상청 전국 해수욕장 날씨 (같은 키, 실험실 `beachSea`). 예보 3시간·수온 1시간·물때 하루 보관 |
+| kto_crowd | 무료 | 하루 1,000 | 한국관광공사 관광지 집중률 예측 (같은 키, 실험실 `crowdForecast`). 시군구마다 하루 1번
+| icn_bus · kac_bus | 무료 | 하루 1,000씩 | 인천공항 버스정보·한국공항공사 전국공항 버스노선 (같은 키, 실험실 `airportBus`). 공항마다 7일 보관
 
 새 외부 API를 넣으면 이 표와 `APIS`를 함께 고친다. `test/apiUsage.test.ts`가 잡는 것: 등록 안 된 id, `guardApi`·`trackApi` 없이 부르는 서버 `fetch(`, 웹 `BrowserApi`와 서버 `browser` 목록 차이
 
