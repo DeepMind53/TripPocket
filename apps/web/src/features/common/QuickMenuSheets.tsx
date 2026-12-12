@@ -44,7 +44,7 @@ import {
 import { useLabs } from '../../data/labsStore';
 import { LodgingCompass } from './LodgingCompass';
 import { openDirectionsDirect } from './openDirections';
-import { isDomesticTrip, tripCountries } from '../../domain/tripPlace';
+import { destinationCoords, isDomesticTrip, tripCountries } from '../../domain/tripPlace';
 
 /**
  * 빠른 메뉴 시트들 (docs/12 §1) — ⚡ 버튼(QuickMenu.tsx)을 처음 누를 때 불러온다 (첫 화면 크기).
@@ -83,6 +83,7 @@ export function QuickMenuSheets({
         open={sosOpen}
         onOpenChange={setSosOpen}
         countries={soon ? tripCountries(soon) : []}
+        near={soon ? destinationCoords(soon) : []}
       />
     </>
   );
@@ -198,6 +199,7 @@ function TripQuickMenu({
         open={sosOpen}
         onOpenChange={setSosOpen}
         countries={trip ? tripCountries(trip) : []}
+        near={trip ? destinationCoords(trip) : []}
       />
       <DirectionsSheet
         open={dirOpen}

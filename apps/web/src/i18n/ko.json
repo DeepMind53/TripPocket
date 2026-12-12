@@ -1489,6 +1489,7 @@
       "wikipedia": "위키백과 요약",
       "mofa_entry": "외교부 입국허가요건",
       "mofa_safety": "외교부 안전공지",
+      "mofa_missions": "외교부 재외공관 정보",
       "tourapi": "한국관광공사 행사정보",
       "airkorea": "에어코리아 대기오염",
       "airlabs": "AirLabs 항공편",
@@ -1543,6 +1544,7 @@
       "wikipedia": "여행지 소개 · 무료 · 서버가 30일 저장",
       "mofa_entry": "관리자 입국 정보 점검 · 활용신청 필요",
       "mofa_safety": "안전공지 · 활용신청 필요",
+      "mofa_missions": "긴급 연락처 공관 · 하루 1만 건 무료",
       "tourapi": "국내 축제·행사 · 활용신청 필요",
       "airkorea": "국내 오늘 미세먼지 · 활용신청 필요",
       "airlabs": "출발 당일 지연 · 무료 월 1,000회",
@@ -1758,6 +1760,10 @@
       "beachSea": {
         "name": "해변 파도·자외선",
         "desc": "해변이나 바닷가 일정 아래에\n그날 최대 파도 높이와 자외선을 보여 줘요\n바다 예보가 있는 곳만 보여요"
+      },
+      "embassyContacts": {
+        "name": "재외공관 연락처",
+        "desc": "긴급 연락처에 한국 공관 주소·전화\n여행지와 가까운 곳부터 보여 줘요\n한 번 받으면 인터넷 없이도 보여요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2570,7 +2576,12 @@
     "consularTitle": "외교부 영사안전콜센터",
     "consularDesc": "24시간 · 해외에서는 통화료 발생",
     "mofa": "나라별 공관 연락처 (해외안전여행)",
-    "checked": "{{date}} 업데이트\n번호는 바뀔 수 있어요"
+    "checked": "{{date}} 업데이트\n번호는 바뀔 수 있어요",
+    "missionsTitle": "한국 대사관·영사관",
+    "missionTel": "대표",
+    "missionUrgent": "긴급",
+    "missionsMore": "{{n}}곳 더 보기",
+    "missionsFrom": "외교부 재외공관 정보\n주소를 꾹 누르면 복사돼요"
   },
   "help": {
     "title": "도움말",
@@ -3804,7 +3815,8 @@
     "osmClosed": "{{day}} 쉬는 날",
     "osmFrom": "© OpenStreetMap · {{name}}\n실제와 다를 수 있어요",
     "osmSample": "토요일 06:00–17:00",
-    "seaSample": "파통 비치 · 10:00"
+    "seaSample": "파통 비치 · 10:00",
+    "missionSample": "주 오사카 대한민국 총영사관"
   },
   "sea": {
     "wave": "파도 {{m}}m (Open-Meteo)",

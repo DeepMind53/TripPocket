@@ -1,4 +1,4 @@
-import type { Trip } from '@trippocket/shared';
+import type { LatLng, Trip } from '@trippocket/shared';
 
 /**
  * 여행의 장소 기준 (목적지에 저장된 국가·좌표). 지도 중심(17단계), 장소 검색 범위(18단계),
@@ -30,4 +30,9 @@ export function lodgingArea(
 /** 여행 국가 코드 목록 (중복 없이) */
 export function tripCountries(trip: Pick<Trip, 'destinations'>): string[] {
   return [...new Set(trip.destinations.flatMap((d) => (d.countryCode ? [d.countryCode] : [])))];
+}
+
+/** 여행지 도시 좌표 목록 (좌표가 있는 목적지만) */
+export function destinationCoords(trip: Pick<Trip, 'destinations'>): LatLng[] {
+  return trip.destinations.flatMap((d) => (d.coords ? [d.coords] : []));
 }

@@ -35,6 +35,7 @@ export type ApiId =
   | 'kac_flights'
   | 'mofa_entry'
   | 'mofa_safety'
+  | 'mofa_missions'
   | 'tourapi'
   | 'airkorea'
   | 'airlabs'
@@ -166,6 +167,8 @@ export const APIS: readonly ApiDef[] = [
   // 무료 API 2·3단계 (docs/26, 2026-11-03) — 공공데이터포털 개발계정(하루 1,000 안팎, 서비스마다 활용신청), AirLabs 무료(월 1,000)
   { id: 'mofa_entry', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'mofa_safety', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  // 외교부 재외공관 정보 (docs/34 §4.4 K6): 개발계정 하루 1만 건, 나라마다 하루 한 번 서버 캐시
+  { id: 'mofa_missions', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
   { id: 'tourapi', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'airkorea', group: 'free', freeDaily: 500, tz: 'Asia/Seoul' },
   { id: 'airlabs', group: 'free', freeMonthly: 1000, tz: 'UTC' },

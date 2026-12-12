@@ -2,6 +2,7 @@
 
 - 상태: **진행 중** (2026-12-12 시작) — §7 순서로 한 묶음씩. 키·활용신청이 필요한 것은 §8 목록
   - ✅ 1. G2·G3 파고·자외선 (2026-12-12): 실험실 `beachSea`. 해변이거나 바다 근처로 가는 일정만(사용자 요청) — 이름의 바다 말(`domain/beachSpot.ts`) + Marine API 값이 있는 좌표(내륙은 빈 값). 일정 줄 아래 "파도 1.8m · 자외선 11 (Open-Meteo)". 자외선은 예보 `uv_index_max`(캐시 키 weather5). §9 Q6 = 해변 일정이면 항상. "섬"은 내륙 섬 이름이 많아 말 목록에서 뺐다
+  - ✅ K6 재외공관 연락처 (2026-12-12): 실험실 `embassyContacts`. 서버 `services/mofaMissions.ts`(EmbassyService2, 나라마다 하루 캐시) → `GET /api/info/missions?country=` (로그인만, 공공 정보라 여행 멤버 확인 없음) → 기기 30일 저장(`missions:<나라>`). 긴급 연락처 시트 나라 칸 아래 가까운 3곳 + 더 보기, 주소 꾹 눌러 복사, 대표·긴급 전화 `tel:`. 영사콜센터 줄은 원래 있던 것 그대로
 - 요청 (2026-11-26): "여행과 관련되거나 내 앱에 추가했을 때 시너지가 나거나 도움이 될 만한 무료 API를 더 알려 줘. 한국 것뿐 아니라 해외 것도, 한국인이 많이 가는 나라 20개 정도 추려서 상세하게. 찾은 것은 설계 문서에 추가, 나중에 한 번에 구현"
 - 바탕: [26 무료 API](26-free-apis.md) · [33 무료 API 2차](33-country-apis.md) (일본 ODPT·WBGT, 대만 TDX, 미국 FAA·NPS, 홍콩 버스·MTR, 싱가포르 LTA, 한국 인천공항 혼잡·TAGO·기상청은 **33에 있음 — 여기서는 겹치지 않게 뺐다**)
 - 이미 쓰는 API(`apps/server/src/services/apiUsage.ts` `APIS`): Google 장소·경로·정적 지도·Vision, 네이버·카카오, Open-Meteo, Nager.Date, Frankfurter, 수출입은행 환율, 외교부 입국·안전·특보, 기상청 특보, JMA, NWS, 대만 CWA, 캐나다 ECCC, GDACS, USGS, AirLabs, 인천공항·한국공항공사 운항, TourAPI, 에어코리아, Overpass, Wikipedia 등
@@ -126,7 +127,7 @@
 - **서버** `services/mofaMissions.ts`: 나라 코드별 공관 목록을 하루 한 번 받아 캐시. `APIS`: `mofa_missions`(공공데이터, 하루 한도 등록)
 - **웹**: 여행을 열 때 목적지 나라의 공관을 받아 **기기에 저장**(설정 캐시 키) → 오프라인에서도 빠른 메뉴 "비상 연락"에 주소·전화. 전화는 `tel:` 링크, 주소 길게 누르면 복사(이미 있는 `useLongPressCopy`)
 - 대사관 정보는 사용자 데이터가 아니라 공공 정보라 기기 저장 문제없음
-- **확인 필요**: 명세(응답 필드 이름·영사 콜센터 번호 포함 여부)
+- **확인함 (2026-12-12)**: 필드 `embassy_kor_nm`·`embassy_ty_cd_nm`·`emblgbd_addr`·`tel_no`·`urgency_tel_no`·`embassy_lat/lng`, 정상 코드 "0". 전화 모양이 "(81) 92-…"·"+81-…"·"…/9"로 섞여 서버가 맞춘다. 영사콜센터 번호는 일부 공관의 `center_tel_no`·`urgency_tel_no`에만 있어 따로 쓰지 않음 (앱의 `CONSULAR_CALL_CENTER`). 괌은 `US`에 들어 있다
 
 ### 4.5 UK1 TfL · CH1 스위스 기차
 - UK1: 33 `transitLive` 어댑터 `uk.ts` — 정류장 찾기 `StopPoint?lat&lon&stopTypes`(일정 장소 좌표), 도착 `StopPoint/{id}/Arrivals`, 노선 상태는 런던 여행 중 15분 캐시. 키는 `.env` `TFL_APP_KEY`
