@@ -27,6 +27,7 @@ import { visionRoutes } from './routes/vision';
 import { shareRoutes } from './routes/share';
 import { syncRoutes } from './routes/sync';
 import { statsRoutes } from './routes/stats';
+import { messageRoutes } from './routes/messages';
 import { observeRoutes } from './routes/observe';
 import { observeRepo } from './repositories/observeRepo';
 import { translateRoutes } from './routes/translate';
@@ -133,6 +134,7 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
   syncRoutes(app, db);
   statsRoutes(app, db);
   observeRoutes(app, db);
+  messageRoutes(app, db);
   translateRoutes(app, config, db);
   infoRoutes(app, config, db);
   aiRoutes(app, config, db);

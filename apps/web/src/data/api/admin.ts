@@ -43,6 +43,25 @@ export const adminApi = {
     }),
 };
 
+/** 관리자 메시지 (서버 routes/messages.ts, 2026-12-12) — 보낸 글·읽은 시각·답장 */
+export interface AdminMessage {
+  id: string;
+  body: string;
+  createdAt: string;
+  readAt: string | null;
+  reply: string | null;
+  repliedAt: string | null;
+}
+export const messageAdminApi = {
+  list: (userId: string) =>
+    api<{ messages: AdminMessage[] }>(`/api/admin/users/${enc(userId)}/messages`),
+  send: (userId: string, body: string) =>
+    api<{ message: AdminMessage }>(`/api/admin/users/${enc(userId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
+};
+
 /** 관찰 기록 (서버 routes/observe.ts, ADR-0015) */
 export interface ObserveFlag {
   code: 'limit' | 'burst' | 'errors' | 'night' | 'devices';

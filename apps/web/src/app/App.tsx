@@ -44,6 +44,9 @@ const AdminMonthlyNotice = lazy(async () => ({
 const PlanFeaturePrompt = lazy(async () => ({
   default: (await import('../features/me/PlanFeaturePrompt')).PlanFeaturePrompt,
 }));
+const InboxMessageSheet = lazy(async () => ({
+  default: (await import('../features/me/InboxMessageSheet')).InboxMessageSheet,
+}));
 const InstallSheet = lazy(async () => ({
   default: (await import('../features/me/InstallSheet')).InstallSheet,
 }));
@@ -88,6 +91,8 @@ export function App() {
     if (!usageDetail) return;
     void import('../data/observe').then((m) => m.startObserve());
   }, [usageDetail]);
+  // 관리자가 보낸 메시지가 있으면 창으로 (2026-12-12) — 그때만 불러온다
+  const hasMessages = useAuth((s) => s.status === 'user' && (s.me?.messages ?? 0) > 0);
   const needChoice = useSync((st) => st.choiceFor !== null);
   const limited = useLimitNotice((s) => s.notice !== null);
   // 처음 로그인하면 닉네임부터 (멤버 목록에서 누가 누구인지 알아보게). 닫으면 이번에는 다시 묻지 않음
@@ -188,6 +193,11 @@ export function App() {
       {isAdmin && (
         <Suspense fallback={null}>
           <AdminMonthlyNotice />
+        </Suspense>
+      )}
+      {hasMessages && !needChoice && (
+        <Suspense fallback={null}>
+          <InboxMessageSheet />
         </Suspense>
       )}
       <Toaster />

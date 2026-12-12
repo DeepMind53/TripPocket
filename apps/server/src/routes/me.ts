@@ -1,4 +1,5 @@
 import { deleteUserData } from '../repositories/userDelete';
+import { messagesRepo } from '../repositories/messagesRepo';
 import type { FastifyInstance } from 'fastify';
 import { mergePlanSeen, normalizeNickname, parseSettings, pickSynced } from '@trippocket/shared';
 import type { Db } from '../db/database';
@@ -10,6 +11,7 @@ import { clearCookieOptions, requireUser, SESSION_COOKIE } from '../auth/session
 /** 내 정보·로그인한 기기·탈퇴 (docs/09 §8). 모두 로그인 필요, 자기 것만 */
 export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
   const auth = { preHandler: requireUser(db) };
+  const messages = messagesRepo(db);
 
   app.get('/api/me', auth, async (req) => {
     const userId = req.user!.userId;
@@ -34,6 +36,7 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
       .prepare('SELECT provider FROM oauth_accounts WHERE user_id = ?')
       .all(userId)
       .map((r) => String(r.provider));
+    const unreadMessages = messages.unreadCount(userId);
     return {
       id: user.id,
       nickname: user.nickname,
@@ -48,6 +51,8 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
       ...(user.is_admin ? { isAdmin: true } : {}),
       // 관찰 대상 (ADR-0015) → 앱이 사용 기록을 모아 보낸다
       ...(user.observed_at ? { usageDetail: true } : {}),
+      // 관리자 메시지가 있으면 앱이 창을 띄운다 (없을 때는 요청을 하나 더 보내지 않게 수만)
+      ...(unreadMessages > 0 ? { messages: unreadMessages } : {}),
     };
   });
 

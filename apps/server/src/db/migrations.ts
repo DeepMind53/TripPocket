@@ -465,4 +465,17 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX observe_events_user_at ON observe_events(user_id, at);
   `,
+  // 30: 관리자가 사용자에게 보내는 메시지 (2026-12-12 사용자 요청) — 앱 열 때 창으로, 답장 한 번, 90일 보관
+  `
+  CREATE TABLE admin_messages (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    read_at TEXT,
+    reply TEXT,
+    replied_at TEXT
+  );
+  CREATE INDEX admin_messages_user ON admin_messages(user_id, created_at);
+  `,
 ];

@@ -17,6 +17,8 @@ export interface Me {
   points?: number;
   /** 관리자가 관찰 대상으로 고른 계정 (ADR-0015) → 사용 기록을 모아 보낸다 */
   usageDetail?: boolean;
+  /** 확인하지 않은 관리자 메시지 수 (있을 때만) → 앱이 창을 띄운다 */
+  messages?: number;
 }
 
 export interface DeviceSession {

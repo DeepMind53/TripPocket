@@ -2,19 +2,21 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { adminApi, type JoinRequest, type ManagedUser } from '../../data/api/admin';
 import { useAuth } from '../../data/authStore';
 import { useTranslation } from '../../i18n';
-import { X, Lock } from 'lucide-react';
+import { X, Lock, MessageSquare } from 'lucide-react';
+import { UserMessagesSheet } from './UserMessagesSheet';
 import { isoLocalDate } from '../common/isoDate';
 import { Button, EmptyState, IconButton, Spinner, TopBar, toast } from '../../shared/ui';
 import { confirmAction } from '../../shared/ui/confirmStore';
 
 type Data = { requests: JoinRequest[]; users: ManagedUser[] };
 
-/** 사용자 관리 (관리자만): 가입 요청 승인·거절, 사용 중지·다시 허용·삭제, 관찰 켜기·끄기 (ADR-0015) */
+/** 사용자 관리 (관리자만): 가입 요청 승인·거절, 사용 중지·다시 허용·삭제, 메시지, 관찰 켜기·끄기 (ADR-0015) */
 export function AdminUsersPage() {
   const { t } = useTranslation();
   const isAdmin = useAuth((s) => s.me?.isAdmin === true);
   const [data, setData] = useState<Data | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
+  const [messageTo, setMessageTo] = useState<{ id: string; nickname: string } | null>(null);
 
   const load = useCallback(
     () => adminApi.list().then((res) => setData(res.ok ? res.data : null)),
@@ -104,6 +106,15 @@ export function AdminUsersPage() {
               .filter(Boolean)
               .join(' · ')}
           >
+            {/* 메시지 보내기 (2026-12-12): 받은 사람은 앱을 열 때 창으로 본다 */}
+            {!u.isAdmin && (
+              <IconButton
+                label={t('admin.messageTo', { name: u.nickname })}
+                icon={<MessageSquare />}
+                disabled={busy !== null}
+                onClick={() => setMessageTo({ id: u.id, nickname: u.nickname })}
+              />
+            )}
             {/* 관찰 (ADR-0015): 끄면 모은 기록을 지우므로 한 번 더 묻는다 */}
             {!u.isAdmin && (
               <Button
@@ -211,6 +222,7 @@ export function AdminUsersPage() {
           ))}
         </Section>
       )}
+      {messageTo && <UserMessagesSheet user={messageTo} onClose={() => setMessageTo(null)} />}
     </>,
   );
 }
