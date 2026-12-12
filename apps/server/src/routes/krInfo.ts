@@ -6,13 +6,14 @@ import { requireUser } from '../auth/session';
 import { ApiPaused } from '../services/apiUsage';
 import { beachKr } from '../services/beachKr';
 import { crowdKr } from '../services/crowdKr';
+import { airportBus, BUS_AIRPORTS } from '../services/airportBus';
 
 /** 표에 있는 시군구 코드만 (아무 숫자로 외부 호출을 늘리지 못하게) */
 const SIGUNGU = new Set(KR_SIGUNGU.split('\n').map((l) => l.slice(0, 5)));
 
 /**
  * 국내 공공데이터 (실험실, 2026-12-12) — 로그인 필요. 여행 데이터가 아니라 공공 정보라 여행 멤버십은 묻지 않는다.
- * 받는 값은 공공 코드(해수욕장 번호·시군구 코드)·날짜뿐 — 좌표·장소 이름·사용자 정보 없음
+ * 받는 값은 공공 코드(해수욕장 번호·시군구 코드·공항 코드)·날짜뿐 — 좌표·장소 이름·사용자 정보 없음
  */
 export function krInfoRoutes(app: FastifyInstance, config: Config, db: Db): void {
   const user = {
@@ -51,6 +52,18 @@ export function krInfoRoutes(app: FastifyInstance, config: Config, db: Db): void
     if (!key) return reply.code(503).send({ error: 'unavailable' });
     try {
       return { crowd: await crowdKr(signgu, key) };
+    } catch (err) {
+      return unavailable(req, reply, err);
+    }
+  });
+
+  // 공항 버스 노선: 국내 공항 코드 (인천 + 한국공항공사 14곳)
+  app.get<{ Params: { iata: string } }>('/api/info/airport-bus/:iata', user, async (req, reply) => {
+    const iata = req.params.iata.toUpperCase();
+    if (!BUS_AIRPORTS.includes(iata)) return reply.code(400).send({ error: 'bad_request' });
+    if (!key) return reply.code(503).send({ error: 'unavailable' });
+    try {
+      return { routes: await airportBus(iata, key) };
     } catch (err) {
       return unavailable(req, reply, err);
     }

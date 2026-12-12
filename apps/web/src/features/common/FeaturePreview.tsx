@@ -773,6 +773,13 @@ ${t('idea.paddedStart', { min: 15 })}`,
       );
     case 'beachSea':
       return info(t('idea.seaSample'), t('sea.waveUv', { m: '1.8', uv: 11 }));
+    case 'airportBus':
+      return info(
+        t('airportBus.open', { name: t('idea.busSampleAirport') }),
+        `${t('idea.busSampleNo')}
+${t('airportBus.times', { first: '05:50', last: '22:40' })}
+${t('airportBus.fare', { fare: '18,000' })}`,
+      );
     case 'crowdForecast':
       return info(t('idea.crowdSample'), `${t('crowd.rate', { rate: 98 })} ${t('crowd.by')}`);
     case 'osmHours':

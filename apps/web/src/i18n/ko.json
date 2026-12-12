@@ -1475,6 +1475,8 @@
       "eccc": "캐나다 환경부 경보",
       "kma_beach": "기상청 해수욕장 날씨",
       "kto_crowd": "관광공사 관광지 집중률",
+      "icn_bus": "인천공항 버스정보",
+      "kac_bus": "한국공항공사 버스노선",
       "google_places_local": "Google 장소 현지어 이름 (택시 카드)",
       "google_autocomplete": "Google 자동완성 (검색 백업)",
       "google_details_basic": "Google 장소 주소·좌표 (검색 백업)",
@@ -1531,6 +1533,8 @@
       "eccc": "키 없음·10분마다",
       "kma_beach": "공공데이터포털 (하루 1만 건·3시간마다)",
       "kto_crowd": "공공데이터포털 (하루 1,000건·시군구마다 하루 1번)",
+      "icn_bus": "공공데이터포털 (7일마다 1번)",
+      "kac_bus": "공공데이터포털 (공항마다 7일에 1번)",
       "google_places_local": "Place Details Pro · 무료 월 5,000회",
       "google_autocomplete": "장소 검색 무료량이 끝나면 대신 · 월 10,000회 무료",
       "google_details_basic": "자동완성에서 고른 장소 · Essentials · 월 10,000회 무료",
@@ -1766,6 +1770,10 @@
       "crowdForecast": {
         "name": "관광지 방문 집중률",
         "desc": "국내 관광지 일정 아래에\n그날 방문 집중률 예측을 보여 줘요\n한국관광공사 예측값이에요\n앞으로 30일만 있어요"
+      },
+      "airportBus": {
+        "name": "공항 버스",
+        "desc": "국내 공항 항공 예약 카드에서\n그 공항 버스 노선을 찾아봐요\n첫차·막차·요금을 보여 줘요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3813,7 +3821,9 @@
     "osmFrom": "© OpenStreetMap · {{name}}\n실제와 다를 수 있어요",
     "osmSample": "토요일 06:00–17:00",
     "seaSample": "파통 비치 · 10:00",
-    "crowdSample": "경복궁 · 10:00"
+    "crowdSample": "경복궁 · 10:00",
+    "busSampleAirport": "김포국제공항",
+    "busSampleNo": "6019 공항리무진"
   },
   "sea": {
     "wave": "파도 {{m}}m (Open-Meteo)",
@@ -3829,5 +3839,15 @@
   "crowd": {
     "rate": "방문 집중률 예측 {{rate}}%",
     "by": "(한국관광공사)"
+  },
+  "airportBus": {
+    "open": "{{name}} 버스",
+    "search": "번호나 가는 곳으로 찾기",
+    "times": "첫차 {{first}} · 막차 {{last}}",
+    "fare": "요금 {{fare}}원",
+    "stop": "타는 곳 {{stop}}",
+    "none": "찾는 버스가 없어요",
+    "error": "버스 노선을 받지 못했어요\n잠시 뒤 다시 열어 주세요",
+    "source": "인천국제공항공사·한국공항공사 제공\n실제 운행과 다를 수 있어요"
   }
 }
