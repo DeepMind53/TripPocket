@@ -62,7 +62,8 @@ export type ApiId =
   | 'nws'
   | 'cwa'
   | 'eccc'
-  | 'kma_beach';
+  | 'kma_beach'
+  | 'kto_crowd';
 
 type Tz = 'UTC' | 'America/Los_Angeles' | 'Asia/Seoul';
 
@@ -215,6 +216,8 @@ export const APIS: readonly ApiDef[] = [
   // 공공데이터포털 국내 실험실 (2026-12-12) — 개발 계정 하루 한도. 서버가 코드·날짜별로 잠깐 보관
   // 기상청 전국 해수욕장 날씨(15102239): 하루 1만 건
   { id: 'kma_beach', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
+  // 한국관광공사 관광지 집중률 방문자 추이 예측(15128555): 하루 1,000건 — 시군구마다 하루 한 번
+  { id: 'kto_crowd', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

@@ -54,6 +54,8 @@ import { RainNote } from './RainNote';
 import { SeaNote } from './SeaNote';
 import { useSeaWaves } from './useSeaWaves';
 import { useKrBeaches } from './useKrBeaches';
+import { useKrCrowd } from './useKrCrowd';
+import { CrowdNote } from './CrowdNote';
 import { seaKey, seaSpotCoords } from '../../domain/beachSpot';
 import { rainAt } from '../../domain/rainHours';
 import type { LuggageGap } from '../../domain/luggage';
@@ -157,7 +159,8 @@ export const DaySection = memo(function DaySection({
   /** 지난 일정 방문·미방문 (미방문이면 저장 탭에도 담는다) */
   onVisitItem: (item: ItineraryItem, visit: Visit | null) => void;
   /** 지도 앱·나라 (실내 찾기 등 지도 검색, docs/35 B18) */
-  mapCtx?: { mapApp: MapApp; countryCode: string | undefined } | undefined;
+  mapCtx?:
+    { mapApp: MapApp; countryCode: string | undefined; dest?: string | undefined } | undefined;
   /** 체크아웃 뒤 출발까지 긴 날 (실험실 "짐 맡기기 안내", docs/35 B7) */
   luggage?: { gap: LuggageGap; mapApp: MapApp; countryCode: string | undefined } | null;
   /** 이 일정 장소를 예전에 방문한 날 */
@@ -317,6 +320,13 @@ export const DaySection = memo(function DaySection({
   const waves = useSeaWaves(items, date, timezone, seaOn);
   // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
   const krBeach = useKrBeaches(items, date, seaOn);
+  // 실험실 "관광지 방문 집중률" (한국관광공사 15128555): 국내 여행만
+  const crowd = useKrCrowd(
+    items,
+    date,
+    mapCtx?.countryCode === 'KR' ? (mapCtx.dest ?? '') : null,
+    useLab('crowdForecast'),
+  );
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const legResults = useLegEtas((s) => (travelOn ? s.results : null));
   const travel = (() => {
@@ -681,15 +691,17 @@ export const DaySection = memo(function DaySection({
                     const wave = seaAt ? waves.get(seaKey(seaAt)) : undefined;
                     const kr = krBeach.get(item.id);
                     const sea = wave !== undefined || kr !== undefined;
+                    const crowdRate = crowd.get(item.id);
                     const attached =
                       b?.attachedItemId === item.id ? (
                         <AttachedBooking booking={b} stopTitle={item.title} onOpen={onBooking} />
                       ) : null;
-                    return attached || drift || rain || sea ? (
+                    return attached || drift || rain || sea || crowdRate !== undefined ? (
                       <>
                         {attached}
                         {drift && <DriftNote item={item} drift={drift} canEdit={canEdit} />}
                         {sea && <SeaNote wave={wave} uv={weather?.uvMax} kr={kr} />}
+                        {crowdRate !== undefined && <CrowdNote rate={crowdRate} />}
                         {rain && mapCtx && (
                           <RainNote
                             rain={rain}

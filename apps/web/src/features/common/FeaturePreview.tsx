@@ -773,6 +773,8 @@ ${t('idea.paddedStart', { min: 15 })}`,
       );
     case 'beachSea':
       return info(t('idea.seaSample'), t('sea.waveUv', { m: '1.8', uv: 11 }));
+    case 'crowdForecast':
+      return info(t('idea.crowdSample'), `${t('crowd.rate', { rate: 98 })} ${t('crowd.by')}`);
     case 'osmHours':
       return info(
         t('idea.osmShow'),

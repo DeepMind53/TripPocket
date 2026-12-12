@@ -283,12 +283,15 @@ function PlanView({
   );
   const luggageOf = (d: LocalDate) => luggageByDay.get(d) ?? null;
   const rainOn = useSettings((st) => st.rainHours);
+  // dest: 여행지 이름 (실험실 "관광지 방문 집중률" — 장소 주소가 없을 때 시군구 찾기)
+  const firstDest = trip.destinations[0]?.name;
   const mapCtx = useMemo(
     () => ({
       mapApp: (isDomesticHere ? 'naver' : 'google') as MapApp,
       countryCode: foreignCountry ?? (isDomesticHere ? 'KR' : undefined),
+      dest: firstDest,
     }),
-    [isDomesticHere, foreignCountry],
+    [isDomesticHere, foreignCountry, firstDest],
   );
   const sunByDay = useMemo(() => {
     const at = trip.destinations.find((d) => d.coords)?.coords;

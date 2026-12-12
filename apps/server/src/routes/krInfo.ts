@@ -1,13 +1,18 @@
+import { KR_SIGUNGU } from '@trippocket/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
 import { ApiPaused } from '../services/apiUsage';
 import { beachKr } from '../services/beachKr';
+import { crowdKr } from '../services/crowdKr';
+
+/** 표에 있는 시군구 코드만 (아무 숫자로 외부 호출을 늘리지 못하게) */
+const SIGUNGU = new Set(KR_SIGUNGU.split('\n').map((l) => l.slice(0, 5)));
 
 /**
  * 국내 공공데이터 (실험실, 2026-12-12) — 로그인 필요. 여행 데이터가 아니라 공공 정보라 여행 멤버십은 묻지 않는다.
- * 받는 값은 공공 코드(해수욕장 번호)·날짜뿐 — 좌표·사용자 정보 없음
+ * 받는 값은 공공 코드(해수욕장 번호·시군구 코드)·날짜뿐 — 좌표·장소 이름·사용자 정보 없음
  */
 export function krInfoRoutes(app: FastifyInstance, config: Config, db: Db): void {
   const user = {
@@ -38,4 +43,16 @@ export function krInfoRoutes(app: FastifyInstance, config: Config, db: Db): void
       }
     },
   );
+
+  // 한국관광공사 관광지 집중률 예측: 시군구 코드 → 그 시군구 관광지 × 30일
+  app.get<{ Querystring: { signgu?: string } }>('/api/info/crowd-kr', user, async (req, reply) => {
+    const signgu = req.query.signgu ?? '';
+    if (!SIGUNGU.has(signgu)) return reply.code(400).send({ error: 'bad_request' });
+    if (!key) return reply.code(503).send({ error: 'unavailable' });
+    try {
+      return { crowd: await crowdKr(signgu, key) };
+    } catch (err) {
+      return unavailable(req, reply, err);
+    }
+  });
 }
