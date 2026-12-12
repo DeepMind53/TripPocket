@@ -1143,6 +1143,7 @@
     "users": "사용자 {{n}}",
     "adminBadge": "관리자",
     "disabledBadge": "사용 중지됨",
+    "lastSeen": "마지막 접속 {{date}}",
     "disable": "사용 중지",
     "enable": "다시 허용",
     "rejectedList": "거절한 요청 {{n}}",

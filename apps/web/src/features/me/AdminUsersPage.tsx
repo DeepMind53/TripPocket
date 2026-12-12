@@ -99,7 +99,9 @@ export function AdminUsersPage() {
                 ? t('admin.adminBadge')
                 : u.status === 'disabled'
                   ? t('admin.disabledBadge')
-                  : '',
+                  : u.lastSeenAt
+                    ? t('admin.lastSeen', { date: date(u.lastSeenAt) })
+                    : '',
             ]
               .filter(Boolean)
               .join(' · ')}
