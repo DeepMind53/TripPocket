@@ -36,6 +36,7 @@ export type ApiId =
   | 'mofa_entry'
   | 'mofa_safety'
   | 'mofa_missions'
+  | 'mofa_contacts'
   | 'tourapi'
   | 'airkorea'
   | 'airlabs'
@@ -169,6 +170,8 @@ export const APIS: readonly ApiDef[] = [
   { id: 'mofa_safety', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   // 외교부 재외공관 정보 (docs/34 §4.4 K6): 개발계정 하루 1만 건, 나라마다 하루 한 번 서버 캐시
   { id: 'mofa_missions', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
+  // 외교부 국가·지역별 현지연락처 (경찰·구급·병원): 같은 조건, 공관과 함께 부른다
+  { id: 'mofa_contacts', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
   { id: 'tourapi', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'airkorea', group: 'free', freeDaily: 500, tz: 'Asia/Seoul' },
   { id: 'airlabs', group: 'free', freeMonthly: 1000, tz: 'UTC' },

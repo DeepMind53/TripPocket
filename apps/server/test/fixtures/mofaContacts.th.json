@@ -1,0 +1,31 @@
+{
+  "response": {
+    "body": {
+      "dataType": "JSON",
+      "items": {
+        "item": [
+          {
+            "contact_remark": "&lt;div&gt;\n&lt;h3 class=&quot;tit&quot;&gt;대사관 연락처&lt;/h3&gt;\n&lt;p&gt;&lt;br&gt;&lt;/p&gt;\n&lt;p&gt;ㅇ 주소 : 23 Thiam-Ruammit Road, Ratchadapisek, Huay-Kwang, Bangkok 10310, Thailand &lt;br&gt;\nㅇ 이메일 : &lt;a href=&quot;mailto:koembth@mofa.go.kr&quot;&gt;koembth@mofa.go.kr&lt;/a&gt;, &lt;a href=&quot;mailto:koembth0404@mofa.go.kr&quot;&gt;koembth0404@mofa.go.kr&lt;/a&gt;&lt;br&gt;\nㅇ 대표번호(근무시간 중) : (66) 2-481-6000&lt;br&gt;\nㅇ 긴급연락처(사건사고 등 긴급상황 발생 시, 24시간) : (66) 81-914-5803&lt;br&gt;\n&lt;br&gt;&lt;/p&gt;\n&lt;h3 class=&quot;tit&quot;&gt;주재국 신고&lt;/h3&gt;\n&lt;p&gt;ㅇ 방콕 기동경찰(사건ㆍ사고 신고센터) : 191&lt;br&gt;\nㅇ 관광경찰 : 1155(영어, 한국어)&lt;br&gt;\nㅇ 응급환자&amp;nbsp;신고 : 1669&lt;br&gt;\nㅇ 소방화재 신고 : 199&lt;br&gt;\nㅇ 고속도로경찰 : 1193(고속도로, 국도상에서 사건ㆍ사고발생시)&lt;br&gt;\nㅇ 긴급의료지원 요청 : 02-207-6000(경찰병원)&lt;br&gt;\nㅇ 앰뷸런스 요청 : 1691, 02-255-1133 ～ 6(경찰병원)&lt;br&gt;ㅇ 택시 등 대중교통 피해신고 : 1197&lt;/p&gt;\n&lt;p&gt;ㅇ 재태한인회 : 02-100-4749&lt;/p&gt;\n&lt;p&gt;&lt;br&gt;&lt;/p&gt;\n&lt;p&gt;*태국 관광경찰 어플리케이션(한국어 지원)&lt;/p&gt;\n&lt;p&gt;애플리케이션(Thailand Tourist Police 검색 설치)&lt;/p&gt;\n&lt;p&gt;태국 관광 정보 제공, 관광 경찰 신고, 응급 도움 요청 기능&lt;/p&gt;\n&lt;p class=&quot;0&quot; style=&quot;line-height: 150%; margin-top: 10pt;&quot;&gt;&lt;br&gt;&lt;/p&gt;\n&lt;h3 class=&quot;tit&quot;&gt;의료기관 연락처&lt;/h3&gt;\n&lt;p&gt;ㅇ 영어 사용이 가능한 방콕 소재 병원&lt;/p&gt;\n&lt;p&gt;&amp;nbsp; &amp;nbsp; - Bangkok Hospital(02-310-3000, 한국어 통역원 보유)&lt;/p&gt;\n&lt;p style=&quot;margin-left: 15px; margin-right: 15px;&quot;&gt;- Samitivej Hospital(02-022-2222, 한국어 통역원 보유)&lt;br&gt;\n- Bumrunrad Hospital(02-066-8888, 한국어 통역원 보유)&lt;br&gt;\n- Param9 Hospital(02-202-9999)&lt;br&gt;- BNH Hospital(02-022-0700, 한국어 통역원 보유)&lt;/p&gt;&lt;/div&gt;",
+            "continent_cd": "10",
+            "continent_eng_nm": "Asia",
+            "continent_nm": "아주",
+            "country_eng_nm": "Thailand",
+            "country_iso_alp2": "TH",
+            "country_nm": "태국",
+            "dang_map_download_url": "https://www.0404.go.kr/files/image/COUNTRY_260/3",
+            "flag_download_url": "https://opendata.mofa.go.kr:8444/fileDownload/images/country_images/flags/214/20241014_152319731.jpg",
+            "map_download_url": "https://opendata.mofa.go.kr:8444/fileDownload/images/country_images/maps/214/20220318_170222131.png",
+            "wrt_dt": null
+          }
+        ]
+      },
+      "numOfRows": 10,
+      "pageNo": 1,
+      "totalCount": 1
+    },
+    "header": {
+      "resultCode": "0",
+      "resultMsg": "정상"
+    }
+  }
+}

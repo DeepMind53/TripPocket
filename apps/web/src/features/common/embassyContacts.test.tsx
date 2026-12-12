@@ -24,6 +24,7 @@ const MISSIONS = [
   mission('주 오사카 대한민국 총영사관', 34.67, 135.5),
 ];
 const OSAKA = { lat: 34.69, lng: 135.5 };
+const CONTACTS = '주재국 신고\nㅇ 경찰 : 110\nㅇ 화재 : 119';
 
 let urls: string[];
 beforeEach(async () => {
@@ -31,7 +32,7 @@ beforeEach(async () => {
   urls = [];
   vi.stubGlobal('fetch', async (u: string) => {
     urls.push(String(u));
-    return Response.json({ missions: MISSIONS });
+    return Response.json({ missions: MISSIONS, contacts: CONTACTS });
   });
 });
 afterEach(() => {
@@ -74,10 +75,15 @@ it('켜면 나라 코드만 보내 공관을 받고, 가까운 3곳 + 더 보기
   await user.click(within(dialog).getByRole('button', { name: '1곳 더 보기' }));
   expect(within(dialog).getByText('주 후쿠오카 대한민국 총영사관')).toBeInTheDocument();
   // 기기에 저장 (오프라인에서도)
-  expect(await settingsRepo.get('missions:JP', null)).toMatchObject({ value: MISSIONS });
+  // 현지 연락처는 접혀 있다가 누르면 글자로 (HTML 아님)
+  await user.click(within(dialog).getByText('현지 연락처 (경찰·구급·병원)'));
+  expect(within(dialog).getByText(/ㅇ 경찰 : 110/)).toBeVisible();
+  expect(await settingsRepo.get('missions:JP', null)).toMatchObject({
+    value: { missions: MISSIONS, contacts: CONTACTS },
+  });
 });
 
-it('한 번 받은 공관은 서버가 안 돼도 기기에 남은 것으로 보여 준다', async () => {
+it('한 번 받은 공관은 서버가 안 돼도 기기에 남은 것으로 보여 준다 (현지 연락처 붙이기 전 저장 모양도)', async () => {
   setLab('embassyContacts', true, { silent: true });
   await settingsRepo.set('missions:JP', { fetchedAt: Date.now(), value: MISSIONS });
   vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));

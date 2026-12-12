@@ -186,3 +186,9 @@ export interface KoreanMission {
   lat: number | null;
   lng: number | null;
 }
+
+/** GET /api/info/missions 응답: 공관 목록 + 현지 연락처 글(경찰·구급·병원, 외교부 HTML을 서버가 글자로만 바꾼 것, 없으면 '') */
+export interface MissionsInfo {
+  missions: KoreanMission[];
+  contacts: string;
+}

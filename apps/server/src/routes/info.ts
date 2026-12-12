@@ -14,7 +14,7 @@ import {
   safetyNotices,
   SIDO,
 } from '../services/publicInfo';
-import { koreanMissions } from '../services/mofaMissions';
+import { koreanMissions, localContacts } from '../services/mofaMissions';
 import { wikiSummary } from '../services/wikiSummary';
 import { requireAdmin } from './admin';
 
@@ -71,7 +71,12 @@ export function infoRoutes(app: FastifyInstance, config: Config, db: Db): void {
     if (!cc.success || cc.data === 'KR') return reply.code(400).send({ error: 'bad_request' });
     if (!dataKey) return reply.code(503).send({ error: 'unavailable' });
     try {
-      return { missions: await koreanMissions(cc.data, dataKey) };
+      // 현지 연락처(경찰·구급·병원)는 덤 — 못 받아도 공관 목록은 보낸다
+      const [missions, contacts] = await Promise.all([
+        koreanMissions(cc.data, dataKey),
+        localContacts(cc.data, dataKey).catch(() => ''),
+      ]);
+      return { missions, contacts };
     } catch (err) {
       return unavailable(req, reply, err);
     }

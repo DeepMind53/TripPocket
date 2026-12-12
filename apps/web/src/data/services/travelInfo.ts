@@ -1,4 +1,4 @@
-import type { KoreanMission, LocalDate } from '@trippocket/shared';
+import type { KoreanMission, LocalDate, MissionsInfo } from '@trippocket/shared';
 import type { Holiday } from '../../domain/holidays';
 import { dailyAir, type DayAir } from '../../domain/air';
 import type { DayWeather } from '../../domain/weather';
@@ -394,19 +394,25 @@ export async function getPastWeather(
 
 /**
  * 재외공관 연락처 (docs/34 §4.4 K6, 실험실 embassyContacts): 서버가 외교부에서 받은 나라별 공관 목록.
+ * + 현지 연락처 글 (경찰·구급·병원, 서버가 HTML을 글자로만 바꾼 것).
  * 공공 정보라 기기에 30일 저장해 오프라인에서도 보여 준다. 보내는 것은 나라 코드뿐. 못 받으면 null
  */
-export function getMissions(countryCode: string): Promise<KoreanMission[] | null> {
-  return cached<KoreanMission[] | null>(
+export async function getMissions(countryCode: string): Promise<MissionsInfo | null> {
+  const v = await cached<MissionsInfo | KoreanMission[] | null>(
     `missions:${countryCode}`,
     30 * DAY,
     async () => {
-      const r = await api<{ missions: KoreanMission[] }>(
+      const r = await api<Partial<MissionsInfo>>(
         `/api/info/missions?country=${encodeURIComponent(countryCode)}`,
       );
       if (!r.ok || !Array.isArray(r.data.missions)) throw new Error('missions unavailable');
-      return r.data.missions;
+      return {
+        missions: r.data.missions,
+        contacts: typeof r.data.contacts === 'string' ? r.data.contacts : '',
+      };
     },
     null,
   );
+  // 현지 연락처를 붙이기 전(2026-12-12 첫 판)에 저장한 목록
+  return Array.isArray(v) ? { missions: v, contacts: '' } : v;
 }
