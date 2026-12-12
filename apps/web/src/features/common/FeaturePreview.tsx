@@ -809,6 +809,12 @@ ${t('idea.paddedStart', { min: 15 })}`,
           />
         </div>
       );
+    case 'embassyContacts':
+      return info(
+        t('idea.missionSample'),
+        `${t('emergency.missionTel')} +81-6-4256-2345
+${t('emergency.missionUrgent')} +81-90-3050-0746`,
+      );
     case 'osmHours':
       return info(
         t('idea.osmShow'),

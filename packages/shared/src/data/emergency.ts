@@ -169,3 +169,26 @@ export const emergencyFor = (country: string | undefined): CountryEmergency | un
 
 /** 전화 걸기 링크용: 숫자와 맨 앞 +만 남긴다 */
 export const telHref = (number: string): string => `tel:${number.replace(/[^\d+]/g, '')}`;
+
+/**
+ * 재외공관 연락처 (docs/34 §4.4 K6, 실험실 "재외공관 연락처") — 외교부 EmbassyService2 응답을 서버가 줄인 모양.
+ * 공공 정보라 기기에 30일 저장해 오프라인에서도 보여 준다. 없는 값은 빈 문자열·null
+ */
+export interface KoreanMission {
+  /** 예: "주 일본 대한민국 대사관" */
+  name: string;
+  /** 대사관·총영사관·출장소 … (외교부 분류 이름 그대로) */
+  type: string;
+  address: string;
+  tel: string;
+  /** 사건·사고 긴급 전화 (근무 시간 밖) */
+  urgentTel: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+/** GET /api/info/missions 응답: 공관 목록 + 현지 연락처 글(경찰·구급·병원, 외교부 HTML을 서버가 글자로만 바꾼 것, 없으면 '') */
+export interface MissionsInfo {
+  missions: KoreanMission[];
+  contacts: string;
+}

@@ -15,6 +15,7 @@ import {
   SIDO,
 } from '../services/publicInfo';
 import { quarantineFor } from '../services/quarantine';
+import { koreanMissions, localContacts } from '../services/mofaMissions';
 import { wikiSummary } from '../services/wikiSummary';
 import { requireAdmin } from './admin';
 
@@ -29,7 +30,7 @@ const FestBody = z.object({
 
 /**
  * 여행 정보 (docs/26) — 로그인 필요.
- * 여행지 소개(위키백과), 외교부 안전공지·입국허가요건(관리자 점검), 국내 축제·행사, 국내 미세먼지, 항공편 지연
+ * 여행지 소개(위키백과), 외교부 안전공지·입국허가요건(관리자 점검)·재외공관 연락처, 국내 축제·행사, 국내 미세먼지, 항공편 지연
  */
 export function infoRoutes(app: FastifyInstance, config: Config, db: Db): void {
   const user = {
@@ -72,6 +73,23 @@ export function infoRoutes(app: FastifyInstance, config: Config, db: Db): void {
     if (!dataKey) return reply.code(503).send({ error: 'unavailable' });
     try {
       return { diseases: await quarantineFor(cc.data, dataKey) };
+    } catch (err) {
+      return unavailable(req, reply, err);
+    }
+  });
+
+  // 재외공관 연락처 (docs/34 §4.4 K6) — 나라 코드만 보냄. 공공 정보라 여행 멤버 확인 없이 로그인만
+  app.get<{ Querystring: { country?: string } }>('/api/info/missions', user, async (req, reply) => {
+    const cc = Cc.safeParse(req.query.country);
+    if (!cc.success || cc.data === 'KR') return reply.code(400).send({ error: 'bad_request' });
+    if (!dataKey) return reply.code(503).send({ error: 'unavailable' });
+    try {
+      // 현지 연락처(경찰·구급·병원)는 덤 — 못 받아도 공관 목록은 보낸다
+      const [missions, contacts] = await Promise.all([
+        koreanMissions(cc.data, dataKey),
+        localContacts(cc.data, dataKey).catch(() => ''),
+      ]);
+      return { missions, contacts };
     } catch (err) {
       return unavailable(req, reply, err);
     }

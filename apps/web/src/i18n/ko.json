@@ -1492,6 +1492,8 @@
       "mofa_entry": "외교부 입국허가요건",
       "mofa_safety": "외교부 안전공지",
       "kdca_quarantine": "질병관리청 검역관리지역",
+      "mofa_missions": "외교부 재외공관 정보",
+      "mofa_contacts": "외교부 현지 연락처",
       "tourapi": "한국관광공사 행사정보",
       "airkorea": "에어코리아 대기오염",
       "airlabs": "AirLabs 항공편",
@@ -1556,6 +1558,8 @@
       "mofa_entry": "관리자 입국 정보 점검 · 활용신청 필요",
       "mofa_safety": "안전공지 · 활용신청 필요",
       "kdca_quarantine": "검역감염병 지정 나라 · 하루 한 번",
+      "mofa_missions": "긴급 연락처 공관 · 하루 1만 건 무료",
+      "mofa_contacts": "긴급 연락처 경찰·병원 · 하루 1만 건 무료",
       "tourapi": "국내 축제·행사 · 활용신청 필요",
       "airkorea": "국내 오늘 미세먼지 · 활용신청 필요",
       "airlabs": "출발 당일 지연 · 무료 월 1,000회",
@@ -1794,6 +1798,10 @@
       "airportNow": {
         "name": "출발 날 공항 지금",
         "desc": "출발 날 공항 정보 카드에\n출국장 대기와 소요시간을 보여 줘요\n공항공사 값을 그대로 보여 줘요"
+      },
+      "embassyContacts": {
+        "name": "재외공관 연락처",
+        "desc": "긴급 연락처에 한국 공관 주소·전화\n경찰·병원 같은 현지 연락처도 보여 줘요\n한 번 받으면 인터넷 없이도 보여요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2608,7 +2616,13 @@
     "consularTitle": "외교부 영사안전콜센터",
     "consularDesc": "24시간 · 해외에서는 통화료 발생",
     "mofa": "나라별 공관 연락처 (해외안전여행)",
-    "checked": "{{date}} 업데이트\n번호는 바뀔 수 있어요"
+    "checked": "{{date}} 업데이트\n번호는 바뀔 수 있어요",
+    "missionsTitle": "한국 대사관·영사관",
+    "missionTel": "대표",
+    "missionUrgent": "긴급",
+    "missionsMore": "{{n}}곳 더 보기",
+    "missionsFrom": "외교부 재외공관·현지 연락처 정보\n주소를 꾹 누르면 복사돼요",
+    "localContacts": "현지 연락처 (경찰·구급·병원)"
   },
   "help": {
     "title": "도움말",
@@ -3842,7 +3856,8 @@
     "osmClosed": "{{day}} 쉬는 날",
     "osmFrom": "© OpenStreetMap · {{name}}\n실제와 다를 수 있어요",
     "osmSample": "토요일 06:00–17:00",
-    "seaSample": "파통 비치 · 10:00"
+    "seaSample": "파통 비치 · 10:00",
+    "missionSample": "주 오사카 대한민국 총영사관"
   },
   "sea": {
     "wave": "파도 {{m}}m (Open-Meteo)",
