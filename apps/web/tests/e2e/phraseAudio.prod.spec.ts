@@ -111,7 +111,18 @@ test('소리를 못 틀면 큰 글씨 화면 위로 안내가 보인다 — 아�
   // 소리 파일도, 기기 읽기 기능도 없는 기기 (서비스 워커 요청도 막으려고 context에)
   await context.route('**/phrases/*.mp3', (r) => r.fulfill({ status: 404, body: '' }));
   await page.addInitScript(() => {
-    Object.defineProperty(window, 'speechSynthesis', { value: undefined });
+    // 리눅스 WebKit은 speechSynthesis를 지울 수 없다 (CI 2026-12-13) — 지우지 못하면 읽기를 늘 실패하게
+    try {
+      Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
+    } catch {
+      /* 아래에서 처리 */
+    }
+    const synth = window.speechSynthesis as SpeechSynthesis | undefined;
+    if (synth) {
+      synth.getVoices = () => [];
+      synth.speak = (u: SpeechSynthesisUtterance) =>
+        setTimeout(() => u.onerror?.({ error: 'synthesis-failed' } as SpeechSynthesisErrorEvent));
+    }
   });
   await page.goto('/phrases');
   await page.getByRole('radio', { name: '독일어' }).click();
