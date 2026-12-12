@@ -181,14 +181,15 @@ export function getForecast(
   // 지난 7일을 더하면서 저장 키를 바꿨다 (예전 저장본에는 지난 날이 없음)
   // 시간별 예보를 더하면서 저장 키를 바꿨다 (2026-10-28, 예전 저장본에는 시간별이 없음)
   // weather4: 시간대별 강수 확률을 더함 (docs/35 B18) — 키가 바뀌어 예전 캐시는 한 번 다시 받는다
-  const key = `weather4:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  // weather5: 하루 최고 자외선(uv_index_max)을 더함 (docs/34 G3, 2026-12-12)
+  const key = `weather5:${lat.toFixed(2)},${lng.toFixed(2)}`;
   return cached(
     key,
     WEATHER_TTL,
     async () => {
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
-        `&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=16&past_days=7` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max&forecast_days=16&past_days=7` +
         `&hourly=weather_code,temperature_2m,precipitation_probability` +
         `&timezone=${encodeURIComponent(timezone)}`;
       const res = await fetchCounted('open_meteo', url);
@@ -198,6 +199,7 @@ export function getForecast(
       const codes = arr(daily.weather_code);
       const maxs = arr(daily.temperature_2m_max);
       const mins = arr(daily.temperature_2m_min);
+      const uvs = arr(daily.uv_index_max);
       const out: Record<LocalDate, DayWeather> = {};
       // 시간별: "2026-10-30T11:00" → 그날 11번째 칸
       const hourly = isObj(body) && isObj(body.hourly) ? body.hourly : {};
@@ -232,13 +234,59 @@ export function getForecast(
           code !== null &&
           max !== null &&
           min !== null
-        )
-          out[date] = { code, min, max, ...(hours[date] ? { hours: hours[date] } : {}) };
+        ) {
+          const uv = num(uvs[i]);
+          out[date] = {
+            code,
+            min,
+            max,
+            ...(hours[date] ? { hours: hours[date] } : {}),
+            ...(uv !== null ? { uvMax: Math.round(uv) } : {}),
+          };
+        }
       });
       return out;
     },
     {},
   );
+}
+
+/**
+ * 바다 일정 장소의 하루 최대 파고 (Open-Meteo Marine, 비상업 무료·키 없음, docs/34 §4.3 G2).
+ * 보내는 것은 그 장소 좌표(소수 둘째 자리)뿐. 내륙이면 값이 비어 빈 객체. 실패해도 빈 값
+ */
+export function getMarine(
+  lat: number,
+  lng: number,
+  timezone: string,
+): Promise<Record<LocalDate, number>> {
+  return cached(
+    `marine1:${lat.toFixed(2)},${lng.toFixed(2)}`,
+    WEATHER_TTL,
+    async () => {
+      const url =
+        `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
+        `&daily=wave_height_max&forecast_days=16&timezone=${encodeURIComponent(timezone)}`;
+      const res = await fetchCounted('open_meteo', url);
+      if (!res.ok) throw new Error(`marine ${res.status}`);
+      const body: unknown = await res.json();
+      return dailyWaves(body);
+    },
+    {},
+  );
+}
+
+/** Marine 응답 → 날짜별 최대 파고 (m, 소수 첫째 자리). 빈 값(내륙·예보 밖)은 뺀다 */
+export function dailyWaves(body: unknown): Record<LocalDate, number> {
+  const daily = isObj(body) && isObj(body.daily) ? body.daily : {};
+  const waves = arr(daily.wave_height_max);
+  const out: Record<LocalDate, number> = {};
+  arr(daily.time).forEach((date, i) => {
+    const w = num(waves[i]);
+    if (typeof date === 'string' && DATE_RE.test(date) && w !== null)
+      out[date] = Math.round(w * 10) / 10;
+  });
+  return out;
 }
 
 /** 1년 전 같은 날 (2월 29일 → 2월 28일) */

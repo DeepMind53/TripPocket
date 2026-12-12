@@ -91,6 +91,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
     하루 이동 시간 합계 `dayTravelTime`·이동 수단 추천 `legSuggest`·위치 없을 때 바로 고치기 `noPlaceFix`(`DaySection`·`LegLine`)·이동 수단 한 번에 `dayLegMode`(`DayMenuSheet`)·
     도움말 검색 `helpSearch`(`me/HelpPage.tsx`)·첫 여행 시작 안내 `firstTripGuide`(`itinerary/FirstTripGuide.tsx`)·최근 장소 `recentPlaces`(`itinerary/RecentPlacePick.tsx`). 테스트 `labs/ideaLabs.test.tsx`
   - 13번째 영업시간 OSM으로도 `osmHours` (2026-12-11, docs/23 §2): `itinerary/OsmHours.tsx` → `POST /api/places/osm-hours`(`services/osmHours.ts`, Overpass 60m·이름 맞춤, 메모리 하루 캐시) → `domain/osmHours.ts`로 요일별 해석. Google 좌표는 보내지 않음
+  - 해변 파도·자외선 `beachSea` (2026-12-12, docs/34 §4.3): `domain/beachSpot.ts`(바다 말 + 좌표) → `itinerary/useSeaWaves.ts` → `travelInfo.getMarine`(Open-Meteo Marine, 브라우저 직접, 3시간 캐시) → `itinerary/SeaNote.tsx`. 자외선은 예보 `uvMax`
   - 2026-12-04 실험 12개 (지금은 정식이 되거나 빠짐): 아래 "2026-11-13 3차" 줄의 일정 붙여 넣기·지도 링크·나눠 내기 +
     여행 표시 `tripMark`·음식점 예약 앱 `restaurantReserve`(위 항목) +
     여행 모드 3개 (docs/27 §6.2): 나갈 시각 알림 `leavePush`(`home/OngoingTrip.tsx` → `data/push.ts` `sendLeaveTime` → 서버 `PUT /api/push/leave`, `repositories/pushLeaveRepo.ts`, `pushScheduler.ts`, ADR-0013)·
