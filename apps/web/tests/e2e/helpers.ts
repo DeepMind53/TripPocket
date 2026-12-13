@@ -30,7 +30,7 @@ export const tripBase = (page: Page) => page.url().replace(/\/plan.*$/, '');
 export async function seedSample(page: Page) {
   await page.goto('/dev/db');
   await page.getByRole('button', { name: '샘플 여행 만들기' }).click();
-  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible();
+  await expect(page.getByText('샘플 여행을 만들었어요')).toBeVisible({ timeout: 15_000 }); // 샘플 4개 — 느린 CI에서 5초를 넘길 때가 있다
 }
 
 /** 샘플 여행을 만들어 그 일정 화면을 열고, 여행 주소를 돌려준다 */
