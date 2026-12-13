@@ -65,3 +65,65 @@ it('도시별 목록: 마이에서 들어가 도시를 고르면 남은 행사�
     'https://www.oktoberfest.de/',
   );
 });
+
+it('국내 여행은 관광공사 축제를 여행 카드에, 도시 목록의 국내 도시도 같은 자료로', async () => {
+  const bodies: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url === '/api/info/festivals') {
+      bodies.push(String(init?.body));
+      return Response.json({
+        festivals: [
+          {
+            id: '1',
+            title: '진주남강유등축제',
+            address: '경남 진주시 남강로',
+            start: '2027-01-02',
+            end: '2027-01-20',
+            coords: { lat: 35.18, lng: 128.1 },
+          },
+        ],
+      });
+    }
+    return Response.json({}, { status: 404 });
+  });
+  setLab('cityEvents', true, { silent: true });
+  await tripRepo.create({
+    ...kyoto,
+    title: '진주 겨울',
+    timezone: 'Asia/Seoul',
+    destinations: [
+      { name: '진주', kind: 'city', countryCode: 'KR', coords: { lat: 35.18, lng: 128.108 } },
+    ],
+    startDate: '2027-01-05',
+    endDate: '2027-01-06',
+  });
+  renderAt('/trips');
+  const card = (await screen.findByText('진주 겨울')).closest('li')!;
+  expect(await within(card).findByText('진주남강유등축제')).toBeInTheDocument();
+  expect(JSON.parse(bodies[0]!)).toMatchObject({ from: '2027-01-05', to: '2027-01-06' });
+  cleanup();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  renderAt('/city-events');
+  await user.click(await screen.findByRole('button', { name: /진주/ }));
+  expect(await screen.findByText('경남 진주시 남강로')).toBeInTheDocument();
+  expect(screen.getByText('한국관광공사 자료')).toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+
+it('여행 만들기 이모지: 도시 특색 이모지 줄이 맨 위 (나가사키 → 짬뽕·카스텔라)', async () => {
+  const { EmojiPicker } = await import('../trips/EmojiPicker');
+  render(
+    <EmojiPicker
+      countryCodes={['JP']}
+      value="🇯🇵"
+      onChange={() => {}}
+      destinations={[{ name: '나가사키', kind: 'city', countryCode: 'JP' }]}
+    />,
+  );
+  const row = screen.getByRole('group', { name: '여행 도시 이모지' });
+  expect(
+    within(row)
+      .getAllByRole('button')
+      .map((b) => b.textContent),
+  ).toEqual(['🍜', '🍰', '🌃', '⛪']);
+});

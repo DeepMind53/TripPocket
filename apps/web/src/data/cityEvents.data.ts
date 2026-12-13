@@ -1,21 +1,15 @@
+import { CITIES, type City } from './cities';
+
 /**
- * 해외 도시 축제·행사 (실험실 cityEvents, 2026-12-13 사용자 요청):
- * 한국인이 많이 찾는 해외 도시 100곳의 축제·행사·연휴. 처음 쓸 때만 불러온다(첫 화면 크기에 안 들어감).
+ * 도시 축제·행사 (실험실 cityEvents, 2026-12-13 사용자 요청):
+ * 해외 도시(일본·중국·대만 30곳씩, 그 밖 100곳)의 축제·행사·연휴. 국내 도시는 관광공사 자료(서버)로. 처음 쓸 때만 불러온다(첫 화면 크기에 안 들어감).
  * 공식 발표가 있거나 해마다 날짜가 정해진 것만 넣는다. 아직 발표 전이면 넣지 않고 월간 갱신 때 채운다.
  * 날짜가 예상인 것(라마단·녜피 등)은 desc에 "예상"이라고 적는다.
  * 고칠 때: 끝난 행사는 빼고 새 행사를 더한 뒤 cityEvents.ts의 CITY_EVENTS_CHECKED_AT을 갱신 (월간 갱신 A2-2)
  */
 
-export interface EventCity {
-  id: string;
-  name: string;
-  /** ISO 3166-1 alpha-2 */
-  cc: string;
-  lat: number;
-  lng: number;
-  /** 여행지 이름으로 맞출 때 쓰는 다른 이름 */
-  aliases?: readonly string[];
-}
+/** 행사 도시 = 여행 도시 목록 (data/cities.ts) */
+export type EventCity = City;
 
 export interface CityEvent {
   id: string;
@@ -31,125 +25,7 @@ export interface CityEvent {
   until: string;
 }
 
-const c = (
-  id: string,
-  name: string,
-  cc: string,
-  lat: number,
-  lng: number,
-  aliases?: readonly string[],
-): EventCity => ({ id, name, cc, lat, lng, ...(aliases ? { aliases } : {}) });
-
-/** 한국인이 많이 찾는 해외 도시 100곳 (인천공항 노선·관광공사 출국 통계 기준, 2026-12) */
-export const EVENT_CITIES: readonly EventCity[] = [
-  // 일본 19
-  c('tokyo', '도쿄', 'JP', 35.681, 139.767),
-  c('osaka', '오사카', 'JP', 34.702, 135.496),
-  c('kyoto', '교토', 'JP', 35.011, 135.768),
-  c('fukuoka', '후쿠오카', 'JP', 33.59, 130.42, ['하카타']),
-  c('sapporo', '삿포로', 'JP', 43.062, 141.354, ['홋카이도']),
-  c('naha', '오키나와', 'JP', 26.212, 127.681, ['나하']),
-  c('nagoya', '나고야', 'JP', 35.17, 136.882),
-  c('kobe', '고베', 'JP', 34.69, 135.196),
-  c('nara', '나라', 'JP', 34.685, 135.805),
-  c('yokohama', '요코하마', 'JP', 35.444, 139.638),
-  c('kagoshima', '가고시마', 'JP', 31.596, 130.557),
-  c('hiroshima', '히로시마', 'JP', 34.396, 132.459),
-  c('matsuyama', '마쓰야마', 'JP', 33.839, 132.765),
-  c('takamatsu', '다카마쓰', 'JP', 34.343, 134.047),
-  c('sendai', '센다이', 'JP', 38.268, 140.87),
-  c('hakodate', '하코다테', 'JP', 41.769, 140.729),
-  c('nagasaki', '나가사키', 'JP', 32.75, 129.877),
-  c('beppu', '벳푸', 'JP', 33.284, 131.491, ['오이타', '유후인']),
-  c('kitakyushu', '기타큐슈', 'JP', 33.883, 130.875),
-  // 중국·홍콩·마카오·대만 13
-  c('shanghai', '상하이', 'CN', 31.23, 121.474),
-  c('beijing', '베이징', 'CN', 39.904, 116.407),
-  c('qingdao', '칭다오', 'CN', 36.067, 120.383),
-  c('sanya', '싼야', 'CN', 18.252, 109.512, ['하이난']),
-  c('zhangjiajie', '장자제', 'CN', 29.117, 110.479),
-  c('xian', '시안', 'CN', 34.341, 108.94),
-  c('chengdu', '청두', 'CN', 30.573, 104.066),
-  c('yanji', '옌지', 'CN', 42.891, 129.509, ['연길']),
-  c('hongkong', '홍콩', 'HK', 22.302, 114.177),
-  c('macau', '마카오', 'MO', 22.199, 113.544),
-  c('taipei', '타이베이', 'TW', 25.033, 121.565, ['지우펀', '단수이']),
-  c('kaohsiung', '가오슝', 'TW', 22.627, 120.301),
-  c('taichung', '타이중', 'TW', 24.148, 120.674),
-  // 동남아 25
-  c('bangkok', '방콕', 'TH', 13.756, 100.502),
-  c('chiangmai', '치앙마이', 'TH', 18.788, 98.985),
-  c('phuket', '푸껫', 'TH', 7.88, 98.392, ['푸켓']),
-  c('pattaya', '파타야', 'TH', 12.928, 100.877),
-  c('danang', '다낭', 'VN', 16.054, 108.202),
-  c('hoian', '호이안', 'VN', 15.88, 108.335),
-  c('nhatrang', '나트랑', 'VN', 12.239, 109.197, ['냐짱']),
-  c('hanoi', '하노이', 'VN', 21.028, 105.854),
-  c('halong', '하롱베이', 'VN', 20.951, 107.08, ['하롱']),
-  c('hochiminh', '호찌민', 'VN', 10.776, 106.701, ['호치민']),
-  c('phuquoc', '푸꾸옥', 'VN', 10.289, 103.984),
-  c('dalat', '달랏', 'VN', 11.94, 108.458),
-  c('cebu', '세부', 'PH', 10.316, 123.885),
-  c('manila', '마닐라', 'PH', 14.599, 120.984),
-  c('boracay', '보라카이', 'PH', 11.968, 121.925),
-  c('bohol', '보홀', 'PH', 9.65, 123.855),
-  c('singapore', '싱가포르', 'SG', 1.29, 103.852),
-  c('kualalumpur', '쿠알라룸푸르', 'MY', 3.139, 101.687),
-  c('kotakinabalu', '코타키나발루', 'MY', 5.98, 116.073),
-  c('penang', '페낭', 'MY', 5.414, 100.329),
-  c('bali', '발리', 'ID', -8.65, 115.217, ['우붓', '꾸따', '덴파사르']),
-  c('vientiane', '비엔티안', 'LA', 17.975, 102.633),
-  c('luangprabang', '루앙프라방', 'LA', 19.886, 102.135),
-  c('siemreap', '씨엠립', 'KH', 13.362, 103.86, ['앙코르와트']),
-  c('phnompenh', '프놈펜', 'KH', 11.556, 104.928),
-  // 그 밖의 아시아·중동 4
-  c('ulaanbaatar', '울란바토르', 'MN', 47.886, 106.906, ['몽골']),
-  c('dubai', '두바이', 'AE', 25.205, 55.271),
-  c('istanbul', '이스탄불', 'TR', 41.008, 28.978),
-  c('male', '몰디브', 'MV', 4.175, 73.509, ['말레']),
-  // 대양주 8
-  c('guam', '괌', 'GU', 13.444, 144.794),
-  c('saipan', '사이판', 'MP', 15.177, 145.751),
-  c('honolulu', '하와이', 'US', 21.307, -157.858, ['호놀룰루', '와이키키']),
-  c('sydney', '시드니', 'AU', -33.868, 151.209),
-  c('melbourne', '멜버른', 'AU', -37.814, 144.963),
-  c('goldcoast', '골드코스트', 'AU', -28.017, 153.4),
-  c('auckland', '오클랜드', 'NZ', -36.848, 174.763),
-  c('queenstown', '퀸스타운', 'NZ', -45.031, 168.663),
-  // 미주 7
-  c('newyork', '뉴욕', 'US', 40.713, -74.006),
-  c('losangeles', '로스앤젤레스', 'US', 34.052, -118.244, ['LA', '엘에이']),
-  c('sanfrancisco', '샌프란시스코', 'US', 37.775, -122.419),
-  c('lasvegas', '라스베이거스', 'US', 36.17, -115.14),
-  c('chicago', '시카고', 'US', 41.878, -87.63),
-  c('vancouver', '밴쿠버', 'CA', 49.283, -123.121),
-  c('toronto', '토론토', 'CA', 43.653, -79.383),
-  // 유럽 24
-  c('paris', '파리', 'FR', 48.857, 2.352),
-  c('nice', '니스', 'FR', 43.71, 7.262),
-  c('london', '런던', 'GB', 51.507, -0.128),
-  c('rome', '로마', 'IT', 41.903, 12.496),
-  c('florence', '피렌체', 'IT', 43.77, 11.256),
-  c('venice', '베네치아', 'IT', 45.441, 12.316, ['베니스']),
-  c('milan', '밀라노', 'IT', 45.464, 9.19),
-  c('barcelona', '바르셀로나', 'ES', 41.385, 2.173),
-  c('madrid', '마드리드', 'ES', 40.417, -3.704),
-  c('lisbon', '리스본', 'PT', 38.722, -9.139),
-  c('porto', '포르투', 'PT', 41.158, -8.629),
-  c('prague', '프라하', 'CZ', 50.076, 14.438),
-  c('vienna', '빈', 'AT', 48.208, 16.373, ['비엔나']),
-  c('salzburg', '잘츠부르크', 'AT', 47.809, 13.055),
-  c('budapest', '부다페스트', 'HU', 47.498, 19.04),
-  c('munich', '뮌헨', 'DE', 48.137, 11.576),
-  c('frankfurt', '프랑크푸르트', 'DE', 50.11, 8.682),
-  c('berlin', '베를린', 'DE', 52.52, 13.405),
-  c('zurich', '취리히', 'CH', 47.377, 8.541),
-  c('interlaken', '인터라켄', 'CH', 46.686, 7.863, ['융프라우']),
-  c('amsterdam', '암스테르담', 'NL', 52.368, 4.904),
-  c('athens', '아테네', 'GR', 37.984, 23.728),
-  c('santorini', '산토리니', 'GR', 36.393, 25.461),
-  c('dubrovnik', '두브로브니크', 'HR', 42.65, 18.094),
-];
+export const EVENT_CITIES: readonly EventCity[] = CITIES;
 
 const e = (
   id: string,
@@ -163,8 +39,9 @@ const e = (
 
 const JP = EVENT_CITIES.filter((x) => x.cc === 'JP').map((x) => x.id);
 const VN = EVENT_CITIES.filter((x) => x.cc === 'VN').map((x) => x.id);
-const TH = ['bangkok', 'chiangmai', 'phuket', 'pattaya'];
-const CN = ['shanghai', 'beijing', 'qingdao', 'sanya', 'zhangjiajie', 'xian', 'chengdu', 'yanji'];
+const TH = EVENT_CITIES.filter((x) => x.cc === 'TH').map((x) => x.id);
+const CN = EVENT_CITIES.filter((x) => x.cc === 'CN').map((x) => x.id);
+const TW = EVENT_CITIES.filter((x) => x.cc === 'TW').map((x) => x.id);
 const JNTO = 'https://www.japan.travel/ko/';
 
 /** 축제·행사·연휴 (2026-12-13 확인) */
@@ -217,7 +94,7 @@ export const CITY_EVENTS: readonly CityEvent[] = [
   ),
   e(
     'cny-tw-2027',
-    ['taipei', 'kaohsiung', 'taichung'],
+    TW,
     '음력 설 연휴',
     '2/6이 설날이에요\n쉬는 가게가 많고 기차가 붐벼요',
     'https://eng.taiwan.net.tw/',
@@ -271,7 +148,7 @@ export const CITY_EVENTS: readonly CityEvent[] = [
   ),
   e(
     'ramadan-2027',
-    ['dubai', 'istanbul', 'male', 'kualalumpur'],
+    ['dubai', 'abudhabi', 'doha', 'istanbul', 'male', 'kualalumpur', 'langkawi'],
     '라마단',
     '낮에는 밖에서 먹고 마시는 걸 삼가요\n영업시간이 바뀌어요\n날짜는 예상이에요',
     'https://www.visitdubai.com/',
@@ -294,6 +171,31 @@ export const CITY_EVENTS: readonly CityEvent[] = [
     'https://www.gov.cn/',
     '2027-10-01',
     '2027-10-07',
+  ),
+  e(
+    'dragonboat-2027',
+    [...CN, ...TW, 'hongkong', 'macau'],
+    '단오절',
+    '곳곳에서 용선 경주가 열려요\n연휴라 교통이 붐벼요',
+    'https://www.gov.cn/',
+    '2027-06-09',
+  ),
+  e(
+    'tw-lantern-day-2027',
+    TW,
+    '원소절 (정월 대보름)',
+    '곳곳에서 등불 행사가 열려요\n스펀 천등은 날짜를 확인하세요',
+    'https://eng.taiwan.net.tw/',
+    '2027-02-20',
+  ),
+  e(
+    'tw-lantern-fest-2027',
+    ['miaoli'],
+    '대만 등불 축제',
+    '대만 최대 등불 축제예요\n올해는 먀오리에서 열려요\n날짜는 예상이에요',
+    'https://eng.taiwan.net.tw/',
+    '2027-02-20',
+    '2027-03-07',
   ),
   // ── 새해 카운트다운 ──
   e(
@@ -529,6 +431,85 @@ export const CITY_EVENTS: readonly CityEvent[] = [
     '시내에서 큰 춤 행렬이 열려요\n도로가 통제돼요',
     'https://www.kagoshima-yokanavi.jp/',
     '2027-11-02',
+    '2027-11-03',
+  ),
+  e(
+    'otaru-snowlight-2027',
+    ['otaru'],
+    '오타루 눈빛 거리',
+    '운하와 골목에 눈 촛불이 켜져요\n저녁 5시부터 보기 좋아요',
+    'https://otaru.gr.jp/',
+    '2027-02-06',
+    '2027-02-13',
+  ),
+  e(
+    'okayama-eyo-2027',
+    ['okayama'],
+    '사이다이지 에요',
+    '한밤에 훈도시 차림으로\n복 막대를 차지하는 축제예요',
+    'https://www.okayama-japan.jp/',
+    '2027-02-20',
+  ),
+  e(
+    'takayama-spring-2027',
+    ['takayama'],
+    '다카야마 봄 축제',
+    '화려한 수레 행렬이 나와요\n숙소가 일찍 차요',
+    'https://www.hidatakayama.or.jp/',
+    '2027-04-14',
+    '2027-04-15',
+  ),
+  e(
+    'nikko-spring-2027',
+    ['nikko'],
+    '닛코 도쇼구 봄 대제',
+    '5/18 무사 천 명 행렬이 지나가요\n도쇼구 주변이 붐벼요',
+    'https://www.nikko-kankou.org/',
+    '2027-05-17',
+    '2027-05-18',
+  ),
+  e(
+    'aomori-nebuta-2027',
+    ['aomori'],
+    '아오모리 네부타 마쓰리',
+    '밤마다 큰 등불 수레가 지나가요\n숙소가 아주 일찍 차요',
+    'https://www.nebuta.jp/',
+    '2027-08-02',
+    '2027-08-07',
+  ),
+  e(
+    'kamakura-reitaisai-2027',
+    ['kamakura'],
+    '쓰루가오카 하치만구 예대제',
+    '9/16 말 위 활쏘기가 열려요\n신사 주변이 붐벼요',
+    'https://www.trip-kamakura.com/',
+    '2027-09-14',
+    '2027-09-16',
+  ),
+  e(
+    'takayama-autumn-2027',
+    ['takayama'],
+    '다카야마 가을 축제',
+    '하치만구 앞 수레 행렬이에요\n밤 등불 수레도 볼 수 있어요',
+    'https://www.hidatakayama.or.jp/',
+    '2027-10-09',
+    '2027-10-10',
+  ),
+  e(
+    'nikko-autumn-2027',
+    ['nikko'],
+    '닛코 도쇼구 가을 대제',
+    '10/17 무사 행렬이 지나가요\n단풍철이라 길이 막혀요',
+    'https://www.nikko-kankou.org/',
+    '2027-10-16',
+    '2027-10-17',
+  ),
+  e(
+    'hakone-daimyo-2027',
+    ['hakone'],
+    '하코네 다이묘 행렬',
+    '에도 시대 옷차림 행렬이에요\n유모토 길이 통제돼요',
+    'https://www.hakone.or.jp/',
     '2027-11-03',
   ),
   // ── 중화권·동남아 ──

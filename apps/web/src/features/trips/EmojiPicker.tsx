@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { emojiRows } from '../../shared/lib/emojiRows';
+import { CITIES } from '../../data/cities';
+import { citiesOfTrip } from '../../domain/cityEvents';
 import {
   cleanStamp,
   iconMark,
@@ -48,7 +50,9 @@ export function EmojiPicker({
   const { t } = useTranslation();
   const lab = useSettings((st) => st.tripMark);
   const picked = parseTripMark(mark);
-  const { country, common } = emojiRows(countryCodes, value);
+  // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 1~5개, 여러 도시면 이어서
+  const cityEmojis = citiesOfTrip(destinations, CITIES).flatMap((c) => c.emojis);
+  const { city, country, common } = emojiRows(countryCodes, value, cityEmojis);
   const pickEmoji = (e: string) => {
     onChange(e);
     onMark?.(undefined);
@@ -71,6 +75,7 @@ export function EmojiPicker({
     );
   return (
     <div className="flex flex-col gap-3">
+      {row(city, t('newTrip.emojiCity'))}
       {row(country, t('newTrip.emojiCountry'))}
       {row(common, t('newTrip.emojiCommon'))}
       {lab && onMark && (

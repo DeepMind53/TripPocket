@@ -15,6 +15,13 @@ describe('여행 이모지·색', () => {
     expect(emojiRows(['ZZ']).country).toHaveLength(1);
     expect(emojiRows([]).country).toEqual([]);
   });
+  it('도시 줄이 맨 위, 아래 줄에서 겹치는 것은 빠진다 (2026-12-13)', () => {
+    const r = emojiRows(['JP'], undefined, ['🍜', '🍰', '🌃', '⛪']);
+    expect(r.city).toEqual(['🍜', '🍰', '🌃', '⛪']);
+    expect(r.country).not.toContain('🍜');
+    expect(r.country[0]).toBe('🇯🇵');
+    expect(emojiRows(['JP']).city).toEqual([]);
+  });
   it('나라마다 10종(겹침 없음), 색 20가지는 모두 다르다', () => {
     for (const list of Object.values(COUNTRY_EMOJIS)) {
       expect(list).toHaveLength(10);

@@ -14,7 +14,7 @@
 |---|---|---|---|
 | A1 | **나라별 입국 필수 항목** (비자·무비자 기간·입국신고·전자여행허가 요금·여권 기준) 20개국 | `packages/shared/src/data/essentials.ts` (`ESSENTIALS_CHECKED_AT`) | 각 나라 공식 사이트·주재 한국 공관·외교부 해외안전여행(0404.go.kr) |
 | A2 | **나라별 이벤트·혜택** — 새 이벤트 추가, 끝난 것 정리 | 같은 파일 `TRAVEL_EVENTS` | 각국 관광청 공식 사이트 |
-| A2-2 | **해외 도시 100곳 축제·행사·연휴** — 끝난 것 빼고 앞으로 12개월 새 발표 더하기, "예상" 날짜(라마단·녜피 등) 확정되면 고치기, 도시 목록 점검 (2026-12-13 사용자 요청) | `apps/web/src/data/cityEvents.data.ts`, 날짜 `data/cityEvents.ts` `CITY_EVENTS_CHECKED_AT` | 각 도시 관광청·주최 측 공식 사이트 |
+| A2-2 | **해외 도시 축제·행사·연휴** (일본·중국·대만 30곳씩, 그 밖 100곳 — 도시 목록 `data/cities.ts`, 국내는 관광공사 자료라 갱신 불필요) — 끝난 것 빼고 앞으로 12개월 새 발표 더하기, "예상" 날짜(라마단·녜피 등) 확정되면 고치기, 도시 목록 점검 (2026-12-13 사용자 요청) | `apps/web/src/data/cityEvents.data.ts`, 날짜 `data/cityEvents.ts` `CITY_EVENTS_CHECKED_AT` | 각 도시 관광청·주최 측 공식 사이트 |
 | A3 | **전자여행허가** — ETIAS 시행일, ETA-IL, JESTA, 새로 생긴 나라 | `packages/shared/src/data/health.ts` `ENTRY_PERMITS`·`PERMIT_FOR_COUNTRY`, `essentials.ts` | 각국 공식 신청 사이트 |
 | A4 | **긴급 연락처** — 나라별 경찰·구급, 영사안전콜센터 (`EMERGENCY_CHECKED_AT`), 빠진 6곳 | `packages/shared/src/data/emergency.ts` | 각국 정부·공관 공식 안내 |
 | A5 | **여행지 특보** — 나라별 특보 링크, 새로 약관이 허락된 나라, 일본 기상청 새 코드표, 홍콩 천문대 코드표, MeteoAlarm 피드 이름·이용 조건 | `packages/shared/src/alerts/alerts.ts`, 서버 `services/nationalAlerts.ts`, docs/24 §7 | 각 나라 기상청 |

@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import type { CityEvent } from '../../data/cityEvents.data';
+import type { EventView } from './eventView';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 
@@ -8,9 +8,9 @@ export function CityEventList({
   events,
   cityName,
 }: {
-  events: readonly CityEvent[];
+  events: readonly EventView[];
   /** 여러 도시를 함께 보여 줄 때 이 행사의 도시 이름 (한 도시면 없음) */
-  cityName?: ((e: CityEvent) => string | undefined) | undefined;
+  cityName?: ((e: EventView) => string | undefined) | undefined;
 }) {
   const { t } = useTranslation();
   return (
@@ -30,15 +30,17 @@ export function CityEventList({
               {city ? ` · ${city}` : ''}
             </span>
             <span className="text-caption whitespace-pre-line text-fg-sub">{e.desc}</span>
-            <a
-              href={e.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 self-start text-caption font-medium text-primary"
-            >
-              {t('cityEvents.open')}
-              <ExternalLink aria-hidden="true" className="size-3.5" />
-            </a>
+            {e.url && (
+              <a
+                href={e.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 self-start text-caption font-medium text-primary"
+              >
+                {t('cityEvents.open')}
+                <ExternalLink aria-hidden="true" className="size-3.5" />
+              </a>
+            )}
           </li>
         );
       })}

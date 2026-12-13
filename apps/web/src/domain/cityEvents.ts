@@ -1,29 +1,49 @@
 import { distanceKm, type Destination } from '@trippocket/shared';
-import type { CityEvent, EventCity } from '../data/cityEvents.data';
+import type { City } from '../data/cities';
+import type { CityEvent } from '../data/cityEvents.data';
 
 /** 여행지와 같은 도시로 보는 거리 (도시 가운데에서) */
 const NEAR_KM = 60;
 
 const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 
+/** 이름이 같거나 뒤에 행정 단위만 붙음 ("교토시", "제주도") — "하얼빈"이 "빈"(Vienna)으로 맞지 않게 */
+const sameName = (dest: string, city: string) =>
+  dest === city ||
+  (dest.startsWith(city) &&
+    /^(시|도|섬|현|부|군|구|성|특별시|광역시)$/.test(dest.slice(city.length)));
+
 /**
- * 여행지 → 행사 도시 (실험실 cityEvents, 2026-12-13): 좌표가 도시 가운데 60km 안이거나 이름이 같으면.
- * 나라만 고른 여행지(kind country)는 도시를 정할 수 없어 맞추지 않는다
+ * 여행지 → 도시 (2026-12-13): 이름(다른 이름 포함)이 들어 있으면 그 도시, 아니면 좌표에서 가장 가까운 도시 하나(60km 안).
+ * 도시가 촘촘한 곳(대만 북부 등)에서 옆 도시까지 겹치지 않게 가까운 한 곳만. 나라만 고른 여행지(kind country)는 맞추지 않는다
  */
 export function citiesOfTrip(
   destinations: readonly Pick<Destination, 'name' | 'kind' | 'coords' | 'countryCode'>[],
-  cities: readonly EventCity[],
-): EventCity[] {
-  const out = new Map<string, EventCity>();
+  cities: readonly City[],
+): City[] {
+  const out = new Map<string, City>();
   for (const d of destinations) {
     if (d.kind === 'country') continue;
     const name = norm(d.name);
-    for (const city of cities) {
-      if (d.countryCode && d.countryCode !== city.cc) continue;
-      const named = [city.name, ...(city.aliases ?? [])].some((n) => name.includes(norm(n)));
-      const near = d.coords && distanceKm(d.coords, city) <= NEAR_KM;
-      if (named || near) out.set(city.id, city);
+    const same = cities.filter((c) => !d.countryCode || d.countryCode === c.cc);
+    const named = same.filter((c) =>
+      [c.name, ...(c.aliases ?? [])].some((n) => sameName(name, norm(n))),
+    );
+    if (named.length) {
+      for (const c of named) out.set(c.id, c);
+      continue;
     }
+    if (!d.coords) continue;
+    let best: City | undefined;
+    let bestKm = NEAR_KM;
+    for (const c of same) {
+      const km = distanceKm(d.coords, c);
+      if (km <= bestKm) {
+        best = c;
+        bestKm = km;
+      }
+    }
+    if (best) out.set(best.id, best);
   }
   return [...out.values()];
 }

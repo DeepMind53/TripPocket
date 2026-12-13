@@ -3,10 +3,19 @@ import { CITY_EVENTS, EVENT_CITIES } from '../data/cityEvents.data';
 import { citiesOfTrip, eventsBetween, eventsByMonth } from './cityEvents';
 
 describe('해외 도시 축제·행사 자료 (2026-12-13)', () => {
-  it('도시 100곳, id·이름이 겹치지 않는다', () => {
-    expect(EVENT_CITIES).toHaveLength(100);
-    expect(new Set(EVENT_CITIES.map((c) => c.id)).size).toBe(100);
-    expect(new Set(EVENT_CITIES.map((c) => c.name)).size).toBe(100);
+  it('도시: 한국 50, 일본·중국·대만 30씩, 그 밖 100 — id·이름이 겹치지 않고 이모지 1~5개', () => {
+    const count = (f: (cc: string) => boolean) => EVENT_CITIES.filter((c) => f(c.cc)).length;
+    expect(count((cc) => cc === 'KR')).toBe(50);
+    expect(count((cc) => cc === 'JP')).toBe(30);
+    expect(count((cc) => cc === 'CN')).toBe(30);
+    expect(count((cc) => cc === 'TW')).toBe(30);
+    expect(count((cc) => !['KR', 'JP', 'CN', 'TW'].includes(cc))).toBe(100);
+    expect(new Set(EVENT_CITIES.map((c) => c.id)).size).toBe(EVENT_CITIES.length);
+    expect(new Set(EVENT_CITIES.map((c) => c.name)).size).toBe(EVENT_CITIES.length);
+    for (const c of EVENT_CITIES) {
+      expect(c.emojis.length >= 1 && c.emojis.length <= 5, c.id).toBe(true);
+      expect(new Set(c.emojis).size, c.id).toBe(c.emojis.length);
+    }
   });
 
   it('행사: 있는 도시만, 날짜 순서, 공식 링크 https, 문구는 한 줄 24자 안쪽·마침표 없음', () => {
@@ -38,8 +47,8 @@ describe('여행지 → 도시', () => {
       ],
       EVENT_CITIES,
     ).map((c) => c.id);
-    expect(near).toContain('kyoto');
-    expect(near).toContain('osaka'); // 오사카 시내도 60km 안
+    // 가장 가까운 한 곳만 (오사카도 60km 안이지만 교토가 더 가깝다)
+    expect(near).toEqual(['kyoto']);
     expect(
       citiesOfTrip([{ name: '호치민', kind: 'city', countryCode: 'VN' }], EVENT_CITIES),
     ).toEqual([expect.objectContaining({ id: 'hochiminh' })]);
@@ -49,6 +58,11 @@ describe('여행지 → 도시', () => {
     expect(citiesOfTrip([{ name: '교토', kind: 'city', countryCode: 'KR' }], EVENT_CITIES)).toEqual(
       [],
     );
+    // 이름 일부만 같은 곳은 아니다 (하얼빈 ≠ 빈), 행정 단위가 붙은 이름은 같다
+    const ids = (name: string) =>
+      citiesOfTrip([{ name, kind: 'city' }], EVENT_CITIES).map((c) => c.id);
+    expect(ids('하얼빈')).toEqual(['harbin']);
+    expect(ids('천안시')).toEqual(['cheonan']);
   });
 });
 
