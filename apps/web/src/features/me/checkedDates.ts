@@ -49,8 +49,8 @@ export const CHECKED_DATES: readonly CheckedDate[] = [
     name: 'CITY_EVENTS_CHECKED_AT',
     date: CITY_EVENTS_CHECKED_AT,
     file: 'apps/web/src/data/cityEvents.ts (자료: cityEvents.data.ts)',
-    what: 'A2-2 해외 도시 축제·행사',
-    shown: '마이 → 해외 도시 축제·행사 첫 줄',
+    what: 'A2-2 도시 축제·행사',
+    shown: '마이 → 도시 축제·행사 첫 줄',
   },
   {
     name: 'EMERGENCY_CHECKED_AT',
