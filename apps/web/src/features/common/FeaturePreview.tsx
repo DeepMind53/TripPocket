@@ -33,6 +33,7 @@ import { NextStopCard, TripMark } from '../../shared/ui';
 import { routeColor, routeStyle } from '../../shared/ui/routeColor';
 import { DayMiniMap } from '../itinerary/DayMiniMap';
 import { TripRouteView } from '../itinerary/TripRouteView';
+import { CITY_PICS, COUNTRY_PICS } from '../../shared/art/pics';
 
 /** 샘플 하루 동선 (도쿄 아사쿠사 → 스카이트리 → 우에노 → 신주쿠, 좌표는 미리보기 그림용) */
 const SAMPLE_STOPS = [
@@ -825,11 +826,14 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
     case 'cityEvents':
       return info(t('cityEvents.title'), t('idea.cityEventSample'));
     case 'tripArt':
-      // 직접 그린 여행 그림 (2026-12-13): 제주 도시 그림 셋 + 나라 그림 하나
+      // 여행 그림 (2026-12-14): 실제 사진을 밑그림으로 만든 그림 — 제주 그림의 실물·스케치 + 나라 그림
       return (
         <div className="flex flex-col gap-3">
           <div className="flex gap-3">
-            {['k-hareubang', 'k-tangerine', 'k-hallasan', 'k-palace'].map((id) => (
+            {[
+              ...(CITY_PICS.jeju ?? []).slice(0, 1).flatMap((c) => [`${c}-p`, `${c}-s`]),
+              ...(COUNTRY_PICS.KR ?? []).slice(0, 2).map((c) => `${c}-p`),
+            ].map((id) => (
               <span
                 key={id}
                 aria-hidden="true"

@@ -87,6 +87,7 @@ export function EmojiPicker({
             cityIds={tripCities.map((c) => c.id)}
             countryCodes={countryCodes}
             mark={mark}
+            emoji={value}
             onPick={(m, emoji) => {
               onChange(emoji);
               onMark(m);
