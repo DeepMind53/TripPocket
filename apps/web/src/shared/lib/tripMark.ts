@@ -4,7 +4,13 @@ import type { Destination } from '@trippocket/shared';
  * 여행 표시 (실험실 tripMark, 2026-12-03 사용자 요청 "이모지 말고 다른 이쁜 것"):
  * 저장값 `cover.mark` = `icon:<이름>` (선 아이콘) 또는 `stamp:<글자>` (글자 도장). 없으면 이모지
  */
-export type TripMark = { kind: 'icon'; name: TripIconName } | { kind: 'stamp'; text: string };
+export type TripMark =
+  | { kind: 'icon'; name: TripIconName }
+  | { kind: 'stamp'; text: string }
+  | { kind: 'art'; id: string };
+
+/** 직접 그린 그림 (실험실 tripArt, 2026-12-13): `art:<id>` — 그림은 shared/art (처음 쓸 때 불러옴) */
+export const artMark = (id: string): string => `art:${id}`;
 
 /** 고를 수 있는 선 아이콘 — 그림은 shared/ui/TripMarkIcon (처음 쓸 때 불러옴) */
 export const TRIP_ICON_NAMES = [
@@ -37,6 +43,10 @@ export function parseTripMark(mark: string | undefined): TripMark | null {
     return (TRIP_ICON_NAMES as readonly string[]).includes(name)
       ? { kind: 'icon', name: name as TripIconName }
       : null;
+  }
+  if (mark.startsWith('art:')) {
+    const id = mark.slice(4);
+    return /^[a-z0-9-]{1,12}$/.test(id) ? { kind: 'art', id } : null;
   }
   if (mark.startsWith('stamp:')) {
     const text = cleanStamp(mark.slice(6));

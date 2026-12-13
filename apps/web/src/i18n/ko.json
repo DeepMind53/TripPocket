@@ -602,6 +602,8 @@
     "nameTitle": "여행 이름을 정해주세요",
     "nameLabel": "여행 이름",
     "emojiLabel": "이모지",
+    "artCity": "여행 도시 그림",
+    "artCountry": "여행 나라 그림",
     "emojiCity": "여행 도시 이모지",
     "emojiCountry": "여행 나라 이모지",
     "emojiCommon": "공통 이모지",
@@ -1819,6 +1821,10 @@
       "airportBus": {
         "name": "공항 버스",
         "desc": "국내 공항 항공 예약 카드에서\n그 공항 버스 노선을 찾아봐요\n첫차·막차·요금을 보여 줘요"
+      },
+      "tripArt": {
+        "name": "여행 그림",
+        "desc": "도시·나라 특색을 직접 그렸어요\n여행 이모지 대신 그림을 골라요"
       },
       "cityEvents": {
         "name": "도시 축제·행사",
@@ -3888,6 +3894,7 @@
     "busSampleAirport": "김포국제공항",
     "busSampleNo": "6019 공항리무진",
     "cityEventSample": "기온 마쓰리\n7.1 – 7.31 · 교토\n7/17·7/24 가마 행렬이 커요",
+    "tripArtSample": "제주를 고르면 이런 그림이 나와요\n도시 그림 다음에 나라 그림이에요",
     "weatherBackdropSample": "삿포로 1월 · 눈\n눈꽃이 내려 바닥에 쌓여요\n오래 보면 눈사람이 생겨요\n글자와 버튼은 가리지 않아요"
   },
   "transitStatus": {

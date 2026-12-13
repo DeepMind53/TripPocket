@@ -824,6 +824,24 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
       );
     case 'cityEvents':
       return info(t('cityEvents.title'), t('idea.cityEventSample'));
+    case 'tripArt':
+      // 직접 그린 여행 그림 (2026-12-13): 제주 도시 그림 셋 + 나라 그림 하나
+      return (
+        <div className="flex flex-col gap-3">
+          <div className="flex gap-3">
+            {['k-hareubang', 'k-tangerine', 'k-hallasan', 'k-palace'].map((id) => (
+              <span
+                key={id}
+                aria-hidden="true"
+                className="grid size-14 place-items-center rounded-btn bg-bg-subtle text-[36px]"
+              >
+                <TripMark cover={{ mark: `art:${id}`, emoji: '🧳' }} />
+              </span>
+            ))}
+          </div>
+          <p className="text-caption whitespace-pre-line text-fg-sub">{t('idea.tripArtSample')}</p>
+        </div>
+      );
     case 'weatherBackdrop':
       return info(t('labs.item.weatherBackdrop.name'), t('idea.weatherBackdropSample'));
     case 'crowdForecast':
