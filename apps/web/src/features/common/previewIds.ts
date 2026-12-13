@@ -79,7 +79,8 @@ export type PreviewId =
   | 'embassyContacts'
   | 'crowdForecast'
   | 'airportBus'
-  | 'cityEvents';
+  | 'cityEvents'
+  | 'weatherBackdrop';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -162,6 +163,7 @@ const IDS: readonly string[] = [
   'crowdForecast',
   'airportBus',
   'cityEvents',
+  'weatherBackdrop',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

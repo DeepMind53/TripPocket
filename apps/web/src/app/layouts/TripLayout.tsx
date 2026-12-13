@@ -16,6 +16,7 @@ import { useTranslation } from '../../i18n';
 import { Link, Outlet, useParams } from 'react-router';
 import { useTrip } from '../../data/hooks';
 import { useCanEdit, useMemberCount } from '../../data/tripRoles';
+import { WeatherBackdrop } from '../../features/common/WeatherBackdrop';
 import { QuickMenuButton } from '../../features/common/QuickMenu';
 import { SyncStatusIcon } from '../../features/common/SyncStatusIcon';
 import { TripMenuSheet } from '../../features/trips/TripMenuSheet';
@@ -119,6 +120,7 @@ export function TripLayout() {
         </p>
       )}
       <main className="pb-[calc(56px+env(safe-area-inset-bottom)+88px)]">{trip && <Outlet />}</main>
+      <WeatherBackdrop tripId={tripId} />
       {trip && <QuickMenuButton inTrip />}
       <TripMenuSheet trip={trip ?? null} keys={TRIP_MENU} inTrip />
       <TabBar

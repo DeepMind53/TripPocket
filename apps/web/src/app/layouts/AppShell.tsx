@@ -4,6 +4,7 @@ import { Outlet } from 'react-router';
 import { useBottomInset } from '../../shared/hooks/useBottomInset';
 import { TabBar } from '../../shared/ui';
 import { QuickMenuButton } from '../../features/common/QuickMenu';
+import { WeatherBackdrop } from '../../features/common/WeatherBackdrop';
 
 export const TAB_BAR_HEIGHT = 56;
 
@@ -16,6 +17,7 @@ export function AppShell() {
       <main className="pb-[calc(56px+env(safe-area-inset-bottom)+88px)]">
         <Outlet />
       </main>
+      <WeatherBackdrop />
       <QuickMenuButton />
       <TabBar
         viewTransition

@@ -1823,6 +1823,10 @@
       "cityEvents": {
         "name": "도시 축제·행사",
         "desc": "여행 도시·날짜와 겹치는\n축제·연휴를 여행 카드에 보여 줘요\n해외는 매달 공식 안내로 확인해요\n국내는 관광공사 자료예요"
+      },
+      "weatherBackdrop": {
+        "name": "날씨 배경",
+        "desc": "여행지 날씨를 앱 배경에 그려요\n눈이 쌓이고 비가 차올라요\n빈 곳을 누르면 숨은 재미가 있어요\n여행 안에서는 그 여행 날씨예요\n밖에서는 가장 가까운 여행이에요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3883,7 +3887,8 @@
     "crowdSample": "경복궁 · 10:00",
     "busSampleAirport": "김포국제공항",
     "busSampleNo": "6019 공항리무진",
-    "cityEventSample": "기온 마쓰리\n7.1 – 7.31 · 교토\n7/17·7/24 가마 행렬이 커요"
+    "cityEventSample": "기온 마쓰리\n7.1 – 7.31 · 교토\n7/17·7/24 가마 행렬이 커요",
+    "weatherBackdropSample": "삿포로 1월 · 눈\n눈꽃이 내려 바닥에 쌓여요\n오래 보면 눈사람이 생겨요\n글자와 버튼은 가리지 않아요"
   },
   "transitStatus": {
     "trainActual": "운행 기록",

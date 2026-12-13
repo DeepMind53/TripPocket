@@ -33,6 +33,8 @@ export interface DayWeather {
   hours?: { code: number[]; temp: number[]; pop?: number[] | undefined } | undefined;
   /** 하루 최고 자외선 지수 (예보만, 반올림) — 예전 캐시는 없음 */
   uvMax?: number | undefined;
+  /** 하루 최대 풍속 (km/h, 예보만, 반올림) — 예전 캐시는 없음 */
+  windMax?: number | undefined;
 }
 
 /** "12°/20°" (반올림) */

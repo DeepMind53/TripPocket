@@ -183,14 +183,15 @@ export function getForecast(
   // 시간별 예보를 더하면서 저장 키를 바꿨다 (2026-10-28, 예전 저장본에는 시간별이 없음)
   // weather4: 시간대별 강수 확률을 더함 (docs/35 B18) — 키가 바뀌어 예전 캐시는 한 번 다시 받는다
   // weather5: 하루 최고 자외선(uv_index_max)을 더함 (docs/34 G3, 2026-12-12)
-  const key = `weather5:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  // weather6: 하루 최대 풍속(wind_speed_10m_max)을 더함 (실험실 날씨 배경 바람, 2026-12-13)
+  const key = `weather6:${lat.toFixed(2)},${lng.toFixed(2)}`;
   return cached(
     key,
     WEATHER_TTL,
     async () => {
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
-        `&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max&forecast_days=16&past_days=7` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,wind_speed_10m_max&forecast_days=16&past_days=7` +
         `&hourly=weather_code,temperature_2m,precipitation_probability` +
         `&timezone=${encodeURIComponent(timezone)}`;
       const res = await fetchCounted('open_meteo', url);
@@ -201,6 +202,7 @@ export function getForecast(
       const maxs = arr(daily.temperature_2m_max);
       const mins = arr(daily.temperature_2m_min);
       const uvs = arr(daily.uv_index_max);
+      const winds = arr(daily.wind_speed_10m_max);
       const out: Record<LocalDate, DayWeather> = {};
       // 시간별: "2026-10-30T11:00" → 그날 11번째 칸
       const hourly = isObj(body) && isObj(body.hourly) ? body.hourly : {};
@@ -237,12 +239,14 @@ export function getForecast(
           min !== null
         ) {
           const uv = num(uvs[i]);
+          const wind = num(winds[i]);
           out[date] = {
             code,
             min,
             max,
             ...(hours[date] ? { hours: hours[date] } : {}),
             ...(uv !== null ? { uvMax: Math.round(uv) } : {}),
+            ...(wind !== null ? { windMax: Math.round(wind) } : {}),
           };
         }
       });

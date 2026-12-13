@@ -824,6 +824,8 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
       );
     case 'cityEvents':
       return info(t('cityEvents.title'), t('idea.cityEventSample'));
+    case 'weatherBackdrop':
+      return info(t('labs.item.weatherBackdrop.name'), t('idea.weatherBackdropSample'));
     case 'crowdForecast':
       return info(t('idea.crowdSample'), `${t('crowd.rate', { rate: 98 })} ${t('crowd.by')}`);
     case 'osmHours':
