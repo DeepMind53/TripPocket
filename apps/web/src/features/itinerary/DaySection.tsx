@@ -357,7 +357,8 @@ export const DaySection = memo(function DaySection({
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
   const routeRef = useRef<HTMLOListElement | null>(null);
   useRouteLine(routeRef);
-  if (hideWhenEmpty && items.length === 0) return null;
+  // 전체 보기에서 빈 "가고 싶은 곳"은 머리와 [추가] 버튼만 (사용자 요청 2026-12-13) — 고칠 수 없으면 숨긴다
+  if (hideWhenEmpty && items.length === 0 && !canEdit) return null;
   // 오늘 진행률 (2026-10-27 정식): 메모는 빼고, 방문(파랑)·미방문(빨강)을 칸에 채운다
   const tracked = items.filter((i) => i.kind !== 'note');
   const nearby = nearbyOn && wishes ? nearbyWishes(items, wishes) : [];
@@ -611,7 +612,7 @@ export const DaySection = memo(function DaySection({
           ))}
         </ul>
       )}
-      {items.length === 0 && (
+      {items.length === 0 && !hideWhenEmpty && (
         <p className="px-1 py-3 text-body-2 text-fg-muted">
           {date ? t('plan.emptyDay') : t('plan.wishEmpty')}
         </p>

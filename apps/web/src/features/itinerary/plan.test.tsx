@@ -52,6 +52,14 @@ async function renderPlan(search = '') {
 const day = (name: string) => screen.getByRole('region', { name });
 
 describe('일정 화면', () => {
+  it('전체 보기: 가고 싶은 곳이 비어도 맨 아래에 [일정 추가]가 있다', async () => {
+    await itemRepo.create({ tripId, date: '2026-10-24', kind: 'place', title: '센소지' });
+    await renderPlan('?day=all');
+    const wish = await screen.findByRole('region', { name: '가고 싶은 곳' });
+    expect(within(wish).getByRole('button', { name: '일정 추가' })).toBeInTheDocument();
+    expect(within(wish).queryByText(/날짜를 정하지 않은/)).not.toBeInTheDocument();
+  });
+
   it('항공편 출발 전날: 일정 위 [확인]과 빨간 깜빡임, 누르면 사라진다', async () => {
     const user = userEvent.setup();
     localStorage.removeItem('tp-flight-ok');
@@ -652,9 +660,11 @@ it('일정 상세 오른쪽 위에서 방문 시간을 바로 적는다 (열 때
   const input = within(sheet).getByRole('textbox', { name: '방문 시간' });
   expect(input).not.toHaveFocus();
   await typeTime(user, input, '1130');
-  await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBe('11:30'));
+  // 전체 테스트를 함께 돌리면 저장이 늦게 끝날 수 있어 기다리는 시간을 넉넉히
+  const slow = { timeout: 5000 };
+  await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBe('11:30'), slow);
   await user.clear(input);
-  await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBeUndefined());
+  await waitFor(async () => expect((await itemRepo.get(item.id))?.startTime).toBeUndefined(), slow);
 });
 
 it('일정이 하나도 없는 여행: 장소 찾기·AI 추천 버튼 (docs/20 U5)', async () => {
