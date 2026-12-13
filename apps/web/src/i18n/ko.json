@@ -3825,6 +3825,7 @@
     "noPlace": "위치가 없어 못 재요",
     "stops": "정류장 {{n}}",
     "stations": "역 {{n}}",
+    "walkPart": "도보 {{min}}분",
     "remeasure": "다시 재기",
     "transit": "대중교통"
   },

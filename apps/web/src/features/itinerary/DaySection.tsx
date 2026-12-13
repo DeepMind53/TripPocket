@@ -272,7 +272,9 @@ export const DaySection = memo(function DaySection({
     etaResults?.[legKey(it.id, legModesOf(it), leg.from, leg.to)]?.eta;
   // 버스+지하철처럼 조합으로 잰 구간은 실제로 탄 수단마다 나눠 더한다 (사용자 요청 2026-12-12)
   const partsOf = (it: ItineraryItem, leg: { from: Coords; to: Coords }) => etaOf(it, leg)?.parts;
-  const distance = distanceOn ? dayDistance(items, endsOf, partsOf) : null;
+  const distance = distanceOn
+    ? dayDistance(items, endsOf, partsOf, (it, leg) => etaOf(it, leg)?.km)
+    : null;
   const modeMin = etaResults
     ? dayModeMinutes(items, endsOf, (it, leg) => etaOf(it, leg)?.min, partsOf)
     : {};

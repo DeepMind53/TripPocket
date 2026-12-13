@@ -113,6 +113,7 @@ export function LegLine({
       ? t('tool.timerHM', { h: Math.floor(min / 60), m: min % 60 })
       : t('tool.timerM', { m: min });
   const eta = result?.eta;
+  const walkPart = eta?.parts?.find((p) => p.mode === 'walk' && p.min > 0);
   const walking = modes.length === 0 || (modes.length === 1 && modes[0] === 'walk');
   const straight =
     km !== null && km >= 0.01 && (!walking || km <= FAR_LEG_KM)
@@ -127,6 +128,8 @@ export function LegLine({
           duration(eta.min),
           eta.stops ? t('legMode.stops', { n: eta.stops }) : null,
           eta.stations ? t('legMode.stations', { n: eta.stations }) : null,
+          // 대중교통은 역·정류장까지 걷는 시간도 (전체 시간·거리에 들어 있음, 사용자 요청 2026-12-13)
+          walkPart ? t('legMode.walkPart', { min: walkPart.min }) : null,
           eta.km !== undefined ? formatDistance(eta.km) : null,
         ]
           .filter(Boolean)

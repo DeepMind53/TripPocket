@@ -256,6 +256,32 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     expect(Object.keys(dayDistance(items, endsOf, () => undefined).byMode)).toEqual(['transit']);
   });
 
+  it('잰 길은 실제 거리: 자동차는 도로 거리, 지하철 하나만 골라도 역까지 걷기 포함 (2026-12-13)', () => {
+    const car = [place('a', A), { ...place('b', B), legMode: 'car' as const }];
+    expect(dayDistance(car, endsOf, undefined, () => 7.3).byMode).toEqual({ car: 7.3 });
+    const subway = [place('a', A), { ...place('b', B), legMode: 'subway' as const }];
+    const parts = [
+      { mode: 'walk' as const, km: 0.6, min: 9 },
+      { mode: 'subway' as const, km: 6, min: 15 },
+    ];
+    const d = dayDistance(
+      subway,
+      endsOf,
+      () => parts,
+      () => 6.6,
+    );
+    expect(d.byMode).toEqual({ walk: 0.6, subway: 6 });
+    expect(d.walkKm).toBe(0.6);
+    expect(
+      dayModeMinutes(
+        subway,
+        endsOf,
+        () => 26,
+        () => parts,
+      ),
+    ).toEqual({ walk: 9, subway: 15 });
+  });
+
   it('수단별 시간: 잰 구간 합, 걷기는 안 쟀으면 어림, 탈것에 모르는 구간·기차 표가 있으면 null (2026-12-11)', () => {
     const C = { lat: A.lat + 0.05, lng: A.lng };
     const items = [

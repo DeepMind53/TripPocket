@@ -276,6 +276,8 @@ export function dayDistance<
   endsOf: (item: T) => StationEnds | null,
   /** 대중교통 조합으로 잰 구간의 수단별 몫 (2026-12-12) — 있으면 "대중교통" 한 칸 대신 수단마다 */
   partsOf?: (item: T, leg: Leg) => readonly LegPart[] | undefined,
+  /** 잰 길의 실제 거리 (2026-12-13 사용자 요청 "직선거리는 오차가 커") — 있으면 직선거리 대신 */
+  kmOf?: (item: T, leg: Leg) => number | undefined,
 ): { byMode: Partial<Record<LegBucket, number>>; walkKm: number } {
   const byMode: Partial<Record<LegBucket, number>> = {};
   const add = (k: LegBucket, km: number) => {
@@ -283,12 +285,12 @@ export function dayDistance<
   };
   const byId = new Map(items.map((i) => [i.id, i]));
   for (const [id, leg] of dayLegs(items, endsOf)) {
-    const km = distanceKm(leg.from, leg.to);
     const it = byId.get(id);
+    const km = (it && kmOf?.(it, leg)) ?? distanceKm(leg.from, leg.to);
     const modes = it ? legModesOf(it) : [];
-    // 대중교통 여러 개(버스+지하철 등): 잰 길이 있으면 실제로 탄 수단마다 나눠 (사용자 요청 2026-12-12),
+    // 대중교통(버스·지하철·기차, 하나든 여럿이든): 잰 길이 있으면 실제로 탄 수단마다 + 역까지 걷기 (사용자 요청 2026-12-12·12-13),
     // 아직 안 쟀으면 "대중교통" 한 칸에 직선거리 (2026-12-07)
-    const parts = it && modes.length > 1 ? partsOf?.(it, leg) : undefined;
+    const parts = it ? partsOf?.(it, leg) : undefined;
     if (parts?.length) {
       for (const p of parts) add(p.mode, p.km);
       continue;
@@ -334,7 +336,7 @@ export function dayModeMinutes<
     if (!it || km < 0.05) continue;
     const modes = legModesOf(it);
     // 조합으로 잰 길은 수단마다 (dayDistance와 같게)
-    const parts = modes.length > 1 ? partsOf?.(it, leg) : undefined;
+    const parts = partsOf?.(it, leg);
     if (parts?.length) {
       for (const p of parts) add(p.mode, p.min);
       continue;
