@@ -53,8 +53,11 @@ export function TimeInput({
   };
   // 바깥에서 값이 바뀌면(시계로 고름·초기화) 칸도 맞춘다 (렌더 중 맞추기 — effect 없이)
   const [seen, setSeen] = useState(value);
+  // 마지막으로 올린 값 — 저장이 돌아오기 전에 또 고쳐도(적고 바로 지우기) 빠뜨리지 않게 바깥 값 대신 이것과 비교
+  const [sent, setSent] = useState(value);
   if (value !== seen) {
     setSeen(value);
+    setSent(value);
     // 치는 동안엔 덮지 않는다 — 저장이 늦게 돌아와 치던 칸을 되돌리지 않게
     if (!editing) {
       const [nh, nm] = split(value);
@@ -64,7 +67,9 @@ export function TimeInput({
   }
 
   const emit = (v: string) => {
-    if (v !== value) onChange(v);
+    if (v === sent) return;
+    setSent(v);
+    onChange(v);
   };
   /** 두 칸 → 값 (시가 없거나 틀리면 아직 올리지 않음) */
   const commit = (hh: string, mm: string) => {
