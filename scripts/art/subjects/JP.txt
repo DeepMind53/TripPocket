@@ -1,0 +1,98 @@
+# 일본: 나라 6개 이상, 도시마다 3개
+*|후지산|Mount Fuji snow-capped symmetrical volcano with blue sky|Mount Fuji
+*|초밥|nigiri sushi set on a wooden board|Nigiri sushi
+*|후시미 이나리 도리이|tunnel of vermilion torii gates at Fushimi Inari shrine|Fushimi Inari torii
+*|벚꽃|cherry blossoms in full bloom with a pagoda|Chureito pagoda cherry blossom
+*|말차|matcha green tea in a ceramic bowl with a bamboo whisk|Matcha bowl chasen
+*|라멘|tonkotsu ramen bowl with chashu and egg|Tonkotsu ramen
+*|신칸센|white bullet train shinkansen|Shinkansen N700
+tokyo|도쿄타워|Tokyo Tower red and white lattice tower|Tokyo Tower
+tokyo|센소지 가미나리몬|Kaminarimon gate of Sensoji with a giant red lantern|Kaminarimon
+tokyo|시부야 교차로|Shibuya scramble crossing with crowds and screens|Shibuya Crossing
+osaka|오사카성|Osaka castle white walls green roofs on stone base|Osaka Castle
+osaka|도톤보리|Dotonbori canal with glowing signs at night|Dotonbori
+osaka|다코야키|takoyaki octopus balls with sauce and bonito flakes|Takoyaki
+kyoto|금각사|Kinkakuji golden pavilion reflected in a pond|Kinkaku-ji
+kyoto|기요미즈데라|Kiyomizu-dera wooden stage temple with autumn leaves|Kiyomizu-dera
+kyoto|아라시야마 대나무숲|Arashiyama bamboo grove path|Arashiyama bamboo grove
+fukuoka|돈코쓰 라멘|Hakata tonkotsu ramen white broth thin noodles|Hakata ramen
+fukuoka|나카스 포장마차|yatai food stalls along the river at night|Nakasu yatai
+fukuoka|후쿠오카 타워|Fukuoka Tower mirrored tower by the beach|Fukuoka Tower
+sapporo|시계탑|Sapporo clock tower white wooden building|Sapporo Clock Tower
+sapporo|눈축제|large snow sculptures at Sapporo snow festival|Sapporo Snow Festival
+sapporo|오도리 공원|Odori Park with TV tower|Sapporo TV Tower Odori
+naha|슈리성|Shuri castle red main hall|Shuri Castle
+naha|시사|Okinawan shisa lion-dog statue on a roof|Shisa Okinawa
+naha|오키나와 바다|turquoise Okinawa beach with white sand|Okinawa beach
+nagoya|나고야성|Nagoya castle with golden shachihoko|Nagoya Castle
+nagoya|히쓰마부시|hitsumabushi grilled eel over rice|Hitsumabushi
+nagoya|미소카쓰|miso katsu pork cutlet with dark sauce|Miso katsu
+kobe|고베 포트타워|Kobe Port Tower red hourglass lattice tower|Kobe Port Tower
+kobe|고베규|marbled Kobe beef steak on a teppan grill|Kobe beef
+kobe|기타노 이진칸|Kitano ijinkan western-style old house|Kitano Ijinkan
+nara|나라 사슴|deer in Nara park|Nara Park deer
+nara|도다이지|Todaiji great Buddha hall|Todai-ji
+nara|가스가타이샤 등롱|stone lanterns of Kasuga Taisha|Kasuga Taisha lanterns
+yokohama|미나토미라이 관람차|Cosmo Clock ferris wheel and Landmark Tower|Minato Mirai Cosmo Clock
+yokohama|차이나타운|Yokohama Chinatown gate|Yokohama Chinatown
+yokohama|아카렌가 창고|Red Brick Warehouse|Yokohama Red Brick Warehouse
+kagoshima|사쿠라지마|Sakurajima volcano smoking across the bay|Sakurajima
+kagoshima|흑돼지|Kagoshima black pork shabu|Kurobuta Kagoshima
+kagoshima|센간엔|Sengan-en garden with volcano view|Sengan-en
+hiroshima|이쓰쿠시마 도리이|floating red torii gate of Itsukushima shrine|Itsukushima torii
+hiroshima|원폭 돔|Hiroshima Peace Memorial dome|Genbaku Dome
+hiroshima|오코노미야키|Hiroshima okonomiyaki with noodles|Hiroshima okonomiyaki
+matsuyama|도고 온천|Dogo Onsen honkan old bathhouse|Dogo Onsen Honkan
+matsuyama|마쓰야마성|Matsuyama castle on a hill|Matsuyama Castle
+matsuyama|봇짱 열차|Botchan steam train tram|Botchan Ressha
+takamatsu|사누키 우동|sanuki udon thick noodles in broth|Sanuki udon
+takamatsu|리쓰린 공원|Ritsurin garden with arched bridge|Ritsurin Garden
+takamatsu|나오시마 호박|yellow polka dot pumpkin sculpture on a pier|Naoshima pumpkin
+sendai|규탄|grilled beef tongue gyutan set|Gyutan Sendai
+sendai|다테 마사무네 동상|Date Masamune horse statue|Date Masamune statue Aoba castle
+sendai|마쓰시마|Matsushima bay islands with pines|Matsushima
+hakodate|하코다테 야경|Hakodate night view from the mountain|Hakodate night view
+hakodate|고료카쿠|star-shaped Goryokaku fort|Goryokaku
+hakodate|아카렌가 창고|Kanemori red brick warehouses|Kanemori Red Brick Warehouse
+nagasaki|오우라 천주당|Oura church white gothic church|Oura Church
+nagasaki|군함도|Hashima battleship island|Hashima Island
+nagasaki|짬뽕|Nagasaki champon noodle soup|Champon
+beppu|지옥 온천|steaming blue hot spring pond of Beppu hells|Umi Jigoku
+beppu|온천 김|onsen steam rising over town|Beppu steam
+beppu|모래찜질|sand bath with people buried in sand|Beppu sand bath
+kitakyushu|고쿠라성|Kokura castle|Kokura Castle
+kitakyushu|모지코 레트로|Mojiko retro station building|Mojiko Station
+kitakyushu|사라쿠라산 야경|Kitakyushu night view|Sarakurayama
+otaru|오타루 운하|Otaru canal with stone warehouses and gas lamps|Otaru Canal
+otaru|오르골당|music box museum steam clock|Otaru Music Box Museum
+otaru|유리공예|glass lamps and glassware|Kitaichi Glass
+kanazawa|겐로쿠엔|Kenrokuen kotoji stone lantern by pond|Kenrokuen Kotoji
+kanazawa|금박 아이스크림|gold leaf soft serve ice cream|Gold leaf ice cream Kanazawa
+kanazawa|히가시차야|Higashi Chaya teahouse street|Higashi Chaya
+takayama|시라카와고|Shirakawa-go gassho thatched farmhouses|Shirakawa-go
+takayama|다카야마 옛 거리|Sanmachi old wooden street|Sanmachi Suji
+takayama|히다규|Hida beef sushi|Hida beef
+nikko|요메이몬|Yomeimon ornate gate of Toshogu|Yomeimon
+nikko|세 원숭이|three wise monkeys carving|Three wise monkeys Nikko
+nikko|신쿄 다리|Shinkyo red bridge over river|Shinkyo Bridge
+hakone|하코네 로프웨이|Hakone ropeway gondola|Hakone Ropeway
+hakone|아시호수 도리이|Hakone shrine torii in lake Ashi|Hakone Shrine torii
+hakone|검은 달걀|kuro tamago black eggs|Kuro-tamago
+kamakura|가마쿠라 대불|Great Buddha of Kamakura bronze|Kamakura Daibutsu
+kamakura|에노덴|Enoden green tram by the sea|Enoden
+kamakura|쓰루가오카 하치만구|Tsurugaoka Hachimangu shrine|Tsurugaoka Hachimangu
+kumamoto|구마모토성|Kumamoto castle black keep|Kumamoto Castle
+kumamoto|아소산|Mount Aso caldera crater|Mount Aso
+kumamoto|말고기 회|basashi horse meat sashimi|Basashi
+aomori|네부타|Nebuta lantern float|Nebuta
+aomori|사과|Aomori apples on tree|Aomori apple
+aomori|핫코다산|Hakkoda snow monsters frosted trees|Hakkoda juhyo
+shizuoka|녹차밭|Shizuoka tea fields with Mount Fuji|Shizuoka tea plantation Fuji
+shizuoka|미호 소나무숲|Miho pine grove beach with Fuji|Miho no Matsubara
+shizuoka|장어|grilled unagi eel|Unagi kabayaki
+okayama|오카야마성|Okayama castle black|Okayama Castle
+okayama|구라시키 미관지구|Kurashiki canal with willows and white storehouses|Kurashiki Bikan
+okayama|복숭아|white peaches|Okayama peach
+miyazaki|다카치호 협곡|Takachiho gorge waterfall with boat|Takachiho Gorge
+miyazaki|망고|Miyazaki mango|Miyazaki mango
+miyazaki|아오시마 도깨비 빨래판|Aoshima ogre washboard rocks|Aoshima Oni no Sentakuita

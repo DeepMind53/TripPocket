@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "HK",
+    "items": [
+      {
+        "id": "hk-0",
+        "name": "빅토리아 하버",
+        "subject": "Victoria Harbour skyline at night",
+        "style": "photo",
+        "ref": "빅토리아 하버|Victoria Harbour"
+      },
+      {
+        "id": "hk-1",
+        "name": "딤섬",
+        "subject": "dim sum har gow siu mai",
+        "style": "photo",
+        "ref": "딤섬|Har gow"
+      },
+      {
+        "id": "hk-2",
+        "name": "스타페리",
+        "subject": "Star Ferry boat",
+        "style": "photo",
+        "ref": "스타페리|Star Ferry"
+      },
+      {
+        "id": "hk-3",
+        "name": "트램",
+        "subject": "double-decker Hong Kong tram",
+        "style": "photo",
+        "ref": "트램|Hong Kong tram"
+      },
+      {
+        "id": "hk-4",
+        "name": "에그타르트",
+        "subject": "egg tarts",
+        "style": "photo",
+        "ref": "에그타르트|Egg tart Hong Kong"
+      },
+      {
+        "id": "hk-5",
+        "name": "네온 간판",
+        "subject": "neon signs street",
+        "style": "photo",
+        "ref": "네온 간판|Hong Kong neon"
+      }
+    ]
+  },
+  "cities": {
+    "hongkong": [
+      {
+        "id": "hongkong-0",
+        "name": "빅토리아 피크",
+        "subject": "view from Victoria Peak",
+        "style": "photo",
+        "ref": "홍콩 빅토리아 피크|Victoria Peak view"
+      },
+      {
+        "id": "hongkong-1",
+        "name": "침사추이 시계탑",
+        "subject": "Tsim Sha Tsui clock tower",
+        "style": "photo",
+        "ref": "홍콩 침사추이 시계탑|Former Kowloon-Canton Railway Clock Tower"
+      },
+      {
+        "id": "hongkong-2",
+        "name": "천단대불",
+        "subject": "Tian Tan Buddha",
+        "style": "photo",
+        "ref": "홍콩 천단대불|Tian Tan Buddha"
+      }
+    ]
+  }
+}

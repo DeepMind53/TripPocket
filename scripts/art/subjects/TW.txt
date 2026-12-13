@@ -1,0 +1,98 @@
+# 대만
+*|타이베이 101|Taipei 101 tower|Taipei 101
+*|버블티|bubble milk tea with tapioca pearls|Bubble tea
+*|샤오롱바오|xiaolongbao soup dumplings in bamboo steamer|Xiaolongbao
+*|야시장|Taiwan night market food stalls|Shilin Night Market
+*|천등|sky lanterns rising at night|Pingxi sky lantern
+*|우롱차|oolong tea set|Taiwan oolong tea
+*|펑리수|pineapple cakes|Pineapple cake Taiwan
+taipei|타이베이 101|Taipei 101 skyscraper|Taipei 101
+taipei|중정기념당|Chiang Kai-shek memorial hall white with blue roof|Chiang Kai-shek Memorial Hall
+taipei|룽산쓰|Longshan temple ornate roof|Lungshan Temple
+kaohsiung|용호탑|Dragon and Tiger pagodas on lotus pond|Dragon and Tiger Pagodas
+kaohsiung|보얼 예술특구|Pier-2 art center|Pier-2 Art Center
+kaohsiung|메이리다오역|Formosa Boulevard station dome of light|Dome of Light
+taichung|무지개 마을|Rainbow village painted houses|Rainbow Village Taichung
+taichung|궁원안과 아이스크림|Miyahara building|Miyahara Taichung
+taichung|국립가극원|National Taichung Theater curved|National Taichung Theater
+tainan|츠칸러우|Chihkan tower|Chihkan Tower
+tainan|안핑 옛 요새|Anping fort|Fort Zeelandia Anping
+tainan|단자이면|danzai noodles|Danzai noodles
+keelung|지룽 야시장|Miaokou night market|Miaokou Night Market
+keelung|허핑다오|Heping island rocks|Heping Island Park
+keelung|지룽항|Keelung harbor|Keelung Harbor
+jiufen|지우펀 홍등|Jiufen old street red lanterns stairs|Jiufen
+jiufen|아메이 찻집|A-Mei teahouse lanterns|Jiufen teahouse
+jiufen|토란 경단|taro balls dessert|Taro ball Jiufen
+pingxi|스펀 천등|sky lantern release on railway|Shifen sky lantern
+pingxi|스펀 폭포|Shifen waterfall|Shifen Waterfall
+pingxi|핑시선 기차|Pingxi line train through street|Pingxi Line
+tamsui|단수이 일몰|Tamsui river sunset|Tamsui sunset
+tamsui|홍마오청|Fort San Domingo|Fort San Domingo
+tamsui|연인의 다리|Lover's bridge at Fisherman's Wharf|Tamsui Lover's Bridge
+yehliu|여왕머리 바위|Queen's Head rock|Queen's Head Yehliu
+yehliu|버섯 바위|mushroom rocks hoodoos|Yehliu Geopark
+yehliu|북해안|north coast sea|Yehliu coast
+beitou|지열곡|Thermal valley steaming green pond|Beitou Thermal Valley
+beitou|베이터우 도서관|Beitou public library wooden|Beitou Library
+beitou|온천 박물관|Beitou hot spring museum|Beitou Hot Spring Museum
+wulai|우라이 폭포|Wulai waterfall|Wulai Waterfall
+wulai|광차|Wulai trolley|Wulai trolley
+wulai|온천 계곡|riverside hot springs|Wulai hot spring
+yilan|구이산다오|Guishan island turtle shaped|Guishan Island
+yilan|국립전통예술센터|traditional arts center street|National Center for Traditional Arts
+yilan|파총|Sanxing scallion|Sanxing scallion
+jiaoxi|자오시 온천|Jiaoxi hot spring park|Jiaoxi hot spring
+jiaoxi|우펑치 폭포|Wufengqi waterfall|Wufengqi Waterfall
+jiaoxi|온천 채소|hot spring vegetables|Jiaoxi
+hualien|타이루거 협곡|Taroko gorge marble cliffs|Taroko Gorge
+hualien|칭수이 절벽|Qingshui cliff|Qingshui Cliff
+hualien|치싱탄|Qixingtan pebble beach|Qixingtan
+taitung|열기구|hot air balloons over Luye|Luye hot air balloon
+taitung|싼셴타이|Sanxiantai arch bridge|Sanxiantai
+taitung|츠상 미 들판|Chishang rice fields|Chishang
+kenting|어롼비 등대|Eluanbi lighthouse|Eluanbi Lighthouse
+kenting|컨딩 해변|Kenting beach|Kenting
+kenting|촨판스|Sail rock|Sail Rock Kenting
+pingtung|다펑완|Dapeng bay|Dapeng Bay
+pingtung|류추 섬 화병 바위|Vase rock Xiaoliuqiu|Vase Rock Xiaoliuqiu
+pingtung|바다거북|green sea turtle|Xiaoliuqiu turtle
+chiayi|닭고기 덮밥|turkey rice|Chiayi turkey rice
+chiayi|아리산 삼림 철도|Alishan forest railway train|Alishan Forest Railway
+chiayi|히노키 마을|Hinoki village wooden houses|Hinoki Village
+alishan|아리산 운해 일출|sea of clouds sunrise|Alishan sunrise
+alishan|신목|giant sacred cypress tree|Alishan sacred tree
+alishan|아리산 고산차|high mountain tea plantation|Alishan tea
+sunmoonlake|르웨탄 호수|Sun Moon Lake with pier|Sun Moon Lake
+sunmoonlake|츠언탑|Ci'en pagoda|Ci'en Pagoda
+sunmoonlake|원우묘|Wenwu temple|Wenwu Temple
+qingjing|칭징 양떼|sheep at Qingjing farm|Qingjing Farm sheep
+qingjing|하허 초원|green grassland mountains|Qingjing grassland
+qingjing|허환산|Hehuan mountain|Hehuanshan
+lukang|루강 천후궁|Lukang Tianhou temple|Lukang Tianhou Temple
+lukang|모루샹|Moru lane narrow alley|Lukang Moru Lane
+lukang|룽산쓰|Lukang Longshan temple|Lukang Longshan Temple
+hsinchu|신주 쌀국수|Hsinchu rice noodles|Hsinchu rice noodles
+hsinchu|네이완 옛 거리|Neiwan old street|Neiwan
+hsinchu|칭다 호수|Hsinchu city god temple|Hsinchu City God Temple
+taoyuan|다시 옛 거리|Daxi old street|Daxi Old Street
+taoyuan|스먼 댐|Shimen reservoir|Shimen Reservoir
+taoyuan|공항|Taoyuan airport terminal|Taoyuan International Airport
+miaoli|룽텅 단교|Longteng broken bridge|Longteng Bridge
+miaoli|딸기|strawberries Dahu|Dahu strawberry
+miaoli|성싱역|Shengxing station wooden|Shengxing Station
+penghu|쌍심석호|Twin hearts stone weir|Twin Hearts Stone Weir
+penghu|주상절리|basalt columns|Penghu basalt
+penghu|펑후 대교|Penghu great bridge|Penghu Great Bridge
+kinmen|풍사야|wind lion god statue|Wind Lion God Kinmen
+kinmen|금문 칼|Kinmen steel knife|Kinmen knife
+kinmen|민난 고택|Minnan traditional houses|Kinmen traditional house
+matsu|푸른 눈물|blue tears bioluminescence|Blue tears Matsu
+matsu|친비 마을|Qinbi village stone houses|Qinbi Village
+matsu|마쭈 여신상|Matsu goddess statue|Matsu statue Nangan
+greenisland|자오르 해저 온천|Zhaori hot spring by the sea|Zhaori hot spring
+greenisland|뤼다오 등대|Green island lighthouse|Green Island Lighthouse
+greenisland|산호초 스노클링|coral reef|Green Island coral
+sanxia|싼샤 쭈스먀오|Zushi temple carvings|Sanxia Zushi Temple
+sanxia|싼샤 옛 거리|Sanxia old street|Sanxia Old Street
+sanxia|쇠뿔빵|croissant|Sanxia croissant

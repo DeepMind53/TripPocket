@@ -1,0 +1,120 @@
+{
+  "country": {
+    "cc": "ID",
+    "items": [
+      {
+        "id": "id-0",
+        "name": "보로부두르",
+        "subject": "Borobudur",
+        "style": "photo",
+        "ref": "보로부두르|Borobudur"
+      },
+      {
+        "id": "id-1",
+        "name": "나시고렝",
+        "subject": "nasi goreng",
+        "style": "photo",
+        "ref": "나시고렝|Nasi goreng"
+      },
+      {
+        "id": "id-2",
+        "name": "바틱",
+        "subject": "batik pattern",
+        "style": "photo",
+        "ref": "바틱|Batik"
+      },
+      {
+        "id": "id-3",
+        "name": "와양",
+        "subject": "wayang kulit",
+        "style": "photo",
+        "ref": "와양|Wayang kulit"
+      },
+      {
+        "id": "id-4",
+        "name": "라이스 테라스",
+        "subject": "rice terraces",
+        "style": "photo",
+        "ref": "라이스 테라스|Tegallalang"
+      },
+      {
+        "id": "id-5",
+        "name": "가믈란",
+        "subject": "gamelan",
+        "style": "photo",
+        "ref": "가믈란|Gamelan"
+      }
+    ]
+  },
+  "cities": {
+    "bali": [
+      {
+        "id": "bali-0",
+        "name": "울루와뚜 사원",
+        "subject": "Uluwatu temple cliff",
+        "style": "photo",
+        "ref": "발리 울루와뚜 사원|Uluwatu Temple"
+      },
+      {
+        "id": "bali-1",
+        "name": "뜨갈랄랑 논",
+        "subject": "Tegallalang rice terraces",
+        "style": "photo",
+        "ref": "발리 뜨갈랄랑 논|Tegallalang"
+      },
+      {
+        "id": "bali-2",
+        "name": "천국의 문",
+        "subject": "Lempuyang gate",
+        "style": "photo",
+        "ref": "발리 천국의 문|Pura Lempuyang"
+      }
+    ],
+    "lombok": [
+      {
+        "id": "lombok-0",
+        "name": "길리 섬",
+        "subject": "Gili islands",
+        "style": "photo",
+        "ref": "롬복 길리 섬|Gili Trawangan"
+      },
+      {
+        "id": "lombok-1",
+        "name": "린자니 화산",
+        "subject": "Mount Rinjani",
+        "style": "photo",
+        "ref": "롬복 린자니 화산|Mount Rinjani"
+      },
+      {
+        "id": "lombok-2",
+        "name": "핑크 비치",
+        "subject": "Pink beach",
+        "style": "photo",
+        "ref": "롬복 핑크 비치|Pink Beach Lombok"
+      }
+    ],
+    "yogyakarta": [
+      {
+        "id": "yogyakarta-0",
+        "name": "보로부두르",
+        "subject": "Borobudur stupas",
+        "style": "photo",
+        "ref": "족자카르타 보로부두르|Borobudur"
+      },
+      {
+        "id": "yogyakarta-1",
+        "name": "프람바난",
+        "subject": "Prambanan temple",
+        "style": "photo",
+        "ref": "족자카르타 프람바난|Prambanan"
+      },
+      {
+        "id": "yogyakarta-2",
+        "name": "크라톤 왕궁",
+        "subject": "Kraton Yogyakarta",
+        "style": "photo",
+        "ref": "족자카르타 크라톤 왕궁|Kraton Yogyakarta"
+      }
+    ]
+  }
+}
