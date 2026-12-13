@@ -37,25 +37,19 @@ const kyoto = {
   endDate: '2027-07-18',
 };
 
-it('해외 도시 축제·행사: 켜면 여행 카드에 도시·날짜가 맞는 행사만, 끄면 안 보인다', async () => {
+it('여행 카드에는 축제를 보여 주지 않는다 (2026-12-13 사용자 요청), 켜도 마찬가지', async () => {
+  setLab('cityEvents', true, { silent: true });
   await tripRepo.create(kyoto);
   renderAt('/trips');
   const card = (await screen.findByText('교토 여름')).closest('li')!;
   expect(within(card).queryByText(/기온 마쓰리/)).not.toBeInTheDocument();
-  cleanup();
-  setLab('cityEvents', true, { silent: true });
-  renderAt('/trips');
-  const on = (await screen.findByText('교토 여름')).closest('li')!;
-  expect(await within(on).findByText('기온 마쓰리')).toBeInTheDocument();
-  // 같은 도시라도 날짜가 안 맞는 행사는 없다
-  expect(within(on).queryByText(/아오이/)).not.toBeInTheDocument();
 });
 
 it('도시별 목록: 마이에서 들어가 도시를 고르면 남은 행사를 달마다', async () => {
   setLab('cityEvents', true, { silent: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderAt('/me');
-  await user.click(await screen.findByRole('link', { name: '해외 도시 축제·행사' }));
+  await user.click(await screen.findByRole('link', { name: '도시 축제·행사' }));
   await user.type(await screen.findByRole('searchbox', { name: '도시 이름으로 찾기' }), '뮌');
   await user.click(screen.getByRole('button', { name: /뮌헨/ }));
   expect(await screen.findByRole('heading', { name: '2027년 9월' })).toBeInTheDocument();
@@ -66,7 +60,7 @@ it('도시별 목록: 마이에서 들어가 도시를 고르면 남은 행사�
   );
 });
 
-it('국내 여행은 관광공사 축제를 여행 카드에, 도시 목록의 국내 도시도 같은 자료로', async () => {
+it('도시 목록의 국내 도시는 관광공사 축제 자료로', async () => {
   const bodies: string[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/info/festivals') {
@@ -87,21 +81,6 @@ it('국내 여행은 관광공사 축제를 여행 카드에, 도시 목록의 �
     return Response.json({}, { status: 404 });
   });
   setLab('cityEvents', true, { silent: true });
-  await tripRepo.create({
-    ...kyoto,
-    title: '진주 겨울',
-    timezone: 'Asia/Seoul',
-    destinations: [
-      { name: '진주', kind: 'city', countryCode: 'KR', coords: { lat: 35.18, lng: 128.108 } },
-    ],
-    startDate: '2027-01-05',
-    endDate: '2027-01-06',
-  });
-  renderAt('/trips');
-  const card = (await screen.findByText('진주 겨울')).closest('li')!;
-  expect(await within(card).findByText('진주남강유등축제')).toBeInTheDocument();
-  expect(JSON.parse(bodies[0]!)).toMatchObject({ from: '2027-01-05', to: '2027-01-06' });
-  cleanup();
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderAt('/city-events');
   await user.click(await screen.findByRole('button', { name: /진주/ }));

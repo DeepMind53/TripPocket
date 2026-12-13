@@ -17,7 +17,6 @@ import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { formatPeriod, formatTripBadge, formatTripLength } from '../../shared/lib/dateFormat';
 import { cn } from '../../shared/lib/cn';
 import { Button, EmptyState, IconButton, RollingSlot, RouteBar, TripMark } from '../../shared/ui';
-import { TripCardEvents } from './TripCardEvents';
 import { TripMenuSheet } from './TripMenuSheet';
 
 const LIST_MENU = { menu: 'trip-menu', share: 'trip-menu-share', search: 'trip-menu-search' };
@@ -281,8 +280,6 @@ export function TripCard({
               {itemCount !== undefined && <span>{t('trips.itemCount', { n: itemCount })}</span>}
             </span>
           )}
-          {/* 실험실 "해외 도시 축제·행사" (2026-12-13): 여행 도시·날짜와 겹치는 행사 */}
-          <TripCardEvents trip={trip} className={sub} />
           {/* 노선 막대 (docs/29 §7.2, 사용자 결정 Q7): 일차 수만큼 노선 색 칸, 오늘 칸 위 점, 지난 날 흐림.
               배지 글자와 같은 정보라 스크린리더에는 숨긴다 */}
           <span aria-hidden="true" className="mt-1.5 block">
