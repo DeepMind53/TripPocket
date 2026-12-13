@@ -125,12 +125,18 @@ test('여행 만들기: 도시를 검색해도 검색창·[다음] 버튼이 움
   await page.goto('/trips/new');
   const search = page.getByLabel('도시 검색');
   const next = page.getByRole('button', { name: '다음' });
-  const searchRef = await box(search);
+  // 검색창은 문서 기준 자리 — 결과가 길면 결과를 보이려고 화면이 내려갈 수 있다 (useAutoReveal A2)
+  const inPage = async () => {
+    const b = await box(search);
+    const raw = (await search.boundingBox())?.y ?? 0;
+    return { ...b, y: Math.round(raw + (await page.evaluate(() => window.scrollY))) };
+  };
+  const searchRef = await inPage();
   const nextRef = await box(next);
 
   for (const text of ['ㄷ', '도', '도쿄', 'tokyo', 'a', '']) {
     await search.fill(text);
-    expect(await box(search), `"${text}" 입력 후 검색창`).toEqual(searchRef);
+    expect(await inPage(), `"${text}" 입력 후 검색창`).toEqual(searchRef);
     expect(await box(next), `"${text}" 입력 후 [다음]`).toEqual(nextRef);
   }
   await search.fill('tokyo');
