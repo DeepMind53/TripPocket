@@ -22,12 +22,12 @@ describe('여행 이모지·색', () => {
     expect(r.country[0]).toBe('🇯🇵');
     expect(emojiRows(['JP']).city).toEqual([]);
   });
-  it('나라마다 10종(겹침 없음), 색 20가지는 모두 다르다', () => {
+  it('나라마다 10종(겹침 없음), 색 30가지는 모두 다르다', () => {
     for (const list of Object.values(COUNTRY_EMOJIS)) {
       expect(list).toHaveLength(10);
       expect(new Set(list).size).toBe(10);
     }
     expect(DEFAULT_EMOJIS).toHaveLength(10);
-    expect(new Set(COVER_COLORS.map((c) => c.toLowerCase())).size).toBe(20);
+    expect(new Set(COVER_COLORS.map((c) => c.toLowerCase())).size).toBe(30);
   });
 });
