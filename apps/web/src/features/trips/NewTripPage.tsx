@@ -236,6 +236,32 @@ export function NewTripPage() {
             </label>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-caption font-medium text-fg-sub">
+                {t('newTrip.colorLabel')}
+              </legend>
+              {/* 색은 이모지 위, 원은 작게 (사용자 요청 2026-12-13) — 누르는 칸은 40px 그대로, 그린 원만 28px */}
+              <div className="flex flex-wrap gap-1">
+                {COVER_COLORS.map((c, i) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={c === color}
+                    aria-label={t('newTrip.colorOption', { n: i + 1 })}
+                    onClick={() => setColor(c)}
+                    className="grid size-10 place-items-center"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="grid size-7 place-items-center rounded-full text-white"
+                      style={{ background: c }}
+                    >
+                      {c === color && <Check className="size-4" />}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-caption font-medium text-fg-sub">
                 {t('newTrip.emojiLabel')}
               </legend>
               <EmojiPicker
@@ -247,26 +273,6 @@ export function NewTripPage() {
                 destinations={destinations}
                 color={color}
               />
-            </fieldset>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-caption font-medium text-fg-sub">
-                {t('newTrip.colorLabel')}
-              </legend>
-              <div className="flex flex-wrap gap-3">
-                {COVER_COLORS.map((c, i) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={c === color}
-                    aria-label={t('newTrip.colorOption', { n: i + 1 })}
-                    onClick={() => setColor(c)}
-                    className="grid size-10 place-items-center rounded-full text-white"
-                    style={{ background: c }}
-                  >
-                    {c === color && <Check aria-hidden="true" className="size-5" />}
-                  </button>
-                ))}
-              </div>
             </fieldset>
           </div>
         </StepBody>
