@@ -202,6 +202,13 @@ const allRoutes: RouteObject[] = [
       Component: (await import('../features/labs/LabsPage')).LabsPage,
     }),
   },
+  // 실험실 "해외 도시 축제·행사" (2026-12-13): 도시별 목록
+  {
+    path: 'city-events',
+    lazy: async () => ({
+      Component: (await import('../features/labs/CityEventsPage')).CityEventsPage,
+    }),
+  },
   // 마이 → 개인정보 (여권 만료일 등, 이 기기에만)
   {
     path: 'me/profile',

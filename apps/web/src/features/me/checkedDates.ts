@@ -5,6 +5,7 @@ import {
   ESSENTIALS_CHECKED_AT,
   TRANSIT_CHECKED_AT,
 } from '@trippocket/shared';
+import { CITY_EVENTS_CHECKED_AT } from '../../data/cityEvents';
 import { CITY_LOCAL_CHECKED_AT } from '../../data/cityLocal';
 import { KR_STATIONS_CHECKED_AT } from '../../data/krStations';
 import { TRANSIT_CARDS_CHECKED_AT } from '../../data/transitCards';
@@ -43,6 +44,13 @@ export const CHECKED_DATES: readonly CheckedDate[] = [
     file: 'packages/shared/src/data/essentials.ts',
     what: 'A2 나라별 이벤트',
     shown: '입국 준비 이벤트 카드',
+  },
+  {
+    name: 'CITY_EVENTS_CHECKED_AT',
+    date: CITY_EVENTS_CHECKED_AT,
+    file: 'apps/web/src/data/cityEvents.ts (자료: cityEvents.data.ts)',
+    what: 'A2-2 해외 도시 100곳 축제·행사',
+    shown: '마이 → 해외 도시 축제·행사 첫 줄',
   },
   {
     name: 'EMERGENCY_CHECKED_AT',

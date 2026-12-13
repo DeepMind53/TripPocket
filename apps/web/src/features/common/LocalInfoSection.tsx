@@ -22,6 +22,7 @@ import { t as tr, useTranslation, type TKey } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { ArrivalRoute } from './ArrivalRoute';
 import { countryName } from './countryName';
+import { CityEventsSection } from './CityEventsSection';
 import { FestivalsSection } from './FestivalsSection';
 import { NearbyFind } from './NearbyFind';
 import { TransitCardList } from './TransitCardList';
@@ -150,6 +151,15 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
       ))}
       {arrival && <ArrivalRoute route={arrival} />}
       <FestivalsSection trip={trip} />
+      {/* 실험실 "해외 도시 축제·행사" (2026-12-13) */}
+      {!trip.undated && (
+        <CityEventsSection
+          destinations={trip.destinations}
+          from={trip.startDate}
+          to={trip.endDate}
+          showMore
+        />
+      )}
       <NearbyFind domestic={countries.length === 0} />
       {vouchers.length > 0 && (
         <div className="flex flex-col rounded-card bg-bg-subtle px-3 py-2">

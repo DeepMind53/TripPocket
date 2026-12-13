@@ -1818,6 +1818,10 @@
       "airportBus": {
         "name": "공항 버스",
         "desc": "국내 공항 항공 예약 카드에서\n그 공항 버스 노선을 찾아봐요\n첫차·막차·요금을 보여 줘요"
+      },
+      "cityEvents": {
+        "name": "도시 축제·행사",
+        "desc": "여행 도시·날짜와 겹치는\n축제·연휴를 여행 카드에 보여 줘요\n한국인이 많이 가는 도시 100곳\n매달 공식 안내로 확인해요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3877,7 +3881,8 @@
     "missionSample": "주 오사카 대한민국 총영사관",
     "crowdSample": "경복궁 · 10:00",
     "busSampleAirport": "김포국제공항",
-    "busSampleNo": "6019 공항리무진"
+    "busSampleNo": "6019 공항리무진",
+    "cityEventSample": "기온 마쓰리\n7.1 – 7.31 · 교토\n7/17·7/24 가마 행렬이 커요"
   },
   "transitStatus": {
     "trainActual": "운행 기록",
@@ -3935,6 +3940,18 @@
   "crowd": {
     "rate": "방문 집중률 예측 {{rate}}%",
     "by": "(한국관광공사)"
+  },
+  "cityEvents": {
+    "title": "도시 축제·행사",
+    "period": "{{from}} – {{until}}",
+    "open": "공식 안내",
+    "more": "다른 도시 행사 보기",
+    "pageTitle": "해외 도시 축제·행사",
+    "pageDesc": "한국인이 많이 가는 도시 100곳\n매달 공식 안내로 확인해요\n{{date}} 확인",
+    "search": "도시 이름으로 찾기",
+    "cities": "도시",
+    "month": "{{y}}년 {{m}}월",
+    "none": "남은 행사가 아직 없어요\n다음 달 갱신 때 더 채워요"
   },
   "airportBus": {
     "open": "{{name}} 버스",

@@ -7,6 +7,7 @@ export const CORE_NS: readonly string[] = [
   'app',
   'backup',
   'bookings',
+  'cityEvents',
   'cloneTrip',
   'common',
   'confirm',

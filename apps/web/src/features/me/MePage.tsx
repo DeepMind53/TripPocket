@@ -15,6 +15,7 @@ import {
   Inbox,
   MessageSquarePlus,
   Palette,
+  PartyPopper,
   Scale,
   Settings,
   ShieldCheck,
@@ -25,6 +26,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../data/authStore';
+import { useLab } from '../../data/labsStore';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { AccountCard } from './AccountCard';
 import { InstallSheet } from './InstallSheet';
@@ -39,6 +41,7 @@ import { TopBar } from '../../shared/ui';
 /** S-05 마이 — 계정(로그인), 설정, 백업, 앱 설치 */
 export function MePage() {
   const { t } = useTranslation();
+  const cityEventsOn = useLab('cityEvents');
   const isAdmin = useAuth((s) => s.status === 'user' && s.me?.isAdmin === true);
   const [installOpen, setInstallOpen] = useRouteSheet('install');
   const [monthlyOpen, setMonthlyOpen] = useRouteSheet('monthly-update');
@@ -62,6 +65,10 @@ export function MePage() {
           <MenuRow to="/me/reviews" icon={<SquarePen />} label={t('review.myTitle')} />
           <MenuRow to="/me/trash" icon={<ArchiveRestore />} label={t('trash.title')} />
           <MenuRow to="/labs" icon={<FlaskConical />} label={t('me.labs')} />
+          {/* 실험실 "해외 도시 축제·행사" (2026-12-13): 켜면 도시별 목록 */}
+          {cityEventsOn && (
+            <MenuRow to="/city-events" icon={<PartyPopper />} label={t('cityEvents.pageTitle')} />
+          )}
         </MenuGroup>
         {isAdmin && (
           <MenuGroup title={t('me.groupAdmin')}>

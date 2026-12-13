@@ -822,6 +822,8 @@ ${t('emergency.missionUrgent')} +81-90-3050-0746`,
 ${t('airportBus.times', { first: '05:50', last: '22:40' })}
 ${t('airportBus.fare', { fare: '18,000' })}`,
       );
+    case 'cityEvents':
+      return info(t('cityEvents.title'), t('idea.cityEventSample'));
     case 'crowdForecast':
       return info(t('idea.crowdSample'), `${t('crowd.rate', { rate: 98 })} ${t('crowd.by')}`);
     case 'osmHours':
