@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 import { getQuarantine } from '../../data/services/quarantineInfo';
 import { QuarantineNotice } from './QuarantineNotice';
 
@@ -25,19 +24,10 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
-  setLab('quarantineRegion', false, { silent: true });
   vi.unstubAllGlobals();
 });
 
-it('꺼져 있으면 아무것도 부르지 않는다', async () => {
-  render(<QuarantineNotice countries={['TH']} />);
-  await new Promise((r) => setTimeout(r, 20));
-  expect(urls).toEqual([]);
-  expect(screen.queryByText(/뎅기열/)).toBeNull();
-});
-
 it('켜면 여행 나라(한국 빼고)마다 지정 감염병과 출처만, 목록이 빈 나라는 안 보인다', async () => {
-  setLab('quarantineRegion', true, { silent: true });
   render(<QuarantineNotice countries={['TH', 'JP', 'KR']} />);
   expect(await screen.findByText('뎅기열, 홍역', { exact: false })).toBeInTheDocument();
   expect(screen.getByText('태국')).toBeInTheDocument();

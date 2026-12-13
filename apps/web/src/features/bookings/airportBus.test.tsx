@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Booking } from '@trippocket/shared';
-import { setLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { busAirportsOf, fareText, filterBusRoutes, type BusRoute } from '../../domain/airportBus';
 import { AirportBus } from './AirportBus';
 
@@ -49,7 +49,7 @@ describe('공항 버스 (15095045·15158690)', () => {
       });
     });
     afterEach(() => {
-      setLab('airportBus', false, { silent: true });
+      useSettings.setState({ airportBus: false });
       vi.unstubAllGlobals();
     });
 
@@ -59,7 +59,7 @@ describe('공항 버스 (15095045·15158690)', () => {
     });
 
     it('켜면 공항 코드만 묻고, 찾고, 다시 열면 기기에 둔 것을 쓴다', async () => {
-      setLab('airportBus', true, { silent: true });
+      useSettings.setState({ airportBus: true });
       const user = userEvent.setup();
       const { unmount } = render(<AirportBus booking={flight('GMP', 'NRT')} />);
       await user.click(screen.getByRole('button', { name: '김포국제공항 버스' }));

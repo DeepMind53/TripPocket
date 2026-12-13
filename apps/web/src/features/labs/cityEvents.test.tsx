@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { tripRepo } from '../../data/repositories/tripRepo';
 
 const renderAt = (path: string) =>
@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  setLab('cityEvents', false, { silent: true });
+  useSettings.setState({ cityEvents: false });
   vi.useRealTimers();
 });
 
@@ -38,7 +38,7 @@ const kyoto = {
 };
 
 it('여행 카드에는 축제를 보여 주지 않는다 (2026-12-13 사용자 요청), 켜도 마찬가지', async () => {
-  setLab('cityEvents', true, { silent: true });
+  useSettings.setState({ cityEvents: true });
   await tripRepo.create(kyoto);
   renderAt('/trips');
   const card = (await screen.findByText('교토 여름')).closest('li')!;
@@ -46,7 +46,7 @@ it('여행 카드에는 축제를 보여 주지 않는다 (2026-12-13 사용자 
 });
 
 it('도시별 목록: 마이에서 들어가 도시를 고르면 남은 행사를 달마다', async () => {
-  setLab('cityEvents', true, { silent: true });
+  useSettings.setState({ cityEvents: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderAt('/me');
   await user.click(await screen.findByRole('link', { name: '도시 축제·행사' }));
@@ -80,7 +80,7 @@ it('도시 목록의 국내 도시는 관광공사 축제 자료로', async () =
     }
     return Response.json({}, { status: 404 });
   });
-  setLab('cityEvents', true, { silent: true });
+  useSettings.setState({ cityEvents: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderAt('/city-events');
   await user.click(await screen.findByRole('button', { name: /진주/ }));

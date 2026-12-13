@@ -122,6 +122,12 @@ export interface Settings {
   helpSearch: boolean;
   firstTripGuide: boolean;
   osmHours: boolean;
+  // 2026-12-14 실험실에서 정식 (사용자 요청 "7~16번", 11~15번은 설정) — 이름은 실험실 id 그대로
+  airportNow: boolean;
+  embassyContacts: boolean;
+  crowdForecast: boolean;
+  airportBus: boolean;
+  cityEvents: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
   /** AI 추천을 열 때 처음 골라 둘 카테고리 */
@@ -178,6 +184,11 @@ export const PLAN_FEATURES = [
   'groupChanges',
   'legSuggest',
   'firstTripGuide',
+  'airportNow',
+  'embassyContacts',
+  'crowdForecast',
+  'airportBus',
+  'cityEvents',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
@@ -204,7 +215,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   },
   {
     id: 'prep',
-    keys: ['offlineReady', 'flightDelay'],
+    keys: ['offlineReady', 'flightDelay', 'airportNow', 'airportBus'],
   },
   {
     id: 'trip',
@@ -237,6 +248,9 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'bestWalkTime',
       'daylightLeft',
       'phraseOfDay',
+      'crowdForecast',
+      'cityEvents',
+      'embassyContacts',
     ],
   },
 ];
@@ -337,6 +351,11 @@ export const SETTINGS_DEFAULTS: Settings = {
   helpSearch: false,
   firstTripGuide: false,
   osmHours: false,
+  airportNow: false,
+  embassyContacts: false,
+  crowdForecast: false,
+  airportBus: false,
+  cityEvents: false,
   quickButton: true,
   aiCats: ['food', 'cafe'],
   aiAnchor: 'text',
@@ -427,6 +446,11 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   helpSearch: (v): v is boolean => typeof v === 'boolean',
   firstTripGuide: (v): v is boolean => typeof v === 'boolean',
   osmHours: (v): v is boolean => typeof v === 'boolean',
+  airportNow: (v): v is boolean => typeof v === 'boolean',
+  embassyContacts: (v): v is boolean => typeof v === 'boolean',
+  crowdForecast: (v): v is boolean => typeof v === 'boolean',
+  airportBus: (v): v is boolean => typeof v === 'boolean',
+  cityEvents: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>
     Array.isArray(v) &&

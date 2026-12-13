@@ -1,7 +1,7 @@
 import { todayIn, type Booking } from '@trippocket/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { setLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { FlightAirportInfo } from './FlightAirportInfo';
 
 /** 항공 예약 카드의 공항 정보 (사용자 요청 2026-11-02) */
@@ -57,10 +57,10 @@ it('국내 공항이 없거나 편명이 없으면 보이지 않는다', () => {
 
 describe('실험실 "출발 날 공항 지금" (docs/33 §2.1 K1)', () => {
   const today = todayIn('Asia/Seoul');
-  afterEach(() => setLab('airportNow', false, { silent: true }));
+  afterEach(() => useSettings.setState({ airportNow: false }));
 
   it('켜면 출발 날에만 출국장 대기와 출처를 보여 준다 (공항 코드·편명만 보냄)', async () => {
-    setLab('airportNow', true, { silent: true });
+    useSettings.setState({ airportNow: true });
     const urls: string[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
       urls.push(url);
@@ -88,7 +88,7 @@ describe('실험실 "출발 날 공항 지금" (docs/33 §2.1 K1)', () => {
   });
 
   it('김포: 소요시간과 공사 혼잡도 단계 말 그대로', async () => {
-    setLab('airportNow', true, { silent: true });
+    useSettings.setState({ airportNow: true });
     vi.stubGlobal('fetch', async () =>
       Response.json({
         airport: 'GMP',
@@ -118,7 +118,7 @@ describe('실험실 "출발 날 공항 지금" (docs/33 §2.1 K1)', () => {
     const { rerender } = render(
       <FlightAirportInfo booking={flight({ start: { date: today, place: 'ICN' } })} />,
     );
-    setLab('airportNow', true, { silent: true });
+    useSettings.setState({ airportNow: true });
     rerender(
       <FlightAirportInfo booking={flight({ start: { date: '2020-01-01', place: 'ICN' } })} />,
     );

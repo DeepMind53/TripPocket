@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { todayIn } from '@trippocket/shared';
 import { resetTransportMemo } from '../../data/api/transport';
-import { setLab } from '../../data/labsStore';
 import { TransportStatusLine } from './TransportStatusLine';
 
 /** 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) — 서버 응답은 가짜 */
@@ -47,20 +46,11 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  setLab('trainRun', false, { silent: true });
-  setLab('ferryStatus', false, { silent: true });
   vi.unstubAllGlobals();
 });
 
 describe('국내 교통 운행 상태', () => {
-  it('꺼져 있으면 부르지 않는다', async () => {
-    render(<TransportStatusLine target={{ kind: 'train', no: '101', date: today }} />);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(urls).toEqual([]);
-  });
-
   it('열차: 번호와 날짜만 보내고 받은 시각과 출처만', async () => {
-    setLab('trainRun', true, { silent: true });
     render(
       <TransportStatusLine
         target={{ kind: 'train', no: '101', date: today, from: '서울', to: '부산' }}
@@ -74,7 +64,6 @@ describe('국내 교통 운행 상태', () => {
   });
 
   it('여객선: 오늘 운항 상태를 받은 그대로', async () => {
-    setLab('ferryStatus', true, { silent: true });
     render(
       <TransportStatusLine
         target={{ kind: 'ferry', date: today, text: '울릉도 여객선 포항', time: '08:30' }}
@@ -87,7 +76,6 @@ describe('국내 교통 운행 상태', () => {
   });
 
   it('여객선은 오늘이 아니면 부르지 않는다', async () => {
-    setLab('ferryStatus', true, { silent: true });
     render(<TransportStatusLine target={{ kind: 'ferry', date: '2020-01-01', text: '여객선' }} />);
     await new Promise((r) => setTimeout(r, 20));
     expect(urls).toEqual([]);

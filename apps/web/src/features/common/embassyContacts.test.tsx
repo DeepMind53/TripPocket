@@ -2,7 +2,7 @@ import type { KoreanMission } from '@trippocket/shared';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { settingsRepo } from '../../data/repositories/settingsRepo';
 import { sortMissionsByNear } from '../../domain/missions';
 import { EmergencySheet } from './EmergencySheet';
@@ -36,7 +36,7 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
-  setLab('embassyContacts', false, { silent: true });
+  useSettings.setState({ embassyContacts: false });
   vi.unstubAllGlobals();
 });
 
@@ -59,7 +59,7 @@ it('끄면 공관을 부르지 않는다', async () => {
 });
 
 it('켜면 나라 코드만 보내 공관을 받고, 가까운 3곳 + 더 보기, 전화는 tel: 링크', async () => {
-  setLab('embassyContacts', true, { silent: true });
+  useSettings.setState({ embassyContacts: true });
   const user = userEvent.setup();
   render(sheet(['JP', 'KR']));
   const dialog = await screen.findByRole('dialog', { name: '긴급 연락처' });
@@ -84,7 +84,7 @@ it('켜면 나라 코드만 보내 공관을 받고, 가까운 3곳 + 더 보기
 });
 
 it('한 번 받은 공관은 서버가 안 돼도 기기에 남은 것으로 보여 준다 (현지 연락처 붙이기 전 저장 모양도)', async () => {
-  setLab('embassyContacts', true, { silent: true });
+  useSettings.setState({ embassyContacts: true });
   await settingsRepo.set('missions:JP', { fetchedAt: Date.now(), value: MISSIONS });
   vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
   render(sheet(['JP']));

@@ -81,6 +81,17 @@ describe('설정 저장소', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
+  it('실험실에서 켜 둔 기능은 정식이 되면 설정으로 옮긴다 (2026-12-14)', async () => {
+    localStorage.setItem('tp-labs', JSON.stringify({ cityEvents: true, airportBus: true }));
+    await loadSettings();
+    const s = useSettings.getState();
+    expect(s.cityEvents).toBe(true);
+    expect(s.airportBus).toBe(true);
+    expect(s.airportNow).toBe(false);
+    expect(localStorage.getItem('tp-labs')).toBe('{}');
+    updateSettings({ cityEvents: false, airportBus: false });
+  });
+
   it('글자 크기는 화면 전체 배율', () => {
     // 작게·보통·크게 = 0.81·0.9·0.99 (2026-11-10) — 글자 토큰 배율만, 화면 전체 배율(버튼·간격)은 그대로
     const root = document.documentElement;
@@ -140,7 +151,7 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     // 빠른 메뉴 3개는 늘 켜짐이 되어 묶음째 빠졌다 (2026-12-12)
     expect(within(plan).queryByRole('link', { name: /^빠른 메뉴/ })).toBeNull();
     expect(
-      within(plan).getByRole('link', { name: /여행 준비\s*2개 중 0개 켜짐/ }),
+      within(plan).getByRole('link', { name: /여행 준비\s*4개 중 0개 켜짐/ }),
     ).toBeInTheDocument();
     const back = () => user.click(screen.getByRole('button', { name: '뒤로' }));
     const openPrep = async () => {
@@ -151,7 +162,7 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     let prep = await openPrep();
     await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
     await back();
-    expect(await screen.findByRole('link', { name: /2개 중 1개 켜짐/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /4개 중 1개 켜짐/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '지금 설정을 내 기본으로 저장' }));
     prep = await openPrep();
     await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));

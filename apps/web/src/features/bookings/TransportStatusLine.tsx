@@ -3,7 +3,6 @@ import { todayIn } from '@trippocket/shared';
 import { Ship, TrainFront } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getFerry, getTrainRun } from '../../data/api/transport';
-import { useLab } from '../../data/labsStore';
 import {
   shouldAsk,
   trainView,
@@ -32,12 +31,7 @@ export function TransportStatusLine({
   className?: string | undefined;
 }) {
   const { t } = useTranslation();
-  const trainOn = useLab('trainRun');
-  const ferryOn = useLab('ferryStatus');
-  const on =
-    !!target &&
-    (target.kind === 'train' ? trainOn : ferryOn) &&
-    shouldAsk(target, todayIn('Asia/Seoul'));
+  const on = !!target && shouldAsk(target, todayIn('Asia/Seoul'));
   const key = on ? JSON.stringify(target) : '';
   const [got, setGot] = useState<Got | null>(null);
   const [tick, setTick] = useState(0);

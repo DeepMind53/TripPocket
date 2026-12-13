@@ -8,7 +8,7 @@ import {
   type LatLng,
 } from '@trippocket/shared';
 import { ExternalLink, Phone } from 'lucide-react';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
 import { countryName } from './countryName';
@@ -33,8 +33,8 @@ export function EmergencySheet({
   near?: readonly LatLng[];
 }) {
   const { t } = useTranslation();
-  // 실험실 "재외공관 연락처" (docs/34 §4.4 K6): 나라마다 한국 공관 주소·전화
-  const missions = useLab('embassyContacts');
+  // 설정 "재외공관 연락처" (docs/34 §4.4 K6): 나라마다 한국 공관 주소·전화
+  const missions = useSettings((s) => s.embassyContacts);
   const abroad = countries.filter((c) => c !== 'KR');
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title={t('emergency.title')}>

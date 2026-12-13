@@ -3,7 +3,7 @@ import { PartyPopper } from 'lucide-react';
 import { Link } from 'react-router';
 import { useFestivals } from '../../data/api/festivals';
 import { useCityEvents } from '../../data/cityEvents';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { citiesOfTrip, eventsBetween } from '../../domain/cityEvents';
 import { useTranslation } from '../../i18n';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
@@ -31,7 +31,7 @@ export function CityEventsSection({
   skipDomestic?: boolean;
 }) {
   const { t } = useTranslation();
-  const on = useLab('cityEvents');
+  const on = useSettings((s) => s.cityEvents);
   const domestic = isDomestic(destinations);
   const data = useCityEvents(on && !domestic);
   const near = destinations.find((d) => d.coords)?.coords;

@@ -41,13 +41,9 @@ describe('실험실', () => {
     const user = userEvent.setup();
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
-    expect(LABS).toContain('trainRun');
-    expect(LABS).toContain('ferryStatus');
-    expect(LABS).toContain('quarantineRegion');
-    expect(LABS).toContain('airportNow');
-    expect(LABS).toContain('embassyContacts');
-    expect(LABS).toContain('crowdForecast');
-    expect(LABS).toContain('airportBus');
+    // 2026-12-14 7~16번 정식 — 실험실에서 빠짐
+    expect(LABS).not.toContain('trainRun');
+    expect(LABS).not.toContain('cityEvents');
     const sw = await screen.findByRole('switch', { name: /최근 장소/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
@@ -606,7 +602,7 @@ describe('실험실', () => {
     expect(within(sheet).getByText('오늘 11:00 체크아웃 · 신주쿠 호텔')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().checkoutNotice).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39) — 6묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44) — 6묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
     for (const id of ['view', 'plan', 'prep', 'trip', 'local']) {
       cleanup();
@@ -618,7 +614,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(39);
+    expect(samples).toBe(44);
     updateSettings({ checkoutNotice: true });
   });
 

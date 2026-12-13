@@ -321,19 +321,16 @@ export const DaySection = memo(function DaySection({
   // 실험실 2026-12-11: 이동 수단 추천·위치 없을 때 바로 고치기·하루 이동 시간 합계·새로 바뀐 일정
   const suggestOn = useSettings((st) => st.legSuggest) && canEdit;
   const travelOn = useLab('dayTravelTime');
-  // 실험실 "해변 파도·자외선" (docs/34 §4.3): 바다 일정 장소마다 그날 최대 파고
-  const trainOn = useLab('trainRun');
-  const ferryOn = useLab('ferryStatus');
-  const seaOn = useLab('beachSea');
-  const waves = useSeaWaves(items, date, timezone, seaOn);
+  // 2026-12-14 정식(늘 켜짐): 바다 일정 장소마다 그날 최대 파고 (docs/34 §4.3)
+  const waves = useSeaWaves(items, date, timezone, true);
   // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
-  const krBeach = useKrBeaches(items, date, seaOn);
-  // 실험실 "관광지 방문 집중률" (한국관광공사 15128555): 국내 여행만
+  const krBeach = useKrBeaches(items, date, true);
+  // 설정 "관광지 방문 집중률" (한국관광공사 15128555): 국내 여행만
   const crowd = useKrCrowd(
     items,
     date,
     mapCtx?.countryCode === 'KR' ? (mapCtx.dest ?? '') : null,
-    useLab('crowdForecast'),
+    useSettings((st) => st.crowdForecast),
   );
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const legResults = useLegEtas((s) => (travelOn ? s.results : null));
@@ -699,7 +696,7 @@ export const DaySection = memo(function DaySection({
                     const seaAt = seaSpotCoords(item);
                     const wave = seaAt ? waves.get(seaKey(seaAt)) : undefined;
                     // 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) — 켠 사람만
-                    const ride = trainOn || ferryOn ? itemTransport(item, b, timezone) : null;
+                    const ride = itemTransport(item, b, timezone);
                     const kr = krBeach.get(item.id);
                     const sea = wave !== undefined || kr !== undefined;
                     const crowdRate = crowd.get(item.id);

@@ -1,6 +1,5 @@
 import { ShieldPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { getQuarantine } from '../../data/services/quarantineInfo';
 import { useTranslation } from '../../i18n';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
@@ -10,13 +9,12 @@ import { countryName } from '../common/countryName';
 const KDCA_URL = 'https://www.kdca.go.kr';
 
 /**
- * 검역감염병 지정 나라 (실험실, 2026-12-12): 여행 나라(한국 빼고)마다 질병관리청이 지금 지정한 검역감염병.
+ * 검역감염병 지정 나라 (2026-12-14 정식, 늘 켜짐): 여행 나라(한국 빼고)마다 질병관리청이 지금 지정한 검역감염병.
  * 기관 값과 출처만 보여 준다 (자체 판단·건강 조언 없음). 외교부 안전공지 바로 아래
  */
 export function QuarantineNotice({ countries }: { countries: readonly string[] }) {
-  const on = useLab('quarantineRegion');
   const key = [...new Set(countries.filter((c) => c !== 'KR'))].sort().join(',');
-  if (!on || !key) return null;
+  if (!key) return null;
   return <List key={key} codes={key} />;
 }
 

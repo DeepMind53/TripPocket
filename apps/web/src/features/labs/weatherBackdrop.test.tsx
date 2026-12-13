@@ -2,7 +2,6 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 import { tripRepo } from '../../data/repositories/tripRepo';
 
 const renderAt = (path: string) =>
@@ -48,7 +47,6 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  setLab('weatherBackdrop', false, { silent: true });
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -69,7 +67,6 @@ it('날씨 배경: 켜면 홈은 가장 가까운 여행, 여행 안은 그 여�
   expect(screen.queryByTestId('weather-backdrop')).not.toBeInTheDocument();
   cleanup();
 
-  setLab('weatherBackdrop', true, { silent: true });
   renderAt('/');
   // 홈: 가장 먼저 떠나는 삿포로 (첫날 12/20 예보) — 눈
   const home = await screen.findByTestId('weather-backdrop');
@@ -86,7 +83,6 @@ it('날씨 배경: 켜면 홈은 가장 가까운 여행, 여행 안은 그 여�
 });
 
 it('날씨 배경: 여행 중이면 오늘 날씨 — 맑아도 자외선·미세먼지 주의는 그린다', async () => {
-  setLab('weatherBackdrop', true, { silent: true });
   const bkk = await tripRepo.create(trip('방콕', 13.756, 100.502, '2026-12-12', '2026-12-15'));
   renderAt(`/trips/${bkk.id}/plan`);
   expect(await screen.findByTestId('weather-backdrop')).toHaveAttribute(

@@ -104,6 +104,12 @@ const GRADUATED_LABS = {
   helpSearch: 'helpSearch',
   firstTripGuide: 'firstTripGuide',
   osmHours: 'osmHours',
+  // 2026-12-14 정식 (사용자 요청 "7~16번", 11~15번은 설정)
+  airportNow: 'airportNow',
+  embassyContacts: 'embassyContacts',
+  crowdForecast: 'crowdForecast',
+  airportBus: 'airportBus',
+  cityEvents: 'cityEvents',
 } as const;
 
 function migrateGraduatedLabs(): void {

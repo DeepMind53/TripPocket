@@ -1,19 +1,19 @@
 import { findAirport, type Booking } from '@trippocket/shared';
 import { Bus } from 'lucide-react';
 import { useState } from 'react';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { busAirportsOf } from '../../domain/airportBus';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
 import { AirportBusList } from './AirportBusList';
 
 /**
- * 실험실 "공항 버스" (인천국제공항공사 15095045 · 한국공항공사 15158690): 국내 공항 항공 예약 카드에
+ * 설정 "공항 버스" (인천국제공항공사 15095045 · 한국공항공사 15158690): 국내 공항 항공 예약 카드에
  * [○○ 공항 버스] → 그 공항 버스 노선 시트 (번호·첫차·막차·요금, 글자로 찾기).
  * 공항 코드만 서버로 보내고, 받은 노선은 이 기기에 7일 둔다 (노선은 거의 안 바뀜)
  */
 export function AirportBus({ booking }: { booking: Booking }) {
-  const on = useLab('airportBus');
+  const on = useSettings((s) => s.airportBus);
   const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
   const codes = on ? busAirportsOf(booking) : [];

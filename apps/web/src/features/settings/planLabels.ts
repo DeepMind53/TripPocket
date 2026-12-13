@@ -45,4 +45,10 @@ export const PLAN_LABELS = {
   groupChanges: 'labs.item.groupChanges.name',
   legSuggest: 'labs.item.legSuggest.name',
   firstTripGuide: 'labs.item.firstTripGuide.name',
+  // 2026-12-14 실험실에서 정식
+  airportNow: 'labs.item.airportNow.name',
+  embassyContacts: 'labs.item.embassyContacts.name',
+  crowdForecast: 'labs.item.crowdForecast.name',
+  airportBus: 'labs.item.airportBus.name',
+  cityEvents: 'labs.item.cityEvents.name',
 } as const satisfies Record<PlanFeature, string>;

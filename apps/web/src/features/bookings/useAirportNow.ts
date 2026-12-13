@@ -1,7 +1,7 @@
 import { isAirportNowAirport, todayIn, type AirportNow } from '@trippocket/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { flightsApi } from '../../data/api/flights';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('online', cb);
@@ -28,7 +28,7 @@ export function useAirportNow(
   flightNo: string | undefined,
   date: string,
 ): AirportNow | null {
-  const on = useLab('airportNow');
+  const on = useSettings((s) => s.airportNow);
   const online = useOnline();
   const [data, setData] = useState<AirportNow | null>(null);
   const want = on && !!airport && isAirportNowAirport(airport) && date === todayIn('Asia/Seoul');
