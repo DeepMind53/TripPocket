@@ -150,7 +150,8 @@ export function infoRoutes(app: FastifyInstance, config: Config, db: Db): void {
           app: c.visaFreeDays ?? null,
           official,
           text: v?.period ?? '',
-          match: v ? official === (c.visaFreeDays ?? null) : null,
+          // 외교부 값이 "-"처럼 일 수가 없으면 비교하지 않는다 (싱가포르, 2026-12-13)
+          match: v && official !== null ? official === (c.visaFreeDays ?? null) : null,
         });
       }
     } catch (err) {

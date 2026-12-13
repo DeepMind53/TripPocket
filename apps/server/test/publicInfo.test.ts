@@ -174,11 +174,16 @@ it('항공편 지연 (AirLabs): 편명만, 지연 분', async () => {
 it('관리자 입국 점검: 관리자만, 앱 값과 외교부 값이 다르면 match=false', async () => {
   await boot({ DATA_GO_KR_KEY: 'k' });
   reply = (u) =>
-    wrap({ gnrl_pspt_visa_yn: 'Y', gnrl_pspt_visa_cn: u.includes('EQ]=JP') ? '90일' : '15일' });
+    wrap({
+      gnrl_pspt_visa_yn: 'Y',
+      gnrl_pspt_visa_cn: u.includes('EQ]=JP') ? '90일' : u.includes('EQ]=SG') ? '-' : '15일',
+    });
   expect((await call('GET', '/api/admin/entry-check', member)).statusCode).toBe(403);
   const { checks } = (await call('GET', '/api/admin/entry-check', admin)).json() as {
     checks: { code: string; app: number | null; official: number | null; match: boolean | null }[];
   };
   expect(checks.find((c) => c.code === 'JP')).toMatchObject({ app: 90, official: 90, match: true });
   expect(checks.some((c) => c.match === false)).toBe(true);
+  // 일 수가 없는 외교부 값은 "확인 못 함"
+  expect(checks.find((c) => c.code === 'SG')).toMatchObject({ official: null, match: null });
 });
