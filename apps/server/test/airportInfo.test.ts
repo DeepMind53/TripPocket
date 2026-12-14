@@ -48,6 +48,49 @@ beforeEach(async () => {
           },
         },
       });
+    if (url.includes('flight-status/arrival'))
+      return Response.json({
+        response: {
+          body: {
+            items: {
+              item: [
+                {
+                  flightid: 'KE703',
+                  arrAirportCode: 'CJU',
+                  line: '국내',
+                  scheduledatetime: `${kst(1).replace(/-/g, '')}0710`,
+                  estimateddatetime: `${kst(1).replace(/-/g, '')}0725`,
+                  rmkKor: null,
+                },
+              ],
+            },
+          },
+        },
+      });
+    if (url.includes('flight-status/depart'))
+      return Response.json({ response: { body: { items: { item: [] } } } });
+    if (url.includes('flight-status/detail')) {
+      // 3쪽: 예정 시각 순. 둘째 쪽 마지막과 셋째 쪽 처음이 07:10
+      const n = Number(new URL(url).searchParams.get('pageNo'));
+      const day = kst(1).replace(/-/g, '');
+      const row = (std: string, fln = 'XX1', claim: string | null = null) => ({
+        AIR_FLN: fln,
+        AIRPORT: 'CJU',
+        IO: 'I',
+        FLIGHT_DATE: day,
+        STD: std,
+        GATE: null,
+        BAGGAGE_CLAIM: claim,
+      });
+      const pages: Record<number, unknown[]> = {
+        1: [row('0005'), row('0300')],
+        2: [row('0400'), row('0710')],
+        3: [row('0710', 'KE703', '3'), row('0900')],
+      };
+      return Response.json({
+        response: { body: { totalCount: 250, items: { item: pages[n] ?? [] } } },
+      });
+    }
     if (url.includes('flight-search/info'))
       return Response.json({
         response: {
@@ -101,13 +144,35 @@ it('로그인해야 하고, 인천 출발편은 T2·체크인 카운터·게이�
   );
 });
 
-it('인천은 6일 뒤보다 먼 날이면 부르지 않고 언제부터 되는지, 김포는 오늘만', async () => {
+it('6일 뒤보다 먼 날이면 부르지 않고 언제부터 되는지, 김포 오늘은 게이트', async () => {
   const far = await get(`date=${kst(10)}&from=ICN&to=GMP&arrDate=${kst(10)}`);
   expect(far.json().dep).toEqual({ from: kst(4) });
-  expect(far.json().arr).toEqual({ from: kst(10) });
+  expect(far.json().arr).toEqual({ from: kst(4) });
   expect(urls).toEqual([]);
   const today = await get(`date=${kst(0)}&from=GMP&to=CJU`);
   expect(today.json().dep.info).toMatchObject({ airport: 'GMP', gate: '4', terminal: '국내선' });
+});
+
+it('지방 공항 내일 도착편은 운항 조회 시각에 수하물 수취대를 더한다', async () => {
+  const res = await get(`date=${kst(1)}&to=CJU`);
+  expect(res.json().arr.info).toEqual({
+    airport: 'CJU',
+    terminal: '국내선',
+    scheduled: '07:10',
+    estimated: '07:25',
+    carousel: '3',
+  });
+  const status = urls.filter((u) => u.includes('flight-status'));
+  expect(status[0]).toContain('flight_id=KE703');
+  expect(status[0]).toContain('airport_code=CJU');
+  // 1쪽 → 가운데(2쪽) → 걸친 다음 쪽(3쪽)
+  expect(status.filter((u) => u.includes('/detail')).length).toBe(3);
+});
+
+it('지방 공항 출발편이 그날 없으면 빈 값, 게이트 찾기는 하지 않는다', async () => {
+  const res = await get(`date=${kst(3)}&from=PUS`);
+  expect(res.json().dep).toEqual({ info: null });
+  expect(urls.some((u) => u.includes('/detail'))).toBe(false);
 });
 
 it('형식이 틀린 편명·날짜·공항은 400', async () => {

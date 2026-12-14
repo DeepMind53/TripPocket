@@ -3,7 +3,17 @@ import { InlineIcon } from '../../shared/ui/InlineIcon';
 import type { ChecklistTemplate } from '@trippocket/shared';
 import { useChecklist, useSharedPacking, useTrip } from '../../data/hooks';
 import { useEssentials } from '../essentials/useEssentials';
-import { Check, IdCard, ListChecks, ListPlus, Plus, Share2, X } from 'lucide-react';
+import {
+  Check,
+  IdCard,
+  ListChecks,
+  ListPlus,
+  Plus,
+  Scale,
+  Share2,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
 import { useMemberCount } from '../../data/tripRoles';
@@ -29,6 +39,9 @@ import { useChecklistDraft, type Draft, type DraftItem } from './useChecklistDra
 import { WeatherPackingTips } from './WeatherPackingTips';
 import { SharePackingSheet } from './SharePackingSheet';
 import { SharedPacking } from './SharedPacking';
+import { BagWeightSheet } from './BagWeightSheet';
+import { AssigneeSheet } from './AssigneeSheet';
+import { useLab } from '../../data/labsStore';
 
 /**
  * S-18 준비: 준비물 / 할 일.
@@ -50,6 +63,11 @@ export function ChecklistPage() {
   const [saving, setSaving] = useState(false);
   const unpacked = draft?.packing.filter((i) => !i.checked) ?? [];
   const [checkItems, setCheckItems] = useState<DraftItem[] | null>(null);
+  // 실험실 "짐 무게 어림"·"준비물 담당" (2026-12-14): 저장한 준비물에만 (저장 전 바뀐 내용이 있으면 숨김)
+  const bagOn = useLab('bagWeight');
+  const assignOn = useLab('packAssignee');
+  const [bagOpen, setBagOpen] = useRouteSheet('checklist-bag');
+  const [assignOpen, setAssignOpen] = useRouteSheet('checklist-assign');
   // 해외 여행이면 맨 위에 나라별 필수 항목 바로가기 (docs/19)
   const trip = useTrip(tripId) ?? undefined;
   const essentials = useEssentials(trip);
@@ -185,6 +203,40 @@ export function ChecklistPage() {
         >
           {t('packCheck.button')}
         </Button>
+      )}
+      {list === 'packing' && !dirty && savedPacking.length > 0 && (bagOn || assignOn) && (
+        <div className="flex flex-wrap gap-2">
+          {bagOn && (
+            <Button
+              variant="secondary"
+              leading={<Scale aria-hidden="true" className="size-4" />}
+              onClick={() => setBagOpen(true)}
+            >
+              {t('labx.bagButton')}
+            </Button>
+          )}
+          {assignOn && (
+            <Button
+              variant="secondary"
+              leading={<UserRound aria-hidden="true" className="size-4" />}
+              onClick={() => setAssignOpen(true)}
+            >
+              {t('labx.assignButton')}
+            </Button>
+          )}
+        </div>
+      )}
+      {bagOn && bagOpen && (
+        <BagWeightSheet open onOpenChange={setBagOpen} tripId={tripId} items={savedPacking} />
+      )}
+      {assignOn && assignOpen && (
+        <AssigneeSheet
+          open
+          onOpenChange={setAssignOpen}
+          tripId={tripId}
+          items={savedPacking}
+          shared={members > 1}
+        />
       )}
       {checkItems && (
         <PackCheckSheet

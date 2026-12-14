@@ -91,6 +91,15 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
   정식 기능이 되면 `LABS`에서 빼고 `useLab` 분기를 지운다
   - 2026-12-11 실험 12개 (계산 `domain/labIdeas.ts`): 정식이 된 것 — 예약 글 붙여 넣기 `pasteBooking`(`bookings/BookingScanButton.tsx`)·새로 바뀐 일정 `groupChanges`(`data/changedItems.ts`, `ItemRow` 점)·이동 수단 추천 `legSuggest`·위치 없을 때 바로 고치기 `noPlaceFix`(`DaySection`·`LegLine`)·이동 수단 한 번에 `dayLegMode`(`DayMenuSheet`, 2026-12-14 설정)·도움말 검색 `helpSearch`·첫 여행 시작 안내 `firstTripGuide`. 공유로 장소 저장·앱 아이콘 바로가기·새 일정 시각 제안·하루 이동 시간 합계·최근 장소는 2026-12-14 뺐다. 테스트 `labs/ideaLabs.test.tsx`
   - 13번째 영업시간 OSM으로도 `osmHours` (2026-12-11, docs/23 §2): `itinerary/OsmHours.tsx` → `POST /api/places/osm-hours`(`services/osmHours.ts`, Overpass 60m·이름 맞춤, 메모리 하루 캐시) → `domain/osmHours.ts`로 요일별 해석. Google 좌표는 보내지 않음
+  - 2026-12-14 새 실험 10개 (사용자 요청, 계산 `domain/labWorld.ts`, 서버 `routes/labInfo.ts`, 테스트 `labs/worldLabs.test.tsx`·`test/labInfo.test.ts`):
+    일본 더위 지수 `heatJp`(`labs/HeatJpSection` → `POST /api/labs/heat-jp` → `services/heatJp.ts`, 환경성 yohou_all.csv + 기상청 아메다스 지점표) ·
+    유럽 꽃가루 `pollenEu`(`labs/PollenSection` → `travelInfo.getPollen`, Open-Meteo 대기질 브라우저 직접) ·
+    미국 국립공원 알림 `npsAlerts`(`labs/NpsSection` → `POST /api/labs/nps` → `services/npsAlerts.ts`, `NPS_API_KEY`) — 셋 다 날씨 정보 화면 ·
+    홍콩 신호 `hkSignal`(`labs/useHkSignal` → 홈 `HomeLabs` 줄, 이미 받는 특보 `hko-*`) ·
+    미국 공항 지연 `usAirportDelay`·공항 주차 `airportParking`(`labs/FlightLabLines` 항공 예약 카드 → `GET /api/labs/us-airports`·`/api/labs/parking/:airport`, `services/usAirports.ts`·`airportParking.ts`) ·
+    홍콩 버스 도착 `hkBus`(`labs/HkBusEta` 일정 상세 버튼 → `POST /api/labs/hk-bus` → `services/hkBus.ts`) ·
+    짐 무게 `bagWeight`·준비물 담당 `packAssignee`(`checklist/BagWeightSheet`·`AssigneeSheet`, 준비물 `weightG`·`assignee`, Dexie v22) ·
+    환율 목표 알림 `fxTarget`(`fx/FxTargetSection`, 목표는 이 기기 `data/fxTargets.ts`, 앱을 열 때 `fx/FxTargetCheck`를 `AppShell`이 목표 있을 때만 불러옴)
   - 2026-12-14 정식(사용자 요청 "7~16번"): `beachSea`·`trainRun`·`ferryStatus`·`quarantineRegion`·`weatherBackdrop`은 늘 켜짐, `airportNow`·`embassyContacts`·`crowdForecast`·`airportBus`·`cityEvents`는 설정 "일정"(`useSettings`, 켜 둔 기기는 `migrateGraduatedLabs`). 아래 이름은 옛 실험실 id 그대로
   - 재외공관 연락처 `embassyContacts` (2026-12-12, docs/34 §4.4 K6): `common/EmergencySheet.tsx` → `common/EmbassyContacts.tsx`·`MissionCard.tsx` → `travelInfo.getMissions`(기기 30일) → 서버 `GET /api/info/missions`(`routes/info.ts`) → `services/mofaMissions.ts`(외교부 EmbassyService2, APIS `mofa_missions`, 메모리 하루) + 현지 연락처 `localContacts`(LocalContactService2, `mofa_contacts`, HTML → 글자 `htmlToText`). 가까운 순 `domain/missions.ts`
   - 해변 파도·자외선 `beachSea` (2026-12-12, docs/34 §4.3): `domain/beachSpot.ts`(바다 말 + 좌표) → `itinerary/useSeaWaves.ts` → `travelInfo.getMarine`(Open-Meteo Marine, 브라우저 직접, 3시간 캐시) → `itinerary/SeaNote.tsx`. 자외선은 예보 `uvMax`
@@ -135,7 +144,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **웹 DB 표 추가**: `data/db.ts` 버전 올림 + `data/migrations` + 마이그레이션 테스트 (CLAUDE.md)
 - **기차·버스 역 고르기 (2026-11-03)**: 예약 폼 `features/bookings/StationPicker.tsx` — 국내는 `data/krStations.ts`(앱에 넣은 역·터미널, 칩으로 노선 거르기, 도시에 하나면 자동 선택), 해외는 서버 `POST /api/places/stations` → `services/stations.ts`(Geoapify 지오코딩+Places, 7일 메모리 캐시, 사람마다 검색 한도 함께). 도착역은 `end.place`
 - **Plan B (설정 "일정·화면" `planB`, 2026-11-03 실험실에서 정식)**: 여행 `trip.dayPlans`(날짜별 대안 플랜·조건, 동기화)와 일정 `item.planId`(없으면 기본 일정), Dexie v11. 조건 판단·피로도는 `domain/dayPlan.ts`, 보일 플랜 고르기 `features/itinerary/usePlanView.ts`(일정 화면은 이 목록만 씀), 시트 `DayPlanSheet.tsx`(날짜 머리글을 누름), 아침 컨디션 체크 `ConditionCheck.tsx`(App에서 켰을 때만). 설정 "일정"은 `PLAN_FEATURE_GROUPS` 묶음(화면·알림·날씨와 현지 정보·빠른 메뉴), [지금 설정을 내 기본으로 저장]은 이 기기 `tp-settings-defaults` → 되돌리기가 그 값으로(`settingsStore.resetSettings`), 컨디션·직접 고른 플랜은 기기에만 `data/dayPlanStore.ts`. 피로도 = 당일 컨디션 2 : 전날 이동 거리(장소 사이 직선거리) 1
-- **국내 공항 정보 (2026-11-02)**: 서버 `services/airportInfo.ts`(인천 `B551177/statusOfAllFltDeOdp` = 체크인 카운터·터미널·게이트·수하물, 3일 전~6일 후 / 한국공항공사 `B551178/flight-search/info` = 게이트, 당일만) + `routes/flights.ts` `GET /api/flights/:no/airport`. 키는 `DATA_GO_KR_KEY`, 사용량 `icn_flights`·`kac_flights`. 웹 `features/bookings/FlightAirportInfo.tsx`(확인 시각은 기기에만, `data/flightAirportStore.ts`)
+- **국내 공항 정보 (2026-11-02)**: 서버 `services/airportInfo.ts`(인천 `B551177/statusOfAllFltDeOdp` = 체크인 카운터·터미널·게이트·수하물, 3일 전~6일 후 / 한국공항공사 `B551178/flight-search/info` = 게이트, 당일만 + `B551178/flight-status` depart·arrival = 3일 전~6일 후 시각, detail = 어제~내일 게이트·수하물(거르기 없어 예정 시각으로 쪽을 반씩 찾음), 2026-12-14) + `routes/flights.ts` `GET /api/flights/:no/airport`. 키는 `DATA_GO_KR_KEY`, 사용량 `icn_flights`·`kac_flights`·`kac_flight_status`. 웹 `features/bookings/FlightAirportInfo.tsx`(확인 시각은 기기에만, `data/flightAirportStore.ts`)
   - 출발 날 공항 지금 `airportNow` (설정, 2026-12-12, docs/33 §2.1): 서버 `services/airportNow.ts`(인천 출국장 T1·T2 2분·편명 카운터 10분·한국공항공사 소요시간·혼잡도 5분 보관) → `GET /api/flights/airport-now?airport=&flight=`. 타입 `packages/shared` `airport/airportNow.ts`. 웹 `bookings/useAirportNow.ts`(출발 날·온라인만) → `AirportNowLines.tsx`, 출국장 묶기 `domain/airportNow.ts`. 사용량 `icn_departure_t1`·`icn_departure_t2`·`icn_baggage`·`kac_process_time`·`kac_congestion`
 - **빠른 메뉴 (2026-11-02)**: `features/common/QuickMenuSheets.tsx`. 바로가기 4칸은 `quickShortcuts.ts`(목록·주소·기기 저장) + `ShortcutEditSheet.tsx`,
   이동 정보 카드 `TravelLegCard.tsx`(규칙 `domain/travelLeg.ts`: 출국편 → 렌터카 반납 전 → 귀국편), 렌터카 `CarCard.tsx`,
@@ -241,6 +250,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | open_meteo | 무료 | 하루 10,000 | 비상업, IP당. 브라우저 |
 | nager_date · jsdelivr · frankfurter | 무료 | 없음 | 공휴일 · 대만 공휴일·환율 보조 · 환율 보조 2번째(유럽중앙은행, docs/26 C1). 브라우저 |
 | icn_flights · kac_flights | 무료 | 하루 500 · 5,000 | 국내 공항 정보: 인천공항 · 한국공항공사 (공공데이터포털 `DATA_GO_KR_KEY`) |
+| kac_flight_status | 무료 | 하루 10,000 (개발계정 추정) | 지방 공항 편 3일 전~6일 후 시각, 어제~내일 게이트·수하물 (15158625) |
 | korail_train · ferry_status | 무료 | 하루 10,000 · 100 | 실험실 열차 운행 정보 · 여객선 운항 상태 (공공데이터포털 개발 계정, 2026-12-12) |
 | mofa_entry · mofa_safety · tourapi | 무료 | 하루 1,000씩 | 외교부 입국 정보 · 안전공지 · 관광공사 축제와 행사 (docs/26, 같은 키, 서비스마다 활용신청) |
 | airkorea | 무료 | 하루 500 | 미세먼지 안내 (같은 키) |
@@ -259,6 +269,9 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | kma_beach | 무료 | 하루 10,000 | 기상청 전국 해수욕장 날씨 (같은 키, 실험실 `beachSea`). 예보 3시간·수온 1시간·물때 하루 보관 |
 | kto_crowd | 무료 | 하루 1,000 | 한국관광공사 관광지 집중률 예측 (같은 키, 실험실 `crowdForecast`). 시군구마다 하루 1번
 | icn_bus · kac_bus | 무료 | 하루 1,000씩 | 인천공항 버스정보·한국공항공사 전국공항 버스노선 (같은 키, 실험실 `airportBus`). 공항마다 7일 보관
+| icn_parking · kac_parking | 무료 | 하루 1,000씩 | 인천공항 주차 정보·한국공항공사 전국공항 실시간 주차정보(15158681) (같은 키, 활용신청 필요, 실험실 `airportParking`). 5분 보관 |
+| env_wbgt · faa_status · kmb_eta | 무료 | 없음 | 일본 환경성 더위 지수 CSV(1시간)·FAA 공항 상태(5분)·구룡버스 도착(정류장마다 1분, 정류장 목록 하루). 기록만 (2026-12-14) |
+| nps | 무료 | 시간당 1,000 (하루 1,000으로 셈) | 미국 국립공원관리청 Data API (`NPS_API_KEY`, 실험실 `npsAlerts`). 공원 목록 하루, 알림 30분 보관 |
 
 새 외부 API를 넣으면 이 표와 `APIS`를 함께 고친다. `test/apiUsage.test.ts`가 잡는 것: 등록 안 된 id, `guardApi`·`trackApi` 없이 부르는 서버 `fetch(`, 웹 `BrowserApi`와 서버 `browser` 목록 차이
 

@@ -8,6 +8,9 @@ import {
 } from '@trippocket/shared';
 import { SafetyNotices } from './SafetyNotices';
 import { QuarantineNotice } from './QuarantineNotice';
+import { HeatJpSection } from '../labs/HeatJpSection';
+import { PollenSection } from '../labs/PollenSection';
+import { NpsSection } from '../labs/NpsSection';
 import { CalendarDays, CircleHelp, Plane } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -81,6 +84,10 @@ export function WeatherPage() {
         <DestinationAlerts countries={countries} points={points} />
         <SafetyNotices countries={countries} />
         <QuarantineNotice countries={countries} />
+        {/* 실험실 (2026-12-14): 일본 더위 지수·유럽 꽃가루·미국 국립공원 알림 */}
+        <HeatJpSection trip={trip} />
+        <PollenSection trip={trip} />
+        <NpsSection trip={trip} />
         <section
           aria-label={t('weatherPage.dest', { place: dest?.name ?? trip.title })}
           className="flex flex-col gap-2"

@@ -182,25 +182,25 @@ describe('로그인', () => {
   it('기능 안내 기록: 예전 시각의 기기가 올려도 합친다 (기능마다 한 번만), 옛 설정은 일정 기능 끔', async () => {
     const { sid } = await login('kakao');
     await api('PUT', '/api/me/settings', sid, {
-      data: { planPromptV: 1, sunTimes: true, dateFormat: 'korean', planPromptSeen: ['sunTimes'] },
+      data: { planPromptV: 1, tripMark: true, dateFormat: 'korean', planPromptSeen: ['tripMark'] },
       updatedAt: '2026-10-30T10:00:00.000Z',
     });
     const older = await api('PUT', '/api/me/settings', sid, {
-      data: { planPromptV: 1, sunTimes: false, dateFormat: 'dot', planPromptSeen: ['jetLag'] },
+      data: { planPromptV: 1, tripMark: false, dateFormat: 'dot', planPromptSeen: ['dayRecap'] },
       updatedAt: '2026-10-30T09:00:00.000Z',
     });
     expect(older.json().data).toMatchObject({
-      sunTimes: true,
+      tripMark: true,
       dateFormat: 'korean',
-      planPromptSeen: ['sunTimes', 'jetLag'],
+      planPromptSeen: ['tripMark', 'dayRecap'],
     });
     const oldClient = await api('PUT', '/api/me/settings', sid, {
-      data: { sunTimes: true },
+      data: { tripMark: true },
       updatedAt: '2026-10-30T11:00:00.000Z',
     });
     expect(oldClient.json().data).toMatchObject({
-      sunTimes: false,
-      planPromptSeen: ['sunTimes', 'jetLag'],
+      tripMark: false,
+      planPromptSeen: ['tripMark', 'dayRecap'],
     });
   });
 

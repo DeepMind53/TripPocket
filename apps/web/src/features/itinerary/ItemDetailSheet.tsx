@@ -1,4 +1,5 @@
 import { useLongPressCopy } from '../../shared/hooks/useLongPressCopy';
+import { HkBusEta } from '../labs/HkBusEta';
 import { useTrip } from '../../data/hooks';
 import { isAttachableStop } from '../../domain/bookingAttach';
 import { ItemBookingLink } from './ItemBookingLink';
@@ -200,6 +201,8 @@ export function ItemDetailSheet({
           </div>
 
           {booking && <BookingSummary booking={booking} onOpen={onOpenBooking} />}
+          {/* 실험실 "홍콩 버스 도착" (2026-12-14) */}
+          {item && <HkBusEta countryCode={countryCode} coords={item.place?.coords} />}
           {/* 붙여 둔 이티켓·바우처 바로 열기 (입국 심사·체크인 때) */}
           {/* 액티비티 등 예약 문서도 여기서 붙이기·이름 바꾸기·지우기 (사용자 요청 2026-11-04) */}
           {booking && (

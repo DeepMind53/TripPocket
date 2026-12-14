@@ -118,7 +118,7 @@ describe('날짜 표시 형식', () => {
 
   it('다른 계정으로 바뀌면 앞 사람의 설정·물어본 기록을 쓰지 않는다', async () => {
     await syncSettings();
-    updateSettings({ dateFormat: 'korean', planPromptSeen: ['jetLag'] });
+    updateSettings({ dateFormat: 'korean', planPromptSeen: ['dayRecap'] });
     await syncSettings();
     useAuth.setState({
       status: 'user',
@@ -130,13 +130,13 @@ describe('날짜 표시 형식', () => {
   });
 
   it('물어본 기록은 받을 때도 합친다', async () => {
-    updateSettings({ planPromptSeen: ['jetLag'] });
+    updateSettings({ planPromptSeen: ['dayRecap'] });
     await syncSettings();
     server = {
-      data: { planPromptV: 1, planPromptSeen: ['sunTimes'] },
+      data: { planPromptV: 1, planPromptSeen: ['tripMark'] },
       updatedAt: '2030-01-01T00:00:00.000Z',
     };
     await syncSettings();
-    expect(useSettings.getState().planPromptSeen).toEqual(['jetLag', 'sunTimes']);
+    expect(useSettings.getState().planPromptSeen).toEqual(['dayRecap', 'tripMark']);
   });
 });

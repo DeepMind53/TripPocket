@@ -146,25 +146,17 @@ export interface Settings {
 // 2026-12-12 늘 켜짐 (사용자 요청, 설정에서 뺌): 여러 일정 붙여 넣기·지도 링크·예약 글 붙여 넣기·저장 장소 넣기·여행 복제·
 // 날짜 미정 여행·도움말 검색·위치 없을 때 고치기·나눠 내기·택시·오늘 일정 보내기·준비물 확인·오프라인 준비·음식점 예약 앱·
 // 영업시간 OSM·여권 만료·예약 시각 맞추기·숙소 없는 밤·동기화 상태. 값은 옛 백업·기기와 맞도록 Settings에 남겨 둔다
+// 2026-12-14 늘 켜짐 (사용자 요청): 지금 일정으로 이동·체크아웃 시각·날씨 주의·시차·현지 공휴일·외교부 안전공지·
+// 오프라인 준비(출발 전)·첫 여행 시작 안내, 이어서 미세먼지·자외선 안내·관광지 방문 집중률·
+// 지난 일정 흐리게·다음 장소까지 거리·일출 일몰
 export const PLAN_FEATURES = [
-  'dimPastItems',
   'planMapOpen',
-  'sunTimes',
-  'legDistance',
   'nearbyWish',
-  'checkoutNotice',
   'dayRecap',
-  'nowScroll',
-  'weatherMark',
-  'jetLag',
-  'localHoliday',
   'lateNight',
   'planB',
   'placeTips',
-  'airQuality',
   'cityIntro',
-  'offlineReady',
-  'safetyNotice',
   'festivals',
   'flightDelay',
   'tripMode',
@@ -185,10 +177,8 @@ export const PLAN_FEATURES = [
   'tripRecap',
   'groupChanges',
   'legSuggest',
-  'firstTripGuide',
   'airportNow',
   'embassyContacts',
-  'crowdForecast',
   'airportBus',
   'cityEvents',
   'dayLegMode',
@@ -200,25 +190,15 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   // 2026-12-05 다시 나눔 (사용자 요청 — 실험실 22개가 정식이 되어 34 → 56개): 화면 · 일정 만들기 · 준비 · 여행 중 · 알림 · 현지 정보 · 빠른 메뉴
   {
     id: 'view',
-    keys: [
-      'planMapOpen',
-      'dimPastItems',
-      'nowScroll',
-      'legDistance',
-      'dayDistance',
-      'sunTimes',
-      'nextStopDayColor',
-      'sunsetDark',
-      'tripMark',
-    ],
+    keys: ['planMapOpen', 'dayDistance', 'nextStopDayColor', 'sunsetDark', 'tripMark'],
   },
   {
     id: 'plan',
-    keys: ['planB', 'shorterOrder', 'legSuggest', 'dayLegMode', 'firstTripGuide'],
+    keys: ['planB', 'shorterOrder', 'legSuggest', 'dayLegMode'],
   },
   {
     id: 'prep',
-    keys: ['offlineReady', 'flightDelay', 'airportNow', 'airportBus'],
+    keys: ['flightDelay', 'airportNow', 'airportBus'],
   },
   {
     id: 'trip',
@@ -228,7 +208,6 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
     id: 'notice',
     keys: [
       'nearbyWish',
-      'checkoutNotice',
       'luggageHold',
       'stationToStay',
       'rainHours',
@@ -241,17 +220,11 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   {
     id: 'local',
     keys: [
-      'weatherMark',
-      'airQuality',
-      'localHoliday',
-      'jetLag',
       'cityIntro',
-      'safetyNotice',
       'festivals',
       'bestWalkTime',
       'daylightLeft',
       'phraseOfDay',
-      'crowdForecast',
       'cityEvents',
       'embassyContacts',
     ],
@@ -483,7 +456,11 @@ export function parseSettings(raw: unknown): Settings {
   const current = src.planPromptV === 1;
   for (const key of Object.keys(VALID) as (keyof Settings)[]) {
     if (!current && (PLAN_FEATURES as readonly string[]).includes(key)) continue;
-    const v = src[key];
+    // 설정에서 빠진 기능(늘 켜짐)이 물어본 기록에 남아 있어도 나머지 기록은 지킨다
+    const v =
+      key === 'planPromptSeen' && Array.isArray(src[key])
+        ? (src[key] as unknown[]).filter((x) => (PLAN_FEATURES as readonly unknown[]).includes(x))
+        : src[key];
     if (VALID[key](v)) (out as Record<keyof Settings, unknown>)[key] = v;
   }
   return out;

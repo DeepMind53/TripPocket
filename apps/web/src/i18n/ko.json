@@ -1492,6 +1492,7 @@
       "kakao_maps_js": "카카오 지도 (지도 로드)",
       "icn_flights": "인천공항 운항 정보",
       "kac_flights": "한국공항공사 운항 정보",
+      "kac_flight_status": "한국공항공사 운항 조회",
       "frankfurter": "Frankfurter 환율 (유럽중앙은행)",
       "wikipedia": "위키백과 요약",
       "mofa_entry": "외교부 입국허가요건",
@@ -1512,7 +1513,13 @@
       "icn_departure_t2": "인천공항 T2 출국장 대기",
       "icn_baggage": "인천공항 편명별 카운터",
       "kac_process_time": "한국공항공사 소요시간",
-      "kac_congestion": "한국공항공사 혼잡도"
+      "kac_congestion": "한국공항공사 혼잡도",
+      "env_wbgt": "일본 환경성 더위 지수",
+      "faa_status": "FAA 공항 상태",
+      "icn_parking": "인천공항 주차 정보",
+      "kac_parking": "한국공항공사 주차 정보",
+      "nps": "미국 국립공원 NPS",
+      "kmb_eta": "홍콩 구룡버스 도착"
     },
     "note": {
       "google_places_search": "해외 장소 검색 · 월 5,000회 무료",
@@ -1562,6 +1569,7 @@
       "kakao_maps_js": "국내 일정 지도(카카오 선택 시)\n하루 30만 건 무료 · 월은 카카오 합산",
       "icn_flights": "체크인 카운터·터미널·게이트 · 하루 500회 무료",
       "kac_flights": "김포·김해·제주 등 게이트 · 하루 5,000회 무료",
+      "kac_flight_status": "지방 공항 6일 전부터, 수하물 수취대 · 무료",
       "frankfurter": "환율 보조 2번째 · 무료·제한 없음",
       "wikipedia": "여행지 소개 · 무료 · 서버가 30일 저장",
       "mofa_entry": "관리자 입국 정보 점검 · 활용신청 필요",
@@ -1582,7 +1590,13 @@
       "icn_departure_t2": "출발 날 공항 지금 · 하루 1,000회 · 2분 보관",
       "icn_baggage": "출발 날 체크인 카운터 · 하루 1,000회",
       "kac_process_time": "김포·김해·제주 등 · 하루 5,000회",
-      "kac_congestion": "김포·김해·제주 등 · 하루 5,000회"
+      "kac_congestion": "김포·김해·제주 등 · 하루 5,000회",
+      "env_wbgt": "일본 더위 지수 · 키 없음",
+      "faa_status": "미국 공항 지연 · 키 없음",
+      "icn_parking": "인천 주차 남은 자리 · 활용신청 필요",
+      "kac_parking": "국내 공항 주차 · 활용신청 필요",
+      "nps": "국립공원 알림 · 무료 키 필요",
+      "kmb_eta": "홍콩 버스 도착 · 키 없음"
     },
     "autoStoppedDay": "오늘 자동 중지",
     "monthMeter": "이번 달",
@@ -1807,6 +1821,46 @@
       "weatherBackdrop": {
         "name": "날씨 배경",
         "desc": "여행지 날씨를 앱 배경에 그려요\n눈이 쌓이고 비가 차올라요\n빈 곳을 누르면 숨은 재미가 있어요\n여행 안에서는 그 여행 날씨예요\n밖에서는 가장 가까운 여행이에요"
+      },
+      "heatJp": {
+        "name": "일본 더위 지수",
+        "desc": "날씨 정보 화면에\n일본 여행지의 더위 지수를 보여 줘요\n환경성 예측이고 4~10월에만 나와요"
+      },
+      "hkSignal": {
+        "name": "홍콩 태풍·폭우 신호",
+        "desc": "홍콩 여행 중 큰 신호가 뜨면\n홈에 무엇이 멈추는지 알려 줘요\n홍콩 천문대 신호를 써요"
+      },
+      "usAirportDelay": {
+        "name": "미국 공항 지연",
+        "desc": "미국 공항 항공 예약에\n지금 지연·출발 정지를 보여 줘요\nFAA 공항 상태를 써요"
+      },
+      "airportParking": {
+        "name": "공항 주차장 남은 자리",
+        "desc": "국내 공항 출발 날 항공 예약에\n주차장 남은 자리를 보여 줘요\n공항공사 자료를 써요"
+      },
+      "pollenEu": {
+        "name": "유럽 꽃가루",
+        "desc": "날씨 정보 화면에\n유럽 여행지의 꽃가루를 보여 줘요\n보통 이상인 것만 4일까지예요"
+      },
+      "npsAlerts": {
+        "name": "미국 국립공원 알림",
+        "desc": "날씨 정보 화면에\n근처 국립공원 알림을 보여 줘요\n도로 통제·폐쇄 같은 알림이에요"
+      },
+      "hkBus": {
+        "name": "홍콩 버스 도착",
+        "desc": "홍콩 일정 장소를 열면\n가까운 정류장 버스 도착을 보여 줘요\n구룡버스(KMB)만 돼요"
+      },
+      "bagWeight": {
+        "name": "짐 무게 어림",
+        "desc": "준비물에 무게를 적으면\n모두 더해 수하물 한도와 비교해요\n한도는 직접 골라요"
+      },
+      "packAssignee": {
+        "name": "준비물 담당",
+        "desc": "준비물마다 챙길 사람을 정해요\n사람마다 몇 개인지 보여 줘요"
+      },
+      "fxTarget": {
+        "name": "환율 목표 알림",
+        "desc": "원하는 환율을 적어 두면\n앱을 열 때 닿았는지 알려 줘요\n금액은 저장하지 않아요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -3061,7 +3115,7 @@
     "title": "공항 정보",
     "check": "확인하기",
     "recheck": "다시 확인",
-    "hint": "터미널·체크인 카운터·게이트를 불러와요\n인천은 출발 6일 전부터, 김포 등은 당일에 돼요",
+    "hint": "터미널·체크인 카운터·게이트를 불러와요\n국내 공항은 출발 6일 전부터 돼요",
     "dep": "출발",
     "arr": "도착",
     "counter": "체크인 {{v}}",
@@ -3933,5 +3987,101 @@
     "none": "찾는 버스가 없어요",
     "error": "버스 노선을 받지 못했어요\n잠시 뒤 다시 열어 주세요",
     "source": "인천국제공항공사·한국공항공사 제공\n실제 운행과 다를 수 있어요"
+  },
+  "labx": {
+    "heatTitle": "더위 지수 (일본 환경성)",
+    "heatStation": "{{name}} 지점 예측",
+    "heatRow": "{{date}} 최고 {{v}} · {{level}}",
+    "heatLevel": {
+      "safe": "거의 안전",
+      "care": "주의",
+      "warn": "경계",
+      "severe": "엄중 경계",
+      "danger": "위험"
+    },
+    "heatSample": "7월 21일 최고 31.2 · 위험\n7월 22일 최고 27.5 · 경계",
+    "pollenTitle": "꽃가루 (Open-Meteo)",
+    "pollenLow": "{{date}} 꽃가루 낮음",
+    "pollenRow": "{{date}} {{list}}",
+    "pollenItem": "{{name}} {{level}}",
+    "pollenLevel": {
+      "low": "낮음",
+      "mid": "보통",
+      "high": "높음"
+    },
+    "pollen": {
+      "alder_pollen": "오리나무",
+      "birch_pollen": "자작나무",
+      "olive_pollen": "올리브",
+      "grass_pollen": "풀",
+      "mugwort_pollen": "쑥",
+      "ragweed_pollen": "돼지풀"
+    },
+    "pollenSample": "4월 12일 자작나무 높음, 풀 보통\n4월 13일 꽃가루 낮음",
+    "npsTitle": "국립공원 알림 (NPS)",
+    "npsKind": {
+      "closure": "폐쇄",
+      "danger": "위험",
+      "caution": "주의",
+      "info": "안내"
+    },
+    "npsSample": "Yosemite National Park · 폐쇄\nTioga Road closed",
+    "hk": {
+      "tc8": "홍콩 8호 이상 태풍 신호\n대중교통·가게가 멈출 수 있어요\n바깥 일정은 미뤄 두세요",
+      "black": "홍콩 흑색 폭우 경보\n실내에 머무르세요\n움직이는 일정은 미뤄 두세요",
+      "tc3": "홍콩 3호 강풍 신호\n바다·산 일정은 조심하세요\n8호로 오를 수 있어요",
+      "red": "홍콩 적색 폭우 경보\n바깥 일정은 조심하세요"
+    },
+    "us": {
+      "groundStop": "{{airport}} 출발 정지 중",
+      "groundStopUntil": "{{airport}} 출발 정지 · {{until}}까지",
+      "groundDelay": "{{airport}} 지상 대기 평균 {{min}}분",
+      "departure": "{{airport}} 출발 지연 {{min}}~{{max}}분",
+      "arrival": "{{airport}} 도착 지연 {{min}}~{{max}}분",
+      "some": "{{airport}} 지연 중"
+    },
+    "usSource": "FAA 공항 상태",
+    "usSample": "SFO 지상 대기 평균 65분\nFAA 공항 상태",
+    "parkingTitle": "{{airport}} 주차장 남은 자리",
+    "parkingRow": "{{name}} {{free}}자리",
+    "parkingFull": "{{name}} 꽉 참",
+    "parkingSample": "T1 단기주차장 지상층 497자리\nT1 장기주차장 꽉 참",
+    "hkBusButton": "근처 버스 도착 보기",
+    "hkBusStop": "{{stop}} 정류장 · {{m}}m",
+    "hkBusRow": "{{route}}번 {{dest}} · {{min}}분",
+    "hkBusSoon": "{{route}}번 {{dest}} · 곧",
+    "hkBusNone": "400m 안에 버스 정류장이 없어요",
+    "hkBusEmpty": "지금 오는 버스가 없어요",
+    "hkBusFailed": "버스 도착을 못 받았어요",
+    "hkBusSource": "구룡버스(KMB) 도착 예정",
+    "hkBusSample": "竹園邨總站 정류장 · 120m\n3C번 中港碼頭 · 곧\n1번 尖沙咀碼頭 · 3분",
+    "bagButton": "짐 무게 어림",
+    "bagTotal": "모두 {{total}} · 한도 {{limit}}",
+    "bagOver": "한도보다 {{over}} 무거워요",
+    "bagLimit": "수하물 한도",
+    "bagLimitKg": "{{n}}kg",
+    "bagWeightOf": "{{name}} 무게",
+    "bagPlaceholder": "예: 1.2 또는 800g",
+    "bagNoItems": "저장한 준비물이 없어요",
+    "bagSample": "모두 21.4kg · 한도 23kg\n카메라 1.2kg · 우산 350g",
+    "assignButton": "준비물 담당 정하기",
+    "assignMe": "나",
+    "assignNone": "안 정함",
+    "assignOf": "{{name}} 담당",
+    "assignOther": "다른 이름",
+    "assignAdd": "이름 더하기",
+    "assignCount": "{{name}} {{n}}개",
+    "assignSample": "나 5개, 민지 3개\n우산은 민지 담당",
+    "fxTargetTitle": "목표 환율 알림",
+    "fxTargetUnit": "{{unit}} {{code}}당 원",
+    "fxTargetBelow": "이하",
+    "fxTargetAbove": "이상",
+    "fxTargetSave": "알림 저장",
+    "fxTargetSaved": "앱을 열 때 확인해요",
+    "fxTargetRow": "{{label}} {{rate}}원 {{dir}}",
+    "fxTargetRemove": "{{label}} 알림 지우기",
+    "fxTargetNow": "지금 {{rate}}원",
+    "fxTargetHit": "{{label}} {{rate}}원 {{dir}}가 됐어요",
+    "fxTargetSample": "엔화 100엔 900원 이하\n엔화가 900원 이하가 됐어요"
   }
 }

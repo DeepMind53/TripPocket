@@ -151,7 +151,7 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     // 빠른 메뉴 3개는 늘 켜짐이 되어 묶음째 빠졌다 (2026-12-12)
     expect(within(plan).queryByRole('link', { name: /^빠른 메뉴/ })).toBeNull();
     expect(
-      within(plan).getByRole('link', { name: /여행 준비\s*4개 중 0개 켜짐/ }),
+      within(plan).getByRole('link', { name: /여행 준비\s*3개 중 0개 켜짐/ }),
     ).toBeInTheDocument();
     const back = () => user.click(screen.getByRole('button', { name: '뒤로' }));
     const openPrep = async () => {
@@ -162,7 +162,7 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     let prep = await openPrep();
     await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
     await back();
-    expect(await screen.findByRole('link', { name: /4개 중 1개 켜짐/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /3개 중 1개 켜짐/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '지금 설정을 내 기본으로 저장' }));
     prep = await openPrep();
     await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
@@ -185,9 +185,9 @@ describe('설정 검색 (2026-11-14)', () => {
       <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/settings'] })} />,
     );
     const box = await screen.findByRole('searchbox', { name: '설정 검색' });
-    await user.type(box, '날씨');
+    await user.type(box, '축제');
     const found = screen.getByRole('list', { name: '설정 검색' });
-    const hit = within(found).getByRole('link', { name: /날씨.*날씨·현지 정보/ });
+    const hit = within(found).getByRole('link', { name: /여행 기간 축제.*날씨·현지 정보/ });
     expect(screen.queryByRole('region', { name: '기본' })).toBeNull();
     await user.click(hit);
     const group = await screen.findByRole('region', { name: '날씨·현지 정보' });

@@ -313,6 +313,17 @@ export const checklistRepo = {
     await this.setChecked(item.id, true);
   },
 
+  /** 실험실 "짐 무게 어림": 무게(g), 없으면 지움 */
+  async setWeight(id: string, weightG: number | undefined): Promise<void> {
+    await db.checklistItems.update(id, { weightG, updatedAt: nowIso(), dirty: 1 });
+  },
+
+  /** 실험실 "준비물 담당": 챙길 사람, 없으면 지움 */
+  async setAssignee(id: string, assignee: string | undefined): Promise<void> {
+    const a = assignee?.trim().slice(0, 20) || undefined;
+    await db.checklistItems.update(id, { assignee: a, updatedAt: nowIso(), dirty: 1 });
+  },
+
   async setChecked(id: string, checked: boolean): Promise<void> {
     await db.checklistItems.update(id, { checked, updatedAt: nowIso(), dirty: 1 });
   },

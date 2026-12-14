@@ -18,6 +18,7 @@ import { copyText } from '../../shared/lib/clipboard';
 import { cn } from '../../shared/lib/cn';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Chip, TopBar } from '../../shared/ui';
+import { FxTargetSection } from './FxTargetSection';
 
 /**
  * 통화 한국어 이름 (2026-10-28): 문구 파일의 이름표 → 없으면 브라우저 이름. 기기에 따라 브라우저가 약어만 돌려줘
@@ -296,6 +297,8 @@ export function FxPage() {
           </section>
         )}
         <Keypad keys={keys} onKey={press} onClear={() => setInput('')} />
+        {/* 실험실 "환율 목표 알림" (2026-12-14) */}
+        <FxTargetSection currency={currency} rate={rate} />
       </div>
 
       <CurrencyPicker

@@ -809,6 +809,26 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
 ${t('placeSearch.outsideHours', { time: '18:30' })}
 ${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
       );
+    case 'heatJp':
+      return info(t('labx.heatTitle'), t('labx.heatSample'));
+    case 'hkSignal':
+      return info(t('labs.item.hkSignal.name'), t('labx.hk.tc8'));
+    case 'usAirportDelay':
+      return info(t('labs.item.usAirportDelay.name'), t('labx.usSample'));
+    case 'airportParking':
+      return info(t('labx.parkingTitle', { airport: 'ICN' }), t('labx.parkingSample'));
+    case 'pollenEu':
+      return info(t('labx.pollenTitle'), t('labx.pollenSample'));
+    case 'npsAlerts':
+      return info(t('labx.npsTitle'), t('labx.npsSample'));
+    case 'hkBus':
+      return info(t('labx.hkBusButton'), t('labx.hkBusSample'));
+    case 'bagWeight':
+      return info(t('labx.bagButton'), t('labx.bagSample'));
+    case 'packAssignee':
+      return info(t('labx.assignButton'), t('labx.assignSample'));
+    case 'fxTarget':
+      return info(t('labx.fxTargetTitle'), t('labx.fxTargetSample'));
     case 'placeTips':
       return day(
         <>

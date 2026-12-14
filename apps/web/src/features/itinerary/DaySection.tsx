@@ -206,8 +206,8 @@ export const DaySection = memo(function DaySection({
   const { t } = useTranslation();
   const myNotes = useTripDayNotes(noteTrip && date ? noteTrip.id : undefined);
   const savedNote = myNotes?.find((n) => n.date === date)?.text ?? '';
-  // 설정 "일정" (2026-10-27 실험실에서 정식)
-  const legs = useSettings((st) => st.legDistance);
+  // 다음 장소까지 거리: 늘 켜짐 (2026-12-14 사용자 요청, 설정에서 뺌)
+  const legs = true;
   // 사이에 낀 예약·이동은 건너뛰고 앞 장소 기준으로 (2026-11-26)
   // 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)
   const rideOf = (i: ItineraryItem) => (i.bookingId ? bookingById.get(i.bookingId) : undefined);
@@ -278,10 +278,8 @@ export const DaySection = memo(function DaySection({
     : {};
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);
-  const checkoutOn = useSettings((st) => st.checkoutNotice);
   const recapOn = useSettings((st) => st.dayRecap);
-  // 날씨 주의 (2026-10-28 실험실에서 정식, 설정 "일정")
-  const weatherOn = useSettings((st) => st.weatherMark);
+  // 체크아웃 시각·날씨 주의는 늘 켜짐 (2026-12-14)
   // 늦은 귀가 안내 (설정 "일정" — 2026-10-28 실험실에서 정식)
   const lateOn = useSettings((st) => st.lateNight);
   // 실험실 (2026-11-03): 장소 맞춤 팁
@@ -322,12 +320,12 @@ export const DaySection = memo(function DaySection({
   const waves = useSeaWaves(items, date, timezone, true);
   // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
   const krBeach = useKrBeaches(items, date, true);
-  // 설정 "관광지 방문 집중률" (한국관광공사 15128555): 국내 여행만
+  // 관광지 방문 집중률 (한국관광공사 15128555): 국내 여행만, 늘 켜짐 (2026-12-14 사용자 요청)
   const crowd = useKrCrowd(
     items,
     date,
     mapCtx?.countryCode === 'KR' ? (mapCtx.dest ?? '') : null,
-    useSettings((st) => st.crowdForecast),
+    true,
   );
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const todayPast = isToday ? pastIds : null;
@@ -340,10 +338,10 @@ export const DaySection = memo(function DaySection({
   // 오늘 진행률 (2026-10-27 정식): 메모는 빼고, 방문(파랑)·미방문(빨강)을 칸에 채운다
   const tracked = items.filter((i) => i.kind !== 'note');
   const nearby = nearbyOn && wishes ? nearbyWishes(items, wishes) : [];
-  const outs = checkoutOn ? (checkouts ?? []) : [];
+  const outs = checkouts ?? [];
   const recap = recapOn && date && date <= today ? dayRecap(items) : null;
   // 날씨 주의: 예보(작년 기록 아님)가 있는 날만, 일정 시각마다 시간별 예보로 (2026-10-28)
-  const forecast = weatherOn && date && weather && !weather.year ? weather : null;
+  const forecast = date && weather && !weather.year ? weather : null;
   const lateAt = lateOn && date ? lateNightAt(items) : null;
   const tips = tipsOn && date ? placeTips(items) : [];
   // 그날 마지막 장소 → 숙소 (직선거리)

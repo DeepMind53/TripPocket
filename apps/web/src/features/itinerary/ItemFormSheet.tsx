@@ -112,7 +112,6 @@ function ItemForm({
   // 새 일정의 시작 = 그날 일정이 끝난 뒤 (docs/31 C3) — 일정을 불러온 뒤 한 번만, 손대기 전일 때
   const tripItems = useTripItems(tripId);
   const [seeded, setSeeded] = useState(!!item || !date);
-  // 실험실 "시작 시각에 이동 시간" (2026-12-11): 미리 채운 시각(base)에 앞 장소에서 오는 시간을 더한다 — 손대면 그만
   const [endTime, setEndTime] = useState(item?.endTime ?? '');
   const [address, setAddress] = useState(item?.place?.address ?? '');
   // 검색에서 고른 장소 (좌표·제공자 id). 직접 고치면 이름·주소만 바뀐다

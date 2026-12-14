@@ -170,9 +170,8 @@ function PlanView({
     () => getTripDays(trip.startDate, trip.endDate),
     [trip.startDate, trip.endDate],
   );
-  // 현지 공휴일 (설정 "일정" — 2026-10-28 실험실에서 정식) · Plan B "현지 공휴일" 조건에도
-  const localHolidayOn = useSettings((st) => st.localHoliday);
-  const holidays = useTripHolidays(trip, localHolidayOn);
+  // 현지 공휴일 (2026-12-14 늘 켜짐) · Plan B "현지 공휴일" 조건에도
+  const holidays = useTripHolidays(trip, true);
   const weather = useTripWeather(trip);
   // 일차 머리 날씨를 누르면 그날 시간대별 날씨 (사용자 요청 2026-12-03, 날씨 정보 화면과 같은 시트)
   const [hoursOpen, setHoursOpen] = useRouteSheet('day-hours');
@@ -221,9 +220,9 @@ function PlanView({
   const dayNoteOn = useSettings((st) => st.dayNote);
   // 설정 "노선도" (2026-11-10): 일차 머리 미니맵을 누르면 여행 전체 노선도
   const [routeOpen, setRouteOpen] = useState(false);
-  const dimPast = useSettings((st) => st.dimPastItems);
-  // 설정 "일정 사이 일출·일몰"(목적지 좌표로 계산)
-  const sunOn = useSettings((st) => st.sunTimes);
+  // 지난 일정 흐리게·일정 사이 일출·일몰(목적지 좌표로 계산): 늘 켜짐 (2026-12-14 사용자 요청)
+  const dimPast = true;
+  const sunOn = true;
   // 하루 마지막 일정 → 숙소까지 거리 (일정표에 들어간 숙소 좌표, 2026-10-27 정식)
   const lodgingReturnOn = true;
   const coordsOfBooking = (id: string | undefined) =>
@@ -309,10 +308,9 @@ function PlanView({
   const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(new Set());
   const dayIndexOf = useCallback((d: LocalDate) => days.indexOf(d), [days]);
   const ongoing = getTripStatus(trip.startDate, trip.endDate, today) === 'ongoing';
-  // 설정 "지금 일정으로 이동": 여행 중 일정 화면을 열면 진행 중 일정(없으면 오늘 칸)으로 한 번 스크롤
-  const nowScroll = useSettings((st) => st.nowScroll);
+  // 지금 일정으로 이동 (2026-12-14 늘 켜짐): 여행 중 일정 화면을 열면 진행 중 일정(없으면 오늘 칸)으로 한 번 스크롤
   useEffect(() => {
-    if (!nowScroll || !ongoing) return;
+    if (!ongoing) return;
     const id = window.setTimeout(() => {
       const el =
         document.querySelector<HTMLElement>('main [aria-current="time"]') ??
@@ -320,7 +318,7 @@ function PlanView({
       el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     }, 300);
     return () => window.clearTimeout(id);
-  }, [nowScroll, ongoing]); // eslint-disable-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
+  }, [ongoing]); // eslint-disable-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
   // 여행 당일 지금 시각 (1분마다) — "다음 일정" 줄
   const clock = useMinuteClock(ongoing);
   const nowTime = ongoing ? timeIn(trip.timezone, clock) : null;

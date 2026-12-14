@@ -33,9 +33,16 @@ export type ApiId =
   | 'aviationstack'
   | 'icn_flights'
   | 'kac_flights'
+  | 'kac_flight_status'
   | 'mofa_entry'
   | 'mofa_safety'
   | 'kdca_quarantine'
+  | 'env_wbgt'
+  | 'faa_status'
+  | 'icn_parking'
+  | 'kac_parking'
+  | 'nps'
+  | 'kmb_eta'
   | 'mofa_missions'
   | 'mofa_contacts'
   | 'tourapi'
@@ -179,6 +186,8 @@ export const APIS: readonly ApiDef[] = [
   // 공공데이터포털 공항 운항 정보 (2026-11-02): 인천 개발계정 하루 500, 한국공항공사 개발계정 하루 5,000
   { id: 'icn_flights', group: 'free', freeDaily: 500, tz: 'Asia/Seoul' },
   { id: 'kac_flights', group: 'free', freeDaily: 5000, tz: 'Asia/Seoul' },
+  // 한국공항공사 운항정보 조회 (2026-12-14): 지방 공항 편 3일 전~6일 후, 어제~내일 게이트·수하물 수취대
+  { id: 'kac_flight_status', group: 'free', freeDaily: 10000, tz: 'Asia/Seoul' },
   // 무료 API 2·3단계 (docs/26, 2026-11-03) — 공공데이터포털 개발계정(하루 1,000 안팎, 서비스마다 활용신청), AirLabs 무료(월 1,000)
   { id: 'mofa_entry', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'mofa_safety', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
@@ -256,6 +265,15 @@ export const APIS: readonly ApiDef[] = [
   // 공항마다 7일 보관이라 한 주에 15번 남짓
   { id: 'icn_bus', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'kac_bus', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  // 실험실 (2026-12-14) — 일본 환경성 더위 지수 CSV(1시간 보관)·FAA 공항 상태(5분 보관)·구룡버스 도착(정류장마다 1분): 키·공식 한도 없음 → 기록만
+  { id: 'env_wbgt', group: 'free', tz: 'UTC' },
+  { id: 'faa_status', group: 'free', tz: 'UTC' },
+  { id: 'kmb_eta', group: 'free', tz: 'UTC' },
+  // 공항 주차: 인천국제공항공사 주차 정보·한국공항공사 전국공항 실시간 주차정보(15158681) — 개발 계정 하루 1,000, 5분 보관
+  { id: 'icn_parking', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  { id: 'kac_parking', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
+  // 미국 국립공원 NPS Data API: 무료 키 시간당 1,000 — 공원 목록 하루 한 번, 알림은 공원 묶음마다 30분 보관
+  { id: 'nps', group: 'free', freeDaily: 1000, tz: 'UTC' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

@@ -75,7 +75,17 @@ export type PreviewId =
   | 'crowdForecast'
   | 'airportBus'
   | 'cityEvents'
-  | 'weatherBackdrop';
+  | 'weatherBackdrop'
+  | 'heatJp'
+  | 'hkSignal'
+  | 'usAirportDelay'
+  | 'airportParking'
+  | 'pollenEu'
+  | 'npsAlerts'
+  | 'hkBus'
+  | 'bagWeight'
+  | 'packAssignee'
+  | 'fxTarget';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -154,6 +164,16 @@ const IDS: readonly string[] = [
   'airportBus',
   'cityEvents',
   'weatherBackdrop',
+  'heatJp',
+  'hkSignal',
+  'usAirportDelay',
+  'airportParking',
+  'pollenEu',
+  'npsAlerts',
+  'hkBus',
+  'bagWeight',
+  'packAssignee',
+  'fxTarget',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

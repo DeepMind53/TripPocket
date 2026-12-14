@@ -85,10 +85,7 @@ export function usePlanView(
  */
 export function useTripPlanItems(trip: Trip, items: ItineraryItem[]): ItineraryItem[] {
   const weather = useTripWeather(trip);
-  const holidays = useTripHolidays(
-    trip,
-    useSettings((st) => st.localHoliday),
-  );
+  const holidays = useTripHolidays(trip, true);
   const days = useMemo(
     () => getTripDays(trip.startDate, trip.endDate),
     [trip.startDate, trip.endDate],

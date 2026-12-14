@@ -156,6 +156,8 @@ export class TripPocketDB extends Dexie {
     this.version(20).stores({});
     // v21 (2026-12-07): 이동 수단 여러 개(items.legModes) — 예전 legMode를 목록으로
     this.version(21).stores({}).upgrade(upgradeToV21);
+    // v22 (2026-12-14): 준비물 무게(checklistItems.weightG)·담당(assignee) — 실험실. 인덱스 없음, 예전 행은 그대로
+    this.version(22).stores({});
   }
 }
 

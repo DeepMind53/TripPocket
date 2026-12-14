@@ -1,6 +1,6 @@
 import { todayIn, type Booking, type Trip } from '@trippocket/shared';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
-import { Clock, Download, Map, type LucideIcon } from 'lucide-react';
+import { Clock, Download, Map, Wind, type LucideIcon } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { useSettings } from '../../data/settingsStore';
@@ -8,6 +8,7 @@ import { vouchersNotSaved } from '../../domain/localInfo';
 import { hoursAhead } from '../../domain/travelExtras';
 import { useTranslation } from '../../i18n';
 import { CityIntro } from './CityIntro';
+import { useHkSignal } from '../labs/useHkSignal';
 
 /**
  * 홈 여행 카드 아래 도움 줄:
@@ -25,13 +26,13 @@ export function HomeLabs({
   ongoing: boolean;
 }) {
   const { t } = useTranslation();
-  const jetLagOn = useSettings((s) => s.jetLag);
   const today = todayIn(trip.timezone);
   const soon =
     !ongoing &&
     trip.startDate >= today &&
     Date.parse(trip.startDate) - Date.parse(today) <= 7 * 86_400_000;
-  const offlineOn = useSettings((s) => s.offlineReady) && soon;
+  // 시차·오프라인 준비는 늘 켜짐 (2026-12-14) — 오프라인 준비는 출발 7일 전부터
+  const offlineOn = soon;
   const introOn = useSettings((s) => s.cityIntro);
   const city = trip.destinations[0]?.name;
   const docs = useLiveQuery(
@@ -39,8 +40,11 @@ export function HomeLabs({
     [offlineOn, trip.id],
   );
 
+  // 실험실 "홍콩 태풍·폭우 신호": 여행 중·출발 7일 전부터 큰 신호면 맨 위에
+  const hk = useHkSignal(trip, ongoing || soon);
   const lines: { icon: LucideIcon; text: string }[] = [];
-  const ahead = jetLagOn && !ongoing ? hoursAhead(trip.timezone) : null;
+  if (hk) lines.push({ icon: Wind, text: t(`labx.hk.${hk}`) });
+  const ahead = !ongoing ? hoursAhead(trip.timezone) : null;
   if (ahead !== null)
     lines.push({
       icon: Clock,

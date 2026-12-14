@@ -1,6 +1,5 @@
 import { addDays, getTripDays, todayIn, type LocalDate, type Trip } from '@trippocket/shared';
 import { useEffect, useMemo, useState } from 'react';
-import { useSettings } from '../../data/settingsStore';
 import { api } from '../../data/api/client';
 import { sidoOf } from '../../domain/sido';
 import {
@@ -36,7 +35,8 @@ export function useTripWeather(trip: Trip | undefined): Record<LocalDate, TripDa
   // 날짜 미정 여행은 날씨를 받지 않는다 (docs/35 B19②)
   const coords = trip?.undated ? undefined : trip?.destinations.find((d) => d.coords)?.coords;
   const dates = trip ? getTripDays(trip.startDate, trip.endDate) : [];
-  const air = useSettings((s) => s.airQuality);
+  // 미세먼지·자외선은 늘 켜짐 (2026-12-14 사용자 요청, 설정에서 뺌)
+  const air = true;
   const days = useWeatherDays(coords, trip?.timezone ?? 'Asia/Seoul', dates, air);
   // 국내 여행 오늘 미세먼지는 에어코리아 공식 측정값으로 (docs/26 B5, 서버 경유·시도 평균)
   const today = trip ? todayIn(trip.timezone) : '';

@@ -21,6 +21,7 @@ import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BookingKindIcon } from '../common/BookingKindIcon';
 import { membershipFor, useTravelProfile } from '../../data/travelProfile';
 import { FlightAirportInfo } from './FlightAirportInfo';
+import { FlightLabLines } from '../labs/FlightLabLines';
 import { BaggageInfo } from './BaggageInfo';
 import { FlightDelay } from './FlightDelay';
 import { TransportStatusLine } from './TransportStatusLine';
@@ -158,6 +159,7 @@ export function BookingCard({
         </div>
       )}
       {b.kind === 'flight' && <FlightAirportInfo booking={b} />}
+      {b.kind === 'flight' && <FlightLabLines booking={b} />}
       {b.kind === 'flight' && <FlightDelay booking={b} />}
       {b.kind === 'flight' && <BaggageInfo booking={b} />}
       {/* 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) */}

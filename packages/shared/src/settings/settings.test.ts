@@ -43,31 +43,32 @@ describe('설정 검사', () => {
     const fresh = parseSettings(undefined);
     expect(PLAN_FEATURES.every((f) => fresh[f] === false)).toBe(true);
     expect(fresh.planPromptSeen).toEqual([]);
-    const old = parseSettings({ sunTimes: true, weatherMark: true, dateFormat: 'korean' });
-    expect(old.sunTimes).toBe(false);
-    expect(old.weatherMark).toBe(false);
+    const old = parseSettings({ tripMark: true, dayRecap: true, dateFormat: 'korean' });
+    expect(old.tripMark).toBe(false);
+    expect(old.dayRecap).toBe(false);
     expect(old.dateFormat).toBe('korean');
     const cur = parseSettings({
       planPromptV: 1,
-      sunTimes: true,
-      planPromptSeen: ['sunTimes', 'x'],
+      tripMark: true,
+      planPromptSeen: ['tripMark', 'x'],
     });
-    expect(cur.sunTimes).toBe(true);
-    expect(cur.planPromptSeen).toEqual([]);
+    expect(cur.tripMark).toBe(true);
+    // 모르는(설정에서 빠진) 기능만 버리고 나머지 기록은 지킨다 (2026-12-14)
+    expect(cur.planPromptSeen).toEqual(['tripMark']);
   });
 
   it('기능 안내: 안 물어본 것 중 하나, 다 물었으면 없음, 기록은 합친다', () => {
-    expect(nextPlanPrompt(['sunTimes'], () => 0)).toBe('dimPastItems');
+    expect(nextPlanPrompt(['tripMark'], () => 0)).toBe('planMapOpen');
     expect(nextPlanPrompt(PLAN_FEATURES)).toBeNull();
-    for (let i = 0; i < 20; i++) expect(nextPlanPrompt(['jetLag'])).not.toBe('jetLag');
+    for (let i = 0; i < 20; i++) expect(nextPlanPrompt(['dayRecap'])).not.toBe('dayRecap');
     // 켜 둔 기능은 묻지 않는다 (2026-12-13)
     expect(
       nextPlanPrompt(
         [],
         () => 0,
-        (f) => f === 'dimPastItems',
+        (f) => f === 'planMapOpen',
       ),
-    ).not.toBe('dimPastItems');
+    ).not.toBe('planMapOpen');
     expect(
       nextPlanPrompt(
         [],
@@ -75,7 +76,7 @@ describe('설정 검사', () => {
         () => true,
       ),
     ).toBeNull();
-    expect(mergePlanSeen(['jetLag'], ['jetLag', 'sunTimes'])).toEqual(['jetLag', 'sunTimes']);
+    expect(mergePlanSeen(['dayRecap'], ['dayRecap', 'tripMark'])).toEqual(['dayRecap', 'tripMark']);
   });
 
   it('국내 지도: 네이버·카카오·매번 묻기', () => {

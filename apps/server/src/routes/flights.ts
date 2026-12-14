@@ -9,10 +9,40 @@ import {
   ICN_DAYS_BEFORE,
   icnSide,
   KAC_AIRPORTS,
+  kacGateCarousel,
+  kacScheduleSide,
   kacSide,
   type AirportSide,
 } from '../services/airportInfo';
 import { airportNow } from '../services/airportNow';
+
+/**
+ * 한국공항공사 공항 한쪽: 오늘은 운항 검색(게이트), 다른 날은 운항 조회(시각·상태).
+ * 어제~내일은 게이트·수하물 수취대를 더한다 — 이 부분이 실패해도 시각은 보여 준다
+ */
+async function kacInfo(
+  key: string,
+  flightNo: string,
+  airport: string,
+  day: string,
+  io: 'dep' | 'arr',
+  diff: number,
+  log: { warn: (o: object, m: string) => void },
+): Promise<AirportSide | null> {
+  const base =
+    diff === 0
+      ? ((await kacSide(key, flightNo, airport, io).catch(() => null)) ??
+        (await kacScheduleSide(key, flightNo, airport, day, io)))
+      : await kacScheduleSide(key, flightNo, airport, day, io);
+  if (!base?.scheduled || Math.abs(diff) > 1 || (base.gate && io === 'dep')) return base;
+  try {
+    const more = await kacGateCarousel(key, flightNo, airport, day, io, base.scheduled);
+    return more ? { ...base, ...more, ...(base.gate ? { gate: base.gate } : {}) } : base;
+  } catch (e) {
+    log.warn({ err: String(e) }, 'kac gate failed');
+    return base;
+  }
+}
 
 /** 편명으로 항공편 불러오기 (로그인 필요, 사람당 분당 10회) — services/flights.ts (AviationStack + 한국공항공사) */
 export function flightRoutes(app: FastifyInstance, config: Config, db: Db): void {
@@ -63,7 +93,7 @@ export function flightRoutes(app: FastifyInstance, config: Config, db: Db): void
       )
         return reply.code(400).send({ error: 'bad_request' });
       const today = kstToday();
-      /** 한쪽 공항: 인천은 3일 전~6일 후, 한국공항공사는 오늘만. 범위 밖이면 언제부터 되는지 */
+      /** 한쪽 공항: 인천·한국공항공사 모두 3일 전~6일 후. 범위 밖이면 언제부터 되는지 */
       const side = async (
         airport: string,
         day: string,
@@ -72,9 +102,9 @@ export function flightRoutes(app: FastifyInstance, config: Config, db: Db): void
         const diff = dayDiff(day, today);
         const icn = airport === 'ICN';
         if (!icn && !KAC_AIRPORTS.has(airport)) return null;
-        if (icn ? diff > ICN_DAYS_AFTER || diff < -ICN_DAYS_BEFORE : diff !== 0)
+        if (diff > ICN_DAYS_AFTER || diff < -ICN_DAYS_BEFORE)
           return {
-            from: new Date(Date.parse(day) - (icn ? ICN_DAYS_AFTER : 0) * 86_400_000)
+            from: new Date(Date.parse(day) - ICN_DAYS_AFTER * 86_400_000)
               .toISOString()
               .slice(0, 10),
           };
@@ -84,7 +114,7 @@ export function flightRoutes(app: FastifyInstance, config: Config, db: Db): void
         try {
           const info = icn
             ? await icnSide(key, flightNo, day, io)
-            : await kacSide(key, flightNo, airport, io);
+            : await kacInfo(key, flightNo, airport, day, io, diff, req.log);
           cache.set(k, { exp: Date.now() + 10 * 60_000, value: info });
           if (cache.size > 300) cache.delete(cache.keys().next().value!);
           return { info };

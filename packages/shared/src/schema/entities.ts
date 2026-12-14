@@ -273,6 +273,10 @@ export const ChecklistItemSchema = z.object({
    * 받은 뒤에는 내 것 — 체크·이름·삭제가 내 목록에만 적용된다
    */
   sourceId: z.optional(IdSchema),
+  /** 실험실 "짐 무게 어림" (2026-12-14): 준비물 하나의 무게(g) */
+  weightG: z.optional(z.number().check(z.int(), z.gte(1), z.lte(50_000))),
+  /** 실험실 "준비물 담당" (2026-12-14): 챙길 사람 이름 (일행 별명·직접 적은 이름) */
+  assignee: z.optional(z.string().check(z.minLength(1), z.maxLength(20))),
 });
 export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 

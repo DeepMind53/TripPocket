@@ -7,6 +7,17 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
+  // 2026-12-14 (사용자 요청 "아이디어 10개 모두 실험실에", 계산 domain/labWorld.ts · 서버 routes/labInfo.ts)
+  'heatJp',
+  'hkSignal',
+  'usAirportDelay',
+  'airportParking',
+  'pollenEu',
+  'npsAlerts',
+  'hkBus',
+  'bagWeight',
+  'packAssignee',
+  'fxTarget',
   // 2026-12-14 정식(사용자 요청 "7~16번 적용"): 해변 파도·열차 운행·여객선 운항·검역감염병·날씨 배경은 늘 켜짐,
   // 출발 날 공항·재외공관 연락처·관광지 방문 집중률·공항 버스·도시 축제·행사는 설정 "일정". 켜 둔 기기는 migrateGraduatedLabs
   // 2026-12-12 정식(사용자 요청 "3,4,8,9,10,11,13", 설정 "일정"): 예약 글 붙여 넣기·새로 바뀐 일정 표시·이동 수단 추천·
