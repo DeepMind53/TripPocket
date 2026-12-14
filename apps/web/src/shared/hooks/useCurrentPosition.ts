@@ -46,7 +46,10 @@ export function useCurrentPosition(enabled: boolean): {
       .then((p) => {
         if (!alive || p.state !== 'granted') return;
         request();
-        timer = window.setInterval(request, REFRESH_MS);
+        // 앱이 뒤로 가 있을 때는 위치를 묻지 않는다 (배터리, 2026-12-14)
+        timer = window.setInterval(() => {
+          if (!document.hidden) request();
+        }, REFRESH_MS);
       })
       .catch(() => {});
     return () => {

@@ -110,6 +110,8 @@ const GRADUATED_LABS = {
   crowdForecast: 'crowdForecast',
   airportBus: 'airportBus',
   cityEvents: 'cityEvents',
+  // 2026-12-14 실험실 5번 정식, 1·2·3·4·6·7번은 뺐다 (사용자 요청)
+  dayLegMode: 'dayLegMode',
 } as const;
 
 function migrateGraduatedLabs(): void {

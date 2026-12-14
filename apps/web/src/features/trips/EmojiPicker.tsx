@@ -1,5 +1,5 @@
 import type { Destination } from '@trippocket/shared';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { emojiRows } from '../../shared/lib/emojiRows';
@@ -16,10 +16,6 @@ import {
 } from '../../shared/lib/tripMark';
 import { TripMark } from '../../shared/ui';
 import { useSettings } from '../../data/settingsStore';
-import { useLab } from '../../data/labsStore';
-
-// 직접 그린 그림 줄 — 실험실을 켰을 때만 그림 묶음을 불러온다
-const ArtRows = lazy(() => import('./ArtRows'));
 
 const cell = (on: boolean) =>
   cn(
@@ -55,9 +51,7 @@ export function EmojiPicker({
   const lab = useSettings((st) => st.tripMark);
   const picked = parseTripMark(mark);
   // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 1~5개, 여러 도시면 이어서
-  const tripCities = citiesOfTrip(destinations, CITIES);
-  const cityEmojis = tripCities.flatMap((c) => c.emojis);
-  const artOn = useLab('tripArt');
+  const cityEmojis = citiesOfTrip(destinations, CITIES).flatMap((c) => c.emojis);
   const { city, country, common } = emojiRows(countryCodes, value, cityEmojis);
   const pickEmoji = (e: string) => {
     onChange(e);
@@ -81,20 +75,6 @@ export function EmojiPicker({
     );
   return (
     <div className="flex flex-col gap-3">
-      {artOn && onMark && (
-        <Suspense fallback={null}>
-          <ArtRows
-            cityIds={tripCities.map((c) => c.id)}
-            countryCodes={countryCodes}
-            mark={mark}
-            emoji={value}
-            onPick={(m, emoji) => {
-              onChange(emoji);
-              onMark(m);
-            }}
-          />
-        </Suspense>
-      )}
       {row(city, t('newTrip.emojiCity'))}
       {row(country, t('newTrip.emojiCountry'))}
       {row(common, t('newTrip.emojiCommon'))}

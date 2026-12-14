@@ -21,7 +21,6 @@ export const CLIENT_KINDS = [
   'online',
   'offline',
 ] as const;
-export type ClientKind = (typeof CLIENT_KINDS)[number];
 
 export interface ObserveEvent {
   at: string;

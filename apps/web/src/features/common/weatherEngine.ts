@@ -200,7 +200,8 @@ export function startWeather(
   let h = 0;
   let floor = 0;
   const resize = () => {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // 은은한 뒷배경이라 1.5배면 충분 — 2배(4배 픽셀)는 늘 켜진 뒤로 배터리만 더 쓴다 (2026-12-14)
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -1258,7 +1259,13 @@ export function startWeather(
 
   let raf = 0;
   let last = 0;
+  // 초당 30장까지만 (120Hz 화면에서 4배 덜 그림) — 늘 켜진 뒤 배경이 스크롤·누르기를 느리게 하지 않게 (2026-12-14)
+  const FRAME_MS = 1000 / 30 - 2;
   const frame = (now: number) => {
+    if (last && now - last < FRAME_MS) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
     step(dt);

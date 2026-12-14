@@ -13,8 +13,7 @@ export interface AirlineProgram {
 }
 
 export const AIRLINE_TIERS_CHECKED_AT = '2026-11-03';
-/** 공식 사이트·여러 자료로 확인한 프로그램 (나머지는 월간 갱신에서 공식 확인) */
-export const AIRLINE_TIERS_VERIFIED = ['KE', 'OZ', 'CI', 'VN', 'DL', 'UA', 'AA', 'AF'] as const;
+// 공식 사이트·여러 자료로 확인한 프로그램: KE·OZ·CI·VN·DL·UA·AA·AF (나머지는 월간 갱신에서 공식 확인)
 
 export const AIRLINE_PROGRAMS: readonly AirlineProgram[] = [
   {

@@ -33,7 +33,6 @@ import { NextStopCard, TripMark } from '../../shared/ui';
 import { routeColor, routeStyle } from '../../shared/ui/routeColor';
 import { DayMiniMap } from '../itinerary/DayMiniMap';
 import { TripRouteView } from '../itinerary/TripRouteView';
-import { CITY_PICS, COUNTRY_PICS } from '../../shared/art/pics';
 
 /** 샘플 하루 동선 (도쿄 아사쿠사 → 스카이트리 → 우에노 → 신주쿠, 좌표는 미리보기 그림용) */
 const SAMPLE_STOPS = [
@@ -702,16 +701,6 @@ ${t('taxiPick.stay')} · ${t('sample.shinjukuHotel')}`,
         `${t('sample.trip')} · ${t('undated.label')}
 [${t('undated.setDates')}]`,
       );
-    // 2026-12-11 실험실 (domain/labIdeas.ts)
-    case 'shareToSaved':
-      return info(
-        t('idea.shareTitle'),
-        `${t('sample.ichiran')}
-${t('idea.shareFound')}
-[${t('idea.shareSave')}]`,
-      );
-    case 'appShortcuts':
-      return info(t('labs.item.appShortcuts.name'), t('idea.sampleShortcut'));
     case 'pasteBooking':
       return info(
         t('idea.pasteTitle'),
@@ -724,17 +713,6 @@ ${t('idea.shareFound')}
           {row(1, '10:00', `${t('sample.sensoji')} · ${t('idea.changed')}`)}
           {row(2, '12:30', t('sample.ichiran'))}
         </>,
-      );
-    case 'suggestStart':
-      return info(
-        t('form.start'),
-        `12:15
-${t('idea.paddedStart', { min: 15 })}`,
-      );
-    case 'dayTravelTime':
-      return info(
-        t('labs.item.dayTravelTime.name'),
-        t('idea.dayTravel', { time: t('tool.timerHM', { h: 1, m: 25 }), n: 4 }),
       );
     case 'dayLegMode':
       return info(
@@ -767,11 +745,6 @@ ${t('idea.paddedStart', { min: 15 })}`,
         `✓ 1. ${t('idea.guideFlight')}
 2. ${t('idea.guideLodging')}
 3. ${t('idea.guidePlan')}`,
-      );
-    case 'recentPlaces':
-      return info(
-        t('idea.recentTitle'),
-        `[${t('sample.ichiran')}] [${t('sample.sensoji')}] [${t('sample.ameyoko')}]`,
       );
     case 'quarantineRegion':
       return info(t('quarantine.title'), t('quarantine.sample'));
@@ -825,27 +798,6 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
       );
     case 'cityEvents':
       return info(t('cityEvents.title'), t('idea.cityEventSample'));
-    case 'tripArt':
-      // 여행 그림 (2026-12-14): 실제 사진을 밑그림으로 만든 그림 — 제주 그림의 실물·스케치 + 나라 그림
-      return (
-        <div className="flex flex-col gap-3">
-          <div className="flex gap-3">
-            {[
-              ...(CITY_PICS.jeju ?? []).slice(0, 1).flatMap((c) => [`${c}-p`, `${c}-s`]),
-              ...(COUNTRY_PICS.KR ?? []).slice(0, 2).map((c) => `${c}-p`),
-            ].map((id) => (
-              <span
-                key={id}
-                aria-hidden="true"
-                className="grid size-14 place-items-center rounded-btn bg-bg-subtle text-[36px]"
-              >
-                <TripMark cover={{ mark: `art:${id}`, emoji: '🧳' }} />
-              </span>
-            ))}
-          </div>
-          <p className="text-caption whitespace-pre-line text-fg-sub">{t('idea.tripArtSample')}</p>
-        </div>
-      );
     case 'weatherBackdrop':
       return info(t('labs.item.weatherBackdrop.name'), t('idea.weatherBackdropSample'));
     case 'crowdForecast':

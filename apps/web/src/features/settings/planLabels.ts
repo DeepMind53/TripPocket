@@ -51,4 +51,5 @@ export const PLAN_LABELS = {
   crowdForecast: 'labs.item.crowdForecast.name',
   airportBus: 'labs.item.airportBus.name',
   cityEvents: 'labs.item.cityEvents.name',
+  dayLegMode: 'labs.item.dayLegMode.name',
 } as const satisfies Record<PlanFeature, string>;

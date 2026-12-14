@@ -5,17 +5,25 @@ import type { ItineraryItem } from '@trippocket/shared';
  * 시차 안내·늦은 귀가 안내(2026-10-28 정식)와 실험실. 시간대 계산은 Intl만 쓴다
  */
 
+// 일정 줄마다 부르므로 시간대마다 한 번만 만든다 (2026-12-14)
+const formats = new Map<string, Intl.DateTimeFormat>();
+
 /** 그 시간대에서 이 순간의 UTC와의 차이(분) */
 function offsetMinutes(timeZone: string, at: number): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(at);
+  let f = formats.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    formats.set(timeZone, f);
+  }
+  const parts = f.formatToParts(at);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
   return Math.round((asUtc - Math.floor(at / 60_000) * 60_000) / 60_000);

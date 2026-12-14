@@ -28,7 +28,6 @@ import {
   Shirt,
   SunMedium,
   TreePalm,
-  Timer,
 } from 'lucide-react';
 import {
   currentItemId,
@@ -89,7 +88,6 @@ import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
 import { legModesOf, legModesPatch } from '../../domain/legModes';
-import { useLab } from '../../data/labsStore';
 import { legKey, useLegEtas } from '../../data/api/legEta';
 import { suggestLegMode } from '../../domain/labIdeas';
 import { itemRepo } from '../../data/repositories/itemRepo';
@@ -318,9 +316,8 @@ export const DaySection = memo(function DaySection({
   // 여행 중 오늘: 지난 일정은 여행 모드처럼 접어 둔다 — [지난 일정 N]으로 펼침 (사용자 요청 2026-11-10)
   const [pastOpen, setPastOpen] = useState(false);
   const [legFor, setLegFor] = useState<ItineraryItem | null>(null);
-  // 실험실 2026-12-11: 이동 수단 추천·위치 없을 때 바로 고치기·하루 이동 시간 합계·새로 바뀐 일정
+  // 이동 수단 추천·새로 바뀐 일정 (설정)
   const suggestOn = useSettings((st) => st.legSuggest) && canEdit;
-  const travelOn = useLab('dayTravelTime');
   // 2026-12-14 정식(늘 켜짐): 바다 일정 장소마다 그날 최대 파고 (docs/34 §4.3)
   const waves = useSeaWaves(items, date, timezone, true);
   // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
@@ -333,22 +330,6 @@ export const DaySection = memo(function DaySection({
     useSettings((st) => st.crowdForecast),
   );
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
-  const legResults = useLegEtas((s) => (travelOn ? s.results : null));
-  const travel = (() => {
-    if (!legResults) return null;
-    let min = 0;
-    let n = 0;
-    for (const it of items) {
-      const leg = allLegs.get(it.id);
-      const modes = legModesOf(it);
-      if (!leg || !legMeasure(modes) || distanceKm(leg.from, leg.to) < 0.05) continue;
-      const m = legResults[legKey(it.id, modes, leg.from, leg.to)]?.eta?.min;
-      if (m === undefined) continue;
-      min += m;
-      n += 1;
-    }
-    return n ? { min, n } : null;
-  })();
   const todayPast = isToday ? pastIds : null;
   const folded = todayPast && !pastOpen ? todayPast : null;
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
@@ -546,19 +527,6 @@ export const DaySection = memo(function DaySection({
       {/* 실험실 "하루 이동 거리" (docs/35 B6): 걷는 거리·시간과 기차 거리 (직선) */}
       {distance && Object.values(distance.byMode).some((km) => km >= 0.05) && (
         <DayDistanceLine byMode={distance.byMode} walkKm={distance.walkKm} minutes={modeMin} />
-      )}
-      {/* 실험실 "하루 이동 시간 합계" (2026-12-11): 고른 수단으로 잰 구간만 */}
-      {travel && (
-        <p className="tabular flex items-center gap-1 pt-1 text-caption text-fg-muted">
-          <Timer aria-hidden="true" className="size-3.5 shrink-0" />
-          {t('idea.dayTravel', {
-            time:
-              travel.min >= 60
-                ? t('tool.timerHM', { h: Math.floor(travel.min / 60), m: travel.min % 60 })
-                : t('tool.timerM', { m: travel.min }),
-            n: travel.n,
-          })}
-        </p>
       )}
       {/* 현지 공휴일: 날짜 아래 작은 한 줄 (간단하게, 사용자 요청 2026-10-28) */}
       {holiday && (

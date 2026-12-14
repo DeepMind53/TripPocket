@@ -129,12 +129,6 @@ export const TERMS: Section[] = [
 /** 데이터·글꼴·이미지 출처 (라이선스상 표기가 필요한 것) */
 export const DATA_SOURCES: { name: string; use: string; license: string; url: string }[] = [
   {
-    name: '여행 그림 참고 사진 (위키미디어 공용·Openverse)',
-    use: '사진을 밑그림으로 다시 그린 여행 그림',
-    license: 'CC0·CC BY·공유 저작물 (사진별 출처 목록)',
-    url: '/art/credits.txt',
-  },
-  {
     name: 'Twemoji (Twitter)',
     use: '국기 이모지 글꼴 (Windows)',
     license: 'CC BY 4.0',

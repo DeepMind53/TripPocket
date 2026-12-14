@@ -2,19 +2,27 @@ import { useEffect, useState } from 'react';
 import { leaveInSeconds } from '../../domain/travelDay';
 import { useTranslation } from '../../i18n';
 
-/** 그 시간대의 지금 = 하루의 몇 번째 초 */
-function secondsIn(timezone: string, now: Date): number {
-  try {
-    const [h = 0, m = 0, s = 0] = new Intl.DateTimeFormat('en-GB', {
+// 1초마다 새로 만들지 않게 시간대마다 하나 (2026-12-14)
+const formats = new Map<string, Intl.DateTimeFormat>();
+const formatIn = (timeZone: string) => {
+  let f = formats.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
       hourCycle: 'h23',
-      timeZone: timezone,
-    })
-      .format(now)
-      .split(':')
-      .map(Number);
+      timeZone,
+    });
+    formats.set(timeZone, f);
+  }
+  return f;
+};
+
+/** 그 시간대의 지금 = 하루의 몇 번째 초 */
+function secondsIn(timezone: string, now: Date): number {
+  try {
+    const [h = 0, m = 0, s = 0] = formatIn(timezone).format(now).split(':').map(Number);
     return h * 3600 + m * 60 + s;
   } catch {
     return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();

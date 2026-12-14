@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { parseTripMark } from '../lib/tripMark';
 
 const TripMarkIcon = lazy(() => import('./TripMarkIcon'));
-const TripArtImage = lazy(() => import('./TripArtImage'));
 
 /**
  * 여행 표시 (실험실 tripMark, 2026-12-03): 선 아이콘·글자 도장을 골랐으면 그것, 아니면 이모지.
@@ -20,13 +19,6 @@ export function TripMark({
   const emoji = cover.emoji ?? fallback;
   const mark = parseTripMark(cover.mark);
   if (!mark) return <>{emoji}</>;
-  if (mark.kind === 'art') {
-    return (
-      <Suspense fallback={emoji}>
-        <TripArtImage id={mark.id} fallback={emoji} />
-      </Suspense>
-    );
-  }
   if (mark.kind === 'icon') {
     return (
       <Suspense fallback={emoji}>

@@ -58,18 +58,13 @@ export type PreviewId =
   | 'taxiPick'
   | 'cloneTrip'
   | 'undatedTrip'
-  | 'shareToSaved'
-  | 'appShortcuts'
   | 'pasteBooking'
   | 'groupChanges'
-  | 'suggestStart'
-  | 'dayTravelTime'
   | 'dayLegMode'
   | 'legSuggest'
   | 'noPlaceFix'
   | 'helpSearch'
   | 'firstTripGuide'
-  | 'recentPlaces'
   | 'osmHours'
   | 'beachSea'
   | 'trainRun'
@@ -80,8 +75,7 @@ export type PreviewId =
   | 'crowdForecast'
   | 'airportBus'
   | 'cityEvents'
-  | 'weatherBackdrop'
-  | 'tripArt';
+  | 'weatherBackdrop';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -142,18 +136,13 @@ const IDS: readonly string[] = [
   'taxiPick',
   'cloneTrip',
   'undatedTrip',
-  'shareToSaved',
-  'appShortcuts',
   'pasteBooking',
   'groupChanges',
-  'suggestStart',
-  'dayTravelTime',
   'dayLegMode',
   'legSuggest',
   'noPlaceFix',
   'helpSearch',
   'firstTripGuide',
-  'recentPlaces',
   'osmHours',
   'beachSea',
   'trainRun',
@@ -165,7 +154,6 @@ const IDS: readonly string[] = [
   'airportBus',
   'cityEvents',
   'weatherBackdrop',
-  'tripArt',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

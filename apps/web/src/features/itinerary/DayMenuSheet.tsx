@@ -16,7 +16,7 @@ import { copyText } from '../../shared/lib/clipboard';
 import { BottomSheet, Chip, toast } from '../../shared/ui';
 import { useState } from 'react';
 import type { LegMode } from '@trippocket/shared';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { legModesPatch } from '../../domain/legModes';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { LEG_MODE_ICON } from './legModes';
@@ -63,8 +63,8 @@ export function DayMenuSheet({
   const { time: timeText } = useTimeText();
   // 여러 일정 붙여 넣기 (설정 "일정")
   const dayItems = items.filter((i) => i.date === date);
-  // 실험실 "이동 수단 한 번에" (2026-12-11): 그날 첫 일정 다음부터 메모 빼고 같은 수단으로
-  const dayLegOn = useLab('dayLegMode') && canEdit && !!date;
+  // 설정 "이동 수단 한 번에" (2026-12-14 정식): 그날 첫 일정 다음부터 메모 빼고 같은 수단으로
+  const dayLegOn = useSettings((st) => st.dayLegMode) && canEdit && !!date;
   const legTargets = dayItems.slice(1).filter((i) => i.kind !== 'note');
   const [legOpen, setLegOpen] = useState(false);
   return (

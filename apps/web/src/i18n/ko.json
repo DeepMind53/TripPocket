@@ -602,11 +602,6 @@
     "nameTitle": "여행 이름을 정해주세요",
     "nameLabel": "여행 이름",
     "emojiLabel": "이모지",
-    "artCity": "여행 도시 그림",
-    "artCountry": "여행 나라 그림",
-    "artKind": "그림 종류",
-    "artPhoto": "실물",
-    "artSketch": "스케치",
     "emojiCity": "여행 도시 이모지",
     "emojiCountry": "여행 나라 이모지",
     "emojiCommon": "공통 이모지",
@@ -1741,14 +1736,6 @@
         "name": "날짜 미정 여행",
         "desc": "날짜 없이 가고 싶은 곳만 모아요"
       },
-      "shareToSaved": {
-        "name": "공유로 장소 저장",
-        "desc": "지도·인스타에서 [공유] → 트립포켓\n저장 탭에 바로 담겨요\n안드로이드에 설치한 앱에서 돼요"
-      },
-      "appShortcuts": {
-        "name": "앱 아이콘 바로가기",
-        "desc": "앱 아이콘을 꾹 누르면\n오늘 일정·환율·번역으로 바로 가요\n안드로이드에 설치한 앱에서 돼요"
-      },
       "pasteBooking": {
         "name": "예약 글 붙여 넣기",
         "desc": "예약 확인 메일 글을 붙여 넣으면\n예약 칸을 채워요\n인터넷 없이 이 기기에서 읽어요"
@@ -1756,14 +1743,6 @@
       "groupChanges": {
         "name": "새로 바뀐 일정 표시",
         "desc": "일행이나 다른 기기에서 바꾼 일정에\n점이 붙어요\n눌러서 보면 사라져요"
-      },
-      "suggestStart": {
-        "name": "시작 시각에 이동 시간",
-        "desc": "새 일정 장소를 고르면\n앞 장소에서 오는 시간을 더해\n시작 시각을 바꿔 둬요"
-      },
-      "dayTravelTime": {
-        "name": "하루 이동 시간 합계",
-        "desc": "날짜 아래에 잰 이동 시간을\n모두 더해 보여 줘요"
       },
       "dayLegMode": {
         "name": "이동 수단 한 번에",
@@ -1784,10 +1763,6 @@
       "firstTripGuide": {
         "name": "첫 여행 시작 안내",
         "desc": "새 여행 일정 화면 위에\n항공 → 숙소 → 첫 일정 순서를 보여 줘요\n하나씩 하면 체크돼요"
-      },
-      "recentPlaces": {
-        "name": "최근 장소에서 고르기",
-        "desc": "일정을 추가할 때\n같은 나라 다른 여행에서 쓴 장소를\n먼저 보여 줘요"
       },
       "osmHours": {
         "name": "영업시간 OSM으로도",
@@ -1824,10 +1799,6 @@
       "airportBus": {
         "name": "공항 버스",
         "desc": "국내 공항 항공 예약 카드에서\n그 공항 버스 노선을 찾아봐요\n첫차·막차·요금을 보여 줘요"
-      },
-      "tripArt": {
-        "name": "여행 그림",
-        "desc": "도시·나라 특색을 직접 그렸어요\n여행 이모지 대신 그림을 골라요"
       },
       "cityEvents": {
         "name": "도시 축제·행사",
@@ -3848,26 +3819,12 @@
     "transit": "대중교통"
   },
   "idea": {
-    "shareTitle": "공유받은 장소",
-    "shareName": "장소 이름",
-    "shareCountry": "나라",
-    "shareNoCountry": "나라 없이 저장",
-    "shareFound": "지도 링크에서 위치를 찾았어요",
-    "shareSearch": "이름으로 위치 찾기",
-    "shareNotFound": "위치를 못 찾았어요\n이름만 저장해요",
-    "shareSave": "저장 탭에 담기",
-    "shareSaved": "저장 탭에 담았어요",
-    "shareOff": "실험실에서 \"공유로 장소 저장\"을 켜면\n여기서 바로 담을 수 있어요",
-    "shareEmpty": "공유받은 내용이 없어요",
-    "shortcutNoTrip": "진행 중인 여행이 없어요",
     "pasteButton": "예약 글 붙여 넣기",
     "pasteTitle": "예약 확인 글 붙여 넣기",
     "pasteHint": "메일·문자의 예약 확인 글을 통째로 붙여 넣어요",
     "pasteApply": "칸 채우기",
     "pasteNone": "읽을 수 있는 내용이 없어요",
     "changed": "새로 바뀜",
-    "paddedStart": "앞 장소에서 이동 약 {{min}}분을 더했어요",
-    "dayTravel": "이동 시간 합계 {{time}} (잰 구간 {{n}}곳)",
     "dayLegTitle": "이동 수단 한 번에",
     "dayLegDesc": "그날 일정 사이를 모두 같은 수단으로",
     "dayLegDone": "{{n}}곳의 이동 수단을 바꿨어요",
@@ -3882,8 +3839,6 @@
     "guidePlan": "첫 일정 추가",
     "guideDone": "다 했어요",
     "guideHide": "닫기",
-    "recentTitle": "최근 장소",
-    "sampleShortcut": "오늘 일정\n환율\n번역·회화",
     "samplePaste": "[트립포켓 호텔] 예약 확정\n체크인 2026-10-28 15:00",
     "osmShow": "영업시간 보기",
     "osmNone": "OpenStreetMap에 영업시간이 없어요",
@@ -3897,7 +3852,6 @@
     "busSampleAirport": "김포국제공항",
     "busSampleNo": "6019 공항리무진",
     "cityEventSample": "기온 마쓰리\n7.1 – 7.31 · 교토\n7/17·7/24 가마 행렬이 커요",
-    "tripArtSample": "제주를 고르면 이런 그림이 나와요\n도시 그림 다음에 나라 그림이에요",
     "weatherBackdropSample": "삿포로 1월 · 눈\n눈꽃이 내려 바닥에 쌓여요\n오래 보면 눈사람이 생겨요\n글자와 버튼은 가리지 않아요"
   },
   "transitStatus": {
