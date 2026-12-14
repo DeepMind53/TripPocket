@@ -3,7 +3,6 @@ import { Trees } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { labInfoApi, type NpsAlert } from '../../data/api/labInfo';
 import { useTripItems } from '../../data/hooks';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 
@@ -19,7 +18,7 @@ const KIND: Record<string, 'closure' | 'danger' | 'caution' | 'info'> = {
  * 미국 여행지 좌표·일정 장소 좌표(약 100m로 줄임)만 서버로 — 현재 위치가 아님. 알림 글은 NPS 원문(영어)
  */
 export function NpsSection({ trip }: { trip: Trip }) {
-  const on = useLab('npsAlerts');
+  const on = true; /* 2026-12-14 정식, 늘 켜짐 */
   const items = useTripItems(on ? trip.id : undefined);
   const us = trip.destinations.some((d) => d.countryCode === 'US');
   if (!on || !us || !items) return null;

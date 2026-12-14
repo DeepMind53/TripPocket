@@ -1,7 +1,6 @@
 import { Bus } from 'lucide-react';
 import { useState } from 'react';
 import { labInfoApi, type HkBusEta as Eta } from '../../data/api/labInfo';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { Button } from '../../shared/ui';
 
@@ -17,7 +16,7 @@ export function HkBusEta({
   coords: { lat: number; lng: number } | undefined;
 }) {
   const { t } = useTranslation();
-  const on = useLab('hkBus');
+  const on = true; /* 2026-12-14 정식, 늘 켜짐 */
   const [state, setState] = useState<Eta | null | 'busy' | 'failed' | undefined>(undefined);
   if (!on || countryCode !== 'HK' || !coords) return null;
   const load = () => {

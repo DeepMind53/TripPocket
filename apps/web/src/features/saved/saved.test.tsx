@@ -93,9 +93,7 @@ describe('저장한 장소 (일정과 따로)', () => {
     renderAt(`/trips/${trip.id}/plan?day=1`);
     await user.click(await screen.findByRole('button', { name: '일정 추가' }));
     const form = await screen.findByRole('dialog', { name: '일정 추가' });
-    await user.click(
-      await within(form).findByRole('button', { name: /저장한 장소에서 고르기 · 1/ }),
-    );
+    await user.click(await within(form).findByRole('button', { name: /저장 장소 · 1/ }));
     expect(within(form).queryByText('딘타이펑')).not.toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: /블루보틀/ }));
     expect(within(form).getByLabelText('이름')).toHaveValue('블루보틀');

@@ -1,7 +1,6 @@
 import type { Trip } from '@trippocket/shared';
 import { Flower2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { getPollen } from '../../data/services/travelInfo';
 import { POLLEN_COUNTRIES, type PollenDay } from '../../domain/labWorld';
 import { useTranslation } from '../../i18n';
@@ -13,7 +12,7 @@ import { InlineIcon } from '../../shared/ui/InlineIcon';
  * 도시 좌표만 보낸다. 보통 이상인 종류만 이름을 적고, 없으면 "낮음"
  */
 export function PollenSection({ trip }: { trip: Trip }) {
-  const on = useLab('pollenEu');
+  const on = true; /* 2026-12-14 정식, 늘 켜짐 */
   const dest = trip.destinations.find(
     (d) => d.coords && d.countryCode && POLLEN_COUNTRIES.has(d.countryCode),
   );

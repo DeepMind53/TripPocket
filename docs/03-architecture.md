@@ -1,6 +1,6 @@
 # 03. 아키텍처
 
-- 문서 상태: **현행** (2026-11-12 전면 갱신, 2026-11-24·2026-12-04 코드와 다시 맞춤)
+- 문서 상태: **현행** (2026-11-12 전면 갱신, 2026-11-24·2026-12-04·2026-12-15 코드와 다시 맞춤)
 - 이 문서 = 전체 그림과 **왜** 그렇게 했나. 파일 단위로 **어디를** 고치나는 [`code-map.md`](code-map.md). 문서 목록은 [`README.md`](README.md)
 - 구조가 바뀌면 같은 커밋에서 이 문서와 code-map을 고친다
 
@@ -8,7 +8,7 @@
 
 ```
 휴대폰·PC 브라우저 (PWA, https://trippocket.day)
-  UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v18, 1차 저장 — 서버 없이 모든 핵심 기능)
+  UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v22, 1차 저장 — 서버 없이 모든 핵심 기능)
   기기 전용: 사진·영수증(photos 표), 개인정보(여권 만료 등), 최근 백업 3개(OPFS 파일) — 서버·동기화로 보내지 않음
   첨부 파일(예약 문서·일정 메모 사진·문서) ─ 기기에 저장, 여행이 끝나기 전에는 서버에도 올려 일행과 나눔 (동기화와 따로)
   동기화 엔진 ─ 고친 행(dirty) 올리기 / 바뀐 행 받기 (시작·복귀·고친 뒤·30초마다)
@@ -22,16 +22,17 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
        ▼
 홈 PC: Node.js + Fastify (127.0.0.1:8787, 비밀 헤더 없으면 404)
   로그인(카카오·Google)·동기화·공유·후기·알림·첨부 파일(예약·일정)·숙소 가격 기록·사용 통계
-  SQLite(node:sqlite, 마이그레이션 28) + 첨부 파일 + 암호화 백업(매일 03:00)
+  SQLite(node:sqlite, 마이그레이션 30) + 첨부 파일 + 암호화 백업(매일 03:00)
   외부 API는 모두 services/apiUsage.ts를 거친다: 호출 직전 guardApi(멈춤·한도 확인) + trackApi(기록), 무료량 95%에서 자동 중지
     장소: 국내 네이버 → 카카오 / 해외 Google → 자동완성 → Geoapify
     AI: Gemini → Workers AI → Groq → AI 없이 · 글자 인식: Google Vision → Azure Read (→ 웹이 기기 안에서)
     특보: GDACS·USGS·외교부·나라별 기상청 · 항공편: AviationStack·AirLabs·공항공사 · 길 시간: Google Routes·Geoapify
-    숙소 최저가: 아고다 찾기·SerpApi · 공공데이터포털(입국·안전공지·축제·미세먼지) · 위키백과 · 수출입은행
+    숙소 최저가: 아고다 찾기·SerpApi · 공공데이터포털(입국·안전공지·축제·미세먼지·공항 운항·주차·버스·관광지 집중률·근처 관광지)
+    위키백과(요약·근처 명소) · 수출입은행 · 실험실 공개 정보(일본 더위 지수·FAA 공항 상태·미국 국립공원·홍콩 버스, routes/labInfo.ts)
 ```
 
 - 사용자 위치는 저장·기록하지 않는다 (줄여서 계산에만). 사용자 데이터는 홈 서버로만 보낸다 (CLAUDE.md §3)
-- 결정 근거: ADR-0001~0014 ([`adr/`](adr/))
+- 결정 근거: ADR-0001~0015 ([`adr/`](adr/))
 
 ## 2. 기술 스택 (실제)
 
@@ -100,8 +101,8 @@ Travel_Planner/
 | `/records`, `/records/visits`, `/saved`, `/me`, `/help` | 기록(도장·회고·사진 모아보기) · 방문 기록(여행·도시·장소별, docs/32) · 저장한 장소 · 마이 · 도움말 |
 | `/me/profile`, `/me/reviews`, `/me/trash`, `/me/suggestions` | 개인정보 · 내 후기 · 삭제 기록 복원 · 개선 제안 |
 | `/ai`, `/fx`, `/phrases`, `/lodging-price` | AI 추천 · 환율 · 번역·회화(건강 카드) · 숙소 최저가 |
-| `/settings`, `/settings/:section`, `/backup`, `/labs`, `/legal/:doc` | 설정(묶음별 화면) · 백업·복원 · 실험실 · 법적 고지 |
-| `/admin/users`, `/admin/stats`, `/admin/api-usage`, `/admin/entry-check`, `/admin/lodging`, `/admin/ai`, `/admin/suggestions` | 관리자 (`AdminGate`) |
+| `/settings`, `/settings/:section`, `/backup`, `/labs`, `/city-events`, `/legal/:doc` | 설정(묶음별 화면) · 백업·복원 · 실험실 · 도시 축제·행사(검색, `?q=`) · 법적 고지 |
+| `/admin/users`, `/admin/stats`, `/admin/api-usage`, `/admin/observe`, `/admin/entry-check`, `/admin/lodging`, `/admin/ai`, `/admin/suggestions` | 관리자 (`AdminGate`) |
 | `/s/:shareId`, `/invite/:token`, `/login` | 보기 전용 공유 · 초대 수락 · 로그인 (로그인 없이 여는 화면) |
 | `/dev/ui`, `/dev/db` | 개발용 (개발 빌드만) |
 

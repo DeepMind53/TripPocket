@@ -23,6 +23,10 @@ const TIPS = [
   'localNow',
   'profile',
   'settingsSearch',
+  // 2026-12-14 일정 추가 버튼·축제·환율 더하기
+  'addPick',
+  'festival',
+  'fxPlus',
 ] as const;
 
 /**

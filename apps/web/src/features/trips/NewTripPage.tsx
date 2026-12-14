@@ -270,6 +270,7 @@ export function NewTripPage() {
                 onChange={setEmoji}
                 mark={mark}
                 onMark={setMark}
+                onColor={setColor}
                 destinations={destinations}
                 color={color}
               />

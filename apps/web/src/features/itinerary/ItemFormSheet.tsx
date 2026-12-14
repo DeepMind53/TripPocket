@@ -7,6 +7,12 @@ import { isDomesticTrip } from '../../domain/tripPlace';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
 import { LodgingPick } from './LodgingPick';
+import { FestivalPick } from './FestivalPick';
+import { useLab } from '../../data/labsStore';
+import { cn } from '../../shared/lib/cn';
+
+const QUICK_TIMES = ['09:00', '12:00', '15:00', '18:00'];
+const isNoteKind = (k: ItemKind) => k === 'note';
 import { focusField } from '../../shared/lib/reveal';
 import { MapLinkField } from '../labs/MapLinkField';
 import { PlaceHours } from './PlaceHours';
@@ -172,6 +178,14 @@ function ItemForm({
     }
   }
   useSheetDirty(!saving && snapshot !== initial);
+  const quickOn = useLab('quickTimes') && !isNoteKind(kind);
+  const afterPrev =
+    quickOn && tripItems && date
+      ? nextStartAfter(
+          tripItems.filter((i) => i.date === date && i.planId === planId && i.id !== item?.id),
+          stepMin,
+        )
+      : '';
 
   // 새 일정이면 종류에 맞는 시각 초기값 (직접 고친 시각은 그대로)
   const changeKind = (k: ItemKind) => {
@@ -345,6 +359,32 @@ function ItemForm({
                   />
                 )
               }
+              festival={
+                date && (
+                  <FestivalPick
+                    trip={trip}
+                    date={date}
+                    onPick={(e) => {
+                      changeKind('activity');
+                      setTitle(e.title);
+                      setAddress(e.address ?? '');
+                      setPicked(
+                        e.address || e.coords
+                          ? {
+                              name: e.title,
+                              ...(e.address ? { address: e.address } : {}),
+                              ...(e.coords
+                                ? { coords: e.coords, coordsSource: 'user' as const }
+                                : {}),
+                            }
+                          : undefined,
+                      );
+                      setMemo((m) => (m ? `${m}\n${e.memo}` : e.memo).slice(0, 2000));
+                      if (e.url) setUrl(e.url);
+                    }}
+                  />
+                )
+              }
             />
           )}
           <Field label={t('form.name')}>
@@ -412,6 +452,37 @@ function ItemForm({
           <TimeInput id="item-end" step={timeStep} value={endTime} onChange={setEndTime} />
         </Field>
       </div>
+      {/* 실험실 "빠른 시각 고르기" (2026-12-14): 누르면 시작 시각, 끝 시각이 앞서면 비움 */}
+      {quickOn && (
+        <div
+          role="group"
+          aria-label={t('labPrep.quickTimes')}
+          className="-mt-1 flex flex-wrap gap-2"
+        >
+          {[
+            ...(afterPrev ? [{ v: afterPrev, label: t('labPrep.quickAfterPrev') }] : []),
+            ...QUICK_TIMES.map((v) => ({ v, label: v })),
+          ].map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              aria-pressed={startTime === q.v}
+              onClick={() => {
+                setStartTime(q.v);
+                if (endTime && endTime <= q.v) setEndTime('');
+              }}
+              className={cn(
+                'tabular h-9 rounded-full border px-3 text-caption font-medium',
+                startTime === q.v
+                  ? 'border-primary bg-primary-weak text-primary'
+                  : 'border-line text-fg-sub',
+              )}
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {meetupOn && !isNote && date && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-bg-subtle px-3 py-2.5">

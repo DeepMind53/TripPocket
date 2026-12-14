@@ -1,5 +1,4 @@
 import type { Trip } from '@trippocket/shared';
-import { useLab } from '../../data/labsStore';
 import { hkSignal, type HkSignal } from '../../domain/labWorld';
 import { useTripAlerts } from '../weather/useTripAlerts';
 
@@ -8,7 +7,7 @@ import { useTripAlerts } from '../weather/useTripAlerts';
  * 이미 있는 여행지 특보(기기에 1시간 보관)를 그대로 쓴다 — 새로 보내는 정보 없음
  */
 export function useHkSignal(trip: Trip, active: boolean): HkSignal | null {
-  const on = useLab('hkSignal');
+  const on = true; /* 2026-12-14 정식, 늘 켜짐 */
   const hk = trip.destinations.some((d) => d.countryCode === 'HK');
   const alerts = useTripAlerts(trip, on && hk && active);
   return on && hk && active ? hkSignal(alerts.map((a) => a.id)) : null;

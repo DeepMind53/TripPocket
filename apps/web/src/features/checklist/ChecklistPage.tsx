@@ -9,8 +9,8 @@ import {
   ListChecks,
   ListPlus,
   Plus,
-  Scale,
   Share2,
+  Sparkles,
   UserRound,
   X,
 } from 'lucide-react';
@@ -39,9 +39,10 @@ import { useChecklistDraft, type Draft, type DraftItem } from './useChecklistDra
 import { WeatherPackingTips } from './WeatherPackingTips';
 import { SharePackingSheet } from './SharePackingSheet';
 import { SharedPacking } from './SharedPacking';
-import { BagWeightSheet } from './BagWeightSheet';
 import { AssigneeSheet } from './AssigneeSheet';
 import { useLab } from '../../data/labsStore';
+import { parseConcept } from '../../domain/tripCover';
+import { conceptPacking } from '../../domain/conceptPacking';
 
 /**
  * S-18 준비: 준비물 / 할 일.
@@ -64,13 +65,14 @@ export function ChecklistPage() {
   const unpacked = draft?.packing.filter((i) => !i.checked) ?? [];
   const [checkItems, setCheckItems] = useState<DraftItem[] | null>(null);
   // 실험실 "짐 무게 어림"·"준비물 담당" (2026-12-14): 저장한 준비물에만 (저장 전 바뀐 내용이 있으면 숨김)
-  const bagOn = useLab('bagWeight');
   const assignOn = useLab('packAssignee');
-  const [bagOpen, setBagOpen] = useRouteSheet('checklist-bag');
   const [assignOpen, setAssignOpen] = useRouteSheet('checklist-assign');
   // 해외 여행이면 맨 위에 나라별 필수 항목 바로가기 (docs/19)
   const trip = useTrip(tripId) ?? undefined;
   const essentials = useEssentials(trip);
+  // 실험실 "컨셉 맞춤 준비물" (2026-12-14): 여행 표지 컨셉이 있으면 후보를 한 번에 (저장 전 초안에)
+  const conceptOn = useLab('conceptPacking');
+  const concept = conceptOn ? parseConcept(trip?.cover.mark) : null;
 
   // 저장하지 않고 다른 화면으로 가려 하면 묻는다 (같은 화면의 시트 열기는 제외)
   const blocker = useBlocker(
@@ -193,6 +195,22 @@ export function ChecklistPage() {
         <p className="py-6 text-center text-body-2 text-fg-muted">{t('checklist.emptyTodo')}</p>
       )}
 
+      {list === 'packing' && concept && (
+        <Button
+          variant="secondary"
+          className="self-start"
+          leading={<Sparkles aria-hidden="true" className="size-4" />}
+          onClick={() => {
+            const added = actions.applyTemplate(
+              'packing',
+              conceptPacking(concept).map((text) => ({ text })),
+            );
+            toast(added > 0 ? t('labPrep.conceptAdded', { n: added }) : t('labPrep.conceptNone'));
+          }}
+        >
+          {t('labPrep.conceptButton', { concept: t(`tripCover.c.${concept}`) })}
+        </Button>
+      )}
       {/* 실험실 "준비물 마지막 확인" (docs/35 B15): 안 챙긴 준비물이 있으면 */}
       {list === 'packing' && unpacked.length > 0 && (
         <Button
@@ -204,17 +222,8 @@ export function ChecklistPage() {
           {t('packCheck.button')}
         </Button>
       )}
-      {list === 'packing' && !dirty && savedPacking.length > 0 && (bagOn || assignOn) && (
+      {list === 'packing' && !dirty && savedPacking.length > 0 && assignOn && (
         <div className="flex flex-wrap gap-2">
-          {bagOn && (
-            <Button
-              variant="secondary"
-              leading={<Scale aria-hidden="true" className="size-4" />}
-              onClick={() => setBagOpen(true)}
-            >
-              {t('labx.bagButton')}
-            </Button>
-          )}
           {assignOn && (
             <Button
               variant="secondary"
@@ -225,9 +234,6 @@ export function ChecklistPage() {
             </Button>
           )}
         </div>
-      )}
-      {bagOn && bagOpen && (
-        <BagWeightSheet open onOpenChange={setBagOpen} tripId={tripId} items={savedPacking} />
       )}
       {assignOn && assignOpen && (
         <AssigneeSheet

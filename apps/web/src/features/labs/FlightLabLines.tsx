@@ -1,9 +1,9 @@
 import { addDays, todayIn, type Booking } from '@trippocket/shared';
 import { useEffect, useState } from 'react';
 import { labInfoApi, type ParkingLot, type UsAirportDelay } from '../../data/api/labInfo';
-import { useLab } from '../../data/labsStore';
 import { airportCode } from '../../domain/labWorld';
 import { useTranslation } from '../../i18n';
+import { CheckinOpenLine } from './CheckinOpenLine';
 
 /** 주차 정보가 있는 국내 공항 (인천 + 한국공항공사 14곳, 서버 services/airportParking.ts와 같게) */
 const PARKING = new Set('ICN GMP PUS CJU TAE CJJ KWJ RSU USN KPO WJU YNY MWX HIN KUV'.split(' '));
@@ -15,8 +15,8 @@ const PARKING = new Set('ICN GMP PUS CJU TAE CJJ KWJ RSU USN KPO WJU YNY MWX HIN
  * 지금 값이라 저장하지 않는다 — 오프라인·실패면 숨김
  */
 export function FlightLabLines({ booking: b }: { booking: Booking }) {
-  const usOn = useLab('usAirportDelay');
-  const parkOn = useLab('airportParking');
+  const usOn = true; /* 2026-12-14 정식, 늘 켜짐 */
+  const parkOn = true; /* 2026-12-14 정식, 늘 켜짐 */
   const from = airportCode(b.start.place);
   const to = airportCode(b.end?.place);
   const today = todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -30,6 +30,7 @@ export function FlightLabLines({ booking: b }: { booking: Booking }) {
     <>
       {usOn && near && codes.length > 0 && <UsDelays codes={codes.join(',')} />}
       {parkAt && navigator.onLine && <Parking airport={parkAt} />}
+      <CheckinOpenLine booking={b} />
     </>
   );
 }

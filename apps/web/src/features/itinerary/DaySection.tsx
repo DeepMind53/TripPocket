@@ -57,7 +57,8 @@ import { TransportStatusLine } from '../bookings/TransportStatusLine';
 import { itemTransport } from '../../domain/transportStatus';
 import { useSeaWaves } from './useSeaWaves';
 import { useKrBeaches } from './useKrBeaches';
-import { useKrCrowd } from './useKrCrowd';
+import { useKrCrowdDays } from './useKrCrowd';
+import { useLab } from '../../data/labsStore';
 import { CrowdNote } from './CrowdNote';
 import { seaKey, seaSpotCoords } from '../../domain/beachSpot';
 import { rainAt } from '../../domain/rainHours';
@@ -146,6 +147,7 @@ export const DaySection = memo(function DaySection({
   plan,
   onPlans,
   noteTrip,
+  tripRange,
   onRouteMap,
   onUnfold,
 }: {
@@ -155,6 +157,8 @@ export const DaySection = memo(function DaySection({
   onUnfold?: (() => void) | undefined;
   /** 실험실 "하루 한 줄 기록": 오늘·지난 날이면 그 여행 (아니면 칸 없음) */
   noteTrip?: Trip | undefined;
+  /** 실험실 "더 한산한 날": 여행 기간 (켰을 때만 넘긴다) */
+  tripRange?: { from: string; to: string } | undefined;
   /** Plan B (실험실): 그날 플랜 정보 · 날짜 머리글을 누르면 플랜 시트 */
   plan?: DayPlanInfo | undefined;
   onPlans?: ((date: LocalDate) => void) | undefined;
@@ -321,11 +325,13 @@ export const DaySection = memo(function DaySection({
   // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
   const krBeach = useKrBeaches(items, date, true);
   // 관광지 방문 집중률 (한국관광공사 15128555): 국내 여행만, 늘 켜짐 (2026-12-14 사용자 요청)
-  const crowd = useKrCrowd(
+  const quietOn = useLab('quietDay');
+  const { rates: crowd, quiet: quietDays } = useKrCrowdDays(
     items,
     date,
     mapCtx?.countryCode === 'KR' ? (mapCtx.dest ?? '') : null,
     true,
+    quietOn ? tripRange : undefined,
   );
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const todayPast = isToday ? pastIds : null;
@@ -681,7 +687,9 @@ export const DaySection = memo(function DaySection({
                         )}
                         {drift && <DriftNote item={item} drift={drift} canEdit={canEdit} />}
                         {sea && <SeaNote wave={wave} uv={weather?.uvMax} kr={kr} />}
-                        {crowdRate !== undefined && <CrowdNote rate={crowdRate} />}
+                        {crowdRate !== undefined && (
+                          <CrowdNote rate={crowdRate} quiet={quietDays.get(item.id)} />
+                        )}
                         {rain && mapCtx && (
                           <RainNote
                             rain={rain}

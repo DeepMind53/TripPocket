@@ -223,6 +223,11 @@ function PlanView({
   // 지난 일정 흐리게·일정 사이 일출·일몰(목적지 좌표로 계산): 늘 켜짐 (2026-12-14 사용자 요청)
   const dimPast = true;
   const sunOn = true;
+  // 실험실 "더 한산한 날": 일차마다 같은 객체 (DaySection 메모가 깨지지 않게)
+  const tripRange = useMemo(
+    () => ({ from: trip.startDate, to: trip.endDate }),
+    [trip.startDate, trip.endDate],
+  );
   // 하루 마지막 일정 → 숙소까지 거리 (일정표에 들어간 숙소 좌표, 2026-10-27 정식)
   const lodgingReturnOn = true;
   const coordsOfBooking = (id: string | undefined) =>
@@ -965,6 +970,7 @@ function PlanView({
                       onRouteMap={dayCb.route}
                       onUnfold={headerUnfold ? dayCb.unfold : undefined}
                       noteTrip={dayNoteOn && canEdit && date && date <= today ? trip : undefined}
+                      tripRange={tripRange}
                     />
                   ),
                 )

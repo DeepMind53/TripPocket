@@ -42,11 +42,11 @@ describe('실험실', () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
     // 2026-12-14 새 아이디어 10개 (사용자 요청)
-    expect(LABS).toHaveLength(10);
-    const sw = await screen.findByRole('switch', { name: /짐 무게 어림/ });
+    expect(LABS).toHaveLength(11);
+    const sw = await screen.findByRole('switch', { name: /준비물 담당/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
-    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ bagWeight: true });
+    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ packAssignee: true });
     expect(screen.getAllByRole('switch')).toHaveLength(LABS.length);
     expect(screen.getByText(`${LABS.length}.`)).toBeInTheDocument();
     // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다

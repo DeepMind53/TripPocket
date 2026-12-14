@@ -2,7 +2,6 @@ import type { Trip } from '@trippocket/shared';
 import { Thermometer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { labInfoApi, type HeatJp } from '../../data/api/labInfo';
-import { useLab } from '../../data/labsStore';
 import { heatLevel } from '../../domain/labWorld';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
@@ -15,7 +14,7 @@ const ENV_URL = 'https://www.wbgt.env.go.jp/';
  * 여행지 좌표만 서버로. 예측이 없는 철(11~4월)이나 가까운 지점이 없으면 숨김
  */
 export function HeatJpSection({ trip }: { trip: Trip }) {
-  const on = useLab('heatJp');
+  const on = true; /* 2026-12-14 정식, 늘 켜짐 */
   const dest = trip.destinations.find((d) => d.countryCode === 'JP' && d.coords);
   if (!on || !dest?.coords) return null;
   return <List lat={dest.coords.lat} lng={dest.coords.lng} />;

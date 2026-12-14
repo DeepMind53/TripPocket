@@ -1,10 +1,9 @@
-import { BellRing, X } from 'lucide-react';
+import { ArrowUpDown, BellRing, X } from 'lucide-react';
 import { useState } from 'react';
 import { loadFxTargets, putFxTarget, saveFxTargets } from '../../data/fxTargets';
 import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
-import { Button, Chip, toast } from '../../shared/ui';
-import { InlineIcon } from '../../shared/ui/InlineIcon';
+import { Button, toast } from '../../shared/ui';
 import { fxTargetLabel, fxUnit } from './fxTargetLabel';
 
 /**
@@ -38,29 +37,29 @@ export function FxTargetSection({
       aria-label={t('labx.fxTargetTitle')}
       className="flex flex-col gap-2 rounded-card border border-line p-3"
     >
-      <span className="text-caption font-medium text-fg-sub">
-        <InlineIcon icon={BellRing} />
-        {t('labx.fxTargetTitle')}
-      </span>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* 한 줄: 종 · 목표 환율 · 이하/이상 토글 · 저장 (2026-12-14 사용자 요청) */}
+      <div className="flex items-center gap-2">
+        <BellRing aria-hidden="true" className="size-5 shrink-0 text-fg-sub" />
         <input
           aria-label={t('labx.fxTargetUnit', { unit, code: currency })}
           inputMode="decimal"
           placeholder={now ? t('labx.fxTargetNow', { rate: now.toLocaleString('ko') }) : ''}
           value={text}
           onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, '').slice(0, 10))}
-          className="tabular h-10 w-32 rounded-btn border border-line bg-bg-subtle px-3 text-body-2 outline-none focus:border-primary"
+          className="tabular h-10 min-w-0 flex-1 rounded-btn border border-line bg-bg-subtle px-3 text-body-2 outline-none focus:border-primary"
         />
-        <span className="text-caption text-fg-muted">
-          {t('labx.fxTargetUnit', { unit, code: currency })}
-        </span>
-        <Chip selected={below} onClick={() => setBelow(true)}>
-          {t('labx.fxTargetBelow')}
-        </Chip>
-        <Chip selected={!below} onClick={() => setBelow(false)}>
-          {t('labx.fxTargetAbove')}
-        </Chip>
-        <Button variant="secondary" disabled={!(value > 0)} onClick={save}>
+        <button
+          type="button"
+          aria-label={t('labx.fxTargetToggle', {
+            dir: t(below ? 'labx.fxTargetBelow' : 'labx.fxTargetAbove'),
+          })}
+          onClick={() => setBelow((b) => !b)}
+          className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-primary-weak px-3 text-body-2 font-medium text-primary"
+        >
+          {t(below ? 'labx.fxTargetBelow' : 'labx.fxTargetAbove')}
+          <ArrowUpDown aria-hidden="true" className="size-3.5" />
+        </button>
+        <Button variant="secondary" disabled={!(value > 0)} onClick={save} className="shrink-0">
           {t('labx.fxTargetSave')}
         </Button>
       </div>

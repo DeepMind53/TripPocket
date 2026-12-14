@@ -19,6 +19,8 @@ import { cn } from '../../shared/lib/cn';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Chip, TopBar } from '../../shared/ui';
 import { FxTargetSection } from './FxTargetSection';
+import { FxTrend } from './FxTrend';
+import { addAmount, quickSteps } from '../../domain/fxQuick';
 
 /**
  * 통화 한국어 이름 (2026-10-28): 문구 파일의 이름표 → 없으면 브라우저 이름. 기기에 따라 브라우저가 약어만 돌려줘
@@ -144,11 +146,8 @@ export function FxPage() {
   const bottomCode = krwFirst ? currency : 'KRW';
   const result = rate ? (krwFirst ? fromKrw(amount, rate, fee) : toKrw(amount, rate, fee)) : null;
   const unit = HUNDRED_UNIT.has(currency) ? 100 : 1;
-  const quick = krwFirst
-    ? [10_000, 50_000, 100_000, 500_000]
-    : unit === 100
-      ? [1_000, 5_000, 10_000, 50_000]
-      : [10, 50, 100, 500];
+  // [+금액]: 누르면 지금 입력에 더한다, 통화 가치에 맞게 4개 (2026-12-14 사용자 요청)
+  const quick = quickSteps(krwFirst ? 1 : rate);
 
   const press = (key: string) => {
     if (key === 'del') return setInput((v) => v.slice(0, -1));
@@ -230,6 +229,20 @@ export function FxPage() {
             {fee > 0 && <span>{t('fx.feeApplied', { fee })}</span>}
             <span className="text-fg-muted">{t('fx.notRealtime')}</span>
             {naverLink}
+            {/* [+금액] 2×2 — 네이버 환율 아래 (2026-12-14 사용자 요청) */}
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {quick.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  aria-label={t('fx.addAmount', { amount: `${symbol(topCode)}${fmt(q, 0)}` })}
+                  onClick={() => setInput((v) => addAmount(v, q, digits(topCode)))}
+                  className="tabular h-10 rounded-full border border-line bg-surface px-2 text-body-2 text-fg-sub active:bg-bg-subtle"
+                >
+                  +{fmt(q, 0)}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex w-1/2 shrink-0 flex-col gap-1 tight:w-full max-[360px]:w-full">
             <AmountRow
@@ -263,14 +276,6 @@ export function FxPage() {
             />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {quick.map((q) => (
-            <Chip key={q} onClick={() => setInput(String(q))}>
-              {symbol(topCode)}
-              {fmt(q, 0)}
-            </Chip>
-          ))}
-        </div>
 
         {result !== null && amount > 0 && (
           <section
@@ -297,6 +302,8 @@ export function FxPage() {
           </section>
         )}
         <Keypad keys={keys} onKey={press} onClear={() => setInput('')} />
+        {/* 실험실 "환율 2주 흐름" (2026-12-14) */}
+        <FxTrend currency={currency} />
         {/* 실험실 "환율 목표 알림" (2026-12-14) */}
         <FxTargetSection currency={currency} rate={rate} />
       </div>

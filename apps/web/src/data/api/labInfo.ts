@@ -33,6 +33,17 @@ export interface HkBusEta {
   arrivals: { route: string; dest: string; min: number }[];
 }
 
+/** 근처 추천 (실험실 2차 tourNear·wikiNear): 관광공사 관광지·음식점·문화시설 / 위키백과 문서 */
+export interface NearPick {
+  title: string;
+  kind: 'spot' | 'food' | 'culture' | 'wiki';
+  meters: number;
+  lat: number;
+  lng: number;
+  address?: string;
+  url?: string;
+}
+
 interface LatLng {
   lat: number;
   lng: number;
@@ -97,8 +108,31 @@ export const labInfoApi = {
       [],
     );
   },
+  /** 누를 때만 — 실패·오프라인이면 undefined */
+  tourNear: async (at: LatLng): Promise<NearPick[] | undefined> => {
+    const r = await api<{ picks: NearPick[] }>('/api/labs/tour-near', post(round(at)));
+    return r.ok ? r.data.picks : undefined;
+  },
+  wikiNear: async (at: LatLng): Promise<NearPick[] | undefined> => {
+    const r = await api<{ picks: NearPick[] }>('/api/labs/wiki-near', post(round(at)));
+    return r.ok ? r.data.picks : undefined;
+  },
   hkBus: async (at: LatLng): Promise<HkBusEta | null | undefined> => {
     const r = await api<{ eta: HkBusEta | null }>('/api/labs/hk-bus', post(round(at)));
     return r.ok ? r.data.eta : undefined;
   },
 };
+
+/** 실험실 "환율 2주 흐름" (2026-12-14): 서버에 쌓인 고시 환율. 기기에 하루 두고 오프라인에서도 마지막 값 */
+export const fetchFxTrend = (currency: string) =>
+  kept<{ date: string; rate: number }[]>(
+    `fxTrend1:${currency}`,
+    6 * HOUR,
+    async () => {
+      const r = await api<{ days: { date: string; rate: number }[] }>(
+        `/api/labs/fx-trend/${encodeURIComponent(currency)}`,
+      );
+      return r.ok ? r.data.days : undefined;
+    },
+    [],
+  );

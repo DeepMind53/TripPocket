@@ -2,6 +2,7 @@
 
 - 상태: **설계** (2026-11-25) — 구현은 키·활용신청을 받은 뒤 사용자 요청 때 §6 순서로
 - 2026-12-12 **K1 적용(실험실 `airportNow`)**: 승객예고(15095066) 대신 실시간 값만 — 인천 출국장 혼잡 T1(15148225)·T2(15161098) + 편명별 카운터·탑승구(수하물 적재대 15128793) + 한국공항공사 소요시간(15158950)·혼잡도(15159598). `GET /api/flights/airport-now`, 기존 공항 정보 카드 아래 줄. 예상 인원·막대(Q5)는 넣지 않음
+- 2026-12-14 **J3·U1·U2·H1 적용** (실험실로 넣었다가 같은 날 늘 켜짐): 일본 더위 지수 `services/heatJp.ts`(설계의 `jpHeat`·`jp_wbgt` 대신, APIS `env_wbgt`, 예보 CSV `yohou_all.csv` + 기상청 아메다스 지점표, 날씨 정보 화면) · 미국 공항 지연 `services/usAirports.ts`(ASWS 대신 `nasstatus.faa.gov/api/airport-status-information`, APIS `faa_status`, 공사·폐쇄 공지는 뺌) · 국립공원 알림 `services/npsAlerts.ts`(`NPS_API_KEY`, APIS `nps`) · 홍콩 버스 `services/hkBus.ts`(KMB만, MTR은 역 좌표가 없어 뺌, APIS `kmb_eta`). 경로는 `routes/labInfo.ts`
 - 요청 (2026-11-25): "무료 API 키 기능은 추가 개선이나 신규 기능 포함 가능한 부분이 있을지, 일본·대만·미국 등 주요 국가별 사용 가능한 API가 더 있을지 찾아봐 줘. 설계 문서로 상세 구현 방안 남겨 두고 다음에 구현"
 - 바탕: [26 무료 API 더 쓰기](26-free-apis.md) §1 B3·B4·B6·C2·C3 (2026-11-25 적용 결정). 이미 쓰는 API는 [code-map](code-map.md) §3 표
 - 조사: 2026-11-25 웹 검색. **표의 한도·주소 중 "확인 필요"는 키를 받은 날 실제로 불러 확인하고 이 문서를 고친다** (docs/30 §9처럼 확인 기록)

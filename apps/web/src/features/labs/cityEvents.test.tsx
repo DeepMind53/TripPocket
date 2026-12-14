@@ -45,13 +45,15 @@ it('여행 카드에는 축제를 보여 주지 않는다 (2026-12-13 사용자 
   expect(within(card).queryByText(/기온 마쓰리/)).not.toBeInTheDocument();
 });
 
-it('도시별 목록: 마이에서 들어가 도시를 고르면 남은 행사를 달마다', async () => {
+it('도시별 목록: 마이에서 들어가 도시를 검색하면 바로 아래 남은 행사를 달마다, 알약 목록은 없다', async () => {
   useSettings.setState({ cityEvents: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderAt('/me');
   await user.click(await screen.findByRole('link', { name: '도시 축제·행사' }));
-  await user.type(await screen.findByRole('searchbox', { name: '도시 이름으로 찾기' }), '뮌');
-  await user.click(screen.getByRole('button', { name: /뮌헨/ }));
+  const box = await screen.findByRole('searchbox', { name: '도시 이름으로 찾기' });
+  expect(screen.queryByRole('list', { name: '도시' })).toBeNull();
+  await user.type(box, '뮌');
+  expect(await screen.findByRole('heading', { name: /뮌헨/ })).toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: '2027년 9월' })).toBeInTheDocument();
   expect(screen.getByText('옥토버페스트')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '공식 안내' })).toHaveAttribute(
@@ -83,9 +85,12 @@ it('도시 목록의 국내 도시는 관광공사 축제 자료로', async () =
   useSettings.setState({ cityEvents: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderAt('/city-events');
-  await user.click(await screen.findByRole('button', { name: /진주/ }));
+  await user.type(await screen.findByRole('searchbox', { name: '도시 이름으로 찾기' }), '진주');
   expect(await screen.findByText('경남 진주시 남강로')).toBeInTheDocument();
   expect(screen.getByText('한국관광공사 자료')).toBeInTheDocument();
+  await user.clear(screen.getByRole('searchbox', { name: '도시 이름으로 찾기' }));
+  await user.type(screen.getByRole('searchbox', { name: '도시 이름으로 찾기' }), '없는도시');
+  expect(screen.getByText('찾는 도시가 없어요')).toBeInTheDocument();
   vi.unstubAllGlobals();
 });
 

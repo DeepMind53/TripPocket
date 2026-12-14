@@ -100,23 +100,6 @@ export const airportCode = (place?: string): string | undefined => {
   return c && /^[A-Z]{3}$/.test(c) ? c : undefined;
 };
 
-/** 짐 무게 합 (g) */
-export const bagTotal = (weights: readonly (number | undefined)[]): number =>
-  weights.reduce<number>((s, w) => s + (w && w > 0 ? w : 0), 0);
-
-/** "1.2" · "800g" · "1.5kg" → g (모르면 undefined). 단위가 없으면 kg */
-export function parseWeight(text: string): number | undefined {
-  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(kg|g)?\s*$/i.exec(text);
-  if (!m) return undefined;
-  const n = Number(m[1]!.replace(',', '.'));
-  const g = m[2]?.toLowerCase() === 'g' ? n : n * 1000;
-  return g > 0 && g <= 50_000 ? Math.round(g) : undefined;
-}
-
-/** g → "1.2kg" · "800g" */
-export const formatWeight = (g: number): string =>
-  g >= 1000 ? `${(Math.round(g / 100) / 10).toString()}kg` : `${Math.round(g)}g`;
-
 /**
  * 환율 목표 (실험실 "fxTarget"): 원화 기준 표시 단위(엔화 100엔 등)당 목표 환율.
  * below = 이 값 이하가 되면(외화가 싸지면), 아니면 이상이 되면

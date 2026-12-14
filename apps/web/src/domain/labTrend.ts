@@ -1,0 +1,83 @@
+/**
+ * 실험실 "환율 2주 흐름"·"더 한산한 날" (2026-12-14) 계산 — React 없이
+ */
+export interface FxDay {
+  date: string;
+  /** 원화 기준 1단위 값 (서버 fx_rates.rate) */
+  rate: number;
+}
+export interface FxTrendSummary {
+  /** 표시 단위(엔 100 등)로 바꾼 값, 오래된 날부터 */
+  values: number[];
+  dates: string[];
+  min: number;
+  max: number;
+  first: number;
+  last: number;
+  /** last - first (표시 단위) */
+  change: number;
+  /** 첫날 대비 % (소수 첫째 자리) */
+  changePct: number;
+}
+
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** 2일 이상이면 요약, 아니면 null. unit = 표시 단위(1 또는 100) */
+export function fxTrendSummary(days: readonly FxDay[], unit: number): FxTrendSummary | null {
+  const ok = days.filter((d) => Number.isFinite(d.rate) && d.rate > 0).slice(-14);
+  if (ok.length < 2) return null;
+  const values = ok.map((d) => round2(d.rate * unit));
+  const first = values[0]!;
+  const last = values[values.length - 1]!;
+  return {
+    values,
+    dates: ok.map((d) => d.date),
+    min: Math.min(...values),
+    max: Math.max(...values),
+    first,
+    last,
+    change: round2(last - first),
+    changePct: Math.round(((last - first) / first) * 1000) / 10,
+  };
+}
+
+/** 값들 → w×h 칸 안 꺾은선 점 "x,y x,y" (같은 값뿐이면 가운데 가로선) */
+export function sparkPoints(values: readonly number[], w: number, h: number, pad = 2): string {
+  if (values.length === 0) return '';
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min;
+  const step = values.length > 1 ? (w - pad * 2) / (values.length - 1) : 0;
+  return values
+    .map((v, i) => {
+      const x = pad + i * step;
+      const y = span === 0 ? h / 2 : pad + (1 - (v - min) / span) * (h - pad * 2);
+      return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`;
+    })
+    .join(' ');
+}
+
+/** 이만큼(%p) 이상 낮을 때만 알려 준다 */
+export const QUIET_GAP = 15;
+
+/**
+ * 여행 기간(from~to) 중 이날(current)을 뺀 날에서 집중률이 가장 낮은 날.
+ * 이날보다 QUIET_GAP 이상 낮을 때만, 같으면 앞 날짜
+ */
+export function quietestDay(
+  rateOn: (date: string) => number | null,
+  dates: readonly string[],
+  from: string,
+  to: string,
+  current: string,
+  currentRate: number,
+): { date: string; rate: number } | null {
+  let best: { date: string; rate: number } | null = null;
+  for (const d of dates) {
+    if (d < from || d > to || d === current) continue;
+    const r = rateOn(d);
+    if (r === null) continue;
+    if (!best || r < best.rate) best = { date: d, rate: r };
+  }
+  return best && currentRate - best.rate >= QUIET_GAP ? best : null;
+}

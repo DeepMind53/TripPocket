@@ -10,6 +10,7 @@ import { heatJp } from '../services/heatJp';
 import { hkBusNear } from '../services/hkBus';
 import { npsAlerts } from '../services/npsAlerts';
 import { usAirportDelays } from '../services/usAirports';
+import { fxTrend, tourNear, wikiNear } from '../services/labMore';
 
 const Point = z.object({
   lat: z.number().check(z.gte(-90), z.lte(90)),
@@ -90,4 +91,38 @@ export function labInfoRoutes(app: FastifyInstance, config: Config, db: Db): voi
       return unavailable(req, reply, err);
     }
   });
+
+  // 국내 일정 장소 근처 관광지·음식점 (관광공사) — 장소 좌표 하나
+  app.post('/api/labs/tour-near', user, async (req, reply) => {
+    const at = Point.safeParse(req.body);
+    if (!at.success) return reply.code(400).send({ error: 'bad_request' });
+    if (!config.DATA_GO_KR_KEY) return reply.code(503).send({ error: 'unavailable' });
+    try {
+      return { picks: await tourNear(at.data, config.DATA_GO_KR_KEY) };
+    } catch (err) {
+      return unavailable(req, reply, err);
+    }
+  });
+
+  // 해외 일정 장소 근처 위키백과 명소 — 장소 좌표 하나
+  app.post('/api/labs/wiki-near', user, async (req, reply) => {
+    const at = Point.safeParse(req.body);
+    if (!at.success) return reply.code(400).send({ error: 'bad_request' });
+    try {
+      return { picks: await wikiNear(at.data) };
+    } catch (err) {
+      return unavailable(req, reply, err);
+    }
+  });
+
+  // 환율 2주 흐름 — 서버에 쌓인 고시 환율 (외부 호출 없음)
+  app.get<{ Params: { currency: string } }>(
+    '/api/labs/fx-trend/:currency',
+    user,
+    async (req, reply) => {
+      const cur = req.params.currency;
+      if (!/^[A-Z]{3}$/.test(cur)) return reply.code(400).send({ error: 'bad_request' });
+      return { days: fxTrend(db, cur) };
+    },
+  );
 }

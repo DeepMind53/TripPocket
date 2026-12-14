@@ -16,6 +16,9 @@ import {
 } from '../../shared/lib/tripMark';
 import { TripMark } from '../../shared/ui';
 import { useSettings } from '../../data/settingsStore';
+import { useLab } from '../../data/labsStore';
+import { conceptMark, parseConcept, TRIP_CONCEPTS } from '../../domain/tripCover';
+import { ConceptIcon } from './TripCoverArt';
 
 const cell = (on: boolean) =>
   cn(
@@ -36,6 +39,7 @@ export function EmojiPicker({
   onMark,
   destinations = [],
   color,
+  onColor,
 }: {
   countryCodes: readonly string[];
   value: string;
@@ -46,9 +50,13 @@ export function EmojiPicker({
   destinations?: readonly Destination[];
   /** 여행 색 — 아이콘·도장을 이 색으로 */
   color?: string;
+  /** 실험실 tripCover: 컨셉을 고르면 그 컨셉 색으로 */
+  onColor?: (color: string) => void;
 }) {
   const { t } = useTranslation();
   const lab = useSettings((st) => st.tripMark);
+  const coverLab = useLab('tripCover');
+  const concept = parseConcept(mark);
   const picked = parseTripMark(mark);
   // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 1~5개, 여러 도시면 이어서
   const cityEmojis = citiesOfTrip(destinations, CITIES).flatMap((c) => c.emojis);
@@ -75,6 +83,30 @@ export function EmojiPicker({
     );
   return (
     <div className="flex flex-col gap-3">
+      {coverLab && onMark && (
+        <div role="group" aria-label={t('tripCover.concept')} className="flex flex-wrap gap-2">
+          {TRIP_CONCEPTS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={concept === c.id}
+              onClick={() => {
+                onMark(conceptMark(c.id));
+                onColor?.(c.color);
+              }}
+              className={cn(
+                'flex h-12 items-center gap-1.5 rounded-btn border px-3 text-caption',
+                concept === c.id ? 'border-primary bg-primary-weak' : 'border-line bg-surface',
+              )}
+            >
+              <span style={{ color: c.color }} className="text-[18px] leading-none">
+                <ConceptIcon id={c.id} />
+              </span>
+              {t(`tripCover.c.${c.id}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {row(city, t('newTrip.emojiCity'))}
       {row(country, t('newTrip.emojiCountry'))}
       {row(common, t('newTrip.emojiCommon'))}

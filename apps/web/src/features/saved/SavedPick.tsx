@@ -5,19 +5,22 @@ import { useSavedPlaces } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
 
 /**
- * 일정 추가에서 "저장한 장소에서 고르기" (사용자 요청 2026-10-26): 그 여행 나라에 저장한 곳만.
+ * 일정 추가에서 "저장 장소"(2026-12-14 "저장한 장소에서 고르기"에서 줄임) (사용자 요청 2026-10-26): 그 여행 나라에 저장한 곳만.
  * 고르면 이름·종류·주소·좌표를 채운다 (저장 목록은 그대로 — 일정과 따로 관리)
  */
 export function SavedPick({
   countries,
   onPick,
   beside,
+  festival,
 }: {
   /** 여행 목적지 나라 코드 */
   countries: readonly string[];
   onPick: (place: SavedPlace) => void;
   /** 버튼 옆에 붙일 것 — 일정 추가의 [이날 숙소] (2026-12-03) */
   beside?: ReactNode;
+  /** 그 오른쪽 [축제·행사] (2026-12-14) */
+  festival?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -25,7 +28,12 @@ export function SavedPick({
     (p) => p.countryCode && countries.includes(p.countryCode),
   );
   if (countries.length === 0) {
-    return beside ? <div className="flex flex-wrap items-center gap-2">{beside}</div> : null;
+    return beside || festival ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {beside}
+        {festival}
+      </div>
+    ) : null;
   }
   return (
     <div className="flex flex-col gap-2">
@@ -42,6 +50,7 @@ export function SavedPick({
           {t('saved.pick')} · {list.length}
         </button>
         {beside}
+        {festival}
       </div>
       {list.length === 0 && (
         <p className="-mt-1 text-caption text-fg-muted">{t('saved.pickHow')}</p>

@@ -166,7 +166,7 @@
     "more": "+ 더보기 ({{n}}개 나라)",
     "less": "접기",
     "limit": "저장은 {{max}}곳까지예요\n안 쓰는 장소를 지우고 저장해 주세요",
-    "pick": "저장한 장소에서 고르기",
+    "pick": "저장 장소",
     "pickHow": "장소 탭에서 ♡로 저장해요",
     "other": "기타",
     "remove": "{{name}} 삭제",
@@ -930,6 +930,7 @@
     "feeApplied": "환전 수수료 {{fee}}% 반영 (현찰 살 때 추정)",
     "notRealtime": "하루 한 번 갱신돼요\n환전할 때는 은행 환율을 확인하세요",
     "naver": "네이버 환율에서 실시간 확인",
+    "addAmount": "{{amount}} 더하기",
     "delete": "지우기 (길게 누르면 전부)",
     "pick": "통화 고르기",
     "search": "통화 이름·코드 검색"
@@ -1822,38 +1823,6 @@
         "name": "날씨 배경",
         "desc": "여행지 날씨를 앱 배경에 그려요\n눈이 쌓이고 비가 차올라요\n빈 곳을 누르면 숨은 재미가 있어요\n여행 안에서는 그 여행 날씨예요\n밖에서는 가장 가까운 여행이에요"
       },
-      "heatJp": {
-        "name": "일본 더위 지수",
-        "desc": "날씨 정보 화면에\n일본 여행지의 더위 지수를 보여 줘요\n환경성 예측이고 4~10월에만 나와요"
-      },
-      "hkSignal": {
-        "name": "홍콩 태풍·폭우 신호",
-        "desc": "홍콩 여행 중 큰 신호가 뜨면\n홈에 무엇이 멈추는지 알려 줘요\n홍콩 천문대 신호를 써요"
-      },
-      "usAirportDelay": {
-        "name": "미국 공항 지연",
-        "desc": "미국 공항 항공 예약에\n지금 지연·출발 정지를 보여 줘요\nFAA 공항 상태를 써요"
-      },
-      "airportParking": {
-        "name": "공항 주차장 남은 자리",
-        "desc": "국내 공항 출발 날 항공 예약에\n주차장 남은 자리를 보여 줘요\n공항공사 자료를 써요"
-      },
-      "pollenEu": {
-        "name": "유럽 꽃가루",
-        "desc": "날씨 정보 화면에\n유럽 여행지의 꽃가루를 보여 줘요\n보통 이상인 것만 4일까지예요"
-      },
-      "npsAlerts": {
-        "name": "미국 국립공원 알림",
-        "desc": "날씨 정보 화면에\n근처 국립공원 알림을 보여 줘요\n도로 통제·폐쇄 같은 알림이에요"
-      },
-      "hkBus": {
-        "name": "홍콩 버스 도착",
-        "desc": "홍콩 일정 장소를 열면\n가까운 정류장 버스 도착을 보여 줘요\n구룡버스(KMB)만 돼요"
-      },
-      "bagWeight": {
-        "name": "짐 무게 어림",
-        "desc": "준비물에 무게를 적으면\n모두 더해 수하물 한도와 비교해요\n한도는 직접 골라요"
-      },
       "packAssignee": {
         "name": "준비물 담당",
         "desc": "준비물마다 챙길 사람을 정해요\n사람마다 몇 개인지 보여 줘요"
@@ -1861,6 +1830,42 @@
       "fxTarget": {
         "name": "환율 목표 알림",
         "desc": "원하는 환율을 적어 두면\n앱을 열 때 닿았는지 알려 줘요\n금액은 저장하지 않아요"
+      },
+      "tripCover": {
+        "name": "여행 카드 표지",
+        "desc": "일정 장소를 이은 노선을 그려 줘요\n지난 여행은 여권 도장으로 바뀌어요\n여행 꾸미기에서 컨셉을 고를 수 있어요"
+      },
+      "tourNear": {
+        "name": "근처 관광공사 추천",
+        "desc": "국내 일정 장소 상세에\n1km 안 관광지·맛집을 보여 줘요\n한국관광공사 자료예요"
+      },
+      "wikiNear": {
+        "name": "근처 명소 (위키백과)",
+        "desc": "해외 일정 장소 상세에\n1km 안 위키백과 명소를 보여 줘요"
+      },
+      "fxTrend": {
+        "name": "환율 2주 흐름",
+        "desc": "환율 계산기에\n최근 2주 고시 환율 흐름을 보여 줘요"
+      },
+      "quietDay": {
+        "name": "더 한산한 날",
+        "desc": "국내 관광지 집중률이 높으면\n여행 기간 중 한산한 날을 알려 줘요"
+      },
+      "conceptPacking": {
+        "name": "컨셉 맞춤 준비물",
+        "desc": "여행 표지 컨셉에 맞는\n준비물 후보를 한 번에 넣어요"
+      },
+      "checkinOpen": {
+        "name": "온라인 체크인 열림",
+        "desc": "항공편 출발 하루 전부터\n예약 카드에 체크인 안내를 보여 줘요"
+      },
+      "quickTimes": {
+        "name": "빠른 시각 고르기",
+        "desc": "일정 추가 시각 칸 아래\n아침·점심·저녁 시각 버튼을 보여 줘요"
+      },
+      "chosungSearch": {
+        "name": "초성으로 찾기",
+        "desc": "설정 검색과 도시 축제 검색에서\nㄷㅋ처럼 초성으로 찾아요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -2701,7 +2706,10 @@
       "localNow": "현지 시각은 빠른 메뉴 제목 옆에",
       "profile": "여권 만료일은 마이 → 개인정보에",
       "legMode": "일정 사이 줄을 누르면 이동 수단 고르기",
-      "settingsSearch": "설정은 맨 위 검색 칸으로 바로 찾기"
+      "settingsSearch": "설정은 맨 위 검색 칸으로 바로 찾기",
+      "addPick": "일정 추가에서 저장 장소, 이날 숙소 바로 넣기",
+      "festival": "일정 추가의 [축제·행사]로 그날 행사 넣기",
+      "fxPlus": "환율 +버튼은 누를 때마다 더해져요"
     },
     "askTitle": "모르는 게 있나요?",
     "askDesc": "개선 제안으로 물어보면\n관리자가 답장해요"
@@ -3740,6 +3748,16 @@
   "lodgingPick": {
     "button": "이날 숙소"
   },
+  "festivalPick": {
+    "button": "축제·행사",
+    "title": "{{date}} 축제·행사",
+    "none": "이날 여행지 주변 축제·행사가 없어요",
+    "searchQuery": "{{city}} 축제 행사",
+    "searchNaver": "네이버에서 찾아보기",
+    "searchGoogle": "구글에서 찾아보기",
+    "add": "{{name}} 일정에 넣기",
+    "memoPeriod": "축제 기간 {{period}}"
+  },
   "drift": {
     "time": "예약은 {{time}}이에요",
     "dateTime": "예약은 {{date}} {{time}}이에요",
@@ -3974,6 +3992,7 @@
     "pageDesc": "해외 도시는 매달 공식 안내로 확인해요\n{{date}} 확인\n국내 도시는 관광공사 자료예요",
     "search": "도시 이름으로 찾기",
     "cities": "도시",
+    "noCity": "찾는 도시가 없어요",
     "month": "{{y}}년 {{m}}월",
     "none": "남은 행사가 아직 없어요\n다음 달 갱신 때 더 채워요",
     "noneKr": "앞으로 3개월 안에\n근처 축제가 없어요"
@@ -4055,15 +4074,6 @@
     "hkBusFailed": "버스 도착을 못 받았어요",
     "hkBusSource": "구룡버스(KMB) 도착 예정",
     "hkBusSample": "竹園邨總站 정류장 · 120m\n3C번 中港碼頭 · 곧\n1번 尖沙咀碼頭 · 3분",
-    "bagButton": "짐 무게 어림",
-    "bagTotal": "모두 {{total}} · 한도 {{limit}}",
-    "bagOver": "한도보다 {{over}} 무거워요",
-    "bagLimit": "수하물 한도",
-    "bagLimitKg": "{{n}}kg",
-    "bagWeightOf": "{{name}} 무게",
-    "bagPlaceholder": "예: 1.2 또는 800g",
-    "bagNoItems": "저장한 준비물이 없어요",
-    "bagSample": "모두 21.4kg · 한도 23kg\n카메라 1.2kg · 우산 350g",
     "assignButton": "준비물 담당 정하기",
     "assignMe": "나",
     "assignNone": "안 정함",
@@ -4076,12 +4086,86 @@
     "fxTargetUnit": "{{unit}} {{code}}당 원",
     "fxTargetBelow": "이하",
     "fxTargetAbove": "이상",
-    "fxTargetSave": "알림 저장",
+    "fxTargetSave": "저장",
+    "fxTargetToggle": "{{dir}}, 눌러서 바꾸기",
     "fxTargetSaved": "앱을 열 때 확인해요",
     "fxTargetRow": "{{label}} {{rate}}원 {{dir}}",
     "fxTargetRemove": "{{label}} 알림 지우기",
     "fxTargetNow": "지금 {{rate}}원",
     "fxTargetHit": "{{label}} {{rate}}원 {{dir}}가 됐어요",
-    "fxTargetSample": "엔화 100엔 900원 이하\n엔화가 900원 이하가 됐어요"
+    "fxTargetSample": "엔화 100엔 900원 이하\n엔화가 900원 이하가 됐어요",
+    "bagNoItems": "저장한 준비물이 없어요"
+  },
+  "tripCover": {
+    "concept": "여행 컨셉",
+    "c": {
+      "food": "미식",
+      "rest": "휴양",
+      "city": "도시 산책",
+      "nature": "자연",
+      "shopping": "쇼핑",
+      "business": "출장",
+      "family": "가족",
+      "activity": "액티비티"
+    },
+    "sample": {
+      "tokyoFood": "도쿄 미식\n노선과 컨셉",
+      "europeCity": "유럽 일주\n도시 산책",
+      "jejuNature": "제주 한 바퀴\n자연",
+      "danangRest": "다낭\n휴양",
+      "osakaEmoji": "오사카\n컨셉 없으면 이모지",
+      "nyBusiness": "뉴욕 출장\n장소가 없을 때",
+      "bangkokPast": "지난 방콕\n나라마다 도장 모양",
+      "parisPast": "지난 파리\n흐린 노선 위 도장",
+      "tokyoHome": "홈 맨 위 카드\n여행 색 바탕"
+    },
+    "sampleNote": "일정 장소를 순서대로 이어 그려요\n좌표는 기기 안에서만 써요"
+  },
+  "labNear": {
+    "title": "근처 추천",
+    "button": "근처 추천 보기",
+    "failed": "근처 정보를 받지 못했어요\n잠시 뒤 다시 눌러 주세요",
+    "none": "1km 안에 추천할 곳이 없어요",
+    "meters": "{{m}}m",
+    "kind": {
+      "spot": "관광지",
+      "food": "맛집",
+      "culture": "문화시설"
+    },
+    "sourceKto": "한국관광공사 자료",
+    "sourceWiki": "위키백과 문서예요",
+    "sampleKto": "경복궁 근처",
+    "sampleWiki": "에펠탑 근처"
+  },
+  "labTrend": {
+    "title": "환율 2주 흐름",
+    "fxLabel": "{{label}}",
+    "fxUp": "첫날보다 ▲ {{v}}원 ({{pct}}%)",
+    "fxDown": "첫날보다 ▼ {{v}}원 ({{pct}}%)",
+    "fxSame": "첫날과 같아요",
+    "fxRange": "2주 최저 {{min}}원, 최고 {{max}}원",
+    "fxSampleNote": "고시 환율이 쌓인 날만 그려요\n환전할 때는 은행 환율을 확인하세요",
+    "quiet": "{{m}}월 {{d}}일이 더 한산해요 ({{rate}}%)",
+    "quietSampleNote": "여행 기간 중 예측이 15 이상 낮은 날만\n한국관광공사 예측값이에요",
+    "sampleSpot": "경복궁"
+  },
+  "labPrep": {
+    "title": "준비",
+    "conceptButton": "{{concept}} 준비물 넣기",
+    "conceptAdded": "준비물 {{n}}개를 넣었어요\n저장을 눌러 확정해요",
+    "conceptNone": "새로 넣을 준비물이 없어요",
+    "checkinOpen": "온라인 체크인이 열렸을 거예요",
+    "checkinLeft": "출발까지 {{h}}시간",
+    "checkinSearch": "체크인 찾아보기",
+    "checkinQuery": "온라인 체크인",
+    "quickTimes": "빠른 시각",
+    "quickAfterPrev": "앞 일정 뒤",
+    "sampleConcept": "휴양 여행이면\n수영복, 선크림, 선글라스를 넣어요",
+    "sampleCheckin": "KE703 출발까지 21시간\n온라인 체크인이 열렸을 거예요",
+    "sampleQuick": "09:00, 12:00, 15:00, 18:00\n누르면 시작 시각이 바로 들어가요",
+    "sampleChosung": "ㄷㅋ로 찾으면 도쿄\nㅁㅅㅁㅈ로 찾으면 미세먼지",
+    "sampleFlight": "KE703 인천 → 나리타",
+    "sampleQuery": "ㄷㅋ",
+    "sampleCity": "도쿄"
   }
 }

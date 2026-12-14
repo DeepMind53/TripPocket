@@ -204,6 +204,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
             onChange={setEmoji}
             mark={mark}
             onMark={setMark}
+            onColor={setColor}
             destinations={trip.destinations}
             color={color}
           />

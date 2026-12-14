@@ -1,13 +1,4 @@
-import {
-  airportCode,
-  bagTotal,
-  formatWeight,
-  fxTargetHit,
-  heatLevel,
-  hkSignal,
-  parseWeight,
-  pollenDays,
-} from './labWorld';
+import { airportCode, fxTargetHit, heatLevel, hkSignal, pollenDays } from './labWorld';
 
 describe('실험실 계산 (2026-12-14)', () => {
   it('더위 지수 단계: 21·25·28·31', () => {
@@ -44,16 +35,6 @@ describe('실험실 계산 (2026-12-14)', () => {
     expect(hkSignal(['hko-WRAINR', 'hko-TC3'])).toBe('tc3');
     expect(hkSignal(['hko-WRAINR'])).toBe('red');
     expect(hkSignal(['hko-TC1', 'jma-TC8'])).toBeNull();
-  });
-
-  it('짐 무게: 단위 없으면 kg, 합계·표시', () => {
-    expect(parseWeight('1.2')).toBe(1200);
-    expect(parseWeight('800g')).toBe(800);
-    expect(parseWeight('1,5kg')).toBe(1500);
-    expect(parseWeight('많이')).toBeUndefined();
-    expect(parseWeight('99')).toBeUndefined();
-    expect(bagTotal([1200, undefined, 350])).toBe(1550);
-    expect([formatWeight(1550), formatWeight(350)]).toEqual(['1.6kg', '350g']);
   });
 
   it('환율 목표: 이하·이상', () => {
