@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "MP",
+    "items": [
+      {
+        "id": "mp-0",
+        "name": "마나가하 섬",
+        "subject": "Managaha island",
+        "style": "photo",
+        "ref": "마나가하 섬|Managaha"
+      },
+      {
+        "id": "mp-1",
+        "name": "새섬",
+        "subject": "Bird Island Saipan",
+        "style": "photo",
+        "ref": "새섬|Bird Island Saipan"
+      },
+      {
+        "id": "mp-2",
+        "name": "그로토",
+        "subject": "Grotto Saipan",
+        "style": "photo",
+        "ref": "그로토|Grotto Saipan"
+      },
+      {
+        "id": "mp-3",
+        "name": "마이크로 비치",
+        "subject": "Micro Beach",
+        "style": "photo",
+        "ref": "마이크로 비치|Micro Beach Saipan"
+      },
+      {
+        "id": "mp-4",
+        "name": "만세 절벽",
+        "subject": "Banzai Cliff",
+        "style": "photo",
+        "ref": "만세 절벽|Banzai Cliff"
+      },
+      {
+        "id": "mp-5",
+        "name": "라테 스톤",
+        "subject": "latte stone",
+        "style": "photo",
+        "ref": "라테 스톤|Latte stone"
+      }
+    ]
+  },
+  "cities": {
+    "saipan": [
+      {
+        "id": "saipan-0",
+        "name": "마나가하 섬",
+        "subject": "Managaha island",
+        "style": "photo",
+        "ref": "사이판 마나가하 섬|Managaha"
+      },
+      {
+        "id": "saipan-1",
+        "name": "새섬",
+        "subject": "Bird Island",
+        "style": "photo",
+        "ref": "사이판 새섬|Bird Island Saipan"
+      },
+      {
+        "id": "saipan-2",
+        "name": "그로토",
+        "subject": "Grotto",
+        "style": "photo",
+        "ref": "사이판 그로토|Grotto Saipan"
+      }
+    ]
+  }
+}

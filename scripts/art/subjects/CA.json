@@ -1,0 +1,97 @@
+{
+  "country": {
+    "cc": "CA",
+    "items": [
+      {
+        "id": "ca-0",
+        "name": "단풍잎",
+        "subject": "red maple leaf",
+        "style": "photo",
+        "ref": "단풍잎|Maple leaf"
+      },
+      {
+        "id": "ca-1",
+        "name": "나이아가라 폭포",
+        "subject": "Niagara Falls",
+        "style": "photo",
+        "ref": "나이아가라 폭포|Niagara Falls"
+      },
+      {
+        "id": "ca-2",
+        "name": "메이플 시럽",
+        "subject": "maple syrup",
+        "style": "photo",
+        "ref": "메이플 시럽|Maple syrup"
+      },
+      {
+        "id": "ca-3",
+        "name": "로키산맥",
+        "subject": "Moraine Lake Rockies",
+        "style": "photo",
+        "ref": "로키산맥|Moraine Lake"
+      },
+      {
+        "id": "ca-4",
+        "name": "푸틴",
+        "subject": "poutine",
+        "style": "photo",
+        "ref": "푸틴|Poutine"
+      },
+      {
+        "id": "ca-5",
+        "name": "무스",
+        "subject": "moose",
+        "style": "photo",
+        "ref": "무스|Moose"
+      }
+    ]
+  },
+  "cities": {
+    "vancouver": [
+      {
+        "id": "vancouver-0",
+        "name": "스탠리 파크",
+        "subject": "Stanley Park seawall",
+        "style": "photo",
+        "ref": "밴쿠버 스탠리 파크|Stanley Park"
+      },
+      {
+        "id": "vancouver-1",
+        "name": "캐필라노 현수교",
+        "subject": "Capilano suspension bridge",
+        "style": "photo",
+        "ref": "밴쿠버 캐필라노 현수교|Capilano Suspension Bridge"
+      },
+      {
+        "id": "vancouver-2",
+        "name": "개스타운 증기 시계",
+        "subject": "Gastown steam clock",
+        "style": "photo",
+        "ref": "밴쿠버 개스타운 증기 시계|Gastown steam clock"
+      }
+    ],
+    "toronto": [
+      {
+        "id": "toronto-0",
+        "name": "CN 타워",
+        "subject": "CN Tower",
+        "style": "photo",
+        "ref": "토론토 CN 타워|CN Tower"
+      },
+      {
+        "id": "toronto-1",
+        "name": "나이아가라 폭포",
+        "subject": "Niagara Falls",
+        "style": "photo",
+        "ref": "토론토 나이아가라 폭포|Horseshoe Falls"
+      },
+      {
+        "id": "toronto-2",
+        "name": "카사 로마",
+        "subject": "Casa Loma",
+        "style": "photo",
+        "ref": "토론토 카사 로마|Casa Loma"
+      }
+    ]
+  }
+}

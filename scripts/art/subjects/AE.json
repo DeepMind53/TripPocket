@@ -1,0 +1,97 @@
+{
+  "country": {
+    "cc": "AE",
+    "items": [
+      {
+        "id": "ae-0",
+        "name": "부르즈 할리파",
+        "subject": "Burj Khalifa",
+        "style": "photo",
+        "ref": "부르즈 할리파|Burj Khalifa"
+      },
+      {
+        "id": "ae-1",
+        "name": "사막 사파리",
+        "subject": "desert dunes",
+        "style": "photo",
+        "ref": "사막 사파리|Dubai desert dunes"
+      },
+      {
+        "id": "ae-2",
+        "name": "셰이크 자이드 모스크",
+        "subject": "Sheikh Zayed Grand Mosque",
+        "style": "photo",
+        "ref": "셰이크 자이드 모스크|Sheikh Zayed Grand Mosque"
+      },
+      {
+        "id": "ae-3",
+        "name": "대추야자",
+        "subject": "dates fruit",
+        "style": "photo",
+        "ref": "대추야자|Dates UAE"
+      },
+      {
+        "id": "ae-4",
+        "name": "아브라 배",
+        "subject": "abra boat Dubai Creek",
+        "style": "photo",
+        "ref": "아브라 배|Abra Dubai Creek"
+      },
+      {
+        "id": "ae-5",
+        "name": "부르즈 알 아랍",
+        "subject": "Burj Al Arab",
+        "style": "photo",
+        "ref": "부르즈 알 아랍|Burj Al Arab"
+      }
+    ]
+  },
+  "cities": {
+    "dubai": [
+      {
+        "id": "dubai-0",
+        "name": "부르즈 할리파",
+        "subject": "Burj Khalifa",
+        "style": "photo",
+        "ref": "두바이 부르즈 할리파|Burj Khalifa"
+      },
+      {
+        "id": "dubai-1",
+        "name": "두바이 마리나",
+        "subject": "Dubai Marina",
+        "style": "photo",
+        "ref": "두바이 두바이 마리나|Dubai Marina"
+      },
+      {
+        "id": "dubai-2",
+        "name": "두바이 프레임",
+        "subject": "Dubai Frame",
+        "style": "photo",
+        "ref": "두바이 두바이 프레임|Dubai Frame"
+      }
+    ],
+    "abudhabi": [
+      {
+        "id": "abudhabi-0",
+        "name": "셰이크 자이드 모스크",
+        "subject": "Sheikh Zayed Grand Mosque",
+        "style": "photo",
+        "ref": "아부다비 셰이크 자이드 모스크|Sheikh Zayed Grand Mosque"
+      },
+      {
+        "id": "abudhabi-1",
+        "name": "루브르 아부다비",
+        "subject": "Louvre Abu Dhabi dome",
+        "style": "photo",
+        "ref": "아부다비 루브르 아부다비|Louvre Abu Dhabi"
+      },
+      {
+        "id": "abudhabi-2",
+        "name": "카스르 알 와탄",
+        "subject": "Qasr Al Watan",
+        "style": "photo",
+        "ref": "아부다비 카스르 알 와탄|Qasr Al Watan"
+      }
+    ]
+  }
+}

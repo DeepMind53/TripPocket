@@ -106,7 +106,7 @@
         "name": "무지개 마을",
         "subject": "Rainbow village painted houses",
         "style": "photo",
-        "ref": "타이중 무지개 마을|Rainbow Village Taichung"
+        "ref": "타이중 무지개 마을|Rainbow Village painted wall"
       },
       {
         "id": "taichung-1",
@@ -129,7 +129,7 @@
         "name": "츠칸러우",
         "subject": "Chihkan tower",
         "style": "photo",
-        "ref": "타이난 츠칸러우|Chihkan Tower"
+        "ref": "츠칸러우|Chihkan Tower Tainan"
       },
       {
         "id": "tainan-1",
@@ -189,7 +189,7 @@
         "name": "토란 경단",
         "subject": "taro balls dessert",
         "style": "photo",
-        "ref": "지우펀 토란 경단|Taro ball Jiufen"
+        "ref": "토란 경단|Taro balls dessert Taiwan"
       }
     ],
     "pingxi": [
@@ -412,7 +412,7 @@
         "name": "컨딩 해변",
         "subject": "Kenting beach",
         "style": "photo",
-        "ref": "컨딩 컨딩 해변|Kenting"
+        "ref": "컨딩 해변|Kenting National Park beach"
       },
       {
         "id": "kenting-2",
@@ -626,7 +626,7 @@
         "name": "성싱역",
         "subject": "Shengxing station wooden",
         "style": "photo",
-        "ref": "먀오리 성싱역|Shengxing Station"
+        "ref": "성싱역|Shengxing Station Miaoli"
       }
     ],
     "penghu": [
@@ -665,7 +665,7 @@
         "name": "금문 칼",
         "subject": "Kinmen steel knife",
         "style": "photo",
-        "ref": "진먼 금문 칼|Kinmen knife"
+        "ref": "금문 칼|Kinmen kitchen knife"
       },
       {
         "id": "kinmen-2",

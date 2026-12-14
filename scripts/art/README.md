@@ -29,7 +29,8 @@
 - 밤새 도는 작업: `run_all.py KR JP TW CN` (Claude와 따로 도는 프로세스, 로그 `D:\tools\art-logs\run.log`).
   - 결과 `D:\tools\art-out\<cc>\photo|sketch\<id>.png`; 참고 사진이 틀리면 `subjects/<CC>.picks.json`에 `{id: "r2"}`로 바꾸고 그 파일 두 개를 지운 뒤 다시 돌린다.
 - [x] 특징 정리: KR(7+150), JP·TW·CN(각 7+90)
-- [ ] 참고 사진·생성: 1차(KR·JP·TW·CN) 거의 끝, 2차(빈 사진 다시 찾기 + 동남아 10개국)는 1차 끝나면 자동 시작 (`D:\tools\art-logs\next.ps1`, 로그 run2.log)
-- [ ] 검토: `sheet.py`(결과)·`cands.py`(후보) 시트로 보고 `fix.py`로 반영. 1차 KR·JP·TW·CN(일부) 검토 끝, 2차 결과는 아직
-- [x] 앱 연결 (커밋 전, 사용자 확인 대기): `export.py KR JP TW CN ...` → public/art + pics.ts + credits.txt, 고르기에 실물·스케치 단추
-- [ ] 나머지 나라 특징 정리: 14개국 끝(WORLD.txt에 동남아까지), 남은 나라 MN NP KZ UZ AE QA TR MV GU MP US AU NZ FJ CA MX FR GB IT ES PT CZ AT HU DE CH NL DK IS GR HR
+- [ ] 참고 사진·생성 (2026-12-14): 1·2차(KR·JP·TW·CN + 동남아 10개국) 끝. 3차 = 나머지 31개국(`next3.ps1`, run3.log),
+      4차 = 검토에서 다시 찾기로 한 소재 다시 만들기(`next4.ps1`, run4.log, 3차 끝나면 자동)
+- [ ] 검토: `sheet.py`(결과)·`cands.py`(후보) 시트로 보고 `fix.py`로 반영. KR·JP·TW·CN·동남아 2차까지 검토 끝(틀린 것 약 60개 다시 찾기), 3·4차 결과는 아직
+- [x] 앱 연결: `export.py KR JP TW CN HK MO TH VN PH SG MY ID LA KH` → 461개 소재(2026-12-14). 새 결과가 나오면 다시 내보낸다
+- [x] 특징 정리: 45개국 모두 (WORLD.txt에 나머지 31개국 186 + 도시 62곳 186)

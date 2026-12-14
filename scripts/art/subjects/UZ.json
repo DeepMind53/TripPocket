@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "UZ",
+    "items": [
+      {
+        "id": "uz-0",
+        "name": "레기스탄",
+        "subject": "Registan madrasas",
+        "style": "photo",
+        "ref": "레기스탄|Registan"
+      },
+      {
+        "id": "uz-1",
+        "name": "푸른 돔",
+        "subject": "blue tiled dome",
+        "style": "photo",
+        "ref": "푸른 돔|Gur-e-Amir dome"
+      },
+      {
+        "id": "uz-2",
+        "name": "플로브",
+        "subject": "plov rice dish",
+        "style": "photo",
+        "ref": "플로브|Plov Uzbekistan"
+      },
+      {
+        "id": "uz-3",
+        "name": "논 빵",
+        "subject": "Uzbek non bread",
+        "style": "photo",
+        "ref": "논 빵|Uzbek non bread"
+      },
+      {
+        "id": "uz-4",
+        "name": "수자니",
+        "subject": "suzani embroidery",
+        "style": "photo",
+        "ref": "수자니|Suzani"
+      },
+      {
+        "id": "uz-5",
+        "name": "히바 성벽",
+        "subject": "Itchan Kala Khiva",
+        "style": "photo",
+        "ref": "히바 성벽|Itchan Kala"
+      }
+    ]
+  },
+  "cities": {
+    "samarkand": [
+      {
+        "id": "samarkand-0",
+        "name": "레기스탄",
+        "subject": "Registan",
+        "style": "photo",
+        "ref": "사마르칸트 레기스탄|Registan"
+      },
+      {
+        "id": "samarkand-1",
+        "name": "구르 에미르",
+        "subject": "Gur-e-Amir",
+        "style": "photo",
+        "ref": "사마르칸트 구르 에미르|Gur-e-Amir"
+      },
+      {
+        "id": "samarkand-2",
+        "name": "샤히 진다",
+        "subject": "Shah-i-Zinda",
+        "style": "photo",
+        "ref": "사마르칸트 샤히 진다|Shah-i-Zinda"
+      }
+    ]
+  }
+}

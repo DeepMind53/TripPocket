@@ -28,7 +28,7 @@
         "name": "코끼리",
         "subject": "Asian elephant",
         "style": "photo",
-        "ref": "코끼리|Thai elephant"
+        "ref": "코끼리|Asian elephant Thailand forest"
       },
       {
         "id": "th-4",
@@ -67,7 +67,7 @@
         "name": "와불",
         "subject": "reclining Buddha Wat Pho",
         "style": "photo",
-        "ref": "방콕 와불|Wat Pho reclining Buddha"
+        "ref": "방콕 와불|Wat Pho reclining Buddha head"
       }
     ],
     "chiangmai": [
@@ -83,7 +83,7 @@
         "name": "러이끄라통 등불",
         "subject": "lanterns Yi Peng",
         "style": "photo",
-        "ref": "치앙마이 러이끄라통 등불|Yi Peng"
+        "ref": "러이끄라통 등불|Yi Peng sky lanterns Chiang Mai"
       },
       {
         "id": "chiangmai-2",
@@ -159,7 +159,7 @@
         "name": "호랑이 동굴 사원",
         "subject": "Tiger cave temple",
         "style": "photo",
-        "ref": "끄라비 호랑이 동굴 사원|Tiger Cave Temple"
+        "ref": "끄라비 아오낭|Ao Nang beach Krabi"
       }
     ],
     "kohsamui": [
@@ -168,7 +168,7 @@
         "name": "빅 부다 사원",
         "subject": "Wat Phra Yai",
         "style": "photo",
-        "ref": "코사무이 빅 부다 사원|Wat Phra Yai"
+        "ref": "코사무이 빅 부다|Big Buddha Koh Samui"
       },
       {
         "id": "kohsamui-1",
@@ -221,7 +221,7 @@
         "name": "야시장",
         "subject": "night market",
         "style": "photo",
-        "ref": "후아힌 야시장|Hua Hin Night Market"
+        "ref": "후아힌 기차역|Hua Hin railway station"
       },
       {
         "id": "huahin-2",

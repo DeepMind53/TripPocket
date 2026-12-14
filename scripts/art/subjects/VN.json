@@ -7,7 +7,7 @@
         "name": "논라",
         "subject": "conical hat non la",
         "style": "photo",
-        "ref": "논라|Non la"
+        "ref": "논라|Vietnamese conical hats non la"
       },
       {
         "id": "vn-1",
@@ -35,14 +35,14 @@
         "name": "오토바이 거리",
         "subject": "motorbikes street",
         "style": "photo",
-        "ref": "오토바이 거리|Hanoi motorbikes"
+        "ref": "오토바이 거리|Motorbikes traffic Ho Chi Minh City street"
       },
       {
         "id": "vn-5",
         "name": "아오자이",
         "subject": "ao dai",
         "style": "photo",
-        "ref": "아오자이|Ao dai"
+        "ref": "아오자이|Ao dai dress fabric display"
       }
     ]
   },
@@ -106,7 +106,7 @@
         "name": "나트랑 해변",
         "subject": "Nha Trang beach",
         "style": "photo",
-        "ref": "나트랑 나트랑 해변|Nha Trang beach"
+        "ref": "나트랑 해변|Nha Trang bay coastline"
       },
       {
         "id": "nhatrang-2",
@@ -122,7 +122,7 @@
         "name": "호안끼엠 호수",
         "subject": "Hoan Kiem lake Huc bridge",
         "style": "photo",
-        "ref": "하노이 호안끼엠 호수|The Huc Bridge"
+        "ref": "호안끼엠 호수|Hoan Kiem Lake Turtle Tower"
       },
       {
         "id": "hanoi-1",
@@ -175,7 +175,7 @@
         "name": "항무아",
         "subject": "Hang Mua viewpoint",
         "style": "photo",
-        "ref": "닌빈 항무아|Hang Mua"
+        "ref": "항무아|Hang Mua viewpoint Tam Coc"
       },
       {
         "id": "ninhbinh-2",
@@ -198,7 +198,7 @@
         "name": "판시판",
         "subject": "Fansipan peak",
         "style": "photo",
-        "ref": "사파 판시판|Fansipan"
+        "ref": "판시판|Fansipan summit mountain"
       },
       {
         "id": "sapa-2",
@@ -221,7 +221,7 @@
         "name": "중앙 우체국",
         "subject": "Saigon central post office",
         "style": "photo",
-        "ref": "호찌민 중앙 우체국|Saigon Central Post Office"
+        "ref": "중앙 우체국|Saigon Central Post Office facade"
       },
       {
         "id": "hochiminh-2",

@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "QA",
+    "items": [
+      {
+        "id": "qa-0",
+        "name": "이슬람 예술 박물관",
+        "subject": "Museum of Islamic Art Doha",
+        "style": "photo",
+        "ref": "이슬람 예술 박물관|Museum of Islamic Art, Doha"
+      },
+      {
+        "id": "qa-1",
+        "name": "다우 배",
+        "subject": "dhow boat",
+        "style": "photo",
+        "ref": "다우 배|Dhow Doha"
+      },
+      {
+        "id": "qa-2",
+        "name": "사막",
+        "subject": "Qatar desert dunes",
+        "style": "photo",
+        "ref": "사막|Khor Al Adaid"
+      },
+      {
+        "id": "qa-3",
+        "name": "수크 와키프",
+        "subject": "Souq Waqif",
+        "style": "photo",
+        "ref": "수크 와키프|Souq Waqif"
+      },
+      {
+        "id": "qa-4",
+        "name": "카타르 국립박물관",
+        "subject": "National Museum of Qatar",
+        "style": "photo",
+        "ref": "카타르 국립박물관|National Museum of Qatar"
+      },
+      {
+        "id": "qa-5",
+        "name": "매",
+        "subject": "falcon",
+        "style": "photo",
+        "ref": "매|Falcon Qatar"
+      }
+    ]
+  },
+  "cities": {
+    "doha": [
+      {
+        "id": "doha-0",
+        "name": "코니시",
+        "subject": "Doha Corniche skyline",
+        "style": "photo",
+        "ref": "도하 코니시|Doha Corniche"
+      },
+      {
+        "id": "doha-1",
+        "name": "수크 와키프",
+        "subject": "Souq Waqif",
+        "style": "photo",
+        "ref": "도하 수크 와키프|Souq Waqif"
+      },
+      {
+        "id": "doha-2",
+        "name": "더 펄",
+        "subject": "The Pearl Qatar",
+        "style": "photo",
+        "ref": "도하 더 펄|The Pearl-Qatar"
+      }
+    ]
+  }
+}

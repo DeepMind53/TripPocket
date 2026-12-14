@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "CZ",
+    "items": [
+      {
+        "id": "cz-0",
+        "name": "프라하 성",
+        "subject": "Prague Castle",
+        "style": "photo",
+        "ref": "프라하 성|Prague Castle"
+      },
+      {
+        "id": "cz-1",
+        "name": "맥주",
+        "subject": "Czech beer",
+        "style": "photo",
+        "ref": "맥주|Pilsner Urquell"
+      },
+      {
+        "id": "cz-2",
+        "name": "천문 시계",
+        "subject": "Prague astronomical clock",
+        "style": "photo",
+        "ref": "천문 시계|Prague astronomical clock"
+      },
+      {
+        "id": "cz-3",
+        "name": "체스키크룸로프",
+        "subject": "Český Krumlov",
+        "style": "photo",
+        "ref": "체스키크룸로프|Český Krumlov"
+      },
+      {
+        "id": "cz-4",
+        "name": "마리오네트",
+        "subject": "marionette puppet",
+        "style": "photo",
+        "ref": "마리오네트|Czech marionette"
+      },
+      {
+        "id": "cz-5",
+        "name": "트르들로",
+        "subject": "trdelník",
+        "style": "photo",
+        "ref": "트르들로|Trdelník"
+      }
+    ]
+  },
+  "cities": {
+    "prague": [
+      {
+        "id": "prague-0",
+        "name": "카를교",
+        "subject": "Charles Bridge",
+        "style": "photo",
+        "ref": "프라하 카를교|Charles Bridge"
+      },
+      {
+        "id": "prague-1",
+        "name": "천문 시계",
+        "subject": "astronomical clock",
+        "style": "photo",
+        "ref": "프라하 천문 시계|Prague astronomical clock"
+      },
+      {
+        "id": "prague-2",
+        "name": "프라하 성",
+        "subject": "Prague Castle",
+        "style": "photo",
+        "ref": "프라하 프라하 성|Prague Castle"
+      }
+    ]
+  }
+}

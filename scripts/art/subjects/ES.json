@@ -1,0 +1,120 @@
+{
+  "country": {
+    "cc": "ES",
+    "items": [
+      {
+        "id": "es-0",
+        "name": "사그라다 파밀리아",
+        "subject": "Sagrada Familia",
+        "style": "photo",
+        "ref": "사그라다 파밀리아|Sagrada Família"
+      },
+      {
+        "id": "es-1",
+        "name": "파에야",
+        "subject": "paella",
+        "style": "photo",
+        "ref": "파에야|Paella"
+      },
+      {
+        "id": "es-2",
+        "name": "플라멩코",
+        "subject": "flamenco dancer",
+        "style": "photo",
+        "ref": "플라멩코|Flamenco"
+      },
+      {
+        "id": "es-3",
+        "name": "하몬",
+        "subject": "jamón",
+        "style": "photo",
+        "ref": "하몬|Jamón ibérico"
+      },
+      {
+        "id": "es-4",
+        "name": "알람브라",
+        "subject": "Alhambra",
+        "style": "photo",
+        "ref": "알람브라|Alhambra"
+      },
+      {
+        "id": "es-5",
+        "name": "추로스",
+        "subject": "churros chocolate",
+        "style": "photo",
+        "ref": "추로스|Churros"
+      }
+    ]
+  },
+  "cities": {
+    "barcelona": [
+      {
+        "id": "barcelona-0",
+        "name": "사그라다 파밀리아",
+        "subject": "Sagrada Familia",
+        "style": "photo",
+        "ref": "바르셀로나 사그라다 파밀리아|Sagrada Família"
+      },
+      {
+        "id": "barcelona-1",
+        "name": "구엘 공원",
+        "subject": "Park Güell mosaic",
+        "style": "photo",
+        "ref": "바르셀로나 구엘 공원|Park Güell"
+      },
+      {
+        "id": "barcelona-2",
+        "name": "카사 바트요",
+        "subject": "Casa Batlló",
+        "style": "photo",
+        "ref": "바르셀로나 카사 바트요|Casa Batlló"
+      }
+    ],
+    "madrid": [
+      {
+        "id": "madrid-0",
+        "name": "마드리드 왕궁",
+        "subject": "Royal Palace of Madrid",
+        "style": "photo",
+        "ref": "마드리드 마드리드 왕궁|Royal Palace of Madrid"
+      },
+      {
+        "id": "madrid-1",
+        "name": "마요르 광장",
+        "subject": "Plaza Mayor Madrid",
+        "style": "photo",
+        "ref": "마드리드 마요르 광장|Plaza Mayor, Madrid"
+      },
+      {
+        "id": "madrid-2",
+        "name": "프라도 미술관",
+        "subject": "Prado Museum",
+        "style": "photo",
+        "ref": "마드리드 프라도 미술관|Museo del Prado"
+      }
+    ],
+    "seville": [
+      {
+        "id": "seville-0",
+        "name": "스페인 광장",
+        "subject": "Plaza de España Seville",
+        "style": "photo",
+        "ref": "세비야 스페인 광장|Plaza de España, Seville"
+      },
+      {
+        "id": "seville-1",
+        "name": "세비야 대성당",
+        "subject": "Seville Cathedral Giralda",
+        "style": "photo",
+        "ref": "세비야 세비야 대성당|Giralda"
+      },
+      {
+        "id": "seville-2",
+        "name": "메트로폴 파라솔",
+        "subject": "Metropol Parasol",
+        "style": "photo",
+        "ref": "세비야 메트로폴 파라솔|Metropol Parasol"
+      }
+    ]
+  }
+}

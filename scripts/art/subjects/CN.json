@@ -49,7 +49,7 @@
         "name": "홍등",
         "subject": "red Chinese lanterns",
         "style": "photo",
-        "ref": "홍등|Chinese red lanterns festival street"
+        "ref": "홍등|Red lanterns hanging China"
       }
     ]
   },
@@ -320,14 +320,14 @@
         "name": "세계지창",
         "subject": "Window of the world",
         "style": "photo",
-        "ref": "선전 세계지창|Window of the World"
+        "ref": "선전 세계지창|Window of the World Shenzhen Eiffel"
       },
       {
         "id": "shenzhen-2",
         "name": "롄화산",
         "subject": "Lianhuashan park",
         "style": "photo",
-        "ref": "선전 롄화산|Lianhuashan"
+        "ref": "롄화산|Lianhuashan Park Shenzhen"
       }
     ],
     "chongqing": [
@@ -442,7 +442,7 @@
         "name": "다리 고성",
         "subject": "Dali ancient city gate",
         "style": "photo",
-        "ref": "다리 다리 고성|Dali Old Town"
+        "ref": "다리 고성|Dali Old Town gate"
       }
     ],
     "dalian": [
@@ -619,14 +619,14 @@
         "name": "북릉",
         "subject": "Zhaoling tomb",
         "style": "photo",
-        "ref": "선양 북릉|Zhaoling Mausoleum"
+        "ref": "선양 북릉|Zhaoling Mausoleum Beiling Park gate"
       },
       {
         "id": "shenyang-2",
         "name": "중산 광장",
         "subject": "Shenyang Zhongshan square",
         "style": "photo",
-        "ref": "선양 중산 광장|Zhongshan Square Shenyang"
+        "ref": "선양 중산 광장|Zhongshan Square Shenyang buildings"
       }
     ],
     "changbaishan": [
@@ -649,7 +649,7 @@
         "name": "원시림",
         "subject": "forest",
         "style": "photo",
-        "ref": "백두산 원시림|Changbai forest"
+        "ref": "백두산 원시림|Birch forest Changbai Mountain"
       }
     ],
     "huangshan": [
@@ -665,7 +665,7 @@
         "name": "영객송",
         "subject": "welcoming guest pine",
         "style": "photo",
-        "ref": "황산 영객송|Welcoming Guest Pine"
+        "ref": "황산 영객송|Huangshan pine tree rock"
       },
       {
         "id": "huangshan-2",
@@ -688,7 +688,7 @@
         "name": "웨이하이 해변",
         "subject": "Weihai coast",
         "style": "photo",
-        "ref": "웨이하이 웨이하이 해변|Weihai"
+        "ref": "웨이하이 해변|Weihai coast beach"
       },
       {
         "id": "weihai-2",
@@ -711,14 +711,14 @@
         "name": "사과",
         "subject": "Yantai apples",
         "style": "photo",
-        "ref": "옌타이 사과|Yantai apple"
+        "ref": "옌타이 사과|Red apples orchard"
       },
       {
         "id": "yantai-2",
         "name": "장위 와인",
         "subject": "Changyu wine",
         "style": "photo",
-        "ref": "옌타이 장위 와인|Changyu"
+        "ref": "옌타이 장위 와인|Changyu wine cellar Yantai"
       }
     ],
     "luoyang": [
@@ -734,7 +734,7 @@
         "name": "모란",
         "subject": "peonies",
         "style": "photo",
-        "ref": "뤄양 모란|Luoyang peony"
+        "ref": "뤄양 모란|Peony flowers Luoyang"
       },
       {
         "id": "luoyang-2",

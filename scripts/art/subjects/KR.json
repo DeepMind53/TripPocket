@@ -67,7 +67,7 @@
         "name": "남산서울타워",
         "subject": "N Seoul Tower on green Namsan hill at dusk, thin white tower with round observation deck",
         "style": "anime",
-        "ref": "남산타워|N Seoul Tower"
+        "ref": "남산서울타워|N Seoul Tower Namsan"
       },
       {
         "id": "seoul-bukchon",
@@ -258,7 +258,7 @@
         "name": "막걸리",
         "subject": "milky makgeolli rice wine in a brass kettle and bowl with side dishes",
         "style": "anime",
-        "ref": "전주 막걸리|Makgeolli bowl"
+        "ref": "막걸리|Makgeolli Korean rice wine"
       }
     ],
     "yeosu": [
@@ -405,7 +405,7 @@
         "name": "대구 사과",
         "subject": "red Daegu apples in a wooden crate",
         "style": "watercolor",
-        "ref": "대구 사과|Apple fruit Korea"
+        "ref": "대구 사과|Red apples fruit"
       },
       {
         "id": "daegu-makchang",
@@ -734,7 +734,7 @@
         "name": "공주 밤",
         "subject": "roasted chestnuts and spiky chestnut burrs",
         "style": "photo",
-        "ref": "공주 공주 밤|Gongju chestnut"
+        "ref": "공주 밤|Roasted chestnuts"
       },
       {
         "id": "gongju-muryeong",
@@ -957,7 +957,7 @@
         "name": "독도",
         "subject": "Dokdo twin rocky islets in the deep blue sea with seabirds",
         "style": "oil",
-        "ref": "울릉도 독도|Liancourt Rocks"
+        "ref": "독도|Dokdo islets"
       },
       {
         "id": "ulleung-squid",
@@ -994,7 +994,7 @@
         "name": "헤이리 예술마을",
         "subject": "modern art galleries in a green village",
         "style": "anime",
-        "ref": "파주 헤이리 예술마을|Heyri Art Valley"
+        "ref": "파주 헤이리 예술마을|Heyri Art Valley building"
       }
     ],
     "ganghwa": [
@@ -1086,7 +1086,7 @@
         "name": "이동갈비",
         "subject": "Idong galbi short ribs grilling",
         "style": "photo",
-        "ref": "포천 이동갈비|Idong galbi"
+        "ref": "이동갈비|Galbi grilled beef ribs Korea"
       }
     ],
     "hongcheon": [
@@ -1095,7 +1095,7 @@
         "name": "홍천강 캠핑",
         "subject": "riverside camping with tents and stones",
         "style": "anime",
-        "ref": "홍천 홍천강 캠핑|Hongcheon river"
+        "ref": "홍천강|Hongcheon River"
       },
       {
         "id": "hongcheon-ginkgo",
@@ -1141,7 +1141,7 @@
         "name": "전복",
         "subject": "fresh abalones on ice with iridescent shells",
         "style": "photo",
-        "ref": "완도 전복|Abalone"
+        "ref": "완도 전복|Abalone Korean seafood"
       },
       {
         "id": "wando-cheongsando",

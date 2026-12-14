@@ -173,3 +173,375 @@ KH|siemreap|바욘|Bayon|Bayon
 KH|phnompenh|왕궁|Royal Palace Phnom Penh|Royal Palace Phnom Penh
 KH|phnompenh|독립기념탑|Independence monument|Independence Monument Phnom Penh
 KH|phnompenh|메콩 강변|riverside|Sisowath Quay
+MN|*|게르|Mongolian ger yurt on steppe|Mongolian ger
+MN|*|초원과 말|horses on Mongolian steppe|Mongolian horses steppe
+MN|*|칭기즈칸 기마상|Genghis Khan equestrian statue|Genghis Khan Equestrian Statue
+MN|*|낙타|Bactrian camels Gobi|Bactrian camel Gobi
+MN|*|호쇼르|khuushuur fried meat pastry|Khuushuur
+MN|*|나담 축제|Naadam festival wrestling|Naadam
+MN|ulaanbaatar|수흐바타르 광장|Sukhbaatar Square government palace|Sükhbaatar Square
+MN|ulaanbaatar|간단 사원|Gandan monastery|Gandan Monastery
+MN|ulaanbaatar|자이산 전망대|Zaisan memorial|Zaisan Memorial
+NP|*|히말라야|Himalaya snow peaks|Annapurna
+NP|*|에베레스트|Mount Everest|Mount Everest
+NP|*|기도 깃발|Tibetan prayer flags|Prayer flags Nepal
+NP|*|모모|momo dumplings|Momo Nepal
+NP|*|스투파|Buddhist stupa eyes|Boudhanath
+NP|*|달밧|dal bhat meal|Dal bhat
+NP|kathmandu|보다나트|Boudhanath stupa|Boudhanath
+NP|kathmandu|스와얌부나트|Swayambhunath|Swayambhunath
+NP|kathmandu|더르바르 광장|Kathmandu Durbar Square|Kathmandu Durbar Square
+KZ|*|바이테렉 타워|Bayterek tower|Bayterek
+KZ|*|톈산 산맥|Tian Shan mountains|Tian Shan Kazakhstan
+KZ|*|차린 협곡|Charyn canyon|Charyn Canyon
+KZ|*|베시바르막|beshbarmak dish|Beshbarmak
+KZ|*|독수리 사냥|Kazakh eagle hunter|Kazakh eagle hunter
+KZ|*|사과|Almaty apples|Malus sieversii
+KZ|almaty|콕토베|Kok Tobe hill|Kok Tobe
+KZ|almaty|빅 알마티 호수|Big Almaty Lake|Big Almaty Lake
+KZ|almaty|젠코프 성당|Zenkov Cathedral|Zenkov Cathedral
+UZ|*|레기스탄|Registan madrasas|Registan
+UZ|*|푸른 돔|blue tiled dome|Gur-e-Amir dome
+UZ|*|플로브|plov rice dish|Plov Uzbekistan
+UZ|*|논 빵|Uzbek non bread|Uzbek non bread
+UZ|*|수자니|suzani embroidery|Suzani
+UZ|*|히바 성벽|Itchan Kala Khiva|Itchan Kala
+UZ|samarkand|레기스탄|Registan|Registan
+UZ|samarkand|구르 에미르|Gur-e-Amir|Gur-e-Amir
+UZ|samarkand|샤히 진다|Shah-i-Zinda|Shah-i-Zinda
+AE|*|부르즈 할리파|Burj Khalifa|Burj Khalifa
+AE|*|사막 사파리|desert dunes|Dubai desert dunes
+AE|*|셰이크 자이드 모스크|Sheikh Zayed Grand Mosque|Sheikh Zayed Grand Mosque
+AE|*|대추야자|dates fruit|Dates UAE
+AE|*|아브라 배|abra boat Dubai Creek|Abra Dubai Creek
+AE|*|부르즈 알 아랍|Burj Al Arab|Burj Al Arab
+AE|dubai|부르즈 할리파|Burj Khalifa|Burj Khalifa
+AE|dubai|두바이 마리나|Dubai Marina|Dubai Marina
+AE|dubai|두바이 프레임|Dubai Frame|Dubai Frame
+AE|abudhabi|셰이크 자이드 모스크|Sheikh Zayed Grand Mosque|Sheikh Zayed Grand Mosque
+AE|abudhabi|루브르 아부다비|Louvre Abu Dhabi dome|Louvre Abu Dhabi
+AE|abudhabi|카스르 알 와탄|Qasr Al Watan|Qasr Al Watan
+QA|*|이슬람 예술 박물관|Museum of Islamic Art Doha|Museum of Islamic Art, Doha
+QA|*|다우 배|dhow boat|Dhow Doha
+QA|*|사막|Qatar desert dunes|Khor Al Adaid
+QA|*|수크 와키프|Souq Waqif|Souq Waqif
+QA|*|카타르 국립박물관|National Museum of Qatar|National Museum of Qatar
+QA|*|매|falcon|Falcon Qatar
+QA|doha|코니시|Doha Corniche skyline|Doha Corniche
+QA|doha|수크 와키프|Souq Waqif|Souq Waqif
+QA|doha|더 펄|The Pearl Qatar|The Pearl-Qatar
+TR|*|열기구|hot air balloons Cappadocia|Cappadocia balloons
+TR|*|아야 소피아|Hagia Sophia|Hagia Sophia
+TR|*|케밥|doner kebab|Döner kebab
+TR|*|터키 차|Turkish tea glass|Turkish tea
+TR|*|파묵칼레|Pamukkale terraces|Pamukkale
+TR|*|로쿰|Turkish delight lokum|Turkish delight
+TR|istanbul|블루 모스크|Sultan Ahmed Mosque|Sultan Ahmed Mosque
+TR|istanbul|갈라타 탑|Galata Tower|Galata Tower
+TR|istanbul|그랜드 바자르|Grand Bazaar Istanbul|Grand Bazaar, Istanbul
+MV|*|수상 빌라|overwater bungalows|Maldives water villa
+MV|*|산호초|coral reef fish|Maldives coral reef
+MV|*|하얀 모래 섬|white sand island|Maldives island aerial
+MV|*|도니 배|dhoni boat|Dhoni
+MV|*|가오리|manta ray|Manta ray Maldives
+MV|*|바다거북|sea turtle|Sea turtle Maldives
+MV|male|말레 시내|Malé city aerial|Malé
+MV|male|이슬람 센터|Islamic Centre Malé|Islamic Centre (Maldives)
+MV|male|어시장|Malé fish market|Malé fish market
+GU|*|투몬 해변|Tumon Bay beach|Tumon Bay
+GU|*|사랑의 절벽|Two Lovers Point|Two Lovers Point
+GU|*|라테 스톤|latte stone|Latte stone
+GU|*|야자수|coconut palm beach|Guam palm beach
+GU|*|켈라구엔|chicken kelaguen|Kelaguen
+GU|*|스페인 광장|Plaza de España Hagåtña|Plaza de España (Hagåtña)
+GU|guam|투몬 해변|Tumon Bay|Tumon Bay
+GU|guam|사랑의 절벽|Two Lovers Point|Two Lovers Point
+GU|guam|리티디안 해변|Ritidian Point beach|Ritidian Point
+MP|*|마나가하 섬|Managaha island|Managaha
+MP|*|새섬|Bird Island Saipan|Bird Island Saipan
+MP|*|그로토|Grotto Saipan|Grotto Saipan
+MP|*|마이크로 비치|Micro Beach|Micro Beach Saipan
+MP|*|만세 절벽|Banzai Cliff|Banzai Cliff
+MP|*|라테 스톤|latte stone|Latte stone
+MP|saipan|마나가하 섬|Managaha island|Managaha
+MP|saipan|새섬|Bird Island|Bird Island Saipan
+MP|saipan|그로토|Grotto|Grotto Saipan
+US|*|자유의 여신상|Statue of Liberty|Statue of Liberty
+US|*|그랜드 캐니언|Grand Canyon|Grand Canyon
+US|*|햄버거|hamburger|Hamburger
+US|*|금문교|Golden Gate Bridge|Golden Gate Bridge
+US|*|옐로 캡|yellow taxi cab|New York taxi
+US|*|러시모어산|Mount Rushmore|Mount Rushmore
+US|honolulu|와이키키|Waikiki beach Diamond Head|Waikiki
+US|honolulu|다이아몬드 헤드|Diamond Head crater|Diamond Head
+US|honolulu|포케|poke bowl|Poke Hawaii
+US|newyork|자유의 여신상|Statue of Liberty|Statue of Liberty
+US|newyork|타임스 스퀘어|Times Square|Times Square
+US|newyork|브루클린 다리|Brooklyn Bridge|Brooklyn Bridge
+US|losangeles|할리우드 사인|Hollywood sign|Hollywood Sign
+US|losangeles|산타모니카 부두|Santa Monica pier|Santa Monica Pier
+US|losangeles|그리피스 천문대|Griffith Observatory|Griffith Observatory
+US|sanfrancisco|금문교|Golden Gate Bridge|Golden Gate Bridge
+US|sanfrancisco|케이블카|San Francisco cable car|San Francisco cable car
+US|sanfrancisco|알카트라즈|Alcatraz island|Alcatraz Island
+US|lasvegas|라스베이거스 스트립|Las Vegas Strip night|Las Vegas Strip
+US|lasvegas|환영 간판|Welcome to Las Vegas sign|Welcome to Fabulous Las Vegas sign
+US|lasvegas|벨라지오 분수|Bellagio fountains|Fountains of Bellagio
+US|seattle|스페이스 니들|Space Needle|Space Needle
+US|seattle|파이크 플레이스 마켓|Pike Place Market sign|Pike Place Market
+US|seattle|레이니어산|Mount Rainier|Mount Rainier
+US|chicago|클라우드 게이트|Cloud Gate bean|Cloud Gate
+US|chicago|시카고 강 마천루|Chicago river skyline|Chicago River skyline
+US|chicago|딥디시 피자|deep dish pizza|Chicago-style pizza
+US|washington|국회의사당|United States Capitol|United States Capitol
+US|washington|링컨 기념관|Lincoln Memorial|Lincoln Memorial
+US|washington|워싱턴 기념탑|Washington Monument|Washington Monument
+US|boston|하버드 대학교|Harvard University|Harvard Yard
+US|boston|프리덤 트레일|Faneuil Hall|Faneuil Hall
+US|boston|랍스터 롤|lobster roll|Lobster roll
+AU|*|오페라 하우스|Sydney Opera House|Sydney Opera House
+AU|*|캥거루|kangaroo|Kangaroo
+AU|*|코알라|koala|Koala
+AU|*|울루루|Uluru|Uluru
+AU|*|그레이트 배리어 리프|Great Barrier Reef|Great Barrier Reef
+AU|*|미트 파이|Australian meat pie|Meat pie Australia
+AU|sydney|오페라 하우스|Sydney Opera House|Sydney Opera House
+AU|sydney|하버 브리지|Sydney Harbour Bridge|Sydney Harbour Bridge
+AU|sydney|본다이 비치|Bondi Beach|Bondi Beach
+AU|melbourne|플린더스 스트리트 역|Flinders Street station|Flinders Street railway station
+AU|melbourne|트램|Melbourne tram|Melbourne tram
+AU|melbourne|그레이트 오션 로드|Twelve Apostles|Twelve Apostles
+AU|brisbane|스토리 브리지|Story Bridge|Story Bridge
+AU|brisbane|사우스 뱅크|South Bank Brisbane|South Bank Parklands
+AU|brisbane|론 파인 코알라 보호구역|koala sanctuary|Lone Pine Koala Sanctuary
+AU|goldcoast|서퍼스 파라다이스|Surfers Paradise beach|Surfers Paradise
+AU|goldcoast|서핑|surfing waves|Gold Coast surfing
+AU|goldcoast|스카이포인트|Q1 tower|Q1 (building)
+AU|cairns|그레이트 배리어 리프|Great Barrier Reef|Great Barrier Reef
+AU|cairns|데인트리 열대우림|Daintree rainforest|Daintree Rainforest
+AU|cairns|쿠란다|Kuranda railway|Kuranda Scenic Railway
+AU|perth|킹스 파크|Kings Park Perth|Kings Park, Perth
+AU|perth|쿼카|quokka|Quokka
+AU|perth|피너클스|Pinnacles desert|Pinnacles Desert
+NZ|*|밀퍼드 사운드|Milford Sound|Milford Sound
+NZ|*|양|sheep on hills|Sheep New Zealand
+NZ|*|키위새|kiwi bird|Kiwi (bird)
+NZ|*|마오리 조각|Maori carving|Māori carving
+NZ|*|키위 과일|kiwifruit|Kiwifruit
+NZ|*|서던 알프스|Southern Alps Mount Cook|Aoraki / Mount Cook
+NZ|auckland|스카이 타워|Sky Tower Auckland|Sky Tower (Auckland)
+NZ|auckland|요트 항구|Auckland harbour sailboats|Viaduct Harbour
+NZ|auckland|마운트 이든|Mount Eden crater|Maungawhau / Mount Eden
+NZ|queenstown|와카티푸 호수|Lake Wakatipu|Lake Wakatipu
+NZ|queenstown|번지점프|Kawarau bridge bungy|Kawarau Gorge Suspension Bridge
+NZ|queenstown|리마커블스|The Remarkables|The Remarkables
+NZ|christchurch|에이번강 펀팅|punting on Avon river|Avon River Christchurch
+NZ|christchurch|트램|Christchurch tram|Christchurch tramway
+NZ|christchurch|테카포 호수|Lake Tekapo church|Church of the Good Shepherd Tekapo
+FJ|*|야자수 해변|palm beach|Fiji beach
+FJ|*|산호초|coral reef|Fiji coral reef
+FJ|*|카바|kava bowl|Kava Fiji
+FJ|*|부레|Fijian bure hut|Bure Fiji
+FJ|*|마마누카 섬|Mamanuca islands|Mamanuca Islands
+FJ|*|불라 셔츠|bula shirt pattern|Masi cloth
+FJ|nadi|스리 시바 수브라마니야 사원|Sri Siva Subramaniya temple|Sri Siva Subramaniya Temple
+FJ|nadi|잠자는 거인의 정원|orchid garden|Garden of the Sleeping Giant
+FJ|nadi|데나라우 항구|Denarau marina|Denarau
+CA|*|단풍잎|red maple leaf|Maple leaf
+CA|*|나이아가라 폭포|Niagara Falls|Niagara Falls
+CA|*|메이플 시럽|maple syrup|Maple syrup
+CA|*|로키산맥|Moraine Lake Rockies|Moraine Lake
+CA|*|푸틴|poutine|Poutine
+CA|*|무스|moose|Moose
+CA|vancouver|스탠리 파크|Stanley Park seawall|Stanley Park
+CA|vancouver|캐필라노 현수교|Capilano suspension bridge|Capilano Suspension Bridge
+CA|vancouver|개스타운 증기 시계|Gastown steam clock|Gastown steam clock
+CA|toronto|CN 타워|CN Tower|CN Tower
+CA|toronto|나이아가라 폭포|Niagara Falls|Horseshoe Falls
+CA|toronto|카사 로마|Casa Loma|Casa Loma
+MX|*|치첸 이트사|Chichen Itza pyramid|Chichen Itza
+MX|*|타코|tacos|Tacos al pastor
+MX|*|솜브레로|sombrero|Sombrero
+MX|*|테킬라|tequila agave|Blue agave
+MX|*|세노테|cenote|Cenote Ik Kil
+MX|*|해골 장식|calavera Day of the Dead|Calavera
+MX|cancun|카리브 해변|Caribbean beach Cancun|Cancún beach
+MX|cancun|툴룸 유적|Tulum ruins sea|Tulum
+MX|cancun|이슬라 무헤레스|Isla Mujeres|Isla Mujeres
+FR|*|에펠탑|Eiffel Tower|Eiffel Tower
+FR|*|크루아상|croissant|Croissant
+FR|*|와인|red wine vineyard|Bordeaux vineyard
+FR|*|몽생미셸|Mont Saint-Michel|Mont-Saint-Michel
+FR|*|라벤더 밭|lavender fields Provence|Lavender Provence
+FR|*|마카롱|macarons|Macaron
+FR|paris|에펠탑|Eiffel Tower|Eiffel Tower
+FR|paris|루브르 피라미드|Louvre pyramid|Louvre Pyramid
+FR|paris|개선문|Arc de Triomphe|Arc de Triomphe
+FR|nice|프롬나드 데 장글레|Promenade des Anglais|Promenade des Anglais
+FR|nice|니스 구시가지|Vieux Nice|Vieux Nice
+FR|nice|에즈 마을|Èze village|Èze
+GB|*|빅벤|Big Ben|Elizabeth Tower
+GB|*|빨간 이층 버스|red double-decker bus|London double-decker bus
+GB|*|피시 앤 칩스|fish and chips|Fish and chips
+GB|*|스톤헨지|Stonehenge|Stonehenge
+GB|*|애프터눈 티|afternoon tea scones|Afternoon tea
+GB|*|빨간 전화부스|red telephone box|Red telephone box
+GB|london|타워 브리지|Tower Bridge|Tower Bridge
+GB|london|버킹엄 궁전|Buckingham Palace|Buckingham Palace
+GB|london|런던 아이|London Eye|London Eye
+GB|edinburgh|에든버러 성|Edinburgh Castle|Edinburgh Castle
+GB|edinburgh|백파이프|bagpiper|Bagpipes Edinburgh
+GB|edinburgh|로열 마일|Royal Mile|Royal Mile
+IT|*|콜로세움|Colosseum|Colosseum
+IT|*|피자|Neapolitan pizza|Pizza Margherita
+IT|*|젤라토|gelato|Gelato
+IT|*|피사의 사탑|Leaning Tower of Pisa|Leaning Tower of Pisa
+IT|*|파스타|spaghetti pasta|Spaghetti
+IT|*|에스프레소|espresso|Espresso
+IT|rome|콜로세움|Colosseum|Colosseum
+IT|rome|트레비 분수|Trevi Fountain|Trevi Fountain
+IT|rome|성 베드로 대성당|St. Peter's Basilica|St. Peter's Basilica
+IT|florence|두오모|Florence Cathedral dome|Florence Cathedral
+IT|florence|베키오 다리|Ponte Vecchio|Ponte Vecchio
+IT|florence|티본 스테이크|bistecca alla fiorentina|Bistecca alla fiorentina
+IT|venice|곤돌라|gondola|Gondola Venice
+IT|venice|리알토 다리|Rialto Bridge|Rialto Bridge
+IT|venice|산 마르코 광장|St Mark's Square|Piazza San Marco
+IT|milan|밀라노 대성당|Milan Cathedral|Milan Cathedral
+IT|milan|갤러리아|Galleria Vittorio Emanuele II|Galleria Vittorio Emanuele II
+IT|milan|스포르체스코 성|Sforza Castle|Castello Sforzesco
+ES|*|사그라다 파밀리아|Sagrada Familia|Sagrada Família
+ES|*|파에야|paella|Paella
+ES|*|플라멩코|flamenco dancer|Flamenco
+ES|*|하몬|jamón|Jamón ibérico
+ES|*|알람브라|Alhambra|Alhambra
+ES|*|추로스|churros chocolate|Churros
+ES|barcelona|사그라다 파밀리아|Sagrada Familia|Sagrada Família
+ES|barcelona|구엘 공원|Park Güell mosaic|Park Güell
+ES|barcelona|카사 바트요|Casa Batlló|Casa Batlló
+ES|madrid|마드리드 왕궁|Royal Palace of Madrid|Royal Palace of Madrid
+ES|madrid|마요르 광장|Plaza Mayor Madrid|Plaza Mayor, Madrid
+ES|madrid|프라도 미술관|Prado Museum|Museo del Prado
+ES|seville|스페인 광장|Plaza de España Seville|Plaza de España, Seville
+ES|seville|세비야 대성당|Seville Cathedral Giralda|Giralda
+ES|seville|메트로폴 파라솔|Metropol Parasol|Metropol Parasol
+PT|*|에그타르트|pastel de nata|Pastel de nata
+PT|*|아줄레주|azulejo tiles|Azulejo
+PT|*|노란 트램|Lisbon yellow tram|Lisbon tram 28
+PT|*|포트 와인|port wine|Port wine
+PT|*|정어리|grilled sardines|Grilled sardines Portugal
+PT|*|벨렝 탑|Belém Tower|Belém Tower
+PT|lisbon|벨렝 탑|Belém Tower|Belém Tower
+PT|lisbon|제로니무스 수도원|Jerónimos Monastery|Jerónimos Monastery
+PT|lisbon|28번 트램|tram 28|Lisbon tram 28
+PT|porto|동 루이스 1세 다리|Dom Luís I Bridge|Dom Luís I Bridge
+PT|porto|히베이라|Ribeira Porto|Ribeira (Porto)
+PT|porto|렐루 서점|Livraria Lello|Livraria Lello
+CZ|*|프라하 성|Prague Castle|Prague Castle
+CZ|*|맥주|Czech beer|Pilsner Urquell
+CZ|*|천문 시계|Prague astronomical clock|Prague astronomical clock
+CZ|*|체스키크룸로프|Český Krumlov|Český Krumlov
+CZ|*|마리오네트|marionette puppet|Czech marionette
+CZ|*|트르들로|trdelník|Trdelník
+CZ|prague|카를교|Charles Bridge|Charles Bridge
+CZ|prague|천문 시계|astronomical clock|Prague astronomical clock
+CZ|prague|프라하 성|Prague Castle|Prague Castle
+AT|*|쇤브룬 궁전|Schönbrunn Palace|Schönbrunn Palace
+AT|*|자허토르테|Sachertorte|Sachertorte
+AT|*|할슈타트|Hallstatt|Hallstatt
+AT|*|비너 슈니첼|Wiener schnitzel|Wiener schnitzel
+AT|*|알프스|Austrian Alps|Grossglockner
+AT|*|오페라 하우스|Vienna State Opera|Vienna State Opera
+AT|vienna|성 슈테판 대성당|St. Stephen's Cathedral|St. Stephen's Cathedral, Vienna
+AT|vienna|쇤브룬 궁전|Schönbrunn Palace|Schönbrunn Palace
+AT|vienna|벨베데레 궁전|Belvedere Palace|Belvedere, Vienna
+AT|salzburg|호엔잘츠부르크 성|Hohensalzburg Fortress|Hohensalzburg Fortress
+AT|salzburg|미라벨 정원|Mirabell Gardens|Mirabell Palace
+AT|salzburg|모차르트 생가|Mozart's birthplace|Mozart's birthplace
+HU|*|국회의사당|Hungarian Parliament Building|Hungarian Parliament Building
+HU|*|굴라시|goulash|Goulash
+HU|*|파프리카|paprika peppers|Paprika Hungary
+HU|*|온천|Széchenyi thermal bath|Széchenyi thermal bath
+HU|*|세체니 다리|Chain Bridge|Széchenyi Chain Bridge
+HU|*|토카이 와인|Tokaji wine|Tokaji
+HU|budapest|국회의사당|Parliament at night|Hungarian Parliament Building
+HU|budapest|어부의 요새|Fisherman's Bastion|Fisherman's Bastion
+HU|budapest|세체니 온천|Széchenyi bath|Széchenyi thermal bath
+DE|*|노이슈반슈타인 성|Neuschwanstein Castle|Neuschwanstein Castle
+DE|*|맥주|German beer stein|Maß beer
+DE|*|프레첼|pretzel|Pretzel
+DE|*|소시지|bratwurst|Bratwurst
+DE|*|브란덴부르크 문|Brandenburg Gate|Brandenburg Gate
+DE|*|크리스마스 마켓|Christmas market|Christmas market Germany
+DE|munich|마리엔 광장|Marienplatz town hall|Marienplatz
+DE|munich|옥토버페스트|Oktoberfest tents|Oktoberfest
+DE|munich|노이슈반슈타인 성|Neuschwanstein Castle|Neuschwanstein Castle
+DE|frankfurt|뢰머 광장|Römerberg|Römerberg
+DE|frankfurt|스카이라인|Frankfurt skyline|Frankfurt skyline
+DE|frankfurt|하이델베르크 성|Heidelberg Castle|Heidelberg Castle
+DE|berlin|브란덴부르크 문|Brandenburg Gate|Brandenburg Gate
+DE|berlin|베를린 장벽|East Side Gallery|East Side Gallery
+DE|berlin|베를린 대성당|Berlin Cathedral|Berlin Cathedral
+CH|*|마터호른|Matterhorn|Matterhorn
+CH|*|퐁뒤|cheese fondue|Fondue
+CH|*|초콜릿|Swiss chocolate|Swiss chocolate
+CH|*|시계|Swiss watch|Swiss watch
+CH|*|산악 열차|Glacier Express train|Glacier Express
+CH|*|융프라우|Jungfrau|Jungfrau
+CH|zurich|그로스뮌스터|Grossmünster|Grossmünster
+CH|zurich|취리히 호수|Lake Zurich|Lake Zurich
+CH|zurich|반호프 거리|Bahnhofstrasse|Bahnhofstrasse
+CH|interlaken|융프라우요흐|Jungfraujoch|Jungfraujoch
+CH|interlaken|패러글라이딩|paragliding Interlaken|Paragliding Interlaken
+CH|interlaken|브리엔츠 호수|Lake Brienz|Lake Brienz
+NL|*|풍차|windmills Kinderdijk|Kinderdijk
+NL|*|튤립|tulip fields|Tulip fields Netherlands
+NL|*|나막신|wooden clogs|Clogs Netherlands
+NL|*|치즈|Gouda cheese|Gouda cheese
+NL|*|자전거|bicycles canal|Bicycles Amsterdam
+NL|*|스트룹와플|stroopwafel|Stroopwafel
+NL|amsterdam|운하|Amsterdam canal houses|Amsterdam canal
+NL|amsterdam|국립 미술관|Rijksmuseum|Rijksmuseum
+NL|amsterdam|잔세스칸스|Zaanse Schans windmills|Zaanse Schans
+DK|*|니하운|Nyhavn colorful houses|Nyhavn
+DK|*|인어공주 동상|Little Mermaid statue|The Little Mermaid (statue)
+DK|*|레고|LEGO bricks|Lego bricks
+DK|*|데니시 페이스트리|Danish pastry|Danish pastry
+DK|*|오픈 샌드위치|smørrebrød|Smørrebrød
+DK|*|크론보르 성|Kronborg Castle|Kronborg
+DK|copenhagen|니하운|Nyhavn|Nyhavn
+DK|copenhagen|티볼리 공원|Tivoli Gardens|Tivoli Gardens
+DK|copenhagen|인어공주 동상|Little Mermaid|The Little Mermaid (statue)
+IS|*|오로라|aurora borealis Iceland|Aurora Iceland
+IS|*|블루 라군|Blue Lagoon|Blue Lagoon (geothermal spa)
+IS|*|굴포스 폭포|Gullfoss waterfall|Gullfoss
+IS|*|게이시르|Strokkur geyser|Strokkur
+IS|*|퍼핀|Atlantic puffin|Atlantic puffin
+IS|*|아이슬란드 말|Icelandic horse|Icelandic horse
+IS|reykjavik|할그림스키르캬|Hallgrímskirkja|Hallgrímskirkja
+IS|reykjavik|하르파|Harpa concert hall|Harpa (concert hall)
+IS|reykjavik|선 보야저|Sun Voyager sculpture|Sun Voyager
+GR|*|파르테논 신전|Parthenon|Parthenon
+GR|*|흰 집과 파란 지붕|Santorini white houses blue domes|Oia Santorini
+GR|*|올리브|olives|Olives Greece
+GR|*|기로스|gyros pita|Gyros
+GR|*|그리스 샐러드|Greek salad feta|Greek salad
+GR|*|메테오라|Meteora monasteries|Meteora
+GR|athens|파르테논 신전|Parthenon|Parthenon
+GR|athens|근위병 교대식|Evzones guard|Evzones
+GR|athens|플라카 거리|Plaka|Plaka
+GR|santorini|이아 마을|Oia village sunset|Oia
+GR|santorini|파란 돔 교회|blue dome church|Santorini blue dome
+GR|santorini|피라 절벽|Fira caldera|Fira
+HR|*|두브로브니크 성벽|Dubrovnik city walls|Walls of Dubrovnik
+HR|*|플리트비체 호수|Plitvice Lakes|Plitvice Lakes National Park
+HR|*|아드리아해|Adriatic coast|Adriatic Sea Croatia
+HR|*|넥타이|necktie cravat|Cravat
+HR|*|해산물|grilled seafood|Croatian seafood
+HR|*|빨간 지붕|red roofs old town|Dubrovnik red roofs
+HR|dubrovnik|성벽|city walls|Walls of Dubrovnik
+HR|dubrovnik|스트라둔 거리|Stradun|Stradun (street)
+HR|dubrovnik|스르지산 케이블카|Dubrovnik cable car|Dubrovnik Cable Car
+HR|split|디오클레티아누스 궁전|Diocletian's Palace|Diocletian's Palace
+HR|split|리바 해안길|Riva promenade|Riva (Split)
+HR|split|흐바르 섬|Hvar town|Hvar

@@ -14,7 +14,7 @@
         "name": "망고",
         "subject": "Philippine mango",
         "style": "photo",
-        "ref": "망고|Carabao mango"
+        "ref": "망고|Philippine mango fruit"
       },
       {
         "id": "ph-2",
@@ -113,7 +113,7 @@
         "name": "골프장",
         "subject": "golf course",
         "style": "photo",
-        "ref": "클락 골프장|Clark golf"
+        "ref": "클락 골프장|Golf course green Philippines"
       }
     ],
     "boracay": [
@@ -168,7 +168,7 @@
         "name": "빅 라군",
         "subject": "Big lagoon kayaks",
         "style": "photo",
-        "ref": "엘니도 빅 라군|Big Lagoon El Nido"
+        "ref": "엘니도 빅 라군|Big Lagoon El Nido limestone"
       },
       {
         "id": "elnido-1",

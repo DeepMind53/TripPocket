@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "MV",
+    "items": [
+      {
+        "id": "mv-0",
+        "name": "수상 빌라",
+        "subject": "overwater bungalows",
+        "style": "photo",
+        "ref": "수상 빌라|Maldives water villa"
+      },
+      {
+        "id": "mv-1",
+        "name": "산호초",
+        "subject": "coral reef fish",
+        "style": "photo",
+        "ref": "산호초|Maldives coral reef"
+      },
+      {
+        "id": "mv-2",
+        "name": "하얀 모래 섬",
+        "subject": "white sand island",
+        "style": "photo",
+        "ref": "하얀 모래 섬|Maldives island aerial"
+      },
+      {
+        "id": "mv-3",
+        "name": "도니 배",
+        "subject": "dhoni boat",
+        "style": "photo",
+        "ref": "도니 배|Dhoni"
+      },
+      {
+        "id": "mv-4",
+        "name": "가오리",
+        "subject": "manta ray",
+        "style": "photo",
+        "ref": "가오리|Manta ray Maldives"
+      },
+      {
+        "id": "mv-5",
+        "name": "바다거북",
+        "subject": "sea turtle",
+        "style": "photo",
+        "ref": "바다거북|Sea turtle Maldives"
+      }
+    ]
+  },
+  "cities": {
+    "male": [
+      {
+        "id": "male-0",
+        "name": "말레 시내",
+        "subject": "Malé city aerial",
+        "style": "photo",
+        "ref": "몰디브 말레 시내|Malé"
+      },
+      {
+        "id": "male-1",
+        "name": "이슬람 센터",
+        "subject": "Islamic Centre Malé",
+        "style": "photo",
+        "ref": "몰디브 이슬람 센터|Islamic Centre (Maldives)"
+      },
+      {
+        "id": "male-2",
+        "name": "어시장",
+        "subject": "Malé fish market",
+        "style": "photo",
+        "ref": "몰디브 어시장|Malé fish market"
+      }
+    ]
+  }
+}

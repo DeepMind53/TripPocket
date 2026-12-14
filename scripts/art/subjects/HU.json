@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "HU",
+    "items": [
+      {
+        "id": "hu-0",
+        "name": "국회의사당",
+        "subject": "Hungarian Parliament Building",
+        "style": "photo",
+        "ref": "국회의사당|Hungarian Parliament Building"
+      },
+      {
+        "id": "hu-1",
+        "name": "굴라시",
+        "subject": "goulash",
+        "style": "photo",
+        "ref": "굴라시|Goulash"
+      },
+      {
+        "id": "hu-2",
+        "name": "파프리카",
+        "subject": "paprika peppers",
+        "style": "photo",
+        "ref": "파프리카|Paprika Hungary"
+      },
+      {
+        "id": "hu-3",
+        "name": "온천",
+        "subject": "Széchenyi thermal bath",
+        "style": "photo",
+        "ref": "온천|Széchenyi thermal bath"
+      },
+      {
+        "id": "hu-4",
+        "name": "세체니 다리",
+        "subject": "Chain Bridge",
+        "style": "photo",
+        "ref": "세체니 다리|Széchenyi Chain Bridge"
+      },
+      {
+        "id": "hu-5",
+        "name": "토카이 와인",
+        "subject": "Tokaji wine",
+        "style": "photo",
+        "ref": "토카이 와인|Tokaji"
+      }
+    ]
+  },
+  "cities": {
+    "budapest": [
+      {
+        "id": "budapest-0",
+        "name": "국회의사당",
+        "subject": "Parliament at night",
+        "style": "photo",
+        "ref": "부다페스트 국회의사당|Hungarian Parliament Building"
+      },
+      {
+        "id": "budapest-1",
+        "name": "어부의 요새",
+        "subject": "Fisherman's Bastion",
+        "style": "photo",
+        "ref": "부다페스트 어부의 요새|Fisherman's Bastion"
+      },
+      {
+        "id": "budapest-2",
+        "name": "세체니 온천",
+        "subject": "Széchenyi bath",
+        "style": "photo",
+        "ref": "부다페스트 세체니 온천|Széchenyi thermal bath"
+      }
+    ]
+  }
+}

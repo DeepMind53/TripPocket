@@ -1,0 +1,74 @@
+{
+  "country": {
+    "cc": "MN",
+    "items": [
+      {
+        "id": "mn-0",
+        "name": "게르",
+        "subject": "Mongolian ger yurt on steppe",
+        "style": "photo",
+        "ref": "게르|Mongolian ger"
+      },
+      {
+        "id": "mn-1",
+        "name": "초원과 말",
+        "subject": "horses on Mongolian steppe",
+        "style": "photo",
+        "ref": "초원과 말|Mongolian horses steppe"
+      },
+      {
+        "id": "mn-2",
+        "name": "칭기즈칸 기마상",
+        "subject": "Genghis Khan equestrian statue",
+        "style": "photo",
+        "ref": "칭기즈칸 기마상|Genghis Khan Equestrian Statue"
+      },
+      {
+        "id": "mn-3",
+        "name": "낙타",
+        "subject": "Bactrian camels Gobi",
+        "style": "photo",
+        "ref": "낙타|Bactrian camel Gobi"
+      },
+      {
+        "id": "mn-4",
+        "name": "호쇼르",
+        "subject": "khuushuur fried meat pastry",
+        "style": "photo",
+        "ref": "호쇼르|Khuushuur"
+      },
+      {
+        "id": "mn-5",
+        "name": "나담 축제",
+        "subject": "Naadam festival wrestling",
+        "style": "photo",
+        "ref": "나담 축제|Naadam"
+      }
+    ]
+  },
+  "cities": {
+    "ulaanbaatar": [
+      {
+        "id": "ulaanbaatar-0",
+        "name": "수흐바타르 광장",
+        "subject": "Sukhbaatar Square government palace",
+        "style": "photo",
+        "ref": "울란바토르 수흐바타르 광장|Sükhbaatar Square"
+      },
+      {
+        "id": "ulaanbaatar-1",
+        "name": "간단 사원",
+        "subject": "Gandan monastery",
+        "style": "photo",
+        "ref": "울란바토르 간단 사원|Gandan Monastery"
+      },
+      {
+        "id": "ulaanbaatar-2",
+        "name": "자이산 전망대",
+        "subject": "Zaisan memorial",
+        "style": "photo",
+        "ref": "울란바토르 자이산 전망대|Zaisan Memorial"
+      }
+    ]
+  }
+}
