@@ -9,6 +9,8 @@ import {
   type Season,
   type Sky,
 } from '../../domain/weatherBackdrop';
+import { createCitySky } from './skyCity';
+import { createSky, type SkyColors, type SkyLayer } from './skyExtras';
 
 /**
  * 날씨 배경 그림판 (실험실 weatherBackdrop, 2026-12-13 사용자 요청) — 라이브러리 없이 canvas 2D만.
@@ -31,6 +33,8 @@ export interface WeatherScene {
   uv: boolean;
   dust: boolean;
   rain: RainKind;
+  /** 밤하늘·나라·도시 요소 (2026-12-15) — 없으면 예전처럼 해만 */
+  layer?: SkyLayer | undefined;
 }
 
 export interface WeatherColors {
@@ -168,6 +172,7 @@ export function startWeather(
   canvas: HTMLCanvasElement,
   scene: WeatherScene,
   colors: WeatherColors,
+  skyColors: SkyColors,
   floorOf: () => number,
   reduced: boolean,
 ): WeatherHandle {
@@ -327,7 +332,16 @@ export function startWeather(
   let nextBirds = rand(3, 8);
   let weed: { x: number; rot: number } | null = null;
   let nextWeed = rand(4, 10);
-  const showSun = sky === 'clear' || sky === 'partly' || scene.uv;
+  const night = scene.layer?.night ?? false;
+  // 밤엔 해 대신 달 (skyExtras)
+  const showSun = !night && (sky === 'clear' || sky === 'partly' || scene.uv);
+  const dims = { w: () => w, h: () => h, floor: () => floor };
+  const layers = scene.layer
+    ? [
+        createSky(c, scene.layer, skyColors, dims),
+        createCitySky(c, scene.layer.extras, skyColors, dims, night),
+      ]
+    : [];
   let sunSpin = 0;
   let nextBolt = rand(3, 7);
   let bolt: { pts: Pt[]; branch: Pt[]; t: number } | null = null;
@@ -540,8 +554,9 @@ export function startWeather(
           r: rand(1.5, 3),
         });
     }
-    // 맑은 날 새 떼
-    if (sky === 'clear' || sky === 'partly') {
+    for (const l of layers) l.step(dt, t);
+    // 맑은 날 새 떼 (밤엔 없음)
+    if (!night && (sky === 'clear' || sky === 'partly')) {
       nextBirds -= dt;
       if (nextBirds <= 0 && birds.length === 0) {
         birds.push({
@@ -578,6 +593,7 @@ export function startWeather(
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.restore();
     const t = performance.now() / 1000;
+    for (const l of layers) l.back(t);
     if (bands.length) drawFog();
     if (showSun) drawSun(t);
     for (const b of birds) drawBirds(b, t);
@@ -596,6 +612,7 @@ export function startWeather(
     for (const l of leaves) drawLeaf(l);
     for (const o of things) drawThing(o);
     if (scene.dust) drawDust();
+    for (const l of layers) l.front(t);
   }
 
   function drawFog() {
@@ -1252,6 +1269,8 @@ export function startWeather(
       bolt = makeBolt(x);
       return true;
     }
+    // 달·꽃잎·등불·불꽃 …
+    for (const l of layers) if (l.tap(x, y)) return true;
     return false;
   }
 

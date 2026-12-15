@@ -2,9 +2,12 @@ import { todayIn } from '@trippocket/shared';
 import { CITIES } from '../../data/cities';
 import { useTrips } from '../../data/hooks';
 import { citiesOfTrip } from '../../domain/cityEvents';
+import { isNightAt, moonAt, rainedWithin, skyExtras } from '../../domain/skyScene';
+import { sunTimes } from '../../domain/sun';
 import { backdropLook, nearestTrip, weatherAt } from '../../domain/weatherBackdrop';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { useWeatherDays } from './useTripWeather';
+import type { SkyLayer } from './skyExtras';
 import { WeatherCanvas } from './WeatherCanvas';
 
 /**
@@ -20,7 +23,8 @@ export default function WeatherBackdropLayers() {
   const date = trip ? todayIn(trip.timezone) : null;
   // 좌표가 없는 여행지(직접 적은 이름 등)는 여행 도시 목록에서 같은 이름의 도시 좌표로
   const own = trip?.destinations.find((d) => d.coords)?.coords;
-  const city = !own && trip ? citiesOfTrip(trip.destinations, CITIES)[0] : undefined;
+  // 도시 id는 도시별 배경(citySky)에도 쓴다
+  const city = trip ? citiesOfTrip(trip.destinations, CITIES)[0] : undefined;
   const coords = own ?? (city ? { lat: city.lat, lng: city.lng } : undefined);
   const days = useWeatherDays(
     date ? coords : undefined,
@@ -28,10 +32,44 @@ export default function WeatherBackdropLayers() {
     date ? [date] : [],
     true,
   );
-  const hour = Number((trip ? timeIn(trip.timezone, now) : null)?.slice(0, 2) ?? now.getHours());
-  const day = weatherAt(date ? days[date] : undefined, hour);
+  const hm =
+    (trip ? timeIn(trip.timezone, now) : null) ??
+    `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const hour = Number(hm.slice(0, 2));
+  const today = date ? days[date] : undefined;
+  const day = weatherAt(today, hour);
   const look = backdropLook(day, day?.air, date ?? undefined, coords?.lat);
-  if (!look) return null;
+  if (!look || !trip || !date) return null;
+  // 밤하늘·나라·도시 요소 (2026-12-15 사용자 요청)
+  const lat = coords?.lat ?? 37;
+  const sun = coords ? sunTimes(date, coords, trip.timezone) : null;
+  const night = isNightAt(hm, sun, Number(date.slice(5, 7)), lat);
+  const wet = ['drizzle', 'rain', 'sleet', 'snow', 'storm'].includes(look.sky);
+  const clearSky = look.sky === 'clear' || look.sky === 'partly';
+  const moon = moonAt(now.getTime());
+  const layer: SkyLayer = {
+    night,
+    moon: night && !wet ? moon : null,
+    moonDim: look.sky === 'cloud',
+    moonHalo: look.sky === 'fog',
+    southern: lat < 0,
+    stars: night && clearSky,
+    extras: skyExtras({
+      country: trip.destinations.find((d) => d.countryCode)?.countryCode ?? city?.cc,
+      city: city?.id,
+      date,
+      lat,
+      night,
+      moon,
+      clearSky,
+      wet,
+      temp: today?.hours?.temp[hour],
+      rainedRecently: rainedWithin(today?.hours?.code, hour),
+      now: hm,
+      sun,
+      tripEdge: date === trip.startDate || date === trip.endDate,
+    }),
+  };
   const names = [
     look.sky,
     ...(look.wind ? ['wind'] : []),
@@ -45,7 +83,7 @@ export default function WeatherBackdropLayers() {
       data-weather={names.join(' ')}
       className="pointer-events-none fixed inset-0 z-[-10] overflow-hidden"
     >
-      <WeatherCanvas scene={look} />
+      <WeatherCanvas scene={{ ...look, layer }} />
     </div>
   );
 }
