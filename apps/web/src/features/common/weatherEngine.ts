@@ -10,6 +10,8 @@ import {
   type Sky,
 } from '../../domain/weatherBackdrop';
 import { createCitySky } from './skyCity';
+import { createLandmark } from './skyLandmarks';
+import { createSkyMore } from './skyMore';
 import { createSky, type SkyColors, type SkyLayer } from './skyExtras';
 
 /**
@@ -345,6 +347,10 @@ export function startWeather(
   const dims = { w: () => w, h: () => h, floor: () => floor };
   const layers = scene.layer
     ? [
+        ...(scene.layer.extras.landmark
+          ? [createLandmark(c, scene.layer.extras.landmark, skyColors, dims, night)]
+          : []),
+        createSkyMore(c, scene.layer.extras, skyColors, dims),
         createSky(c, scene.layer, skyColors, dims),
         createCitySky(c, scene.layer.extras, skyColors, dims, night),
       ]

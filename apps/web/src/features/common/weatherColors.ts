@@ -31,7 +31,8 @@ const TOKENS: Record<keyof WeatherColors, string> = {
 const SKY: Record<Exclude<keyof SkyColors, 'rainbow'>, string> = {
   moon: 'color-mix(in srgb, var(--tp-warning) 30%, var(--tp-surface))',
   moonShade: 'color-mix(in srgb, var(--tp-fg-muted) 70%, var(--tp-surface))',
-  star: 'color-mix(in srgb, var(--tp-warning) 20%, var(--tp-surface))',
+  // 밝은 화면에서도 보이게 (2026-12-16): 노랑 + 흐린 글자색
+  star: 'color-mix(in srgb, var(--tp-warning) 60%, var(--tp-fg-muted))',
   aurora: 'color-mix(in srgb, var(--tp-success) 70%, var(--tp-mint))',
   auroraAlt: 'color-mix(in srgb, var(--tp-primary) 55%, var(--tp-danger))',
   lantern: 'color-mix(in srgb, var(--tp-warning) 85%, var(--tp-danger))',

@@ -3,6 +3,7 @@
  * 날씨 변화 연출. 모두 기기 안 계산 (외부 요청 없음) — 순수 함수. 그리기는 features/common/skyExtras.ts
  */
 import { citySky } from './citySky';
+import type { Sky } from './weatherBackdrop';
 
 const SYNODIC = 29.530588853;
 /** 2000-01-06 18:14 UTC 신월 */
@@ -53,7 +54,25 @@ export function isNightAt(
 }
 
 /** 떨어지는 꽃: 벚꽃·매화·튤립(네덜란드)·자카란다(호주·리스본, 보라)·금잔화(멕시코 망자의 날) */
-export type Blossom = 'sakura' | 'plum' | 'tulip' | 'jacaranda' | 'marigold' | 'canola';
+export type Blossom =
+  | 'sakura'
+  | 'plum'
+  | 'tulip'
+  | 'jacaranda'
+  | 'marigold'
+  | 'canola'
+  /** 수국 (일본 6~7월 · 제주 6~7월) */
+  | 'hydrangea'
+  /** 라벤더 (삿포로·후라노 7월) */
+  | 'lavender'
+  /** 은행잎 (한국 10월 말~11월 중순, 단풍과 섞임) */
+  | 'ginkgo'
+  /** 동백 (남해안·제주 12~3월, 눈 오는 날에도) */
+  | 'camellia'
+  /** 코스모스 (한국 9월 중순~10월 중순) */
+  | 'cosmos'
+  /** 철쭉 (한국 벚꽃 뒤 4월 말~5월 초) */
+  | 'azalea';
 export type Festival =
   /** 한국 추석·정월대보름: 크고 밝은 보름달, 토끼가 늘 방아를 찧는다 */
   | 'harvestMoon'
@@ -78,7 +97,31 @@ export type Festival =
   /** 삿포로 눈 축제 · 하얼빈 빙등제: 바닥에 빛나는 얼음 조각 */
   | 'iceLights'
   /** 연등(석가탄신일 앞) · 서울 빛초롱 · 호이안 거리: 색색 종이 등 줄 */
-  | 'paperLantern';
+  | 'paperLantern'
+  /** 칠석(한국·중화권 음력 7/7) · 다나바타(일본 7/7) 밤: 소원 종이 대나무, 견우·직녀 별과 까치 다리 */
+  | 'tanabata'
+  /** 설날·정월대보름 낮 (한국): 연날리기 */
+  | 'kites';
+
+/** 도시 상징 실루엣 (한국·일본·대만·중국 큰 도시, 2026-12-16 사용자 요청) */
+export type Landmark =
+  | 'namsan'
+  | 'gwangan'
+  | 'cheomseongdae'
+  | 'hallasan'
+  | 'hanok'
+  | 'skytree'
+  | 'castle'
+  | 'pagoda'
+  | 'torii'
+  | 'fuji'
+  | 'ferris'
+  | 'yatai'
+  | 'taipei101'
+  | 'pearl'
+  | 'greatWall'
+  | 'karst'
+  | 'deer';
 
 export interface SkyExtras {
   blossom: Blossom | null;
@@ -117,14 +160,29 @@ export interface SkyExtras {
   plane: boolean;
   /** 봄·초여름 맑은 낮 나비 · 초가을 잠자리 */
   bugs: 'butterfly' | 'dragonfly' | null;
+  /** 도시 상징 실루엣 (화면 아래 오른쪽) */
+  landmark: Landmark | null;
+  /** 계절 별자리 (맑은 밤 흐린 선): 겨울 오리온 · 여름 대삼각형 */
+  constellation: 'orion' | 'summer' | null;
+  /** 해 질 녘 맑은 서쪽 하늘의 밝은 별 (금성) */
+  eveningStar: boolean;
+  /** 크리스마스 이브·당일 밤: 썰매가 달 앞을 지난다 */
+  santa: boolean;
+  /** 뇌우 중 우박 */
+  hail: boolean;
+  /** 개기월식 밤: 붉은 달 */
+  eclipse: boolean;
 }
 
 /** 음력 명절 (양력, 2026~2028 — 해마다 늘린다) */
-const LUNAR: Record<'newYear' | 'lantern' | 'chuseok', readonly string[]> = {
+const LUNAR: Record<'newYear' | 'lantern' | 'chuseok' | 'chilseok', readonly string[]> = {
   newYear: ['2026-02-17', '2027-02-06', '2028-01-26'],
   lantern: ['2026-03-03', '2027-02-20', '2028-02-09'],
   chuseok: ['2026-09-25', '2027-09-15', '2028-10-03'],
+  chilseok: ['2026-08-19', '2027-08-08', '2028-08-26'],
 };
+/** 개기월식 (2028·2029) */
+const ECLIPSE = ['2028-12-31', '2029-06-26'];
 /** 인도 명절 (양력, 2026~2028) */
 const INDIA: Record<'diwali' | 'holi', readonly string[]> = {
   diwali: ['2026-11-08', '2027-10-29', '2028-10-17'],
@@ -187,14 +245,26 @@ const within = (date: string, from: number, to: number) => md(date) >= from && m
 export function blossomOf(country: string, date: string, lat: number): Blossom | null {
   if (country === 'JP') {
     if (lat < 27) return within(date, 120, 220) ? 'sakura' : null;
-    if (lat < 37) return within(date, 320, 410) ? 'sakura' : null;
-    if (lat < 41) return within(date, 405, 430) ? 'sakura' : null;
-    return within(date, 425, 515) ? 'sakura' : null;
+    if (lat < 37 && within(date, 320, 410)) return 'sakura';
+    if (lat < 41 && within(date, 405, 430)) return 'sakura';
+    if (lat >= 41 && within(date, 425, 515)) return 'sakura';
+    if (lat >= 30 && lat < 41 && within(date, 601, 710)) return 'hydrangea';
+    return null;
   }
   if (country === 'KR') {
-    if (lat < 34) return within(date, 320, 405) ? 'sakura' : null;
-    if (lat < 36) return within(date, 325, 410) ? 'sakura' : null;
-    return within(date, 401, 418) ? 'sakura' : null;
+    const sakura =
+      lat < 34
+        ? within(date, 320, 405)
+        : lat < 36
+          ? within(date, 325, 410)
+          : within(date, 401, 418);
+    if (sakura) return 'sakura';
+    if (within(date, 419, 510)) return 'azalea';
+    if (lat < 34 && within(date, 610, 715)) return 'hydrangea';
+    if (within(date, 915, 1015)) return 'cosmos';
+    if (within(date, 1025, 1115)) return 'ginkgo';
+    if (lat < 35.5 && (within(date, 1201, 1231) || within(date, 101, 310))) return 'camellia';
+    return null;
   }
   if (country === 'TW') return within(date, 115, 228) ? 'plum' : null;
   if (country === 'CN') return within(date, 201, 331) ? 'plum' : null;
@@ -224,6 +294,11 @@ export function festivalOf(
 ): Festival | null {
   // 새해 전야 밤 (12/31 저녁 ~ 1/1 새벽) — 모든 나라
   if (night && (within(date, 1231, 1231) || within(date, 101, 101))) return 'fireworks';
+  // 칠석·다나바타 (밤), 오봉 (일본 8/13~16 밤, 강에 등불)
+  if (night && country === 'JP' && within(date, 707, 707)) return 'tanabata';
+  if (night && (country === 'KR' || CHINESE.has(country)) && near(date, LUNAR.chilseok, 0, 0))
+    return 'tanabata';
+  if (night && country === 'JP' && within(date, 813, 816)) return 'krathong';
   if (night && country === 'JP' && within(date, 720, 820)) return 'fireworks';
   if (night && country === 'US' && within(date, 704, 704)) return 'fireworks';
   if (night && country === 'FR' && within(date, 714, 714)) return 'fireworks';
@@ -236,6 +311,15 @@ export function festivalOf(
     (near(date, LUNAR.chuseok, 1, 1) || near(date, LUNAR.lantern, 0, 0))
   )
     return 'harvestMoon';
+  // 중추절: 중화권도 큰 달·옥토끼
+  if (CHINESE.has(country) && night && near(date, LUNAR.chuseok, 1, 1)) return 'harvestMoon';
+  // 설날·정월대보름 낮: 연날리기
+  if (
+    country === 'KR' &&
+    !night &&
+    (near(date, LUNAR.newYear, 1, 1) || near(date, LUNAR.lantern, 0, 0))
+  )
+    return 'kites';
   if (CHINESE.has(country) && night && near(date, LUNAR.lantern, 1, 1)) return 'skyLantern';
   if (CHINESE.has(country) && near(date, LUNAR.newYear, 3, 7)) return 'redLantern';
   if (country === 'TH' && night && Number(date.slice(5, 7)) === 11 && moon.phase === 'full')
@@ -271,6 +355,10 @@ export interface SkyInput {
   city?: string | undefined;
   /** 오늘이 여행 첫날·마지막 날 */
   tripEdge?: boolean;
+  /** 지금 하늘 — 날씨와 어울리지 않는 것은 뺀다 (fitWeather) */
+  sky?: Sky | undefined;
+  /** 지금 WMO 날씨 코드 (96·99 = 우박) */
+  code?: number | undefined;
 }
 
 const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
@@ -292,11 +380,12 @@ export function skyExtras(i: SkyInput): SkyExtras {
   // 계절 (남반구는 반년 밀림): 봄·초여름 나비, 초가을 잠자리
   const m = i.lat < 0 ? ((month + 5) % 12) + 1 : month;
   const mild = i.temp === undefined || (i.temp >= 14 && i.temp <= 30);
-  const bugsOk = !i.night && i.clearSky && !i.wet && mild && Math.abs(i.lat) > 15;
-  return {
-    blossom: i.wet ? null : (city.blossom ?? blossomOf(country, i.date, i.lat)),
-    maple: !i.wet && mapleOf(country, i.date, i.lat),
-    festival: i.wet ? null : (city.festival ?? festivalOf(country, i.date, i.night, i.moon)),
+  const bugsOk = !i.night && i.clearSky && mild && Math.abs(i.lat) > 15;
+  const glow = glowOf(i.now, i.sun);
+  const raw: SkyExtras = {
+    blossom: city.blossom ?? blossomOf(country, i.date, i.lat),
+    maple: mapleOf(country, i.date, i.lat),
+    festival: city.festival ?? festivalOf(country, i.date, i.night, i.moon),
     meteors: !i.night || !i.clearSky ? 'none' : meteorShower(i.date) ? 'many' : 'few',
     aurora: i.night && i.clearSky && auroraSeason && (AURORA.has(country) || Math.abs(i.lat) >= 62),
     rainbow: !i.night && i.clearSky && i.rainedRecently,
@@ -304,24 +393,122 @@ export function skyExtras(i: SkyInput): SkyExtras {
     frost: i.temp !== undefined && i.temp <= -5,
     fireflies:
       i.night &&
-      !i.wet &&
       FIREFLY.has(country) &&
       month >= 6 &&
       month <= 8 &&
       (i.temp === undefined || i.temp >= 18),
-    glow: i.wet ? null : glowOf(i.now, i.sun),
+    glow,
     balloons: country === 'TR' && !i.night && i.clearSky && i.now < '10:00',
     satellite: i.night && i.clearSky,
-    seagulls: city.coast && !i.night && !i.wet,
+    seagulls: city.coast && !i.night,
     palms: city.tropical,
     harbor: city.harbor,
     milkyWay: city.milkyWay && i.clearSky,
-    laser: city.laser && !i.wet,
+    laser: city.laser,
     sparkle: city.sparkle,
-    plane: !!i.tripEdge && !i.wet,
+    plane: !!i.tripEdge || city.planes,
     bugs: !bugsOk ? null : m >= 4 && m <= 6 ? 'butterfly' : m >= 9 && m <= 10 ? 'dragonfly' : null,
+    landmark: city.landmark,
+    constellation:
+      !i.night || !i.clearSky
+        ? null
+        : m === 12 || m <= 2
+          ? 'orion'
+          : m >= 6 && m <= 8
+            ? 'summer'
+            : null,
+    eveningStar: glow === 'dusk' && i.clearSky,
+    santa:
+      i.night &&
+      within(i.date, 1224, 1225) &&
+      (XMAS.has(country) || country === 'KR' || country === 'JP'),
+    hail: i.code === 96 || i.code === 99,
+    eclipse: i.night && near(i.date, ECLIPSE, 0, 0),
+  };
+  return fitWeather(raw, i.sky ?? (i.wet ? 'rain' : i.clearSky ? 'clear' : 'cloud'));
+}
+
+/** 비·눈에도 어울리는 명절 풍경 (등·전구·얼음·큰 달) */
+const WET_FESTIVAL: ReadonlySet<Festival> = new Set([
+  'paperLantern',
+  'redLantern',
+  'twinkle',
+  'iceLights',
+  'harvestMoon',
+]);
+/** 안개 속에서 어색한 것 (하늘이 안 보이는데 하늘에 있는 것) */
+const FOG_DROP: ReadonlySet<Festival> = new Set(['fireworks', 'skyLantern', 'kites', 'tanabata']);
+
+/**
+ * 날씨와 겹쳐 그릴 때 어색한 것은 뺀다 (2026-12-16 사용자 요청 "날씨 + 달 + 나머지 조합, 이상하면 날씨와 달만").
+ * 비·눈: 등·전구·도시 실루엣·항구 불빛·서리만 (눈 오는 날 동백·산타는 남김), 뇌우: 실루엣·우박·서리만,
+ * 안개·흐림: 하늘의 별·불꽃·연은 뺌
+ */
+export function fitWeather(x: SkyExtras, sky: Sky): SkyExtras {
+  const snow = sky === 'snow' || sky === 'sleet';
+  const wet = snow || sky === 'drizzle' || sky === 'rain' || sky === 'storm';
+  const hazy = sky === 'fog';
+  const clearish = sky === 'clear' || sky === 'partly';
+  if (sky === 'storm')
+    return { ...NONE, landmark: x.landmark, hail: x.hail, frost: x.frost, harbor: x.harbor };
+  if (wet)
+    return {
+      ...NONE,
+      landmark: x.landmark,
+      harbor: x.harbor,
+      palms: x.palms,
+      frost: x.frost,
+      sparkle: x.sparkle,
+      festival: x.festival && WET_FESTIVAL.has(x.festival) ? x.festival : null,
+      blossom: snow && x.blossom === 'camellia' ? 'camellia' : null,
+      santa: snow && x.santa,
+    };
+  return {
+    ...x,
+    hail: false,
+    festival: x.festival && hazy && FOG_DROP.has(x.festival) ? null : x.festival,
+    meteors: clearish ? x.meteors : 'none',
+    aurora: clearish && x.aurora,
+    milkyWay: clearish && x.milkyWay,
+    constellation: clearish ? x.constellation : null,
+    eveningStar: clearish && x.eveningStar,
+    satellite: clearish && x.satellite,
+    laser: !hazy && x.laser,
+    balloons: !hazy && x.balloons,
+    rainbow: clearish && x.rainbow,
+    glow: hazy ? null : x.glow,
   };
 }
+
+/** 아무것도 없는 상태 */
+export const NONE: SkyExtras = {
+  blossom: null,
+  maple: false,
+  festival: null,
+  meteors: 'none',
+  aurora: false,
+  rainbow: false,
+  heat: false,
+  frost: false,
+  fireflies: false,
+  glow: null,
+  balloons: false,
+  satellite: false,
+  seagulls: false,
+  palms: false,
+  harbor: false,
+  milkyWay: false,
+  laser: false,
+  sparkle: false,
+  plane: false,
+  bugs: null,
+  landmark: null,
+  constellation: null,
+  eveningStar: false,
+  santa: false,
+  hail: false,
+  eclipse: false,
+};
 
 /** 오늘 지난 3시간 안에 비·눈 코드가 있었는가 (시간별 날씨 코드, 지금 시) */
 export function rainedWithin(

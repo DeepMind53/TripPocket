@@ -1,4 +1,4 @@
-import type { Blossom, Festival, Moon } from './skyScene';
+import type { Blossom, Festival, Landmark, Moon } from './skyScene';
 
 /**
  * 도시별 배경 특징 (2026-12-15 사용자 요청 "많이 가는 해외 30곳·국내 10곳 중점, 그 밖의 도시도").
@@ -160,6 +160,32 @@ const HARBOR = new Set([
   'shanghai',
 ]);
 
+/** 도시 상징 실루엣 (한국·일본·대만·중국 큰 도시, 2026-12-16 사용자 요청) */
+const LANDMARKS: Record<string, Landmark> = {
+  seoul: 'namsan',
+  busan: 'gwangan',
+  gyeongju: 'cheomseongdae',
+  jeju: 'hallasan',
+  seogwipo: 'hallasan',
+  jeonju: 'hanok',
+  andong: 'hanok',
+  suwon: 'hanok',
+  tokyo: 'skytree',
+  osaka: 'castle',
+  kyoto: 'pagoda',
+  nara: 'deer',
+  hiroshima: 'torii',
+  hakone: 'fuji',
+  shizuoka: 'fuji',
+  yokohama: 'ferris',
+  fukuoka: 'yatai',
+  taipei: 'taipei101',
+  shanghai: 'pearl',
+  beijing: 'greatWall',
+  guilin: 'karst',
+  zhangjiajie: 'karst',
+};
+
 /** 석가탄신일 (연등이 일주일 전부터 거리에, 2026~2028) */
 const BUDDHA = ['2026-05-24', '2027-05-13', '2028-05-02'];
 
@@ -186,6 +212,9 @@ export interface CitySky {
   blossom: Blossom | null;
   /** 이 도시만의 명절·축제 (나라 기본값보다 먼저) */
   festival: Festival | null;
+  landmark: Landmark | null;
+  /** 공항 도시: 비행기가 자주 (인천) */
+  planes: boolean;
 }
 
 export function citySky(
@@ -214,12 +243,16 @@ export function citySky(
     sparkle: city === 'paris' && night && hm % 60 < 5 && hm < 23 * 60 + 50,
     blossom: blossomIn(city, date),
     festival: festivalIn(city, country, date, night, sat, moon),
+    landmark: LANDMARKS[city] ?? null,
+    planes: city === 'incheon',
   };
 }
 
 function blossomIn(city: string, date: string): Blossom | null {
   // 제주 유채꽃 (3월 중순 ~ 4월 중순)
   if ((city === 'jeju' || city === 'seogwipo') && within(date, 315, 420)) return 'canola';
+  // 홋카이도 라벤더 (7월)
+  if ((city === 'sapporo' || city === 'otaru') && within(date, 701, 731)) return 'lavender';
   return null;
 }
 
@@ -237,6 +270,8 @@ function festivalIn(
     return 'skyLantern';
   // 스펀 (지금도 날마다 천등을 날린다)
   if (city === 'pingxi') return 'skyLantern';
+  // 지우펀: 밤마다 골목에 붉은 등
+  if (city === 'jiufen') return 'redLantern';
   // 호이안: 보름엔 강에 등불, 다른 밤엔 거리에 색 등
   if (city === 'hoian') return moon.phase === 'full' ? 'krathong' : 'paperLantern';
   // 다낭 국제 불꽃 축제 (6~7월 토요일 밤)

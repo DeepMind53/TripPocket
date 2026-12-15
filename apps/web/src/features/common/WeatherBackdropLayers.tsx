@@ -49,8 +49,9 @@ export default function WeatherBackdropLayers() {
   const moon = moonAt(now.getTime());
   const layer: SkyLayer = {
     night,
-    moon: night && !wet ? moon : null,
-    moonDim: look.sky === 'cloud',
+    // 비·눈 오는 밤도 달은 흐리게 (2026-12-16 "날씨 + 달" 조합), 뇌우만 달 없음
+    moon: night && look.sky !== 'storm' ? moon : null,
+    moonDim: look.sky === 'cloud' || wet,
     moonHalo: look.sky === 'fog',
     southern: lat < 0,
     stars: night && clearSky,
@@ -68,6 +69,8 @@ export default function WeatherBackdropLayers() {
       now: hm,
       sun,
       tripEdge: date === trip.startDate || date === trip.endDate,
+      sky: look.sky,
+      code: day?.code,
     }),
   };
   const names = [

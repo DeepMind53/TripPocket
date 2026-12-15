@@ -155,3 +155,70 @@ describe('도시별 배경 (2026-12-15)', () => {
     );
   });
 });
+
+describe('더한 배경·날씨 조합 (2026-12-16)', () => {
+  const base: SkyInput = {
+    country: 'KR',
+    date: '2027-11-01',
+    lat: 37.5,
+    night: false,
+    moon: moonAt(Date.UTC(2027, 10, 1)),
+    clearSky: true,
+    wet: false,
+    temp: 12,
+    rainedRecently: false,
+    now: '13:00',
+    sun: { rise: '06:50', set: '17:30' },
+    city: 'seoul',
+    sky: 'clear',
+  };
+  it('한국 계절 꽃과 도시 실루엣', () => {
+    expect(skyExtras(base)).toMatchObject({ blossom: 'ginkgo', maple: true, landmark: 'namsan' });
+    expect(skyExtras({ ...base, date: '2027-04-25' }).blossom).toBe('azalea');
+    expect(skyExtras({ ...base, date: '2027-09-25' }).blossom).toBe('cosmos');
+    expect(skyExtras({ ...base, city: 'busan', lat: 35.1, date: '2027-01-10' }).blossom).toBe(
+      'camellia',
+    );
+    expect(skyExtras({ ...base, city: 'tokyo', country: 'JP', lat: 35.7 }).landmark).toBe(
+      'skytree',
+    );
+    expect(skyExtras({ ...base, city: 'incheon' }).plane).toBe(true);
+  });
+  it('명절·밤하늘 더하기', () => {
+    const night = { ...base, night: true, now: '21:00' };
+    expect(skyExtras({ ...night, country: 'JP', city: 'kyoto', date: '2027-07-07' }).festival).toBe(
+      'tanabata',
+    );
+    expect(skyExtras({ ...night, date: '2027-08-08' }).festival).toBe('tanabata');
+    expect(
+      skyExtras({ ...night, country: 'TW', city: 'taipei', date: '2027-09-15' }).festival,
+    ).toBe('harvestMoon');
+    expect(skyExtras({ ...base, date: '2027-02-06' }).festival).toBe('kites');
+    expect(skyExtras({ ...night, date: '2027-12-24' }).santa).toBe(true);
+    expect(skyExtras({ ...night, date: '2028-01-10' }).constellation).toBe('orion');
+    expect(skyExtras({ ...night, date: '2028-12-31' }).eclipse).toBe(true);
+    expect(skyExtras({ ...base, now: '17:20' }).eveningStar).toBe(true);
+  });
+  it('날씨와 어울리지 않는 것은 빠진다', () => {
+    const night = { ...base, night: true, now: '21:00', date: '2027-12-24' };
+    // 눈 오는 크리스마스 밤: 전구·산타·실루엣은 남고 별은 빠진다
+    const snow = skyExtras({ ...night, sky: 'snow', clearSky: false, wet: true });
+    expect(snow).toMatchObject({ festival: 'twinkle', santa: true, landmark: 'namsan' });
+    expect(snow.constellation).toBeNull();
+    // 비 오는 날: 꽃잎·나비 없이 실루엣만
+    const rain = skyExtras({ ...base, sky: 'rain', clearSky: false, wet: true });
+    expect(rain).toMatchObject({ blossom: null, maple: false, bugs: null, landmark: 'namsan' });
+    // 뇌우 + 우박
+    expect(
+      skyExtras({ ...base, sky: 'storm', wet: true, clearSky: false, code: 96 }),
+    ).toMatchObject({
+      hail: true,
+      landmark: 'namsan',
+      blossom: null,
+    });
+    // 안개 낀 불꽃놀이 밤은 불꽃 없음
+    expect(
+      skyExtras({ ...night, date: '2027-12-31', sky: 'fog', clearSky: false }).festival,
+    ).toBeNull();
+  });
+});

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { moonAt, type Festival, type SkyExtras } from '../../domain/skyScene';
+import { moonAt, type Festival, type Landmark, type SkyExtras } from '../../domain/skyScene';
+import { createLandmark } from './skyLandmarks';
+import { createSkyMore } from './skyMore';
 import { createCitySky } from './skyCity';
 import { createSky, type SkyColors } from './skyExtras';
 
@@ -37,6 +39,12 @@ const all = (festival: Festival | null): SkyExtras => ({
   sparkle: true,
   plane: true,
   bugs: 'butterfly',
+  landmark: null,
+  constellation: 'orion',
+  eveningStar: true,
+  santa: true,
+  hail: true,
+  eclipse: true,
 });
 
 const FESTIVALS: (Festival | null)[] = [
@@ -53,6 +61,28 @@ const FESTIVALS: (Festival | null)[] = [
   'holi',
   'iceLights',
   'paperLantern',
+  'tanabata',
+  'kites',
+];
+
+const LANDMARKS: Landmark[] = [
+  'namsan',
+  'gwangan',
+  'cheomseongdae',
+  'hallasan',
+  'hanok',
+  'skytree',
+  'castle',
+  'pagoda',
+  'torii',
+  'fuji',
+  'ferris',
+  'yatai',
+  'taipei101',
+  'pearl',
+  'greatWall',
+  'karst',
+  'deer',
 ];
 
 describe('밤하늘·도시 그림 (2026-12-15)', () => {
@@ -72,6 +102,8 @@ describe('밤하늘·도시 그림 (2026-12-15)', () => {
       const handles = [
         createSky(ctx, layer, colors, dims),
         createCitySky(ctx, layer.extras, colors, dims, day > 5),
+        createSkyMore(ctx, layer.extras, colors, dims),
+        createLandmark(ctx, LANDMARKS[Math.floor(day) % LANDMARKS.length]!, colors, dims, true),
       ];
       for (let k = 0; k < 120; k++)
         for (const h of handles) {
@@ -88,6 +120,21 @@ describe('밤하늘·도시 그림 (2026-12-15)', () => {
       ].map(([x, y]) => handles.some((h) => h.tap(x!, y!)));
       expect(hits[0]).toBe(true);
       for (let k = 0; k < 60; k++) for (const h of handles) h.step(0.05, 6 + k * 0.05);
+    }
+  });
+});
+
+describe('도시 실루엣 (2026-12-16)', () => {
+  it.each(LANDMARKS)('%s: 낮·밤 그리고 눌러도 오류 없음', (kind) => {
+    for (const night of [false, true]) {
+      const h = createLandmark(ctx, kind, colors, dims, night);
+      for (let k = 0; k < 80; k++) {
+        h.step(0.05, k * 0.05);
+        h.back(k * 0.05);
+      }
+      // 실루엣 자리(오른쪽 아래)를 누르면 반응 (사슴은 걸어 다녀서 제외)
+      if (kind !== 'deer') expect(h.tap(360 * 0.74, 650)).toBe(true);
+      for (let k = 0; k < 40; k++) h.step(0.05, 4 + k * 0.05);
     }
   });
 });

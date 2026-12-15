@@ -136,7 +136,14 @@ export function createSky(
     rot: rand(0, 6.28),
     spin: rand(-2, 2),
     phase: rand(0, 6.28),
-    size: extras.maple && !extras.blossom ? rand(6, 9) : rand(3.5, 5.5),
+    size:
+      (extras.maple && !extras.blossom) || extras.blossom === 'ginkgo'
+        ? rand(6, 9)
+        : extras.blossom === 'camellia'
+          ? rand(5, 7)
+          : extras.blossom === 'lavender'
+            ? rand(2.5, 3.5)
+            : rand(3.5, 5.5),
     alt: Math.random() < 0.4,
     swirl: 0,
   });
@@ -369,8 +376,9 @@ export function createSky(
     c.arc(0, 0, p.r, 0, Math.PI * 2);
     c.fill();
     if (m.phase !== 'new') {
-      c.globalAlpha = alpha * 0.9;
-      c.fillStyle = colors.moon;
+      c.globalAlpha = alpha * (extras.eclipse ? 0.5 : 0.9);
+      // 개기월식 밤은 붉은 달
+      c.fillStyle = extras.eclipse ? colors.red : colors.moon;
       litPath(0, 0, p.r, m);
       c.fill();
       // 바다 무늬
@@ -559,7 +567,16 @@ export function createSky(
     c.save();
     c.translate(p.x, p.y);
     c.rotate(p.rot);
-    if (extras.maple && !extras.blossom) {
+    if (extras.blossom === 'ginkgo' && !(extras.maple && p.alt)) {
+      // 은행잎: 부채꼴 (단풍과 섞이면 반은 단풍)
+      c.globalAlpha = 0.65;
+      c.fillStyle = colors.yellow;
+      c.beginPath();
+      c.moveTo(0, p.size * 0.6);
+      c.arc(0, p.size * 0.6, p.size, -Math.PI * 0.85, -Math.PI * 0.15);
+      c.closePath();
+      c.fill();
+    } else if (extras.maple && (!extras.blossom || extras.blossom === 'ginkgo')) {
       // 단풍잎: 다섯 갈래
       c.globalAlpha = 0.6;
       c.fillStyle = p.alt ? colors.mapleAlt : colors.maple;
@@ -595,6 +612,16 @@ export function createSky(
         return alt ? colors.yellow : colors.maple;
       case 'canola':
         return colors.yellow;
+      case 'hydrangea':
+        return alt ? colors.aurora : colors.purple;
+      case 'lavender':
+        return colors.purple;
+      case 'camellia':
+        return colors.red;
+      case 'cosmos':
+        return alt ? colors.plum : colors.petal;
+      case 'azalea':
+        return alt ? colors.purple : colors.plum;
       default:
         return colors.petal;
     }
