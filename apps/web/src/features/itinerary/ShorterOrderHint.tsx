@@ -57,7 +57,7 @@ export function ShorterOrderHint({ items }: { items: readonly ItineraryItem[] })
         type="button"
         aria-label={t('common.close')}
         onClick={close}
-        className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-full active:bg-primary/10"
+        className="-my-3 grid size-12 shrink-0 place-items-center rounded-full active:bg-primary/10"
       >
         <X aria-hidden="true" className="size-4" />
       </button>

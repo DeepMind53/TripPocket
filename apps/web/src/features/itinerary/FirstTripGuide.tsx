@@ -69,7 +69,7 @@ export function FirstTripGuide({
               // 저장 못 해도 이번에는 숨김
             }
           }}
-          className="grid size-9 place-items-center text-fg-muted"
+          className="-m-1.5 grid size-12 place-items-center text-fg-muted"
         >
           <X aria-hidden="true" className="size-4" />
         </button>
