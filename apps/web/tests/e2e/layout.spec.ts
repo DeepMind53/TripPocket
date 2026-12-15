@@ -303,3 +303,49 @@ for (const width of [320, 375, 390]) {
     expect(Math.abs((await center()) - width / 2)).toBeLessThanOrEqual(2);
   });
 }
+
+// 여행 모드 환율 탭: 숫자 버튼·환율 흐름이 아래 탭에 가리지 않는다 (사용자 요청 2026-12-15)
+for (const size of [
+  { width: 360, height: 640 },
+  { width: 388, height: 762 },
+]) {
+  test(`여행 모드 환율 탭은 아래 탭 위에 다 보인다 ${size.width}x${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const base = await openSampleTrip(page);
+    await turnOnTripMode(page);
+    await page.goto(`${base}/go`);
+    const nav = page.getByRole('navigation', { name: '자주 쓰는 버튼' });
+    await nav.getByRole('button', { name: '환율' }).click();
+    const zero = page.getByRole('button', { name: '0', exact: true });
+    await expect(zero).toBeVisible();
+    const navTop = (await box(nav)).y;
+    const keyBox = await box(zero);
+    const keyBottom = keyBox.y + keyBox.h;
+    expect(keyBottom).toBeLessThanOrEqual(navTop);
+    // 문서 자체는 스크롤되지 않는다 (아래 탭 위에 딱 맞음)
+    const over = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    expect(over).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: `C:/Users/wlsgk/AppData/Local/Temp/claude/s/315667440612/scratchpad/shots/fx-${size.height}.png`,
+    });
+  });
+}
+
+// 홈 로고 = 배경만 보기 토글 (사용자 요청 2026-12-15): 화면이 숨고, 다시 누르면 원래대로
+test('홈 로고를 누르면 배경만, 한 번 더 누르면 원래대로', async ({ page }) => {
+  await page.goto('/');
+  const logo = page.getByRole('button', { name: '배경만 보기' });
+  const help = page.getByRole('link', { name: '도움말' });
+  await expect(help).toBeVisible();
+  await logo.click();
+  await expect(logo).toHaveAttribute('aria-pressed', 'true');
+  await expect(help).toBeHidden();
+  await expect(logo).toBeVisible();
+  await logo.click();
+  await expect(logo).toHaveAttribute('aria-pressed', 'false');
+  await expect(help).toBeVisible();
+});

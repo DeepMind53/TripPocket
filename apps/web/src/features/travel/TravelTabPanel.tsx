@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type CSSProperties } from 'react';
 import { useTranslation } from '../../i18n';
 import { Skeleton, TopBar } from '../../shared/ui';
 
@@ -31,7 +31,12 @@ export function TravelTabPanel({ id, tripId }: { id: TravelTabId; tripId: string
   const { t } = useTranslation();
   const Panel = PANELS[id];
   return (
-    <div className="-mx-5 pb-4">
+    // 환율처럼 화면 높이에 맞추는 화면은 아래 탭(73px + 홈 버튼 자리)을 뺀 높이로 (--tp-panel-bottom)
+    <div
+      data-travel-panel=""
+      className={id === 'fx' ? '-mx-5' : '-mx-5 pb-4'}
+      style={{ '--tp-panel-bottom': 'calc(73px + var(--safe-bottom, 0px))' } as CSSProperties}
+    >
       {NEEDS_TOP.includes(id) && (
         <TopBar title={t(`travel.thumbs.${id}`)} backTo={`/trips/${tripId}/go`} />
       )}

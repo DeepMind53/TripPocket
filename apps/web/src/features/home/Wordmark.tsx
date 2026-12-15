@@ -3,12 +3,38 @@
  * "Trip"은 본문색, "Pocket"은 브랜드 파랑. 'o'는 지도 핀, 위로 점선 비행 경로 + 작은 비행기 (앱 아이콘과 같은 모양).
  * 읽기용 이름은 label (한국어 앱 이름)
  */
-export function Wordmark({ label }: { label: string }) {
+export function Wordmark({
+  label,
+  toggle,
+}: {
+  label: string;
+  /** 누르면 켜고 끄는 버튼으로 (홈: 배경만 보기, 2026-12-15) */
+  toggle?: { label: string; pressed: boolean; onToggle: () => void } | undefined;
+}) {
+  const mark = <Mark />;
   return (
-    <h1
-      aria-label={label}
-      className="relative flex items-end justify-center pt-3 text-[24px] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap"
-    >
+    <h1 aria-label={label} className="flex justify-center">
+      {toggle ? (
+        <button
+          type="button"
+          aria-label={toggle.label}
+          aria-pressed={toggle.pressed}
+          onClick={toggle.onToggle}
+          data-backdrop-keep=""
+          className="rounded-btn px-1 active:bg-bg-subtle"
+        >
+          {mark}
+        </button>
+      ) : (
+        mark
+      )}
+    </h1>
+  );
+}
+
+function Mark() {
+  return (
+    <span className="relative flex items-end justify-center pt-3 text-[24px] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap">
       {/* 점선 비행 경로 */}
       <svg
         aria-hidden="true"
@@ -36,7 +62,7 @@ export function Wordmark({ label }: { label: string }) {
         P<Pin />
         cket
       </span>
-    </h1>
+    </span>
   );
 }
 

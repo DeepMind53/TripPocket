@@ -1,6 +1,6 @@
 import { getTripStatus, daysUntil, todayIn, type Trip } from '@trippocket/shared';
 import { CircleHelp, Plus, Luggage } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTripBookings, useTrips } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
@@ -57,6 +57,14 @@ export function HomePage() {
   // 위 카드 말고 보여 줄 여행(여행 중·다가오는)이 없으면 "내 여행" 제목을 숨기고 [+ 새 여행]만 (2026-11-14 다듬기)
   const moreTrips = withStatus.some((x) => x.status !== 'past' && x.trip.id !== featured?.id);
 
+  // 로고를 누르면 배경만 보기 ↔ 원래대로 (2026-12-15 사용자 요청). 홈을 떠나면 원래대로
+  const [backdropOnly, setBackdropOnly] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute('data-backdrop-only', backdropOnly);
+    return () => root.removeAttribute('data-backdrop-only');
+  }, [backdropOnly]);
+
   return (
     <>
       {/* 홈만 가운데 로고 (빠른 메뉴는 AppShell의 플로팅 버튼) */}
@@ -66,7 +74,14 @@ export function HomePage() {
         <div className="flex min-w-0 justify-start">
           <TravelModeButton tripId={featured?.id} compact />
         </div>
-        <Wordmark label={t('app.name')} />
+        <Wordmark
+          label={t('app.name')}
+          toggle={{
+            label: t('home.backdropOnly'),
+            pressed: backdropOnly,
+            onToggle: () => setBackdropOnly((v) => !v),
+          }}
+        />
         {/* 앱 소개 다시 보기 (사용자 요청 2026-10-26) */}
         <Link
           to="/help"

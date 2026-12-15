@@ -174,6 +174,8 @@ export function startWeather(
   colors: WeatherColors,
   skyColors: SkyColors,
   floorOf: () => number,
+  /** 제목 줄 아래 끝 (화면 좌표) — 그 아래부터 그린다 (2026-12-15 사용자 요청 "위가 잘림") */
+  ceilOf: () => number,
   reduced: boolean,
 ): WeatherHandle {
   const none: WeatherHandle = { stop: () => undefined, tap: () => false };
@@ -202,17 +204,22 @@ export function startWeather(
   const pile = piling ? (memory.pile ??= new Float32Array(PILE_BINS)) : null;
 
   let w = 0;
+  /** 그림 높이 = 화면 높이 - 제목 줄 (모든 그림은 제목 줄 아래 끝을 0으로) */
   let h = 0;
+  let vh = 0;
+  let top = 0;
   let floor = 0;
   const resize = () => {
     // 은은한 뒷배경이라 1.5배면 충분 — 2배(4배 픽셀)는 늘 켜진 뒤로 배터리만 더 쓴다 (2026-12-14)
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     w = window.innerWidth;
-    h = window.innerHeight;
+    vh = window.innerHeight;
+    top = Math.max(0, Math.min(vh * 0.3, ceilOf()));
+    h = vh - top;
     canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    floor = Math.min(h, floorOf());
+    canvas.height = Math.round(vh * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, top * dpr);
+    floor = Math.min(h, floorOf() - top);
   };
   resize();
   const waterMax = () => floor * 0.55;
@@ -351,7 +358,7 @@ export function startWeather(
     const i = Math.max(0, Math.min(PILE_BINS - 1, Math.floor((x / w) * PILE_BINS)));
     return pile[i] ?? 0;
   };
-  const sunPos = () => ({ x: w * 0.82, y: Math.max(96, h * 0.13), r: scene.uv ? 34 : 20 });
+  const sunPos = () => ({ x: w * 0.82, y: Math.max(44, h * 0.09), r: scene.uv ? 34 : 20 });
   const manPos = () => {
     const x = w * 0.17;
     return { x, ground: floor - pileAt(x), k: snowmanScale(memory.manSec) };
@@ -1190,7 +1197,8 @@ export function startWeather(
   }
 
   // ── 누르기 ──
-  function tap(x: number, y: number): boolean {
+  function tap(x: number, screenY: number): boolean {
+    const y = screenY - top;
     // 눈사람: 부서져 조각이 쌓인 눈으로, 처음부터 다시 만들어진다
     if (pile) {
       const m = manPos();
@@ -1284,6 +1292,7 @@ export function startWeather(
   let last = 0;
   // 초당 30장까지만 (120Hz 화면에서 4배 덜 그림) — 늘 켜진 뒤 배경이 스크롤·누르기를 느리게 하지 않게 (2026-12-14)
   const FRAME_MS = 1000 / 30 - 2;
+  let ceilCheck = 0;
   const frame = (now: number) => {
     if (last && now - last < FRAME_MS) {
       raf = requestAnimationFrame(frame);
@@ -1292,7 +1301,13 @@ export function startWeather(
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
     // 화면 크기가 resize 이벤트 없이 바뀌었으면 (앱 전환 중 잠깐 다른 크기를 알려 준 뒤 등) 다시 잡는다
-    if (window.innerWidth !== w || window.innerHeight !== h) resize();
+    if (window.innerWidth !== w || window.innerHeight !== vh) resize();
+    // 화면을 옮기면 제목 줄 높이가 달라진다 — 1초마다 확인
+    ceilCheck += dt;
+    if (ceilCheck > 1) {
+      ceilCheck = 0;
+      if (Math.abs(Math.max(0, Math.min(vh * 0.3, ceilOf())) - top) > 1) resize();
+    }
     step(dt);
     draw();
     raf = requestAnimationFrame(frame);

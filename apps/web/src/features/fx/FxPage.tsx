@@ -188,15 +188,16 @@ export function FxPage() {
   );
   return (
     // 화면 높이에 맞춘다 (2026-12-15 사용자 요청 "작은 폰에서 한 화면에"): 숫자 버튼이 남는 높이만큼만 커지고
-    // 모자라면 작아진다 (한 칸 32~64px). 그래도 넘치면 아래 묶음만 스크롤
-    <div className="mx-auto flex h-dvh max-w-[560px] flex-col">
+    // 모자라면 작아진다 (한 칸 32~64px). 그래도 넘치면 아래 묶음만 스크롤.
+    // 여행 모드는 아래 탭 높이(--tp-panel-bottom)만큼 뺀다 (2026-12-15 사용자 요청 "아랫부분이 잘림")
+    <div className="mx-auto flex h-[calc(100dvh-var(--tp-panel-bottom,0px))] max-w-[560px] flex-col">
       {/* 목표 환율 알림은 제목 줄 오른쪽 종 버튼 → 팝업 (2026-12-15 사용자 요청) */}
       <TopBar
         title={t('fx.title')}
         backTo="/"
         actions={<FxTargetButton currency={currency} rate={rate} />}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-1 pb-3 [@media(max-height:760px)]:gap-2 [@media(max-height:760px)]:pb-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-1 pb-3 short:gap-1.5 short:pb-1.5">
         {tripCurrencies.length > 1 && (
           <div className="flex gap-2">
             {tripCurrencies.map((c) => (
@@ -241,14 +242,14 @@ export function FxPage() {
             <span className="text-fg-muted">{t('fx.notRealtime')}</span>
             {naverLink}
             {/* [+금액] 2×2 — 네이버 환율 아래 (2026-12-14 사용자 요청) */}
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 short:mt-1 short:gap-1.5">
               {quick.map((q) => (
                 <button
                   key={q}
                   type="button"
                   aria-label={t('fx.addAmount', { amount: `${symbol(topCode)}${fmt(q, 0)}` })}
                   onClick={() => setInput((v) => addAmount(v, q, digits(topCode)))}
-                  className="tabular h-10 rounded-full border border-line bg-surface px-2 text-body-2 text-fg-sub whitespace-nowrap active:bg-bg-subtle max-[400px]:px-1 max-[400px]:text-caption [@media(max-height:760px)]:h-9"
+                  className="tabular h-10 rounded-full border border-line bg-surface px-2 text-body-2 text-fg-sub whitespace-nowrap active:bg-bg-subtle max-[400px]:px-1 max-[400px]:text-caption short:h-8"
                 >
                   +{fmt(q, 0)}
                 </button>
@@ -269,7 +270,7 @@ export function FxPage() {
                 setKrwFirst((v) => !v);
                 setInput(result ? String(Math.round(result * 100) / 100) : '');
               }}
-              className="mx-auto grid size-10 place-items-center rounded-full bg-bg-subtle text-primary [@media(max-height:760px)]:size-8"
+              className="mx-auto grid size-10 place-items-center rounded-full bg-bg-subtle text-primary short:size-8"
             >
               <ArrowUpDown aria-hidden="true" className="size-5" />
             </button>
@@ -387,7 +388,7 @@ function AmountRow(props: {
         disabled={!props.onCopy && !props.active}
         aria-live={props.active ? undefined : 'polite'}
         className={cn(
-          'tabular flex h-14 items-center justify-end rounded-card border px-3 text-title-2 [@media(max-height:760px)]:h-12',
+          'tabular flex h-14 items-center justify-end rounded-card border px-3 text-title-2 short:h-11',
           props.active ? 'border-primary' : 'border-line bg-bg-subtle',
         )}
       >
@@ -411,7 +412,7 @@ function Keypad({
   // ⌫를 누른 채 화면을 떠나면 남은 길게 누르기 타이머를 지운다
   useEffect(() => () => window.clearTimeout(hold.current), []);
   return (
-    <div className="mt-auto grid max-h-[280px] min-h-[146px] flex-1 grid-cols-3 grid-rows-4 gap-2 [@media(max-height:760px)]:gap-1.5">
+    <div className="mt-auto grid max-h-[280px] min-h-[146px] flex-1 grid-cols-3 grid-rows-4 gap-2 short:max-h-[240px] short:gap-1.5">
       {keys.map((k) => (
         <button
           key={k}

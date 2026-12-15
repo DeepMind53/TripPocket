@@ -12,6 +12,25 @@
   }
 }
 
+/* 세로가 짧은 화면: 높이 760px 이하 또는 여행 모드 아래 탭 위 (data-travel-panel, 2026-12-15 사용자 요청) */
+@custom-variant short {
+  @media (max-height: 760px) {
+    @slot;
+  }
+  [data-travel-panel] & {
+    @slot;
+  }
+}
+
+/* 홈 로고를 누르면 배경만 (2026-12-15 사용자 요청): 화면을 숨기고 배경·로고만 남긴다.
+   숨긴 것은 누를 수 없어 빈 곳을 누르면 모두 배경으로 간다 */
+html[data-backdrop-only] body {
+  visibility: hidden;
+}
+html[data-backdrop-only] [data-backdrop-keep] {
+  visibility: visible;
+}
+
 /* 토큰 → Tailwind 유틸리티 연결 (bg-primary, text-fg-sub, border-line …) */
 @theme inline {
   --color-primary: var(--tp-primary);

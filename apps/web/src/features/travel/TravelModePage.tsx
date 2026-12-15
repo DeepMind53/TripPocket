@@ -174,7 +174,9 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
   return (
     <div
       className={cn(
-        'mx-auto flex min-h-dvh max-w-[560px] flex-col gap-3 px-5 pb-44',
+        'mx-auto flex min-h-dvh max-w-[560px] flex-col gap-3 px-5',
+        // 환율 탭은 아래 탭 위까지 딱 맞춘 높이라 아래 여백 없음 (스크롤 안 생기게)
+        tab === 'fx' ? 'pb-0' : 'pb-44',
         sun && 'travel-sun',
       )}
     >

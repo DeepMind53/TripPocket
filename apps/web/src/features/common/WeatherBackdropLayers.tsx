@@ -81,6 +81,7 @@ export default function WeatherBackdropLayers() {
       aria-hidden="true"
       data-testid="weather-backdrop"
       data-weather={names.join(' ')}
+      data-backdrop-keep=""
       className="pointer-events-none fixed inset-0 z-[-10] overflow-hidden"
     >
       <WeatherCanvas scene={{ ...look, layer }} />

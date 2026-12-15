@@ -112,7 +112,7 @@ export function createSky(
   const big = extras.festival === 'harvestMoon';
   const moonPos = () => ({
     x: dims.w() * 0.8,
-    y: Math.max(100, dims.h() * 0.14),
+    y: Math.max(48, dims.h() * 0.1),
     r: big ? 34 : 24,
   });
 

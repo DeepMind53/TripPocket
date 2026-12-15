@@ -34,6 +34,7 @@ it('날씨 그림판: 앱에 돌아오면 그림판을 새로 잡는다 (나갔�
     colors,
     colors as unknown as SkyColors,
     () => 600,
+    () => 56,
     false,
   );
   const before = widths.length;
