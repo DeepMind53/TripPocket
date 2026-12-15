@@ -20,13 +20,9 @@ import { copyText } from '../../shared/lib/clipboard';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BookingKindIcon } from '../common/BookingKindIcon';
 import { membershipFor, useTravelProfile } from '../../data/travelProfile';
-import { FlightAirportInfo } from './FlightAirportInfo';
-import { FlightLabLines } from '../labs/FlightLabLines';
-import { BaggageInfo } from './BaggageInfo';
-import { FlightDelay } from './FlightDelay';
+import { FlightInfoBar } from './FlightInfoBar';
 import { TransportStatusLine } from './TransportStatusLine';
 import { bookingTransport } from '../../domain/transportStatus';
-import { AirportBus } from './AirportBus';
 import { useTripBookings } from '../../data/hooks';
 import { routeColor } from '../../shared/ui/routeColor';
 import { cn } from '../../shared/lib/cn';
@@ -158,13 +154,10 @@ export function BookingCard({
           )}
         </div>
       )}
-      {b.kind === 'flight' && <FlightAirportInfo booking={b} />}
-      {b.kind === 'flight' && <FlightLabLines booking={b} />}
-      {b.kind === 'flight' && <FlightDelay booking={b} />}
-      {b.kind === 'flight' && <BaggageInfo booking={b} />}
+      {/* 공항·지연·체크인·주차·수하물·공항버스는 버튼으로, 누르면 아래 작은 칸 (2026-12-15 사용자 요청) */}
+      {b.kind === 'flight' && <FlightInfoBar booking={b} />}
       {/* 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) */}
       <TransportStatusLine target={bookingTransport(b)} />
-      {b.kind === 'flight' && <AirportBus booking={b} />}
       {member && (
         <div className="flex items-center justify-between gap-2 border-t border-dashed border-line px-4 py-1.5">
           <span className="tabular min-w-0 truncate text-caption text-fg-sub">

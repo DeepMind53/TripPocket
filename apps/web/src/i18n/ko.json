@@ -526,7 +526,7 @@
     "planMapOpen": "일정 화면에서 지도 펼쳐 두기",
     "sunTimes": "일정 사이에 일출·일몰 보기",
     "legDistance": "다음 장소까지 거리 보기",
-    "nearbyWish": "근처 가고 싶은 곳 알려 주기",
+    "nearbyWish": "근처 추천",
     "checkoutNotice": "체크아웃 날 시각 보여 주기",
     "dayRecap": "하루 끝에 돌아보기",
     "nowScroll": "열면 지금 일정으로 이동",
@@ -551,10 +551,8 @@
     "localHoliday": "현지 공휴일 표시",
     "lateNight": "늦은 귀가 안내",
     "planB": "Plan B (날짜별 대안 일정)",
-    "placeTips": "장소 맞춤 팁",
     "missingStay": "숙소 없는 밤 알림",
     "airQuality": "미세먼지·자외선 안내",
-    "cityIntro": "여행지 소개",
     "planGroup": {
       "view": "일정 화면",
       "plan": "일정 만들기",
@@ -1515,12 +1513,8 @@
       "icn_baggage": "인천공항 편명별 카운터",
       "kac_process_time": "한국공항공사 소요시간",
       "kac_congestion": "한국공항공사 혼잡도",
-      "env_wbgt": "일본 환경성 더위 지수",
-      "faa_status": "FAA 공항 상태",
       "icn_parking": "인천공항 주차 정보",
-      "kac_parking": "한국공항공사 주차 정보",
-      "nps": "미국 국립공원 NPS",
-      "kmb_eta": "홍콩 구룡버스 도착"
+      "kac_parking": "한국공항공사 주차 정보"
     },
     "note": {
       "google_places_search": "해외 장소 검색 · 월 5,000회 무료",
@@ -1592,12 +1586,8 @@
       "icn_baggage": "출발 날 체크인 카운터 · 하루 1,000회",
       "kac_process_time": "김포·김해·제주 등 · 하루 5,000회",
       "kac_congestion": "김포·김해·제주 등 · 하루 5,000회",
-      "env_wbgt": "일본 더위 지수 · 키 없음",
-      "faa_status": "미국 공항 지연 · 키 없음",
       "icn_parking": "인천 주차 남은 자리 · 활용신청 필요",
-      "kac_parking": "국내 공항 주차 · 활용신청 필요",
-      "nps": "국립공원 알림 · 무료 키 필요",
-      "kmb_eta": "홍콩 버스 도착 · 키 없음"
+      "kac_parking": "국내 공항 주차 · 활용신청 필요"
     },
     "autoStoppedDay": "오늘 자동 중지",
     "monthMeter": "이번 달",
@@ -1618,10 +1608,6 @@
       "safetyNotice": {
         "name": "외교부 안전공지",
         "desc": "날씨 정보 화면에\n여행 나라의 외교부 최신 공지"
-      },
-      "festivals": {
-        "name": "여행 기간 축제와 행사",
-        "desc": "국내 여행이면 빠른 메뉴에\n그 기간 근처 축제와 행사"
       },
       "flightDelay": {
         "name": "항공편 지연",
@@ -1646,10 +1632,6 @@
       "dayNote": {
         "name": "하루 한 줄 기록",
         "desc": "일정의 오늘과 지난 날에\n한 줄 메모를 남겨요"
-      },
-      "phraseOfDay": {
-        "name": "오늘의 한마디",
-        "desc": "여행 중 홈에 하루 한 문장\n현지어와 소리로 알려 줘요"
       },
       "bestWalkTime": {
         "name": "걷기 좋은 시간",
@@ -1815,10 +1797,6 @@
         "name": "공항 버스",
         "desc": "국내 공항 항공 예약 카드에서\n그 공항 버스 노선을 찾아봐요\n첫차·막차·요금을 보여 줘요"
       },
-      "cityEvents": {
-        "name": "도시 축제·행사",
-        "desc": "여행 도시·날짜와 겹치는\n축제·연휴를 현지 정보에 보여 줘요\n해외는 매달 공식 안내로 확인해요\n국내는 관광공사 자료예요"
-      },
       "weatherBackdrop": {
         "name": "날씨 배경",
         "desc": "여행지 날씨를 앱 배경에 그려요\n눈이 쌓이고 비가 차올라요\n빈 곳을 누르면 숨은 재미가 있어요\n여행 안에서는 그 여행 날씨예요\n밖에서는 가장 가까운 여행이에요"
@@ -1833,15 +1811,7 @@
       },
       "tripCover": {
         "name": "여행 카드 표지",
-        "desc": "일정 장소를 이은 노선을 그려 줘요\n지난 여행은 여권 도장으로 바뀌어요\n여행 꾸미기에서 컨셉을 고를 수 있어요"
-      },
-      "tourNear": {
-        "name": "근처 관광공사 추천",
-        "desc": "국내 일정 장소 상세에\n1km 안 관광지·맛집을 보여 줘요\n한국관광공사 자료예요"
-      },
-      "wikiNear": {
-        "name": "근처 명소 (위키백과)",
-        "desc": "해외 일정 장소 상세에\n1km 안 위키백과 명소를 보여 줘요"
+        "desc": "여행 카드 이모지 모서리에\n컨셉 배지를 4개까지 붙여요"
       },
       "fxTrend": {
         "name": "환율 2주 흐름",
@@ -2785,18 +2755,14 @@
     "japan": "일본",
     "airport": "나리타 공항",
     "tokyo": "도쿄",
-    "tokyoIntro": "도쿄는 일본의 수도예요\n일본에서 사람이 가장 많은 도시예요",
     "museum": "도쿄 국립박물관",
     "mall": "선샤인 시티",
     "safetyNotice": "일본 지진 관련 안전 유의 공지\n2026-11-01 · 외교부",
-    "festival": "서울빛초롱축제\n11.01~11.30 · 서울 중구",
     "travelMode": "다음 · 오사카성 11:00\n10:50에 나가요",
     "lodgingPrice": "아고다 경로 21곳 · 예약 앱 6곳\n눌러서 각 앱 가격을 확인해요",
     "date2": "10.29 (목)",
     "sunsetDark": "도쿄 해 지는 시각 16:38\n그 뒤로 화면이 어두워져요",
     "dayNote": "야경이 정말 예뻤어요",
-    "hintPhraseJa": "すみません",
-    "hintPhraseKo": "실례합니다",
     "hintOrder": "센소지 → 우에노 → 스카이트리",
     "leaveTitle": "지금 나가면 11:00 오사카성에 맞춰요",
     "leaveBody": "10:35에 나가기로 했어요",
@@ -3188,23 +3154,12 @@
     "vouchers": "바우처 {{n}}개가 링크로만 있어요\n예약에 문서로 붙여 두면 오프라인에서도 보여요",
     "maps": "지도 앱에서 여행지 오프라인 지도를\n미리 받아 두세요"
   },
-  "placeTips": {
-    "dress": "사원·신사·성당이 있어요\n어깨·무릎을 가리는 옷을 챙기세요",
-    "onsen": "온천 일정이 있어요\n작은 수건을 챙기고 문신 규정을 확인하세요",
-    "beach": "해변 일정이 있어요\n선크림·수영복·샌들을 챙기세요",
-    "hike": "산행 일정이 있어요\n편한 신발과 물을 챙기세요"
-  },
   "air": {
     "pm25Bad": "미세먼지 나쁨 (하루 평균 {{v}}㎍/㎥)\n마스크를 챙기세요",
     "pm25VeryBad": "미세먼지 매우 나쁨 (하루 평균 {{v}}㎍/㎥)\n바깥 일정을 줄이고 마스크를 쓰세요",
     "uvVeryHigh": "자외선 매우 높음 (최고 {{v}})\n선크림·모자를 챙기세요",
     "uvExtreme": "자외선 위험 (최고 {{v}})\n한낮 햇볕을 피하세요",
     "source": "대기질 예보 Open-Meteo (CAMS)"
-  },
-  "cityIntro": {
-    "title": "{{name}} 소개",
-    "source": "위키백과 · CC BY-SA",
-    "open": "위키백과에서 더 보기"
   },
   "planB": {
     "sheetTitle": "{{day}} 플랜",
@@ -3309,9 +3264,6 @@
     "source": "외교부"
   },
   "festivals": {
-    "title": "여행 기간 축제·행사",
-    "add": "{{name}} 가고 싶은 곳에 넣기",
-    "added": "{{name}}을(를) 가고 싶은 곳에 넣었어요",
     "source": "한국관광공사 자료"
   },
   "flightDelay": {
@@ -3698,7 +3650,6 @@
     "note": "위치는 이 기기에서만 써요"
   },
   "hint": {
-    "phraseTitle": "오늘의 한마디",
     "walk": "걷기 좋은 시간 {{from}}~{{to}}시\n비 없고 선선해요",
     "daylightHM": "해 지기까지 {{h}}시간 {{m}}분\n일몰 {{at}}",
     "daylightM": "해 지기까지 {{m}}분\n일몰 {{at}}",
@@ -3923,7 +3874,6 @@
     "crowdSample": "경복궁 · 10:00",
     "busSampleAirport": "김포국제공항",
     "busSampleNo": "6019 공항리무진",
-    "cityEventSample": "기온 마쓰리\n7.1 – 7.31 · 교토\n7/17·7/24 가마 행렬이 커요",
     "weatherBackdropSample": "삿포로 1월 · 눈\n눈꽃이 내려 바닥에 쌓여요\n오래 보면 눈사람이 생겨요\n글자와 버튼은 가리지 않아요"
   },
   "transitStatus": {
@@ -3984,14 +3934,11 @@
     "by": "(한국관광공사)"
   },
   "cityEvents": {
-    "title": "도시 축제·행사",
     "period": "{{from}} – {{until}}",
     "open": "공식 안내",
-    "more": "다른 도시 행사 보기",
     "pageTitle": "도시 축제·행사",
     "pageDesc": "해외 도시는 매달 공식 안내로 확인해요\n{{date}} 확인\n국내 도시는 관광공사 자료예요",
     "search": "도시 이름으로 찾기",
-    "cities": "도시",
     "noCity": "찾는 도시가 없어요",
     "month": "{{y}}년 {{m}}월",
     "none": "남은 행사가 아직 없어요\n다음 달 갱신 때 더 채워요",
@@ -4008,72 +3955,10 @@
     "source": "인천국제공항공사·한국공항공사 제공\n실제 운행과 다를 수 있어요"
   },
   "labx": {
-    "heatTitle": "더위 지수 (일본 환경성)",
-    "heatStation": "{{name}} 지점 예측",
-    "heatRow": "{{date}} 최고 {{v}} · {{level}}",
-    "heatLevel": {
-      "safe": "거의 안전",
-      "care": "주의",
-      "warn": "경계",
-      "severe": "엄중 경계",
-      "danger": "위험"
-    },
-    "heatSample": "7월 21일 최고 31.2 · 위험\n7월 22일 최고 27.5 · 경계",
-    "pollenTitle": "꽃가루 (Open-Meteo)",
-    "pollenLow": "{{date}} 꽃가루 낮음",
-    "pollenRow": "{{date}} {{list}}",
-    "pollenItem": "{{name}} {{level}}",
-    "pollenLevel": {
-      "low": "낮음",
-      "mid": "보통",
-      "high": "높음"
-    },
-    "pollen": {
-      "alder_pollen": "오리나무",
-      "birch_pollen": "자작나무",
-      "olive_pollen": "올리브",
-      "grass_pollen": "풀",
-      "mugwort_pollen": "쑥",
-      "ragweed_pollen": "돼지풀"
-    },
-    "pollenSample": "4월 12일 자작나무 높음, 풀 보통\n4월 13일 꽃가루 낮음",
-    "npsTitle": "국립공원 알림 (NPS)",
-    "npsKind": {
-      "closure": "폐쇄",
-      "danger": "위험",
-      "caution": "주의",
-      "info": "안내"
-    },
-    "npsSample": "Yosemite National Park · 폐쇄\nTioga Road closed",
-    "hk": {
-      "tc8": "홍콩 8호 이상 태풍 신호\n대중교통·가게가 멈출 수 있어요\n바깥 일정은 미뤄 두세요",
-      "black": "홍콩 흑색 폭우 경보\n실내에 머무르세요\n움직이는 일정은 미뤄 두세요",
-      "tc3": "홍콩 3호 강풍 신호\n바다·산 일정은 조심하세요\n8호로 오를 수 있어요",
-      "red": "홍콩 적색 폭우 경보\n바깥 일정은 조심하세요"
-    },
-    "us": {
-      "groundStop": "{{airport}} 출발 정지 중",
-      "groundStopUntil": "{{airport}} 출발 정지 · {{until}}까지",
-      "groundDelay": "{{airport}} 지상 대기 평균 {{min}}분",
-      "departure": "{{airport}} 출발 지연 {{min}}~{{max}}분",
-      "arrival": "{{airport}} 도착 지연 {{min}}~{{max}}분",
-      "some": "{{airport}} 지연 중"
-    },
-    "usSource": "FAA 공항 상태",
-    "usSample": "SFO 지상 대기 평균 65분\nFAA 공항 상태",
     "parkingTitle": "{{airport}} 주차장 남은 자리",
     "parkingRow": "{{name}} {{free}}자리",
     "parkingFull": "{{name}} 꽉 참",
     "parkingSample": "T1 단기주차장 지상층 497자리\nT1 장기주차장 꽉 참",
-    "hkBusButton": "근처 버스 도착 보기",
-    "hkBusStop": "{{stop}} 정류장 · {{m}}m",
-    "hkBusRow": "{{route}}번 {{dest}} · {{min}}분",
-    "hkBusSoon": "{{route}}번 {{dest}} · 곧",
-    "hkBusNone": "400m 안에 버스 정류장이 없어요",
-    "hkBusEmpty": "지금 오는 버스가 없어요",
-    "hkBusFailed": "버스 도착을 못 받았어요",
-    "hkBusSource": "구룡버스(KMB) 도착 예정",
-    "hkBusSample": "竹園邨總站 정류장 · 120m\n3C번 中港碼頭 · 곧\n1번 尖沙咀碼頭 · 3분",
     "assignButton": "준비물 담당 정하기",
     "assignMe": "나",
     "assignNone": "안 정함",
@@ -4109,17 +3994,18 @@
       "activity": "액티비티"
     },
     "sample": {
-      "tokyoFood": "도쿄 미식\n노선과 컨셉",
-      "europeCity": "유럽 일주\n도시 산책",
-      "jejuNature": "제주 한 바퀴\n자연",
-      "danangRest": "다낭\n휴양",
-      "osakaEmoji": "오사카\n컨셉 없으면 이모지",
-      "nyBusiness": "뉴욕 출장\n장소가 없을 때",
-      "bangkokPast": "지난 방콕\n나라마다 도장 모양",
-      "parisPast": "지난 파리\n흐린 노선 위 도장",
-      "tokyoHome": "홈 맨 위 카드\n여행 색 바탕"
+      "tokyo": "도쿄\n미식",
+      "europe": "유럽 일주\n도시 산책, 쇼핑",
+      "jeju": "제주\n컨셉 3개",
+      "danang": "다낭\n네 모서리 모두",
+      "osaka": "오사카\n이모지만",
+      "ny": "뉴욕\n출장",
+      "bangkok": "방콕\n쇼핑, 미식",
+      "paris": "파리\n가족 여행",
+      "home": "홈 맨 위 카드\n여행 색 바탕"
     },
-    "sampleNote": "일정 장소를 순서대로 이어 그려요\n좌표는 기기 안에서만 써요"
+    "sampleNote": "여행 꾸미기에서 컨셉을 4개까지 골라요\n모서리에 작게 붙어요",
+    "max": "컨셉은 4개까지 고를 수 있어요"
   },
   "labNear": {
     "title": "근처 추천",
@@ -4130,7 +4016,8 @@
     "kind": {
       "spot": "관광지",
       "food": "맛집",
-      "culture": "문화시설"
+      "culture": "문화시설",
+      "wish": "가고 싶은 곳"
     },
     "sourceKto": "한국관광공사 자료",
     "sourceWiki": "위키백과 문서예요",
@@ -4139,11 +4026,10 @@
   },
   "labTrend": {
     "title": "환율 2주 흐름",
-    "fxLabel": "{{label}}",
-    "fxUp": "첫날보다 ▲ {{v}}원 ({{pct}}%)",
-    "fxDown": "첫날보다 ▼ {{v}}원 ({{pct}}%)",
-    "fxSame": "첫날과 같아요",
-    "fxRange": "2주 최저 {{min}}원, 최고 {{max}}원",
+    "fxDay": "{{label}} 어제보다 {{v}}원 ({{pct}}%)",
+    "fxFromMax": "최고대비 {{v}}원({{pct}}%)",
+    "fxFromMin": "최저대비 {{v}}원({{pct}}%)",
+    "fxNote": "* 2주일 통계치",
     "fxSampleNote": "고시 환율이 쌓인 날만 그려요\n환전할 때는 은행 환율을 확인하세요",
     "quiet": "{{m}}월 {{d}}일이 더 한산해요 ({{rate}}%)",
     "quietSampleNote": "여행 기간 중 예측이 15 이상 낮은 날만\n한국관광공사 예측값이에요",
@@ -4167,5 +4053,15 @@
     "sampleFlight": "KE703 인천 → 나리타",
     "sampleQuery": "ㄷㅋ",
     "sampleCity": "도쿄"
+  },
+  "flightInfo": {
+    "label": "항공편 정보",
+    "airport": "공항",
+    "delay": "지연",
+    "checkin": "체크인",
+    "parking": "주차",
+    "baggage": "수하물",
+    "bus": "공항버스",
+    "empty": "지금은 볼 정보가 없어요"
   }
 }

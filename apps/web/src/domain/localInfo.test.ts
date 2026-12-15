@@ -1,12 +1,6 @@
 import type { Booking } from '@trippocket/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  arrivalToStay,
-  nightsWithoutStay,
-  placeTips,
-  voucherBookings,
-  vouchersNotSaved,
-} from './localInfo';
+import { arrivalToStay, nightsWithoutStay, voucherBookings, vouchersNotSaved } from './localInfo';
 
 const T = '2026-10-01T00:00:00.000Z';
 const bk = (title: string, details: Booking['details'], date = '2026-11-01'): Booking =>
@@ -61,16 +55,6 @@ describe('실험실 (2026-11-03)', () => {
       date: '2026-11-10',
     });
     expect(arrivalToStay([flight])).toBeNull();
-  });
-
-  it('장소 맞춤 팁: 이름으로 사원·온천·해변·산', () => {
-    expect(placeTips([{ title: '왓 아룬' }, { title: '하코네 온천' }])).toEqual(['dress', 'onsen']);
-    expect(placeTips([{ title: 'Wat Pho' }, { title: '이파네마 비치' }])).toEqual([
-      'dress',
-      'beach',
-    ]);
-    expect(placeTips([{ title: '신사동 가로수길' }, { title: '이치란' }])).toEqual([]);
-    expect(placeTips([{ title: '한라산 등산' }])).toEqual(['hike']);
   });
 
   it('바우처: 링크만 있고 기기에 문서가 없는 예약 수 · 모아보기 순서', () => {

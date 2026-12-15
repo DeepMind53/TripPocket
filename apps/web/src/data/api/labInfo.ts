@@ -3,40 +3,18 @@ import { api } from './client';
 
 /**
  * 실험실 공개 정보 (2026-12-14, 서버 routes/labInfo.ts). 좌표는 여행지·일정 장소뿐(현재 위치 아님)이고 본문으로만 보낸다.
- * 더위 지수·국립공원 알림은 기기에 저장해 오프라인에서도 마지막 값을 보여 준다. 공항·버스처럼 지금 값은 저장하지 않는다
+ * 환율 흐름은 기기에 저장해 오프라인에서도 마지막 값을 보여 준다. 공항처럼 지금 값은 저장하지 않는다
  */
-export interface HeatJp {
-  station: string;
-  days: { date: string; max: number }[];
-}
-export interface UsAirportDelay {
-  airport: string;
-  kind: 'groundStop' | 'groundDelay' | 'departure' | 'arrival';
-  avgMin?: number;
-  maxMin?: number;
-  until?: string;
-}
 export interface ParkingLot {
   name: string;
   total: number;
   used: number;
 }
-export interface NpsAlert {
-  park: string;
-  category: string;
-  title: string;
-  url?: string;
-}
-export interface HkBusEta {
-  stop: string;
-  meters: number;
-  arrivals: { route: string; dest: string; min: number }[];
-}
 
 /** 근처 추천 (실험실 2차 tourNear·wikiNear): 관광공사 관광지·음식점·문화시설 / 위키백과 문서 */
 export interface NearPick {
   title: string;
-  kind: 'spot' | 'food' | 'culture' | 'wiki';
+  kind: 'spot' | 'food' | 'culture' | 'wiki' | 'wish';
   meters: number;
   lat: number;
   lng: number;
@@ -73,40 +51,9 @@ async function kept<T>(key: string, ttl: number, load: () => Promise<T | undefin
 const HOUR = 3_600_000;
 
 export const labInfoApi = {
-  heatJp: (at: LatLng) => {
-    const p = round(at);
-    return kept<HeatJp | null>(
-      `heatJp1:${p.lat},${p.lng}`,
-      3 * HOUR,
-      async () => {
-        const r = await api<{ heat: HeatJp | null }>('/api/labs/heat-jp', post(p));
-        return r.ok ? r.data.heat : undefined;
-      },
-      null,
-    );
-  },
-  usAirports: async (): Promise<UsAirportDelay[] | null> => {
-    const r = await api<{ delays: UsAirportDelay[] }>('/api/labs/us-airports');
-    return r.ok ? r.data.delays : null;
-  },
   parking: async (airport: string): Promise<ParkingLot[] | null> => {
     const r = await api<{ lots: ParkingLot[] }>(`/api/labs/parking/${encodeURIComponent(airport)}`);
     return r.ok ? r.data.lots : null;
-  },
-  nps: (points: readonly LatLng[]) => {
-    const ps = [...new Map(points.map(round).map((p) => [`${p.lat},${p.lng}`, p])).values()]
-      .sort((a, b) => a.lat - b.lat || a.lng - b.lng)
-      .slice(0, 30);
-    return kept<NpsAlert[]>(
-      `nps1:${ps.map((p) => `${p.lat},${p.lng}`).join('|')}`,
-      HOUR,
-      async () => {
-        if (!ps.length) return [];
-        const r = await api<{ alerts: NpsAlert[] }>('/api/labs/nps', post({ points: ps }));
-        return r.ok ? r.data.alerts : undefined;
-      },
-      [],
-    );
   },
   /** 누를 때만 — 실패·오프라인이면 undefined */
   tourNear: async (at: LatLng): Promise<NearPick[] | undefined> => {
@@ -116,10 +63,6 @@ export const labInfoApi = {
   wikiNear: async (at: LatLng): Promise<NearPick[] | undefined> => {
     const r = await api<{ picks: NearPick[] }>('/api/labs/wiki-near', post(round(at)));
     return r.ok ? r.data.picks : undefined;
-  },
-  hkBus: async (at: LatLng): Promise<HkBusEta | null | undefined> => {
-    const r = await api<{ eta: HkBusEta | null }>('/api/labs/hk-bus', post(round(at)));
-    return r.ok ? r.data.eta : undefined;
   },
 };
 

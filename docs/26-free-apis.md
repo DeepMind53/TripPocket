@@ -2,6 +2,7 @@
 
 - 상태: **1~3단계 적용 (2026-11-03)** — 1단계 A3·A4·C1 정식/설정, 2·3단계 A1(관리자 입국 정보 점검)·A2(외교부 안전공지, 실험실)·B1(국내 축제·행사, 실험실)·B5(국내 오늘 미세먼지)·B2(항공편 지연, 실험실). 공공데이터포털 4종(EntranceVisaService2·CountrySafetyService7·KorService2·ArpltnInforInqireSvc)은 **활용신청 승인 전에는 비어 있음**, AirLabs는 `AIRLABS_KEY`가 있어야 동작. 보류: B3·B4·B6·C2·C3
 - 2026-12-14 같은 키 더 쓰기: KorService2 `locationBasedList2`(일정 장소 1km 안 관광지·음식점·문화시설, 실험실 `tourNear`) · 위키백과 `geosearch`(해외 장소 1km 안 명소, 실험실 `wikiNear`) — 둘 다 `services/labMore.ts`, 누를 때만 좌표(약 100m)를 서버로
+- 2026-12-15 (사용자 결정): `tourNear`·`wikiNear`는 설정 "근처 추천"(`nearbyWish`)으로 합침. A4 여행지 소개(`cityIntro`)·B1 축제와 행사 설정(`festivals`)은 뺐다 — 축제는 일정 추가 [축제·행사]와 마이 → 도시 축제만
 - 날짜: 2026-11-03
 - 요청: 여행 정보·일정·조사에 쓸 수 있는 무료 API를 더 찾고, 앱 어디에 어떻게 붙일지 먼저 설계
 

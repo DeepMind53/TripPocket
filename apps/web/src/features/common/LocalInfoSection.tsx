@@ -22,9 +22,6 @@ import { t as tr, useTranslation, type TKey } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { ArrivalRoute } from './ArrivalRoute';
 import { countryName } from './countryName';
-import { useSettings } from '../../data/settingsStore';
-import { CityEventsSection } from './CityEventsSection';
-import { FestivalsSection } from './FestivalsSection';
 import { NearbyFind } from './NearbyFind';
 import { TransitCardList } from './TransitCardList';
 import { TransitGuide } from './TransitGuide';
@@ -57,8 +54,6 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
   // 교통카드·결제 팁·바우처는 늘 켜짐 (2026-11-03 실험실에서 정식). 대중교통 안내·근처 찾기·도착 길 안내도 늘 켜짐 (2026-12-12)
   const trip = useTrip(tripId);
-  // 설정 "여행 기간 축제·행사"를 켜면 국내 축제는 그 칸이 보여 준다 (아래 도시 축제와 겹치지 않게)
-  const festivalsOn = useSettings((st) => st.festivals);
   const bookings = useTripBookings(tripId) ?? [];
   // 붙인 예약 문서 (기기에 있는 것)
   const docs = useLiveQuery(() => attachmentRepo.listByTrip(tripId), [tripId]) ?? [];
@@ -153,17 +148,6 @@ export function LocalInfoSection({ tripId }: { tripId: string }) {
         </div>
       ))}
       {arrival && <ArrivalRoute route={arrival} />}
-      <FestivalsSection trip={trip} />
-      {/* 실험실 "해외 도시 축제·행사" (2026-12-13) */}
-      {!trip.undated && (
-        <CityEventsSection
-          destinations={trip.destinations}
-          from={trip.startDate}
-          to={trip.endDate}
-          showMore
-          skipDomestic={festivalsOn}
-        />
-      )}
       <NearbyFind domestic={countries.length === 0} />
       {vouchers.length > 0 && (
         <div className="flex flex-col rounded-card bg-bg-subtle px-3 py-2">

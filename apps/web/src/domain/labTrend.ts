@@ -14,10 +14,14 @@ export interface FxTrendSummary {
   max: number;
   first: number;
   last: number;
-  /** last - first (표시 단위) */
-  change: number;
-  /** 첫날 대비 % (소수 첫째 자리) */
-  changePct: number;
+  /** 어제(바로 앞 고시일) 대비 (표시 단위)와 % (소수 첫째 자리, 부호 없음) — 2026-12-15 사용자 요청 */
+  dayChange: number;
+  dayPct: number;
+  /** 2주 최고 대비 (0 이하)·최저 대비 (0 이상)와 % */
+  fromMax: number;
+  fromMaxPct: number;
+  fromMin: number;
+  fromMinPct: number;
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -29,15 +33,23 @@ export function fxTrendSummary(days: readonly FxDay[], unit: number): FxTrendSum
   const values = ok.map((d) => round2(d.rate * unit));
   const first = values[0]!;
   const last = values[values.length - 1]!;
+  const prev = values[values.length - 2]!;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const pct = (d: number, base: number) => Math.round((Math.abs(d) / base) * 1000) / 10;
   return {
     values,
     dates: ok.map((d) => d.date),
-    min: Math.min(...values),
-    max: Math.max(...values),
+    min,
+    max,
     first,
     last,
-    change: round2(last - first),
-    changePct: Math.round(((last - first) / first) * 1000) / 10,
+    dayChange: round2(last - prev),
+    dayPct: pct(last - prev, prev),
+    fromMax: round2(last - max),
+    fromMaxPct: pct(last - max, max),
+    fromMin: round2(last - min),
+    fromMinPct: pct(last - min, min),
   };
 }
 

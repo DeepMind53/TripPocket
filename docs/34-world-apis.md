@@ -5,6 +5,7 @@
   - ✅ 2. HK2·EU1 (2026-12-12): `nationalAlerts.ts` `parseHko`(warnsum, 신호 코드 → 한국어·등급, 8호 이상 빨강 = 푸시)·`parseMeteoalarm`(나라 피드 36개, 종류·등급마다 지역 묶음). §9 Q2 사용자 결정: 노랑 = info(날씨 화면 안에서만), 주황·빨강만 배너·일정 줄. 피드에 지역 경계가 없어 목적지 지역만 고르지는 못함 — 나라 전체 + 지역 이름. 이용 조건 원문은 아직 확인 필요(출처 표기는 함)
   - ✅ K5 공항 주차 (2026-12-14): 인천 `B551177/StatusOfParking/getTrackingParking`(APIS `icn_parking`) + 한국공항공사 15158681(`kac_parking`), `services/airportParking.ts` → `GET /api/labs/parking/:airport`, 출발 날 항공 예약 카드. 같은 날 늘 켜짐. 김포 발렛(15158628)·주차 혼잡도(15158689)는 넣지 않음
   - ✅ 한국공항공사 운항정보 조회 15158625 (2026-12-14): 지방 공항도 3일 전~6일 후 시각(`flight-status/depart`·`arrival`), 어제~내일 게이트·수하물(`detail`), APIS `kac_flight_status` — code-map "국내 공항 정보"
+  - 2026-12-15 뺌 (사용자 결정 "특정 지역 전용 기능 빼기"): 유럽 꽃가루(G3, `labs/PollenSection`·`travelInfo.getPollen`)·홍콩 태풍·폭우 신호 홈 줄(`labs/useHkSignal`). HK2 특보 자체(`nationalAlerts.ts` `hko`)는 여행지 특보에 그대로
   - 보류 (2026-12-12 사용자 결정): §8의 해외 키(TfL·SNCF·DB·NSW 등)와 docs/33의 ODPT·TDX·LTA·NPS — 승인 받기 어려움
   - ✅ K6 재외공관 연락처 (2026-12-12): 실험실 `embassyContacts`. 서버 `services/mofaMissions.ts`(EmbassyService2, 나라마다 하루 캐시) → `GET /api/info/missions?country=` (로그인만, 공공 정보라 여행 멤버 확인 없음) → 기기 30일 저장(`missions:<나라>`). 긴급 연락처 시트 나라 칸 아래 가까운 3곳 + 더 보기, 주소 꾹 눌러 복사, 대표·긴급 전화 `tel:`. 영사콜센터 줄은 원래 있던 것 그대로
     - + 현지 연락처 (2026-12-13, 외교부 LocalContactService2 15076242): 같은 경로가 `contacts`(글자)도 함께 돌려준다. `contact_remark`는 엔티티로 감싼 HTML(일본은 편집기 찌꺼기 `<gdiv>`까지) → 서버 `htmlToText`(순수 함수: 태그 제거·엔티티 풀기·script/style/button/gdiv 안 글자 버림)로 글자만. 화면은 접힌 "현지 연락처 (경찰·구급·병원)" (HTML로 넣지 않음). APIS `mofa_contacts`. 못 받아도 공관 목록은 나옴
@@ -86,7 +87,7 @@
 | # | API | 무료 조건 | 키 | 붙일 기능 | 우선 |
 |---|---|---|---|---|---|
 | G2 | **Open-Meteo Marine** `marine-api.open-meteo.com/v1/marine` — 파고·너울·주기 | 지금 Open-Meteo와 같은 무료 조건 **[비상업]** | 없음 | **해변·스노클링·배 일정**(장소 종류가 해변이거나 이름에 비치·섬)에 "파도 1.8m" — 다낭·나트랑·세부·보라카이·발리·괌·하와이 등 **한국인 상위 휴양지 대부분이 바다** → 효과 큼. 내륙 좌표는 값이 없으니 숨김 | ★★★ |
-| G3 | **Open-Meteo 대기질 꽃가루**(유럽만)·**자외선** | 같은 조건 [비상업] | 없음 | 이미 받는 Open-Meteo 호출에 변수만 추가 — 동남아 자외선 지수 11+ 날 "자외선 매우 높음 (Open-Meteo)" 숫자 | ★★★ (작업 작음) |
+| G3 | **Open-Meteo 대기질 꽃가루**(유럽만, 2026-12-15 뺌)·**자외선** | 같은 조건 [비상업] | 없음 | 이미 받는 Open-Meteo 호출에 변수만 추가 — 동남아 자외선 지수 11+ 날 "자외선 매우 높음 (Open-Meteo)" 숫자 | ★★★ (작업 작음) |
 | G4 | **Wikivoyage** (MediaWiki API, CC BY-SA 4.0) — 도시 글의 See·Do·Eat·Sleep 목록 | 무료, 키 없음, 출처·같은 조건 공유 표기 | 없음 | 33 C3 OpenTripMap 대안. **AI 추천 근거(원문 id)** 로 쓰기 좋다 — 목록 한 줄이 근거 하나 (docs/14 §5). 한국어판은 글이 적어 영어판 + 번역 | ★★ |
 | G5 | **OpenSky Network** — 항공기 위치 | 익명 하루 400 크레딧·계정 4,000, **연구·비상업만 [비상업]**, 2025-03 이후 새 계정 권한 문제 보고 | 무료 계정 | 마중 나갈 때 "지금 비행기 위치" — 편명 지연(AirLabs)과 겹치고 비상업 조건이라 **낮은 우선** | ☆ |
 | G6 | **WAQI (aqicn.org)** — 측정소 실시간 대기질 | 무료 토큰, 데이터는 검증 전 값 | 무료 키 | 베트남·태국·중국처럼 공식 API가 없는 나라의 **측정소 값** 보충 (지금 CAMS는 모델 값) | ★ |

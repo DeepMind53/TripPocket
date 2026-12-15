@@ -7,26 +7,39 @@ import { useTranslation } from '../../i18n';
  * 항공 예약 카드의 "수하물" 줄 (사용자 요청 2026-11-02): 항공사 대표값(일반석) + 공식 안내 링크 + 확인 날짜.
  * 운임·노선마다 달라서 예약에 적은 수하물(details.baggage)이 있으면 그것이 먼저다
  */
-export function BaggageInfo({ booking: b }: { booking: Booking }) {
+export function BaggageInfo({
+  booking: b,
+  expanded = false,
+}: {
+  booking: Booking;
+  expanded?: boolean;
+}) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  // 정보 버튼 칸 안에서는 펼친 채로 (2026-12-15)
+  const open = expanded || opened;
   const info = baggageFor(b.provider, b.details?.flightNo);
   if (!info) return null;
   return (
     <div className="flex flex-col gap-1 border-t border-dashed border-line px-4 py-1.5">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex h-9 items-center gap-1.5 text-left text-caption font-medium text-fg-sub"
-      >
-        <Luggage aria-hidden="true" className="size-4 text-primary" />
-        <span className="flex-1">{t('baggage.title', { name: info.name })}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
+      {!expanded && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex h-9 items-center gap-1.5 text-left text-caption font-medium text-fg-sub"
+        >
+          <Luggage aria-hidden="true" className="size-4 text-primary" />
+          <span className="flex-1">{t('baggage.title', { name: info.name })}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      )}
+      {expanded && (
+        <span className="font-medium text-fg-sub">{t('baggage.title', { name: info.name })}</span>
+      )}
       {open && (
         <div className="flex flex-col gap-1 pb-1 text-caption">
           <p>

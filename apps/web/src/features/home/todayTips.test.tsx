@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ItineraryItem, Trip } from '@trippocket/shared';
 import { updateSettings } from '../../data/settingsStore';
@@ -8,7 +8,7 @@ import { phraseAudioUrl } from '../../domain/phraseAudio';
 import { TodayTips } from './TodayTips';
 import { useToastStore } from '../../shared/ui/toastStore';
 
-const OFF = { phraseOfDay: false, bestWalkTime: false, daylightLeft: false, shorterOrder: false };
+const OFF = { bestWalkTime: false, daylightLeft: false, shorterOrder: false };
 // 아래 기기 읽기 시험은 음성 파일을 못 튼 경우 (jsdom은 소리를 틀지 못한다)
 beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() =>
@@ -185,17 +185,14 @@ it('여행 중 오늘 (설정 "일정"): 켠 것만 — 오늘의 한마디·걷
   const props = {
     trip: osaka,
     today: '2026-11-03',
-    dayN: 1,
     now: '15:30',
     weather: { code: 0, min: 12, max: 20, hours: { code, temp } },
     coords: { lat: 34.67, lng: 135.5 },
   };
   const { rerender, container } = render(<TodayTips {...props} />);
   expect(container).toBeEmptyDOMElement();
-  updateSettings({ phraseOfDay: true, bestWalkTime: true, daylightLeft: true });
+  updateSettings({ bestWalkTime: true, daylightLeft: true });
   rerender(<TodayTips {...props} />);
-  // 1일차 = 첫 문장 "안녕하세요"
-  expect(screen.getByRole('region', { name: '오늘의 한마디' })).toHaveTextContent('こんにちは');
   expect(screen.getByText(/걷기 좋은 시간 15~22시/)).toBeInTheDocument();
   // 오사카 11월 일몰 약 16:55 → 1시간 남짓
   expect(screen.getByText(/해 지기까지 1시간 \d+분/)).toBeInTheDocument();
@@ -217,6 +214,14 @@ it('더 짧은 순서 (설정 "일정"): 바꾸지 않고 알려만', () => {
   updateSettings({ shorterOrder: true });
   rerender(<ShorterOrderHint items={items} />);
   expect(screen.getByText(/순서를 바꾸면 약 [\d.]+km 짧아요/)).toHaveTextContent('A → B → C');
+  // 닫으면 같은 일정에서는 다시 안 보이고, 일정이 바뀌면 다시 (2026-12-15)
+  fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+  expect(container).toBeEmptyDOMElement();
+  rerender(<ShorterOrderHint items={[...items]} />);
+  expect(container).toBeEmptyDOMElement();
+  const moved = [...items, at('D', 135.05)];
+  rerender(<ShorterOrderHint items={moved} />);
+  expect(screen.getByText(/순서를 바꾸면/)).toBeInTheDocument();
 });
 
 it('소리로 듣기: 빨리 다시 눌러 앞 재생이 끊겨도(AbortError) 앞 문장을 기기 목소리로 읽지 않는다', async () => {

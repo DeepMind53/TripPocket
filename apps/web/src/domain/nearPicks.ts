@@ -1,4 +1,6 @@
+import { distanceKm, type Coords, type ItineraryItem } from '@trippocket/shared';
 import type { NearPick } from '../data/api/labInfo';
+import { NEARBY_KM } from './dayExtras';
 
 /** 그 장소 자신으로 볼 거리 (m) */
 const SELF_M = 30;
@@ -8,4 +10,32 @@ const squash = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 export function withoutSelf(picks: readonly NearPick[], placeName: string): NearPick[] {
   const me = squash(placeName);
   return picks.filter((p) => p.meters >= SELF_M && (!me || squash(p.title) !== me));
+}
+
+/** 근처 추천: 이 장소에서 1km 안 날짜 없는 가고 싶은 곳 (자기 자신 빼고, 가까운 순, 5곳까지) */
+export function wishesNear(
+  self: Pick<ItineraryItem, 'id'>,
+  at: Coords,
+  items: readonly Pick<ItineraryItem, 'id' | 'date' | 'title' | 'place' | 'deletedAt'>[],
+): NearPick[] {
+  return items
+    .flatMap((w) => {
+      const c = w.place?.coords;
+      if (w.id === self.id || w.date !== null || w.deletedAt || !c) return [];
+      const km = distanceKm(at, c);
+      return km <= NEARBY_KM
+        ? [
+            {
+              title: w.title,
+              kind: 'wish' as const,
+              meters: Math.round(km * 1000),
+              lat: c.lat,
+              lng: c.lng,
+              ...(w.place?.address ? { address: w.place.address } : {}),
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, 5);
 }

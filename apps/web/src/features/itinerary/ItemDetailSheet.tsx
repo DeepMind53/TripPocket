@@ -1,7 +1,7 @@
 import { useLongPressCopy } from '../../shared/hooks/useLongPressCopy';
-import { HkBusEta } from '../labs/HkBusEta';
 import { NearPicks } from '../labs/NearPicks';
-import { useTrip } from '../../data/hooks';
+import { useTrip, useTripItems } from '../../data/hooks';
+import { wishesNear } from '../../domain/nearPicks';
 import { isAttachableStop } from '../../domain/bookingAttach';
 import { ItemBookingLink } from './ItemBookingLink';
 import { useTimeText } from '../../shared/hooks/useTimeText';
@@ -114,6 +114,7 @@ export function ItemDetailSheet({
 }: ItemDetailSheetProps) {
   const { t } = useTranslation();
   const docTrip = useTrip(tripId);
+  const tripItems = useTripItems(open ? tripId : undefined);
   // 후기: 숙소·맛집·카페·쇼핑·관광·액티비티만, 보기 전용 공유는 못 씀 (사용자 결정 2026-10-25)
   const reviewKind = item && isReviewKind(item.kind) ? item.kind : null;
   const canReview = !!reviewKind && !!tripId && !readOnly;
@@ -202,14 +203,17 @@ export function ItemDetailSheet({
           </div>
 
           {booking && <BookingSummary booking={booking} onOpen={onOpenBooking} />}
-          {/* 실험실 "홍콩 버스 도착" (2026-12-14) */}
-          {item && <HkBusEta countryCode={countryCode} coords={item.place?.coords} />}
-          {/* 실험실 "근처 관광공사 추천"·"근처 명소 (위키백과)" (2026-12-14) */}
+          {/* 근처 추천 (설정, 2026-12-15 합침): 가고 싶은 곳·관광공사·위키백과 */}
           {item && placeLike && (
             <NearPicks
               countryCode={countryCode}
               coords={item.place?.coords}
               placeName={item.place?.name ?? item.title}
+              wishes={
+                item.place?.coords && tripItems
+                  ? wishesNear(item, item.place.coords, tripItems)
+                  : []
+              }
               onOpen={(p) =>
                 openMapLink(
                   placeLink(

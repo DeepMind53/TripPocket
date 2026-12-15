@@ -2,16 +2,11 @@ import { distanceKm, type Coords } from '@trippocket/shared';
 import { weatherLook, type DayWeather } from './weather';
 
 /**
- * 2026-11-13 실험실에서 정식 (설정 "일정"): 오늘의 한마디·걷기 좋은 시간·해 지기까지·더 짧은 순서.
+ * 2026-11-13 실험실에서 정식 (설정 "일정"): 걷기 좋은 시간·해 지기까지·더 짧은 순서.
  * 서버·외부 요청 없이 기기에 있는 정보로 계산. 화면은 home/TodayTips·itinerary/ShorterOrderHint
  */
 
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-
-/** 오늘의 한마디: 여행 N일차마다 다른 문장 (ids 순서대로 돌아감) */
-export function phraseOfDay<T>(ids: readonly T[], dayN: number): T {
-  return ids[(((dayN - 1) % ids.length) + ids.length) % ids.length]!;
-}
 
 /**
  * 걷기 좋은 시간: 지금 시 ~ 21시 중 비·눈·뇌우가 없고 8~27°인 시간이 2시간 넘게 이어지는 가장 긴 구간.

@@ -42,7 +42,7 @@ describe('실험실', () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
     // 2026-12-14 새 아이디어 10개 (사용자 요청)
-    expect(LABS).toHaveLength(11);
+    expect(LABS).toHaveLength(9);
     const sw = await screen.findByRole('switch', { name: /준비물 담당/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
@@ -109,7 +109,7 @@ describe('실험실', () => {
       expect(screen.queryByRole('switch', { name })).toBeNull();
   });
 
-  it('정식: 날씨 주의 그림·현지 공휴일·늦은 귀가 + 실험: 장소 맞춤 팁', async () => {
+  it('정식: 날씨 주의 그림·현지 공휴일·늦은 귀가', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-22T03:00:00Z'));
     vi.stubGlobal('fetch', async () =>
@@ -122,7 +122,6 @@ describe('실험실', () => {
         },
       }),
     );
-    updateSettings({ placeTips: true });
     try {
       const trip = await tripRepo.create({
         title: '방콕',
@@ -157,10 +156,7 @@ describe('실험실', () => {
       // 현지 공휴일(태국 10.23 쭐랄롱꼰 대왕 기념일)은 날짜 아래 작은 한 줄
       await waitFor(() => expect(within(day(1)).getByText(/^현지 공휴일 · /)).toBeInTheDocument());
       expect(within(day(1)).getByText(/22:30까지 일정이 있어요/)).toBeInTheDocument();
-      expect(within(day(1)).getByText(/어깨·무릎을 가리는 옷/)).toBeInTheDocument();
-      expect(within(day(2)).queryByText(/어깨·무릎/)).toBeNull();
     } finally {
-      updateSettings({ placeTips: false });
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }
@@ -599,7 +595,7 @@ describe('실험실', () => {
     const sheet = await screen.findByRole('dialog', { name: '하루 끝에 돌아보기 샘플' });
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().dayRecap).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44, 이동 수단 한 번에 → 45, 여덟 개 늘 켜짐 → 37, 미세먼지·집중률 늘 켜짐 → 35, 흐리게·거리·일출 늘 켜짐 → 32) — 6묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44, 이동 수단 한 번에 → 45, 여덟 개 늘 켜짐 → 37, 미세먼지·집중률 늘 켜짐 → 35, 흐리게·거리·일출 늘 켜짐 → 32, 2026-12-15 다섯 개 뺌 → 27) — 6묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
     for (const id of ['view', 'plan', 'prep', 'trip', 'local']) {
       cleanup();
@@ -611,7 +607,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(32);
+    expect(samples).toBe(27);
   });
 
   it('시차(정식) · 교통카드·결제·바우처(정식) · 실험: 오프라인 준비·숙소 없는 밤·대중교통 안내·근처 찾기·공항 → 숙소', async () => {
@@ -698,11 +694,10 @@ describe('실험실', () => {
     }
   });
 
-  it('실험: 미세먼지·자외선(나쁜 날만) · 여행지 소개(위키백과, 접어 둠)', async () => {
+  it('미세먼지·자외선(나쁜 날만)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-22T03:00:00Z'));
     updateSettings({ airQuality: true });
-    updateSettings({ cityIntro: true });
     const hours = (d: string) =>
       Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`);
     vi.stubGlobal('fetch', async (url: string) => {
@@ -724,14 +719,6 @@ describe('실험실', () => {
             temperature_2m_min: [12, 12],
           },
         });
-      if (u.includes('/api/info/summary'))
-        return Response.json({
-          summary: {
-            title: '방콕',
-            extract: '방콕은 태국의 수도이다.',
-            url: 'https://ko.m.wikipedia.org/wiki/방콕',
-          },
-        });
       return new Response('<html>', { headers: { 'content-type': 'text/html' } });
     });
     try {
@@ -747,7 +734,6 @@ describe('실험실', () => {
       });
       for (const date of ['2026-10-23', '2026-10-24'])
         await itemRepo.create({ tripId: trip.id, date, kind: 'place', title: '시장' });
-      const user = userEvent.setup();
       const router = createMemoryRouter(routes, { initialEntries: [`/trips/${trip.id}/plan`] });
       render(<RouterProvider router={router} />);
       const day = (n: number) => screen.getByRole('region', { name: new RegExp(`^${n}일차`) });
@@ -757,17 +743,8 @@ describe('실험실', () => {
       expect(within(day(1)).queryByText(/자외선/)).toBeNull();
       expect(within(day(2)).getByText(/자외선 매우 높음 \(최고 9\)/)).toBeInTheDocument();
       expect(within(day(2)).queryByText(/미세먼지/)).toBeNull();
-      // 홈: 여행지 소개는 접어 두고, 펼치면 출처 링크
-      await act(() => router.navigate('/'));
-      await user.click(await screen.findByRole('button', { name: /방콕 소개/ }));
-      expect(screen.getByText('방콕은 태국의 수도이다.')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /위키백과에서 더 보기/ })).toHaveAttribute(
-        'href',
-        'https://ko.m.wikipedia.org/wiki/방콕',
-      );
     } finally {
       updateSettings({ airQuality: false });
-      updateSettings({ cityIntro: false });
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }

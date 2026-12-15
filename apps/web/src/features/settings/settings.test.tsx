@@ -185,9 +185,9 @@ describe('설정 검색 (2026-11-14)', () => {
       <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/settings'] })} />,
     );
     const box = await screen.findByRole('searchbox', { name: '설정 검색' });
-    await user.type(box, '축제');
+    await user.type(box, '걷기');
     const found = screen.getByRole('list', { name: '설정 검색' });
-    const hit = within(found).getByRole('link', { name: /여행 기간 축제.*날씨·현지 정보/ });
+    const hit = within(found).getByRole('link', { name: /걷기 좋은 시간.*날씨·현지 정보/ });
     expect(screen.queryByRole('region', { name: '기본' })).toBeNull();
     await user.click(hit);
     const group = await screen.findByRole('region', { name: '날씨·현지 정보' });

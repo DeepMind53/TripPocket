@@ -20,7 +20,6 @@ import { formatMonthDay, formatTripLength } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
 import { Button, Chip, TopBar, toast } from '../../shared/ui';
 import { TripCalendar } from './TripCalendar';
-import { CityEventsSection } from '../common/CityEventsSection';
 
 type Step = 1 | 2 | 3;
 
@@ -219,10 +218,6 @@ export function NewTripPage() {
             {/* 실험실 "여권 만료 경고" (docs/35 B2): 날짜를 고른 뒤 */}
             {range.end && !undated && (
               <PassportBanner trip={{ destinations, endDate: range.end }} />
-            )}
-            {/* 실험실 "해외 도시 축제·행사" (2026-12-13): 고른 도시·날짜에 열리는 행사 */}
-            {range.start && range.end && !undated && (
-              <CityEventsSection destinations={destinations} from={range.start} to={range.end} />
             )}
             <label className="flex flex-col gap-1.5">
               <span className="text-caption font-medium text-fg-sub">{t('newTrip.nameLabel')}</span>

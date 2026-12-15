@@ -1,4 +1,4 @@
-import { addDays, type Booking, type ItineraryItem, type LocalDate } from '@trippocket/shared';
+import { addDays, type Booking, type LocalDate } from '@trippocket/shared';
 
 /**
  * 실험실 (2026-11-03, 사용자 요청 — 예전 실험 7개는 뺐다) — 기기 안 데이터로만 계산하는 순수 함수
@@ -36,18 +36,6 @@ export function arrivalToStay(
     .sort((a, b) => a.start.date.localeCompare(b.start.date))[0];
   if (!stay) return null;
   return { from: flight.end.place, to: stay.details?.address || stay.title, date };
-}
-
-/** 장소 이름으로 고르는 준비 팁 (사원 복장·온천·해변·산) */
-export type PlaceTip = 'dress' | 'onsen' | 'beach' | 'hike';
-const TIP_WORDS: [PlaceTip, RegExp][] = [
-  ['dress', /사원|사찰|신사(?!동)|모스크|성당|궁전|temple|shrine|mosque|cathedral|\bwat\b|^왓 /i],
-  ['onsen', /온천|onsen|센토|sento/i],
-  ['beach', /해변|해수욕장|비치|beach/i],
-  ['hike', /등산|트레킹|하이킹|hike|trail|오름/i],
-];
-export function placeTips(items: readonly Pick<ItineraryItem, 'title'>[]): PlaceTip[] {
-  return TIP_WORDS.filter(([, re]) => items.some((i) => re.test(i.title))).map(([k]) => k);
 }
 
 /** 오프라인 준비: 바우처 링크만 있고 기기에 문서가 없는 예약 수 */

@@ -14,7 +14,6 @@ import {
   BellRing,
   Send,
   Users,
-  Volume2,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -222,6 +221,9 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           </p>
           {row(1, '10:00', t('sample.sensoji'))}
           {row(2, '13:00', t('sample.skytree'))}
+          {/* 일정 상세: 관광공사(국내)·위키백과(해외) 근처 추천 (2026-12-15 합침) */}
+          <TourNearSample />
+          <WikiNearSample />
         </>,
       );
     case 'checkoutNotice':
@@ -321,16 +323,6 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           {row(1, '10:00', t('sample.sensoji'))}
         </>,
       );
-    case 'cityIntro':
-      return (
-        <div className="flex flex-col gap-1 rounded-btn bg-bg-subtle px-3 py-2 text-caption text-fg-sub">
-          <span className="font-semibold text-fg">
-            {t('cityIntro.title', { name: t('sample.tokyo') })}
-          </span>
-          {t('sample.tokyoIntro')}
-          <span className="text-micro text-fg-muted">{t('cityIntro.source')}</span>
-        </div>
-      );
     case 'planB':
       return day(
         <>
@@ -346,8 +338,6 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
       );
     case 'safetyNotice':
       return info(t('safetyNotice.title'), t('sample.safetyNotice'));
-    case 'festivals':
-      return info(t('festivals.title'), t('sample.festival'));
     case 'flightDelay':
       return note(
         t('flightDelay.delayed', { min: 35 }),
@@ -444,23 +434,6 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
         </div>
       );
     // 2026-11-13 실험실에서 정식 (설정 "일정") — 실제 화면과 같은 줄 모양
-    case 'phraseOfDay':
-      return (
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-caption text-fg-muted">
-              {t('hint.phraseTitle')} · {t('sample.hintPhraseKo')}
-            </span>
-            <span lang="ja" className="text-body-1 font-semibold">
-              {t('sample.hintPhraseJa')}
-            </span>
-          </span>
-          <span className="flex h-10 items-center gap-1.5 rounded-full bg-primary-weak px-4 text-caption font-semibold text-primary">
-            <Volume2 aria-hidden="true" className="size-4" />
-            {t('phrases.speak')}
-          </span>
-        </div>
-      );
     case 'bestWalkTime':
       return hint(Footprints, t('hint.walk', { from: 14, to: 17 }));
     case 'daylightLeft':
@@ -805,8 +778,6 @@ ${t('emergency.missionUrgent')} +81-90-3050-0746`,
 ${t('airportBus.times', { first: '05:50', last: '22:40' })}
 ${t('airportBus.fare', { fare: '18,000' })}`,
       );
-    case 'cityEvents':
-      return info(t('cityEvents.title'), t('idea.cityEventSample'));
     case 'weatherBackdrop':
       return info(t('labs.item.weatherBackdrop.name'), t('idea.weatherBackdropSample'));
     case 'crowdForecast':
@@ -824,10 +795,6 @@ ${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
       return info(t('labx.fxTargetTitle'), t('labx.fxTargetSample'));
     case 'tripCover':
       return <TripCoverSample />;
-    case 'tourNear':
-      return <TourNearSample />;
-    case 'wikiNear':
-      return <WikiNearSample />;
     case 'fxTrend':
       return <FxTrendSample />;
     case 'quietDay':
@@ -840,12 +807,5 @@ ${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
       return <QuickTimesSample />;
     case 'chosungSearch':
       return <ChosungSearchSample />;
-    case 'placeTips':
-      return day(
-        <>
-          {note(t('placeTips.dress'), 'bg-bg-subtle text-fg-sub whitespace-pre-line')}
-          {row(1, '10:00', t('sample.sensoji'))}
-        </>,
-      );
   }
 }

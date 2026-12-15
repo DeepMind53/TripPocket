@@ -107,12 +107,12 @@ it('초성으로 찾기: 켜면 설정 검색이 초성으로도 찾는다', asy
   const user = userEvent.setup();
   renderAt('/settings');
   const box = await screen.findByRole('searchbox', { name: '설정 검색' });
-  await user.type(box, 'ㅊㅈ');
+  await user.type(box, 'ㄱㅊ');
   expect(screen.queryByRole('list', { name: '설정 검색' })).toBeNull();
   cleanup();
   setLab('chosungSearch', true, { silent: true });
   renderAt('/settings');
-  await user.type(await screen.findByRole('searchbox', { name: '설정 검색' }), 'ㅊㅈ');
+  await user.type(await screen.findByRole('searchbox', { name: '설정 검색' }), 'ㄱㅊ');
   const found = screen.getByRole('list', { name: '설정 검색' });
   expect(within(found).getAllByRole('link').length).toBeGreaterThan(0);
 });

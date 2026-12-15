@@ -28,7 +28,7 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
     AI: Gemini → Workers AI → Groq → AI 없이 · 글자 인식: Google Vision → Azure Read (→ 웹이 기기 안에서)
     특보: GDACS·USGS·외교부·나라별 기상청 · 항공편: AviationStack·AirLabs·공항공사 · 길 시간: Google Routes·Geoapify
     숙소 최저가: 아고다 찾기·SerpApi · 공공데이터포털(입국·안전공지·축제·미세먼지·공항 운항·주차·버스·관광지 집중률·근처 관광지)
-    위키백과(요약·근처 명소) · 수출입은행 · 실험실 공개 정보(일본 더위 지수·FAA 공항 상태·미국 국립공원·홍콩 버스, routes/labInfo.ts)
+    위키백과(요약·근처 명소) · 수출입은행 · 실험실 공개 정보(공항 주차·근처 추천·환율 2주, routes/labInfo.ts)
 ```
 
 - 사용자 위치는 저장·기록하지 않는다 (줄여서 계산에만). 사용자 데이터는 홈 서버로만 보낸다 (CLAUDE.md §3)

@@ -18,12 +18,9 @@ export type PreviewId =
   | 'arrivalRoute'
   | 'missingStay'
   | 'offlineReady'
-  | 'placeTips'
   | 'airQuality'
-  | 'cityIntro'
   | 'planB'
   | 'safetyNotice'
-  | 'festivals'
   | 'flightDelay'
   | 'travelMode'
   | 'tripMode'
@@ -32,7 +29,6 @@ export type PreviewId =
   | 'nextStopDayColor'
   | 'sunsetDark'
   | 'dayNote'
-  | 'phraseOfDay'
   | 'bestWalkTime'
   | 'daylightLeft'
   | 'shorterOrder'
@@ -74,13 +70,10 @@ export type PreviewId =
   | 'embassyContacts'
   | 'crowdForecast'
   | 'airportBus'
-  | 'cityEvents'
   | 'weatherBackdrop'
   | 'packAssignee'
   | 'fxTarget'
   | 'tripCover'
-  | 'tourNear'
-  | 'wikiNear'
   | 'fxTrend'
   | 'quietDay'
   | 'conceptPacking'
@@ -107,12 +100,9 @@ const IDS: readonly string[] = [
   'arrivalRoute',
   'missingStay',
   'offlineReady',
-  'placeTips',
   'airQuality',
-  'cityIntro',
   'planB',
   'safetyNotice',
-  'festivals',
   'flightDelay',
   'travelMode',
   'tripMode',
@@ -121,7 +111,6 @@ const IDS: readonly string[] = [
   'nextStopDayColor',
   'sunsetDark',
   'dayNote',
-  'phraseOfDay',
   'bestWalkTime',
   'daylightLeft',
   'shorterOrder',
@@ -163,13 +152,10 @@ const IDS: readonly string[] = [
   'embassyContacts',
   'crowdForecast',
   'airportBus',
-  'cityEvents',
   'weatherBackdrop',
   'packAssignee',
   'fxTarget',
   'tripCover',
-  'tourNear',
-  'wikiNear',
   'fxTrend',
   'quietDay',
   'conceptPacking',

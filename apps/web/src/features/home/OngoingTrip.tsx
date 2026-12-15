@@ -336,7 +336,6 @@ export function OngoingTrip({
         <TodayTips
           trip={trip}
           today={today}
-          dayN={day}
           now={now}
           weather={w}
           coords={todayItems.find((i) => i.place?.coords)?.place?.coords}

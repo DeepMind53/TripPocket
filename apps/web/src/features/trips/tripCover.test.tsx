@@ -3,13 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { resetLocalDb } from '../../data/dev';
 import { setLab } from '../../data/labsStore';
-import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { EmojiPicker } from './EmojiPicker';
 import { TripCard } from './TripList';
 import { TripCoverSample } from './TripCoverSample';
 
-/** 실험실 tripCover (2026-12-14): 노선 실루엣·여권 도장·컨셉 */
+/** 실험실 tripCover (2026-12-15): 이모지 + 컨셉 배지 최대 4개 */
 beforeEach(async () => {
   await resetLocalDb();
   localStorage.clear();
@@ -25,43 +24,25 @@ const makeTrip = (startDate: string, endDate: string, mark?: string) =>
     timezone: 'Asia/Tokyo',
     cover: { emoji: '🗼', color: '#FF6B4A', ...(mark ? { mark } : {}) },
   });
-const place = (tripId: string, date: string, lat: number, lng: number) =>
-  itemRepo.create({ tripId, date, kind: 'place', title: 'p', place: { coords: { lat, lng } } });
-
-it('꺼져 있으면 이모지, 켜면 일정 좌표로 노선을 그리고 컨셉 아이콘을 얹는다', async () => {
-  const trip = await makeTrip('2099-01-01', '2099-01-03', 'concept:food');
-  await place(trip.id, '2099-01-01', 35.68, 139.76);
-  await place(trip.id, '2099-01-02', 35.71, 139.8);
-  const { container, unmount } = render(
+it('꺼져 있으면 이모지만, 켜면 이모지 모서리에 컨셉 배지', async () => {
+  const trip = await makeTrip('2026-03-05', '2026-03-08', 'c:fry');
+  const card = () => (
     <MemoryRouter>
       <TripCard trip={trip} onMenu={() => {}} as="div" />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
-  expect(container.querySelector('svg[viewBox="0 0 56 56"]')).toBeNull();
+  const { container, unmount } = render(card());
   expect(container).toHaveTextContent('🗼');
+  expect(container.querySelector('.lucide-utensils-crossed')).toBeNull();
   unmount();
   setLab('tripCover', true, { silent: true });
-  const again = render(
-    <MemoryRouter>
-      <TripCard trip={trip} onMenu={() => {}} as="div" />
-    </MemoryRouter>,
-  );
+  const again = render(card());
   await waitFor(() =>
-    expect(again.container.querySelector('svg[viewBox="0 0 56 56"] path')).not.toBeNull(),
+    expect(again.container.querySelector('.lucide-utensils-crossed')).not.toBeNull(),
   );
-  expect(again.container.querySelector('.lucide-utensils-crossed')).not.toBeNull();
-});
-
-it('지난 여행은 도시 이름과 연·월 도장', async () => {
-  setLab('tripCover', true, { silent: true });
-  const trip = await makeTrip('2024-03-05', '2024-03-08');
-  render(
-    <MemoryRouter>
-      <TripCard trip={trip} onMenu={() => {}} as="div" />
-    </MemoryRouter>,
-  );
-  expect(await screen.findByText('24.03')).toBeInTheDocument();
-  expect(screen.getAllByText('도쿄').length).toBeGreaterThan(1);
+  expect(again.container.querySelector('.lucide-tree-palm')).not.toBeNull();
+  expect(again.container.querySelector('.lucide-users')).not.toBeNull();
+  expect(again.container).toHaveTextContent('🗼');
 });
 
 it('여행 꾸미기: 켜면 컨셉 줄, 고르면 표시와 색이 함께 바뀐다', async () => {
@@ -90,12 +71,28 @@ it('여행 꾸미기: 켜면 컨셉 줄, 고르면 표시와 색이 함께 바�
   );
   const group = await screen.findByRole('group', { name: '여행 컨셉' });
   await user.click(within(group).getByRole('button', { name: /휴양/ }));
-  expect(onMark).toHaveBeenCalledWith('concept:rest');
+  expect(onMark).toHaveBeenLastCalledWith('c:r');
   expect(onColor).toHaveBeenCalledWith('#12B5A5');
+  // 여러 개: 이미 고른 값에 더하고, 4개면 나머지는 못 누른다
+  rerender(
+    <EmojiPicker
+      countryCodes={['JP']}
+      value="🗼"
+      onChange={() => {}}
+      mark="c:frcn"
+      onMark={onMark}
+      onColor={onColor}
+    />,
+  );
+  expect(within(group).getByRole('button', { name: /가족/ })).toBeDisabled();
+  expect(screen.getByText('컨셉은 4개까지 고를 수 있어요')).toBeInTheDocument();
+  await user.click(within(group).getByRole('button', { name: /미식/ }));
+  expect(onMark).toHaveBeenLastCalledWith('c:rcn');
+  expect(onColor).toHaveBeenCalledTimes(1);
 });
 
 it('[샘플]: 여러 조합 9개', () => {
   render(<TripCoverSample />);
   expect(screen.getAllByRole('listitem')).toHaveLength(9);
-  expect(screen.getByText('23.11')).toBeInTheDocument();
+  expect(screen.getByText(/네 모서리 모두/)).toBeInTheDocument();
 });

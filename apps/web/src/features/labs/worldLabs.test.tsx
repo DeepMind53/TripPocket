@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { todayIn, type Booking, type Trip } from '@trippocket/shared';
+import { todayIn, type Booking } from '@trippocket/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { resetLocalDb } from '../../data/dev';
 import { LABS, setLab } from '../../data/labsStore';
@@ -11,10 +11,6 @@ import { AssigneeSheet } from '../checklist/AssigneeSheet';
 import FxTargetCheck from '../fx/FxTargetCheck';
 import { FxTargetSection } from '../fx/FxTargetSection';
 import { FlightLabLines } from './FlightLabLines';
-import { HeatJpSection } from './HeatJpSection';
-import { HkBusEta } from './HkBusEta';
-import { NpsSection } from './NpsSection';
-import { PollenSection } from './PollenSection';
 
 /** 실험실 아이디어 10개 (2026-12-14) — 꺼져 있으면 아무것도, 켜면 받은 값만 */
 let calls: { url: string; body?: unknown }[] = [];
@@ -37,62 +33,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const trip = (cc: string, lat: number, lng: number): Trip =>
-  ({
-    id: 't1',
-    title: '여행',
-    destinations: [{ name: '도시', kind: 'city', countryCode: cc, coords: { lat, lng } }],
-    startDate: '2026-07-20',
-    endDate: '2026-07-24',
-    timezone: 'Asia/Tokyo',
-    cover: {},
-  }) as unknown as Trip;
-
-it('일본 더위 지수 (늘 켜짐): 여행지 좌표만 보내고 날마다 단계', async () => {
-  reply = () => ({
-    heat: { station: '東京', days: [{ date: '2026-07-21', max: 31.2 }] },
-  });
-  const { rerender } = render(<HeatJpSection trip={trip('JP', 35.68, 139.76)} />);
-  expect(await screen.findByText(/최고 31\.2 · 위험/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: '東京 지점 예측' })).toBeInTheDocument();
-  expect(calls).toEqual([{ url: '/api/labs/heat-jp', body: { lat: 35.68, lng: 139.76 } }]);
-  // 일본이 아니면 묻지 않는다
-  calls = [];
-  rerender(<HeatJpSection trip={trip('TH', 13.75, 100.5)} />);
-  expect(calls).toEqual([]);
-});
-
-it('유럽 꽃가루: 보통 이상만 이름, Open-Meteo에 도시 좌표만', async () => {
-  reply = (u) =>
-    u.includes('/api/usage')
-      ? {}
-      : {
-          hourly: {
-            time: ['2026-04-12T00:00', '2026-04-13T00:00'],
-            birch_pollen: [120, 1],
-            grass_pollen: [6, 0],
-          },
-        };
-  render(<PollenSection trip={trip('FR', 48.8566, 2.3522)} />);
-  expect(await screen.findByText(/자작나무 높음, 풀 보통/)).toBeInTheDocument();
-  expect(screen.getByText(/꽃가루 낮음/)).toBeInTheDocument();
-  const om = calls.find((c) => c.url.includes('air-quality-api'))!;
-  expect(om.url).toContain('latitude=48.86&longitude=2.35');
-});
-
-it('미국 국립공원 알림: 여행지·일정 좌표를 본문으로, 알림 원문과 분류', async () => {
-  reply = () => ({
-    alerts: [{ park: 'Yosemite', category: 'Park Closure', title: 'Tioga Road closed' }],
-  });
-  render(<NpsSection trip={trip('US', 37.7456, -119.5936)} />);
-  expect(await screen.findByText('Yosemite · 폐쇄')).toBeInTheDocument();
-  expect(screen.getByText('Tioga Road closed')).toBeInTheDocument();
-  expect(calls[0]).toEqual({
-    url: '/api/labs/nps',
-    body: { points: [{ lat: 37.746, lng: -119.594 }] },
-  });
-});
-
 const flight = (over: Partial<Booking>): Booking =>
   ({
     id: 'b1',
@@ -104,30 +44,17 @@ const flight = (over: Partial<Booking>): Booking =>
     ...over,
   }) as unknown as Booking;
 
-it('항공 예약: 미국 공항 지연·국내 공항 주차장 (늘 켜짐, 그날만)', async () => {
-  reply = (u) =>
-    u.includes('us-airports')
-      ? {
-          delays: [
-            { airport: 'SFO', kind: 'groundDelay', avgMin: 65 },
-            { airport: 'JFK', kind: 'groundStop' },
-          ],
-        }
-      : {
-          lots: [
-            { name: 'T1 단기주차장', total: 900, used: 400 },
-            { name: 'T2 장기', total: 10, used: 10 },
-          ],
-        };
+it('항공 예약: 국내 공항 주차장 (늘 켜짐, 그날만)', async () => {
+  reply = () => ({
+    lots: [
+      { name: 'T1 단기주차장', total: 900, used: 400 },
+      { name: 'T2 장기', total: 10, used: 10 },
+    ],
+  });
   const { rerender } = render(<FlightLabLines booking={flight({})} />);
-  expect(await screen.findByText('SFO 지상 대기 평균 65분')).toBeInTheDocument();
-  expect(screen.queryByText(/JFK/)).toBeNull();
   expect(await screen.findByText('T1 단기주차장 500자리')).toBeInTheDocument();
   expect(screen.getByText('T2 장기 꽉 참')).toBeInTheDocument();
-  expect(calls.map((c) => c.url).sort()).toEqual([
-    '/api/labs/parking/ICN',
-    '/api/labs/us-airports',
-  ]);
+  expect(calls.map((c) => c.url)).toEqual(['/api/labs/parking/ICN']);
   // 먼 날 예약은 묻지 않는다
   calls = [];
   rerender(
@@ -139,31 +66,6 @@ it('항공 예약: 미국 공항 지연·국내 공항 주차장 (늘 켜짐, �
     />,
   );
   expect(calls).toEqual([]);
-});
-
-it('홍콩 버스: 누를 때만 장소 좌표(약 100m)를 보내고 노선마다 다음 버스', async () => {
-  const user = userEvent.setup();
-  reply = () => ({
-    eta: {
-      stop: '竹園邨總站',
-      meters: 120,
-      arrivals: [
-        { route: '3C', dest: '中港碼頭', min: 0 },
-        { route: '1', dest: '尖沙咀碼頭', min: 3 },
-      ],
-    },
-  });
-  const { rerender } = render(
-    <HkBusEta countryCode="JP" coords={{ lat: 22.34567, lng: 114.19281 }} />,
-  );
-  expect(screen.queryByRole('button')).toBeNull();
-  rerender(<HkBusEta countryCode="HK" coords={{ lat: 22.34567, lng: 114.19281 }} />);
-  expect(calls).toEqual([]);
-  await user.click(screen.getByRole('button', { name: '근처 버스 도착 보기' }));
-  expect(await screen.findByText('竹園邨總站 정류장 · 120m')).toBeInTheDocument();
-  expect(screen.getByText('3C번 中港碼頭 · 곧')).toBeInTheDocument();
-  expect(screen.getByText('1번 尖沙咀碼頭 · 3분')).toBeInTheDocument();
-  expect(calls).toEqual([{ url: '/api/labs/hk-bus', body: { lat: 22.346, lng: 114.193 } }]);
 });
 
 /** 준비물 시트는 실제 화면처럼 기기 DB를 읽어 다시 그린다 */

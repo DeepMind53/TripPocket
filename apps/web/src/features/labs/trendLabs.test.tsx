@@ -37,8 +37,10 @@ it('환율 2주 흐름: 끄면 묻지 않고, 켜면 표시 단위(엔 100)로 �
   expect(urls).toEqual([]);
   setLab('fxTrend', true, { silent: true });
   rerender(<FxTrend currency="JPY" />);
-  expect(await screen.findByText(/첫날보다 ▲ 20원 \(2\.2%\)/)).toBeInTheDocument();
-  expect(screen.getByText('2주 최저 910원, 최고 930원')).toBeInTheDocument();
+  expect(await screen.findByText('100엔 어제보다 +20.0원 (2.2%)')).toBeInTheDocument();
+  expect(screen.getByText('최고대비 0.0원(0.0%)')).toBeInTheDocument();
+  expect(screen.getByText('최저대비 +20.0원(2.2%)')).toBeInTheDocument();
+  expect(screen.getByText('* 2주일 통계치')).toBeInTheDocument();
   expect(urls).toEqual(['/api/labs/fx-trend/JPY']);
   // 원화는 없음
   urls = [];
@@ -84,5 +86,5 @@ it('더 한산한 날 한 줄과 샘플', () => {
   expect(screen.getByText('12월 18일이 더 한산해요 (40%)')).toBeInTheDocument();
   render(<QuietDaySample />);
   render(<FxTrendSample />);
-  expect(screen.getByText(/일본 엔 100/)).toBeInTheDocument();
+  expect(screen.getByText(/100엔 어제보다/)).toBeInTheDocument();
 });

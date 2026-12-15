@@ -149,21 +149,18 @@ export interface Settings {
 // 2026-12-14 늘 켜짐 (사용자 요청): 지금 일정으로 이동·체크아웃 시각·날씨 주의·시차·현지 공휴일·외교부 안전공지·
 // 오프라인 준비(출발 전)·첫 여행 시작 안내, 이어서 미세먼지·자외선 안내·관광지 방문 집중률·
 // 지난 일정 흐리게·다음 장소까지 거리·일출 일몰
+// 2026-12-15 뺐다 (사용자 결정): 장소 맞춤 팁·여행지 소개·오늘의 한마디, 축제는 일정 추가 [축제·행사]와 마이 → 도시 축제만 남김
 export const PLAN_FEATURES = [
   'planMapOpen',
   'nearbyWish',
   'dayRecap',
   'lateNight',
   'planB',
-  'placeTips',
-  'cityIntro',
-  'festivals',
   'flightDelay',
   'tripMode',
   'sunsetDark',
   'dayNote',
   'nextStopDayColor',
-  'phraseOfDay',
   'bestWalkTime',
   'daylightLeft',
   'shorterOrder',
@@ -180,7 +177,6 @@ export const PLAN_FEATURES = [
   'airportNow',
   'embassyContacts',
   'airportBus',
-  'cityEvents',
   'dayLegMode',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
@@ -213,21 +209,12 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'rainHours',
       'lateNight',
       'dayRecap',
-      'placeTips',
       'groupChanges',
     ],
   },
   {
     id: 'local',
-    keys: [
-      'cityIntro',
-      'festivals',
-      'bestWalkTime',
-      'daylightLeft',
-      'phraseOfDay',
-      'cityEvents',
-      'embassyContacts',
-    ],
+    keys: ['bestWalkTime', 'daylightLeft', 'embassyContacts'],
   },
 ];
 

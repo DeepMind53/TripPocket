@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { setLab } from '../../data/labsStore';
+import { updateSettings } from '../../data/settingsStore';
 import { NearPicks } from './NearPicks';
-import { withoutSelf } from '../../domain/nearPicks';
+import { wishesNear, withoutSelf } from '../../domain/nearPicks';
 import { TourNearSample, WikiNearSample } from './samples/NearSamples';
 
 /** 실험실 "근처 관광공사 추천"·"근처 명소 (위키백과)" (2026-12-14) */
@@ -17,8 +17,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  setLab('tourNear', false, { silent: true });
-  setLab('wikiNear', false, { silent: true });
+  updateSettings({ nearbyWish: false });
   vi.unstubAllGlobals();
 });
 
@@ -55,7 +54,7 @@ it('국내: 꺼져 있으면 없음, 켜면 누를 때만 좌표(약 100m)를 �
   const props = { countryCode: 'KR', coords: at, placeName: '경복궁', onOpen };
   const { rerender } = render(<NearPicks {...props} />);
   expect(screen.queryByRole('button')).toBeNull();
-  setLab('tourNear', true, { silent: true });
+  updateSettings({ nearbyWish: true });
   rerender(<NearPicks {...props} />);
   expect(calls).toEqual([]);
   await user.click(screen.getByRole('button', { name: '근처 추천 보기' }));
@@ -68,19 +67,16 @@ it('국내: 꺼져 있으면 없음, 켜면 누를 때만 좌표(약 100m)를 �
   expect(screen.getByText('한국관광공사 자료')).toBeInTheDocument();
 });
 
-it('해외: 위키백과 문서 링크, 국내 실험은 해외에서 안 보인다', async () => {
+it('해외: 위키백과 문서 링크', async () => {
   const user = userEvent.setup();
-  setLab('tourNear', true, { silent: true });
+  updateSettings({ nearbyWish: true });
   const props = {
     countryCode: 'FR',
     coords: { lat: 48.8584, lng: 2.2945 },
     placeName: '에펠탑',
     onOpen: () => {},
   };
-  const { rerender } = render(<NearPicks {...props} />);
-  expect(screen.queryByRole('button')).toBeNull();
-  setLab('wikiNear', true, { silent: true });
-  rerender(<NearPicks {...props} />);
+  render(<NearPicks {...props} />);
   reply = {
     picks: [
       {
@@ -103,11 +99,42 @@ it('해외: 위키백과 문서 링크, 국내 실험은 해외에서 안 보인
 
 it('실패하면 다시 누르라고, 없으면 없다고', async () => {
   const user = userEvent.setup();
-  setLab('tourNear', true, { silent: true });
+  updateSettings({ nearbyWish: true });
   vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
   render(<NearPicks countryCode="KR" coords={at} placeName="x" onOpen={() => {}} />);
   await user.click(screen.getByRole('button', { name: '근처 추천 보기' }));
   expect(await screen.findByText(/근처 정보를 받지 못했어요/)).toBeInTheDocument();
+});
+
+it('가고 싶은 곳: 1km 안, 날짜 없는 것만, 자기 자신 빼고 가까운 순', () => {
+  const w = (id: string, lat: number, date: string | null = null) => ({
+    id,
+    title: id,
+    date,
+    place: { name: id, coords: { lat, lng: 126.977 } },
+  });
+  const list = wishesNear({ id: 'me' }, { lat: 37.58, lng: 126.977 }, [
+    w('me', 37.58),
+    w('far', 37.6),
+    w('b', 37.585),
+    w('a', 37.581),
+    w('dated', 37.581, '2026-12-01'),
+  ]);
+  expect(list.map((x) => x.title)).toEqual(['a', 'b']);
+});
+
+it('가고 싶은 곳은 누르기 전에 바로, 누르면 지도', async () => {
+  const user = userEvent.setup();
+  updateSettings({ nearbyWish: true });
+  const onOpen = vi.fn();
+  const wish = { title: '통인시장', kind: 'wish', meters: 640, lat: 37.58, lng: 126.97 } as const;
+  render(
+    <NearPicks countryCode="KR" coords={at} placeName="경복궁" wishes={[wish]} onOpen={onOpen} />,
+  );
+  expect(screen.getByText('가고 싶은 곳')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /통인시장/ }));
+  expect(onOpen).toHaveBeenCalledWith(wish);
+  expect(calls).toEqual([]);
 });
 
 it('[샘플]: 경복궁 근처·에펠탑 근처', () => {

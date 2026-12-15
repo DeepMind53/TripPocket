@@ -16,18 +16,14 @@ import {
   ChevronDown,
   GitFork,
   ChevronRight,
-  Droplets,
   EggFried,
   Ellipsis,
   Haze,
   Luggage,
   MoonStar,
-  Mountain,
   Plus,
   Route,
-  Shirt,
   SunMedium,
-  TreePalm,
 } from 'lucide-react';
 import {
   currentItemId,
@@ -73,7 +69,6 @@ import { sunSlot } from '../../domain/sun';
 import { dayRecap, nearbyWishes } from '../../domain/dayExtras';
 import { lateNightAt } from '../../domain/travelExtras';
 import { airWarnings } from '../../domain/air';
-import { placeTips } from '../../domain/localInfo';
 import { weatherCautionsAt } from '../../domain/weather';
 import { DayNoteField } from './DayNoteField';
 import { useTripDayNotes } from '../../data/hooks';
@@ -98,12 +93,6 @@ import { ItemRow } from './ItemRow';
 import { SunLine } from './SunLine';
 
 /** 장소 맞춤 팁 앞 아이콘 (2026-11-04 이모지 → 선 아이콘) */
-const PLACE_TIP_ICON = {
-  dress: Shirt,
-  onsen: Droplets,
-  beach: TreePalm,
-  hike: Mountain,
-} as const;
 
 /**
  * 하루 칸. 넘겨받는 값이 같으면 다시 그리지 않는다 (docs/35 A3) — 일정 화면은 날짜별 값을 미리 묶고 함수는 고정해서 넘긴다.
@@ -286,8 +275,6 @@ export const DaySection = memo(function DaySection({
   // 체크아웃 시각·날씨 주의는 늘 켜짐 (2026-12-14)
   // 늦은 귀가 안내 (설정 "일정" — 2026-10-28 실험실에서 정식)
   const lateOn = useSettings((st) => st.lateNight);
-  // 실험실 (2026-11-03): 장소 맞춤 팁
-  const tipsOn = useSettings((st) => st.placeTips);
   const dupOn = true;
   // 여행 당일: 현지 시각으로 지금 진행 중인 일정 (1분마다 다시 계산)
   const now = useMinuteClock(isToday);
@@ -349,7 +336,6 @@ export const DaySection = memo(function DaySection({
   // 날씨 주의: 예보(작년 기록 아님)가 있는 날만, 일정 시각마다 시간별 예보로 (2026-10-28)
   const forecast = date && weather && !weather.year ? weather : null;
   const lateAt = lateOn && date ? lateNightAt(items) : null;
-  const tips = tipsOn && date ? placeTips(items) : [];
   // 그날 마지막 장소 → 숙소 (직선거리)
   // 기차로 끝나면 도착역에서 (2026-12-03)
   const lastCoords = routePoints(tracked, endsOf).at(-1);
@@ -518,16 +504,6 @@ export const DaySection = memo(function DaySection({
             {t(`air.${w.key}`, { v: w.v })}
           </p>
         ))}
-      {/* 실험실: 장소 맞춤 팁 (사원 복장·온천·해변·산) */}
-      {tips.map((k) => (
-        <p
-          key={k}
-          className="mt-2 rounded-btn bg-bg-subtle px-3 py-2 text-caption whitespace-pre-line text-fg-sub"
-        >
-          <InlineIcon icon={PLACE_TIP_ICON[k]} />
-          {t(`placeTips.${k}`)}
-        </p>
-      ))}
       {/* 실험실 "하루 이동 거리" (docs/35 B6): 걷는 거리·시간과 기차 거리 (직선) */}
       {distance && Object.values(distance.byMode).some((km) => km >= 0.05) && (
         <DayDistanceLine byMode={distance.byMode} walkKm={distance.walkKm} minutes={modeMin} />

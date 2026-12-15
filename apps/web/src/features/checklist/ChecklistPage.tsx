@@ -41,7 +41,7 @@ import { SharePackingSheet } from './SharePackingSheet';
 import { SharedPacking } from './SharedPacking';
 import { AssigneeSheet } from './AssigneeSheet';
 import { useLab } from '../../data/labsStore';
-import { parseConcept } from '../../domain/tripCover';
+import { parseConcepts } from '../../domain/tripCover';
 import { conceptPacking } from '../../domain/conceptPacking';
 
 /**
@@ -72,7 +72,8 @@ export function ChecklistPage() {
   const essentials = useEssentials(trip);
   // 실험실 "컨셉 맞춤 준비물" (2026-12-14): 여행 표지 컨셉이 있으면 후보를 한 번에 (저장 전 초안에)
   const conceptOn = useLab('conceptPacking');
-  const concept = conceptOn ? parseConcept(trip?.cover.mark) : null;
+  // 컨셉 여러 개 (2026-12-15): 한 버튼으로 모두, 겹치는 준비물은 한 번
+  const concepts = conceptOn ? parseConcepts(trip?.cover.mark) : [];
 
   // 저장하지 않고 다른 화면으로 가려 하면 묻는다 (같은 화면의 시트 열기는 제외)
   const blocker = useBlocker(
@@ -195,7 +196,7 @@ export function ChecklistPage() {
         <p className="py-6 text-center text-body-2 text-fg-muted">{t('checklist.emptyTodo')}</p>
       )}
 
-      {list === 'packing' && concept && (
+      {list === 'packing' && concepts.length > 0 && (
         <Button
           variant="secondary"
           className="self-start"
@@ -203,12 +204,14 @@ export function ChecklistPage() {
           onClick={() => {
             const added = actions.applyTemplate(
               'packing',
-              conceptPacking(concept).map((text) => ({ text })),
+              [...new Set(concepts.flatMap((c) => conceptPacking(c)))].map((text) => ({ text })),
             );
             toast(added > 0 ? t('labPrep.conceptAdded', { n: added }) : t('labPrep.conceptNone'));
           }}
         >
-          {t('labPrep.conceptButton', { concept: t(`tripCover.c.${concept}`) })}
+          {t('labPrep.conceptButton', {
+            concept: concepts.map((c) => t(`tripCover.c.${c}`)).join(', '),
+          })}
         </Button>
       )}
       {/* 실험실 "준비물 마지막 확인" (docs/35 B15): 안 챙긴 준비물이 있으면 */}

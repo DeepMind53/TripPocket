@@ -14,10 +14,9 @@ export const LABS = [
   'fxTarget',
   // 2026-12-14 여행 카드 표지: 노선 실루엣·여권 도장·컨셉 (domain/tripCover.ts, features/trips/TripCover)
   'tripCover',
+  // 2026-12-15 근처 관광공사 추천·근처 위키 명소는 설정 "근처 추천"(nearbyWish)으로 합침 (사용자 요청)
   // 2026-12-14 2차 (사용자 요청 "API 활용·기존 기능 개선·사용성"): 근처 관광공사 추천·근처 위키 명소·환율 2주 흐름·
   // 더 한산한 날·컨셉 맞춤 준비물·온라인 체크인 열림·빠른 시각 고르기·초성으로 찾기
-  'tourNear',
-  'wikiNear',
   'fxTrend',
   'quietDay',
   'conceptPacking',

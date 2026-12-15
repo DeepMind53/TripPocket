@@ -7,17 +7,13 @@ export const PLAN_LABELS = {
   dayRecap: 'settings.dayRecap',
   lateNight: 'settings.lateNight',
   planB: 'settings.planB',
-  placeTips: 'settings.placeTips',
-  cityIntro: 'settings.cityIntro',
   // 2026-11-10 실험실에서 정식 — 이름은 실험실에서 쓰던 문구 그대로
-  festivals: 'labs.item.festivals.name',
   flightDelay: 'labs.item.flightDelay.name',
   tripMode: 'labs.item.travelMode.name',
   // 2026-11-13 실험실에서 정식
   sunsetDark: 'labs.item.sunsetDark.name',
   dayNote: 'labs.item.dayNote.name',
   nextStopDayColor: 'labs.item.nextStopDayColor.name',
-  phraseOfDay: 'labs.item.phraseOfDay.name',
   bestWalkTime: 'labs.item.bestWalkTime.name',
   daylightLeft: 'labs.item.daylightLeft.name',
   shorterOrder: 'labs.item.shorterOrder.name',
@@ -37,6 +33,5 @@ export const PLAN_LABELS = {
   airportNow: 'labs.item.airportNow.name',
   embassyContacts: 'labs.item.embassyContacts.name',
   airportBus: 'labs.item.airportBus.name',
-  cityEvents: 'labs.item.cityEvents.name',
   dayLegMode: 'labs.item.dayLegMode.name',
 } as const satisfies Record<PlanFeature, string>;

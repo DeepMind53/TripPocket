@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bestWalkWindow, daylightLeft, phraseOfDay, shorterOrder } from './tripHints';
+import { bestWalkWindow, daylightLeft, shorterOrder } from './tripHints';
 
 describe('오늘 도움 줄·더 짧은 순서 계산 (2026-11-13)', () => {
-  it('오늘의 한마디: 일차마다 돌아감', () => {
-    expect(phraseOfDay(['a', 'b', 'c'], 1)).toBe('a');
-    expect(phraseOfDay(['a', 'b', 'c'], 4)).toBe('a');
-    expect(phraseOfDay(['a', 'b', 'c'], 2)).toBe('b');
-  });
-
   it('걷기 좋은 시간: 비 없고 8~27°가 2시간 넘게', () => {
     const code = Array<number>(24).fill(0);
     const temp = Array<number>(24).fill(20);

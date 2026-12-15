@@ -1,7 +1,6 @@
 import type { KoreanMission, LocalDate, MissionsInfo } from '@trippocket/shared';
 import type { Holiday } from '../../domain/holidays';
 import { dailyAir, type DayAir } from '../../domain/air';
-import { pollenDays, POLLEN_TYPES, type PollenDay } from '../../domain/labWorld';
 import type { DayWeather } from '../../domain/weather';
 import { api } from '../api/client';
 import { externalAllowed, reportExternal, type BrowserApi } from '../api/usage';
@@ -178,23 +177,6 @@ export function getAirQuality(
  * 실험실 "유럽 꽃가루" (2026-12-14): 목적지 좌표의 꽃가루 예보 (Open-Meteo 대기질 — 유럽만, 4일까지).
  * 보내는 것은 도시 좌표(소수 둘째 자리)뿐. 실패하면 빈 목록
  */
-export function getPollen(lat: number, lng: number, timezone: string): Promise<PollenDay[]> {
-  return cached(
-    `pollen1:${lat.toFixed(2)},${lng.toFixed(2)}`,
-    WEATHER_TTL,
-    async () => {
-      const url =
-        `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
-        `&hourly=${POLLEN_TYPES.join(',')}&forecast_days=4&timezone=${encodeURIComponent(timezone)}`;
-      const res = await fetchCounted('open_meteo', url);
-      if (!res.ok) throw new Error(`pollen ${res.status}`);
-      const body: unknown = await res.json();
-      const h = isObj(body) && isObj(body.hourly) ? body.hourly : {};
-      return pollenDays(arr(h.time), Object.fromEntries(POLLEN_TYPES.map((k) => [k, arr(h[k])])));
-    },
-    [],
-  );
-}
 
 /** 목적지 좌표의 일별 예보 (오늘부터 16일) + 지난 7일 실제에 가까운 값 (past_days, 날씨 정보 화면 '여행 전날' 등) */
 export function getForecast(

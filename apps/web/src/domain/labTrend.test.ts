@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fxTrendSummary, quietestDay, sparkPoints } from './labTrend';
 
 describe('환율 2주 흐름', () => {
-  it('표시 단위로 바꾸고 첫날 대비 변화', () => {
+  it('표시 단위로 바꾸고 어제·최고·최저 대비', () => {
     const s = fxTrendSummary(
       [
         { date: '2026-12-01', rate: 9.1 },
@@ -12,7 +12,8 @@ describe('환율 2주 흐름', () => {
       100,
     )!;
     expect(s.values).toEqual([910, 930, 920]);
-    expect([s.min, s.max, s.change, s.changePct]).toEqual([910, 930, 10, 1.1]);
+    expect([s.min, s.max, s.dayChange, s.dayPct]).toEqual([910, 930, -10, 1.1]);
+    expect([s.fromMax, s.fromMaxPct, s.fromMin, s.fromMinPct]).toEqual([-10, 1.1, 10, 1.1]);
   });
   it('하루뿐이면 없음, 14일까지만', () => {
     expect(fxTrendSummary([{ date: '2026-12-01', rate: 1 }], 1)).toBeNull();

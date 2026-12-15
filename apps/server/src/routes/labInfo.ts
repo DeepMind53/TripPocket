@@ -1,4 +1,3 @@
-import { todayIn } from '@trippocket/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import * as z from 'zod/mini';
 import type { Config } from '../config';
@@ -6,17 +5,12 @@ import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
 import { ApiPaused } from '../services/apiUsage';
 import { airportParking, isParkingAirport } from '../services/airportParking';
-import { heatJp } from '../services/heatJp';
-import { hkBusNear } from '../services/hkBus';
-import { npsAlerts } from '../services/npsAlerts';
-import { usAirportDelays } from '../services/usAirports';
 import { fxTrend, tourNear, wikiNear } from '../services/labMore';
 
 const Point = z.object({
   lat: z.number().check(z.gte(-90), z.lte(90)),
   lng: z.number().check(z.gte(-180), z.lte(180)),
 });
-const Points = z.object({ points: z.array(Point).check(z.minLength(1), z.maxLength(30)) });
 
 /**
  * 실험실 공개 정보 (2026-12-14) — 로그인 필요. 여행 데이터가 아니라 공공 정보라 여행 멤버십은 묻지 않는다.
@@ -33,26 +27,6 @@ export function labInfoRoutes(app: FastifyInstance, config: Config, db: Db): voi
     return reply.code(503).send({ error: 'unavailable' });
   };
 
-  // 일본 더위 지수 — 여행지 좌표 하나
-  app.post('/api/labs/heat-jp', user, async (req, reply) => {
-    const at = Point.safeParse(req.body);
-    if (!at.success) return reply.code(400).send({ error: 'bad_request' });
-    try {
-      return { heat: await heatJp(at.data, todayIn('Asia/Tokyo')) };
-    } catch (err) {
-      return unavailable(req, reply, err);
-    }
-  });
-
-  // 미국 공항 지연·지상 정지 — 전체 목록 (앱이 예약한 공항으로 거른다)
-  app.get('/api/labs/us-airports', user, async (req, reply) => {
-    try {
-      return { delays: await usAirportDelays() };
-    } catch (err) {
-      return unavailable(req, reply, err);
-    }
-  });
-
   // 국내 공항 주차장 — 공항 코드만
   app.get<{ Params: { airport: string } }>(
     '/api/labs/parking/:airport',
@@ -68,29 +42,6 @@ export function labInfoRoutes(app: FastifyInstance, config: Config, db: Db): voi
       }
     },
   );
-
-  // 미국 국립공원 알림 — 여행지·일정 장소 좌표 (최대 30곳)
-  app.post('/api/labs/nps', user, async (req, reply) => {
-    const body = Points.safeParse(req.body);
-    if (!body.success) return reply.code(400).send({ error: 'bad_request' });
-    if (!config.NPS_API_KEY) return reply.code(503).send({ error: 'unavailable' });
-    try {
-      return { alerts: await npsAlerts(body.data.points, config.NPS_API_KEY) };
-    } catch (err) {
-      return unavailable(req, reply, err);
-    }
-  });
-
-  // 홍콩 버스 도착 — 일정 장소 좌표 하나
-  app.post('/api/labs/hk-bus', user, async (req, reply) => {
-    const at = Point.safeParse(req.body);
-    if (!at.success) return reply.code(400).send({ error: 'bad_request' });
-    try {
-      return { eta: await hkBusNear(at.data) };
-    } catch (err) {
-      return unavailable(req, reply, err);
-    }
-  });
 
   // 국내 일정 장소 근처 관광지·음식점 (관광공사) — 장소 좌표 하나
   app.post('/api/labs/tour-near', user, async (req, reply) => {

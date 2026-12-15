@@ -3,6 +3,7 @@
 - 상태: **설계** (2026-11-25) — 구현은 키·활용신청을 받은 뒤 사용자 요청 때 §6 순서로
 - 2026-12-12 **K1 적용(실험실 `airportNow`)**: 승객예고(15095066) 대신 실시간 값만 — 인천 출국장 혼잡 T1(15148225)·T2(15161098) + 편명별 카운터·탑승구(수하물 적재대 15128793) + 한국공항공사 소요시간(15158950)·혼잡도(15159598). `GET /api/flights/airport-now`, 기존 공항 정보 카드 아래 줄. 예상 인원·막대(Q5)는 넣지 않음
 - 2026-12-14 **J3·U1·U2·H1 적용** (실험실로 넣었다가 같은 날 늘 켜짐): 일본 더위 지수 `services/heatJp.ts`(설계의 `jpHeat`·`jp_wbgt` 대신, APIS `env_wbgt`, 예보 CSV `yohou_all.csv` + 기상청 아메다스 지점표, 날씨 정보 화면) · 미국 공항 지연 `services/usAirports.ts`(ASWS 대신 `nasstatus.faa.gov/api/airport-status-information`, APIS `faa_status`, 공사·폐쇄 공지는 뺌) · 국립공원 알림 `services/npsAlerts.ts`(`NPS_API_KEY`, APIS `nps`) · 홍콩 버스 `services/hkBus.ts`(KMB만, MTR은 역 좌표가 없어 뺌, APIS `kmb_eta`). 경로는 `routes/labInfo.ts`
+- 2026-12-15 **J3·U1·U2·H1 뺌** (사용자 결정 "특정 지역 전용 기능 빼기"): `services/heatJp`·`usAirports`·`npsAlerts`·`hkBus`, 경로 `/api/labs/heat-jp`·`us-airports`·`nps`·`hk-bus`, APIS `env_wbgt`·`faa_status`·`nps`·`kmb_eta`, `.env` `NPS_API_KEY` 모두 지움. 아래 표·설계는 기록으로만 남긴다
 - 요청 (2026-11-25): "무료 API 키 기능은 추가 개선이나 신규 기능 포함 가능한 부분이 있을지, 일본·대만·미국 등 주요 국가별 사용 가능한 API가 더 있을지 찾아봐 줘. 설계 문서로 상세 구현 방안 남겨 두고 다음에 구현"
 - 바탕: [26 무료 API 더 쓰기](26-free-apis.md) §1 B3·B4·B6·C2·C3 (2026-11-25 적용 결정). 이미 쓰는 API는 [code-map](code-map.md) §3 표
 - 조사: 2026-11-25 웹 검색. **표의 한도·주소 중 "확인 필요"는 키를 받은 날 실제로 불러 확인하고 이 문서를 고친다** (docs/30 §9처럼 확인 기록)
@@ -27,14 +28,14 @@
 | C3 | 해외 | **OpenTripMap** (freemium, 한도 확인 필요) · 대안 **Wikivoyage 목록** | 무료 키 / 없음 | 무료 키 / 없음 | AI 추천 근거·근처 볼거리 보조 | ★ |
 | J1 | 일본 | **ODPT** 공공교통 오픈데이터 (`api.odpt.org/api/v4`, `acl:consumerKey`) | 무료, 가입 승인 약 2영업일 | 무료 키 | 도쿄권 **열차 운행 정보(지연·운휴)**, 역 시간표 | ★★★ |
 | J2 | 일본 | **기상청 예보 JSON** (`jma.go.jp/bosai/forecast`) — 특보는 이미 씀 | 무료, 키 없음 | 없음 | 일본 날씨를 공식 값으로 보충 | ★ |
-| J3 | 일본 | 환경성 **더위 지수(WBGT)·열사병 경계 경보** CSV (841지점, 3시간 간격, 매년 4월 하순~10월 하순) | 무료 | 없음 | 여행지 특보 줄에 "열사병 경계 경보" | ★★ |
+| J3 | 일본 (2026-12-15 뺌) | 환경성 **더위 지수(WBGT)·열사병 경계 경보** CSV (841지점, 3시간 간격, 매년 4월 하순~10월 하순) | 무료 | 없음 | 여행지 특보 줄에 "열사병 경계 경보" | ★★ |
 | T1 | 대만 | **TDX** 교통 데이터 (버스·MRT·고속철·TRA·YouBike·관광지) | 무료 회원(심사 후), 키 3개까지, 한도는 요금제별 (확인 필요) | 무료 키 | 타이베이 버스 도착·MRT·고속철 시간표, 관광 장소 | ★★★ |
 | T2 | 대만 | 환경부 **AQI** (data.gov.tw 40448, 매시) | 무료 (키 필요 여부 확인) | 확인 필요 | 대만 미세먼지 공식 값 | ★ |
-| U1 | 미국 | **FAA 공항 상태 (ASWS)** `external-api.faa.gov/asws/api` | 무료, 키 없음, 주요 공항 약 40곳 | 없음 | 미국 공항 지연·지상 정지 | ★★ |
-| U2 | 미국 | **NPS 국립공원 API** (`developer.nps.gov/api/v1/alerts`) | 무료 키, 시간당 1,000 | 무료 키 | 국립공원 일정에 폐쇄·주의 알림 | ★★ |
+| U1 | 미국 (2026-12-15 뺌) | **FAA 공항 상태 (ASWS)** `external-api.faa.gov/asws/api` | 무료, 키 없음, 주요 공항 약 40곳 | 없음 | 미국 공항 지연·지상 정지 | ★★ |
+| U2 | 미국 (2026-12-15 뺌) | **NPS 국립공원 API** (`developer.nps.gov/api/v1/alerts`) | 무료 키, 시간당 1,000 | 무료 키 | 국립공원 일정에 폐쇄·주의 알림 | ★★ |
 | U3 | 미국 | **NWS 예보** (`api.weather.gov`, 특보는 이미 씀) | 무료, User-Agent | 없음 | 미국·괌·사이판 날씨 공식 값 보충 | ★ |
 | U4 | 미국 | **AirNow** (EPA) — 2026-09-30 옛 주소 종료, 새 `/aq/observation/current/ziplatlong/` | 무료 키, 시간당 약 500 (확인 필요) | 무료 키 | 미국 미세먼지 공식 값 | ☆ |
-| H1 | 홍콩 | **data.gov.hk** KMB·시티버스 도착(ETA), MTR 다음 열차 | 무료, 키 없음 (약관 확인 필요) | 없음 | 홍콩 버스·지하철 도착 | ★★ |
+| H1 | 홍콩 (2026-12-15 뺌) | **data.gov.hk** KMB·시티버스 도착(ETA), MTR 다음 열차 | 무료, 키 없음 (약관 확인 필요) | 없음 | 홍콩 버스·지하철 도착 | ★★ |
 | S1 | 싱가포르 | **LTA DataMall** 버스 도착 (`AccountKey`, 정류장 5자리) | 무료 계정, 승인 1~2영업일 | 무료 키 | 싱가포르 버스 도착 | ★ |
 | G1 | 세계 | **Transitous** (MOTIS 2, `api.transitous.org/api/`) | 무료 — **상업적 사용 불가·사용 정책 확인 필요** | 없음 | 해외 대중교통 경로 (Google Routes 무료량 아끼기) | ☆ (정책 확인 뒤) |
 | — | 태국 | TAT(관광청) 공개 API | **확인 안 됨** — 데이터 카탈로그만 | — | 보류 | — |
@@ -89,7 +90,7 @@
 - **확인 필요**: 도에이·JR 동일본·사철이 같은 키로 되는지, 하네다·나리타 항공편 데이터가 있는지 (있으면 공항 카드에도)
 - **실험실**: `jpTrainStatus` + [샘플]
 
-### 3.2 J3 일본 열사병 경계 경보 (환경성 WBGT)
+### 3.2 J3 일본 열사병 경계 경보 (환경성 WBGT) — 2026-12-15 뺌
 - **무엇**: 841지점 더위 지수 예측(오늘~모레, 3시간 간격)·실황 + 열사병 경계 경보 발표 CSV. **매년 4월 하순~10월 하순만** 제공
 - **화면**: 여행지 특보(docs/24) 줄에 "도쿄 열사병 경계 경보 · 더위 지수 31" — 기존 특보와 같은 모양. 날씨 화면 날짜별 칸에 더위 지수 숫자(28 이상만)
 - **서버**: `services/jpHeat.ts` — CSV를 하루 몇 번 받아 지점별로 (도시 ↔ 가까운 지점은 좌표로). `APIS`: `jp_wbgt`(무료, 기록만). 기간 밖에는 부르지 않는다
@@ -104,19 +105,19 @@
 - **서버**: `services/tdx.ts` — OAuth 토큰(클라이언트 자격 증명, 만료 전 재사용, 메모리 보관) + `busEta`·`thsrTimetable`. `APIS`: `tdx`(확인한 무료 한도). 키는 `.env` `TDX_CLIENT_ID`·`TDX_CLIENT_SECRET`
 - **실험실**: `twTransit` + [샘플]
 
-### 3.4 H1 홍콩·S1 싱가포르 버스·지하철 도착
+### 3.4 H1 홍콩·S1 싱가포르 버스·지하철 도착 — H1은 2026-12-15 뺌
 - **홍콩**: data.gov.hk 시티버스 ETA(1분 갱신, 공식 데이터셋), KMB·LWB ETA(2024-07 추가), MTR 다음 열차(노선+역 코드). 키 없음으로 알려졌으나 **약관·정확한 주소는 data.gov.hk 공식 명세로 확인 필요**
 - **싱가포르**: LTA DataMall 버스 도착 — 무료 계정 키(`AccountKey` 헤더), 승인 1~2영업일, 정류장 5자리 코드, Singapore Open Data Licence
 - **설계**: K2·T1과 **같은 "가까운 정류장 도착" 부품**에 나라별 어댑터만 추가 → `services/transitLive/{kr,tw,hk,sg}.ts`가 같은 모양 `{ stops(lat,lng), arrivals(stopId) }`를 돌려준다. 화면은 하나(`features/travel/StopArrivals.tsx`)
 - **실험실**: `busArrival` 하나로 묶어 나라별로 켜짐 (샘플은 나라를 바꿔 보여 줌)
 
-### 3.5 U1 미국 공항 지연 (FAA ASWS)
+### 3.5 U1 미국 공항 지연 (FAA ASWS) — 2026-12-15 뺌
 - **무엇**: 주요 공항 약 40곳의 지상 지연·지상 정지·도착/출발 지연·폐쇄. 키 없음, `application/json` 요청, 주소 `https://external-api.faa.gov/asws/api` (명세의 경로가 빠져 있다는 보고 — 확인 필요). 목록에 없는 공항은 404
 - **화면**: 미국 공항(IATA) 항공 예약의 공항 카드에 "JFK 출발 지연 평균 45분 (FAA, 10:20 기준)". 지연 없으면 안 보임
 - **서버**: `services/faaStatus.ts` 5분 캐시, `APIS`: `faa_asws`(무료, 기록만)
 - 기존 항공편 지연(B2 AirLabs)과 겹치지 않게: 편명 지연이 있으면 그걸, 공항 전체 상황은 이 줄로
 
-### 3.6 U2 미국 국립공원 알림 (NPS)
+### 3.6 U2 미국 국립공원 알림 (NPS) — 2026-12-15 뺌
 - **무엇**: 공원별 현재 알림(폐쇄·주의·정보) `/api/v1/alerts?parkCode=`. 무료 키(`data.gov` 키), 시간당 1,000
 - **흐름**: 일정 장소 이름·좌표가 국립공원과 맞으면(공원 목록 `/parks` 한 번 받아 서버 30일 캐시, 좌표 거리 + 이름) 그 일정 상세와 여행지 특보 줄에 "요세미티 · 타이오가 도로 폐쇄"
 - **서버**: `services/npsAlerts.ts` 1시간 캐시, `APIS`: `nps`(시간당 1,000 → 자체 하루 5,000)
@@ -160,9 +161,9 @@ apps/web/src/
 1. **K1 인천공항 출국장** — 키만 있으면 바로, 화면 작음
 2. **K3 기상청 단기예보** + 격자 변환
 3. **J1 일본 열차 운행 정보** (ODPT 승인 뒤)
-4. **정류장 도착 공통 부품** + K2(국내) → T1(대만 TDX) → H1(홍콩) → S1(싱가포르)
-5. **J3 열사병 경보** (4~10월 기간에 맞춰)
-6. **U1 FAA 공항 지연** · **U2 국립공원**
+4. **정류장 도착 공통 부품** + K2(국내) → T1(대만 TDX) → ~~H1(홍콩)~~ → S1(싱가포르)
+5. ~~**J3 열사병 경보**~~ (2026-12-15 뺌)
+6. ~~**U1 FAA 공항 지연** · **U2 국립공원**~~ (2026-12-15 뺌)
 7. **C2 나라 표**(호출 없음) · **C3 볼거리 보조**(OpenTripMap 한도 확인 뒤, 아니면 Wikivoyage)
 8. 보류: 공식 날씨·대기질(J2·U3·T2·U4), Transitous, 태국
 
@@ -175,7 +176,7 @@ apps/web/src/
 | 기상청 단기예보(15084084) | data.go.kr → 활용신청 | 같은 키 | 자동 승인 |
 | ODPT | developer.odpt.org 가입 → 이용 신청 | consumerKey → `.env` `ODPT_KEY` | 약 2영업일 |
 | TDX | tdx.transportdata.tw 회원 가입 → 이메일 확인 → 심사 | Client Id·Secret → `.env` `TDX_CLIENT_ID`·`TDX_CLIENT_SECRET` | 심사 며칠 |
-| NPS | nps.gov/subjects/developer → Get API Key | 키 → `.env` `NPS_API_KEY` | 바로 |
+| NPS (2026-12-15 뺌, 신청 안 해도 됨) | nps.gov/subjects/developer → Get API Key | 키 → `.env` `NPS_API_KEY` | 바로 |
 | LTA DataMall | datamall.lta.gov.sg → Request for API Access | AccountKey → `.env` `LTA_ACCOUNT_KEY` | 1~2영업일 |
 | OpenTripMap | dev.opentripmap.org 가입 | 키 → `.env` `OPENTRIPMAP_KEY` (한도 확인) | 바로 |
 | (선택) AirNow | docs.airnowapi.org 가입 | 키 | 바로 |

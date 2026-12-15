@@ -37,12 +37,8 @@ export type ApiId =
   | 'mofa_entry'
   | 'mofa_safety'
   | 'kdca_quarantine'
-  | 'env_wbgt'
-  | 'faa_status'
   | 'icn_parking'
   | 'kac_parking'
-  | 'nps'
-  | 'kmb_eta'
   | 'mofa_missions'
   | 'mofa_contacts'
   | 'tourapi'
@@ -265,15 +261,9 @@ export const APIS: readonly ApiDef[] = [
   // 공항마다 7일 보관이라 한 주에 15번 남짓
   { id: 'icn_bus', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'kac_bus', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
-  // 실험실 (2026-12-14) — 일본 환경성 더위 지수 CSV(1시간 보관)·FAA 공항 상태(5분 보관)·구룡버스 도착(정류장마다 1분): 키·공식 한도 없음 → 기록만
-  { id: 'env_wbgt', group: 'free', tz: 'UTC' },
-  { id: 'faa_status', group: 'free', tz: 'UTC' },
-  { id: 'kmb_eta', group: 'free', tz: 'UTC' },
   // 공항 주차: 인천국제공항공사 주차 정보·한국공항공사 전국공항 실시간 주차정보(15158681) — 개발 계정 하루 1,000, 5분 보관
   { id: 'icn_parking', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   { id: 'kac_parking', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
-  // 미국 국립공원 NPS Data API: 무료 키 시간당 1,000 — 공원 목록 하루 한 번, 알림은 공원 묶음마다 30분 보관
-  { id: 'nps', group: 'free', freeDaily: 1000, tz: 'UTC' },
 ];
 
 /** 무료량의 95%(남은 5%)에서 자동 중지 (사용자 결정 2026-10-27, 전에는 90%) */

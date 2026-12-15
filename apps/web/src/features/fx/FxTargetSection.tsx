@@ -54,7 +54,10 @@ export function FxTargetSection({
             dir: t(below ? 'labx.fxTargetBelow' : 'labx.fxTargetAbove'),
           })}
           onClick={() => setBelow((b) => !b)}
-          className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-primary-weak px-3 text-body-2 font-medium text-primary"
+          // 이하는 빨강, 이상은 파랑 (2026-12-15 사용자 요청)
+          className={`flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-body-2 font-medium ${
+            below ? 'bg-danger/10 text-danger' : 'bg-primary-weak text-primary'
+          }`}
         >
           {t(below ? 'labx.fxTargetBelow' : 'labx.fxTargetAbove')}
           <ArrowUpDown aria-hidden="true" className="size-3.5" />

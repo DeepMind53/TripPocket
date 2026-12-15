@@ -17,7 +17,13 @@ import {
 import { TripMark } from '../../shared/ui';
 import { useSettings } from '../../data/settingsStore';
 import { useLab } from '../../data/labsStore';
-import { conceptMark, parseConcept, TRIP_CONCEPTS } from '../../domain/tripCover';
+import {
+  conceptsMark,
+  MAX_CONCEPTS,
+  parseConcepts,
+  toggleConcept,
+  TRIP_CONCEPTS,
+} from '../../domain/tripCover';
 import { ConceptIcon } from './TripCoverArt';
 
 const cell = (on: boolean) =>
@@ -56,14 +62,15 @@ export function EmojiPicker({
   const { t } = useTranslation();
   const lab = useSettings((st) => st.tripMark);
   const coverLab = useLab('tripCover');
-  const concept = parseConcept(mark);
+  const concepts = parseConcepts(mark);
   const picked = parseTripMark(mark);
   // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 1~5개, 여러 도시면 이어서
   const cityEmojis = citiesOfTrip(destinations, CITIES).flatMap((c) => c.emojis);
   const { city, country, common } = emojiRows(countryCodes, value, cityEmojis);
   const pickEmoji = (e: string) => {
     onChange(e);
-    onMark?.(undefined);
+    // 컨셉 배지는 이모지와 같이 붙으니 남긴다 (2026-12-15)
+    if (!concepts.length) onMark?.(undefined);
   };
   const row = (list: string[], label: string) =>
     list.length > 0 && (
@@ -89,14 +96,18 @@ export function EmojiPicker({
             <button
               key={c.id}
               type="button"
-              aria-pressed={concept === c.id}
+              aria-pressed={concepts.includes(c.id)}
+              disabled={!concepts.includes(c.id) && concepts.length >= MAX_CONCEPTS}
               onClick={() => {
-                onMark(conceptMark(c.id));
-                onColor?.(c.color);
+                // 여러 개 (모서리 4곳, 2026-12-15) — 처음 고른 컨셉 색을 여행 색으로
+                if (!concepts.length) onColor?.(c.color);
+                onMark(conceptsMark(toggleConcept(concepts, c.id)));
               }}
               className={cn(
-                'flex h-12 items-center gap-1.5 rounded-btn border px-3 text-caption',
-                concept === c.id ? 'border-primary bg-primary-weak' : 'border-line bg-surface',
+                'flex h-12 items-center gap-1.5 rounded-btn border px-3 text-caption disabled:opacity-40',
+                concepts.includes(c.id)
+                  ? 'border-primary bg-primary-weak'
+                  : 'border-line bg-surface',
               )}
             >
               <span style={{ color: c.color }} className="text-[18px] leading-none">
@@ -105,6 +116,9 @@ export function EmojiPicker({
               {t(`tripCover.c.${c.id}`)}
             </button>
           ))}
+          {concepts.length >= MAX_CONCEPTS && (
+            <p className="w-full text-caption text-fg-muted">{t('tripCover.max')}</p>
+          )}
         </div>
       )}
       {row(city, t('newTrip.emojiCity'))}
