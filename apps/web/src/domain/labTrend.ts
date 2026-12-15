@@ -93,3 +93,14 @@ export function quietestDay(
   }
   return best && currentRate - best.rate >= QUIET_GAP ? best : null;
 }
+
+/**
+ * 글자색 (2026-12-15 사용자 요청): 내리면 빨강, 오르면 파랑. 1%마다 10%씩 진해지고 10%부터 가장 진하다
+ * base = 원래 글자색 토큰
+ */
+export function fxTone(change: number, pct: number, base: string): string | undefined {
+  const step = Math.min(10, Math.floor(pct));
+  if (change === 0 || step < 1) return undefined;
+  const hue = change < 0 ? 'var(--color-danger)' : 'var(--color-primary)';
+  return `color-mix(in srgb, ${hue} ${step * 10}%, ${base})`;
+}

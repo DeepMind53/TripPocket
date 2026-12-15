@@ -33,6 +33,7 @@ import { routeColor, routeStyle } from '../../shared/ui/routeColor';
 import { DayMiniMap } from '../itinerary/DayMiniMap';
 import { TripRouteView } from '../itinerary/TripRouteView';
 import { TripCoverSample } from '../trips/TripCoverSample';
+import { CityWikiBox } from '../trips/CityWiki';
 import { TourNearSample, WikiNearSample } from '../labs/samples/NearSamples';
 import { FxTrendSample, QuietDaySample } from '../labs/samples/TrendSamples';
 import {
@@ -806,5 +807,19 @@ ${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
       return <QuickTimesSample />;
     case 'chosungSearch':
       return <ChosungSearchSample />;
+    case 'cityWiki':
+      return (
+        <div className="flex flex-col gap-2">
+          <span className="text-caption font-medium text-fg-sub">{t('newTrip.selected')}</span>
+          <CityWikiBox
+            defaultOpen
+            summary={{
+              title: t('preview.cityWiki.title'),
+              extract: t('preview.cityWiki.extract'),
+              url: 'https://ko.m.wikipedia.org/wiki/',
+            }}
+          />
+        </div>
+      );
   }
 }

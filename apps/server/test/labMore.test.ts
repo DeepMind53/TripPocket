@@ -170,6 +170,32 @@ describe('/api/labs/tour-near · wiki-near · fx-trend', () => {
     expect(urls).toEqual([]);
   });
 
+  it('환율 흐름: 수출입은행에 없는 통화(대만 달러)는 날짜별 보조 환율로 채운다', async () => {
+    vi.stubGlobal('fetch', async (u: string) => {
+      urls.push(String(u));
+      const date = /currency-api@([\d-]+)\//.exec(String(u))?.[1] ?? '';
+      // 하루는 파일이 없다 → 그날만 빠진다
+      if (date.endsWith('-10')) return new Response('', { status: 404 });
+      return Response.json({ date, krw: { twd: 1 / 45, usd: 1 / 1400 } });
+    });
+    const days = (await req('GET', '/api/labs/fx-trend/TWD')).json().days as {
+      date: string;
+      rate: number;
+    }[];
+    expect(days.length).toBeGreaterThanOrEqual(13);
+    expect(days[0]?.rate).toBeCloseTo(45);
+    expect(
+      urls.every((u) => u.startsWith('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@')),
+    ).toBe(true);
+    // 다시 물으면 묶어 둔 값 (외부 호출 없음)
+    const n = urls.length;
+    await req('GET', '/api/labs/fx-trend/TWD');
+    expect(urls).toHaveLength(n);
+    // 모르는 통화 이름은 밖으로 묻지 않는다
+    expect((await req('GET', '/api/labs/fx-trend/ZZZ')).json()).toEqual({ days: [] });
+    expect(urls).toHaveLength(n);
+  });
+
   it('외부 실패는 503', async () => {
     vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
     expect((await req('POST', '/api/labs/tour-near', { lat: 37, lng: 127 })).statusCode).toBe(503);

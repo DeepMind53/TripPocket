@@ -5,7 +5,7 @@ import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
 import { ApiPaused } from '../services/apiUsage';
 import { airportParking, isParkingAirport } from '../services/airportParking';
-import { fxTrend, tourNear, wikiNear } from '../services/labMore';
+import { fxTrendAny, tourNear, wikiNear } from '../services/labMore';
 
 const Point = z.object({
   lat: z.number().check(z.gte(-90), z.lte(90)),
@@ -73,7 +73,11 @@ export function labInfoRoutes(app: FastifyInstance, config: Config, db: Db): voi
     async (req, reply) => {
       const cur = req.params.currency;
       if (!/^[A-Z]{3}$/.test(cur)) return reply.code(400).send({ error: 'bad_request' });
-      return { days: fxTrend(db, cur) };
+      try {
+        return { days: await fxTrendAny(db, cur) };
+      } catch (err) {
+        return unavailable(req, reply, err);
+      }
     },
   );
 }

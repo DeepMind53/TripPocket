@@ -77,7 +77,8 @@ export type PreviewId =
   | 'conceptPacking'
   | 'checkinOpen'
   | 'quickTimes'
-  | 'chosungSearch';
+  | 'chosungSearch'
+  | 'cityWiki';
 
 const IDS: readonly string[] = [
   'dimPastItems',
@@ -158,6 +159,7 @@ const IDS: readonly string[] = [
   'checkinOpen',
   'quickTimes',
   'chosungSearch',
+  'cityWiki',
 ];
 
 export const hasPreview = (id: string): id is PreviewId => IDS.includes(id);

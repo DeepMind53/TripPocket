@@ -3,6 +3,7 @@ import { addDays, todayIn, type ItineraryItem } from '@trippocket/shared';
 import { resetLocalDb } from '../../data/dev';
 import { setLab } from '../../data/labsStore';
 import { FxTrend } from '../fx/FxTrend';
+import { fxTone } from '../../domain/labTrend';
 import { CrowdNote } from '../itinerary/CrowdNote';
 import { resetKrCrowdMemo, useKrCrowdDays } from '../itinerary/useKrCrowd';
 import { FxTrendSample, QuietDaySample } from './samples/TrendSamples';
@@ -37,10 +38,12 @@ it('환율 2주 흐름: 끄면 묻지 않고, 켜면 표시 단위(엔 100)로 �
   expect(urls).toEqual([]);
   setLab('fxTrend', true, { silent: true });
   rerender(<FxTrend currency="JPY" />);
-  expect(await screen.findByText('100엔 어제보다 +20.0원 (2.2%)')).toBeInTheDocument();
-  expect(screen.getByText('최고대비 0.0원(0.0%)')).toBeInTheDocument();
-  expect(screen.getByText('최저대비 +20.0원(2.2%)')).toBeInTheDocument();
-  expect(screen.getByText('* 2주일 통계치')).toBeInTheDocument();
+  const day = await screen.findByText('100엔 어제보다 +20.0원 (+2.2%)');
+  // 2.2% 오름 → 파랑 20%
+  expect(day.getAttribute('style')).toContain('var(--color-primary) 20%');
+  expect(screen.getByText('2주 최고대비 0.0원(0.0%)').getAttribute('style')).toBeNull();
+  expect(screen.getByText('2주 최저대비 +20.0원(+2.2%)')).toBeInTheDocument();
+  expect(screen.queryByText(/2주일 통계치/)).toBeNull();
   expect(urls).toEqual(['/api/labs/fx-trend/JPY']);
   // 원화는 없음
   urls = [];
@@ -87,4 +90,11 @@ it('더 한산한 날 한 줄과 샘플', () => {
   render(<QuietDaySample />);
   render(<FxTrendSample />);
   expect(screen.getByText(/100엔 어제보다/)).toBeInTheDocument();
+});
+
+it('환율 글자색: 내리면 빨강·오르면 파랑, 1%마다 10%씩 진하게, 10%부터 가장 진함', () => {
+  expect(fxTone(-1, 0.9, 'B')).toBeUndefined();
+  expect(fxTone(-1, 3.4, 'B')).toBe('color-mix(in srgb, var(--color-danger) 30%, B)');
+  expect(fxTone(1, 7, 'B')).toBe('color-mix(in srgb, var(--color-primary) 70%, B)');
+  expect(fxTone(-1, 15, 'B')).toBe('color-mix(in srgb, var(--color-danger) 100%, B)');
 });

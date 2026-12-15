@@ -1,3 +1,4 @@
+import { COUNTRY_CURRENCY } from '@trippocket/shared';
 import type { Db } from '../db/database';
 import { guardApi, trackApi } from './apiUsage';
 import { DATA_GO_KR, getDataGoKr, memo, okItems, str } from './dataGoKr';
@@ -114,4 +115,49 @@ export function fxTrend(db: Db, currency: string, days = 14): { date: string; ra
     .prepare('SELECT date, rate FROM fx_rates WHERE currency = ? ORDER BY date DESC LIMIT ?')
     .all(currency, days) as { date: string; rate: number }[];
   return rows.reverse();
+}
+
+/** 날짜별 보조 환율 (currency-api, jsDelivr) — 지난 날짜 파일은 바뀌지 않으니 한 번 받으면 서버 메모리에 둔다 */
+const CDN_DAY = (date: string) =>
+  `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/krw.min.json`;
+const cdnDays = new Map<string, Record<string, number> | null>();
+const KNOWN = new Set(Object.values(COUNTRY_CURRENCY));
+
+async function cdnDay(date: string): Promise<Record<string, number> | null> {
+  if (cdnDays.has(date)) return cdnDays.get(date) ?? null;
+  guardApi('jsdelivr');
+  trackApi('jsdelivr');
+  const res = await fetch(CDN_DAY(date), { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) return null; // 그날 파일이 아직 없으면 다음에 다시
+  const body = (await res.json()) as { krw?: Record<string, unknown> };
+  const rates: Record<string, number> = {};
+  for (const [code, v] of Object.entries(body.krw ?? {}))
+    if (typeof v === 'number' && v > 0 && /^[a-z]{3}$/.test(code))
+      rates[code.toUpperCase()] = 1 / v;
+  if (cdnDays.size > 60) cdnDays.delete(cdnDays.keys().next().value as string);
+  cdnDays.set(date, rates);
+  return rates;
+}
+
+/**
+ * 환율 2주 흐름 (2026-12-15 사용자 제보 "대만은 그래프가 안 보여"): 수출입은행 고시가 없는 통화
+ * (대만 달러·베트남 동·필리핀 페소 등)는 보조 출처의 날짜별 기록으로 지난 14일을 채운다. 하루 6시간 묶음
+ */
+export async function fxTrendAny(
+  db: Db,
+  currency: string,
+  now = new Date(),
+): Promise<{ date: string; rate: number }[]> {
+  const kept = fxTrend(db, currency);
+  if (kept.length >= 2 || !KNOWN.has(currency)) return kept;
+  return memo(`fxTrendCdn:${currency}`, 360, async () => {
+    const dates = Array.from({ length: 14 }, (_, i) =>
+      new Date(now.getTime() - (14 - i) * 86_400_000).toISOString().slice(0, 10),
+    );
+    const days = await Promise.all(dates.map((d) => cdnDay(d).catch(() => null)));
+    return dates.flatMap((date, i) => {
+      const rate = days[i]?.[currency];
+      return rate ? [{ date, rate }] : [];
+    });
+  });
 }

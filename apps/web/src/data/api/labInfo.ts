@@ -66,10 +66,10 @@ export const labInfoApi = {
   },
 };
 
-/** 실험실 "환율 2주 흐름" (2026-12-14): 서버에 쌓인 고시 환율. 기기에 하루 두고 오프라인에서도 마지막 값 */
+/** 실험실 "환율 2주 흐름" (2026-12-14): 서버에 쌓인 고시 환율(없는 통화는 서버가 보조 출처로 채움, 2026-12-15 키 2로 — 빈 값 저장을 비움). 기기에 하루 두고 오프라인에서도 마지막 값 */
 export const fetchFxTrend = (currency: string) =>
   kept<{ date: string; rate: number }[]>(
-    `fxTrend1:${currency}`,
+    `fxTrend2:${currency}`,
     6 * HOUR,
     async () => {
       const r = await api<{ days: { date: string; rate: number }[] }>(

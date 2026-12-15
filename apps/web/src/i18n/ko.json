@@ -194,7 +194,11 @@
     "version": "버전 {{v}}"
   },
   "preview": {
-    "dimPast": "지난 날은 흐리게 보여요"
+    "dimPast": "지난 날은 흐리게 보여요",
+    "cityWiki": {
+      "title": "도쿄",
+      "extract": "도쿄는 일본의 수도예요\n에도 시대부터 정치와 문화의 중심이었어요"
+    }
   },
   "plan": {
     "rideLeg": "{{distance}}(직선거리)",
@@ -1836,6 +1840,10 @@
       "chosungSearch": {
         "name": "초성으로 찾기",
         "desc": "설정 검색과 도시 축제 검색에서\nㄷㅋ처럼 초성으로 찾아요"
+      },
+      "cityWiki": {
+        "name": "도시 소개",
+        "desc": "새 여행 만들기에서 고른 도시를\n위키백과 두 문장으로 소개해요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -4030,9 +4038,8 @@
   "labTrend": {
     "title": "환율 2주 흐름",
     "fxDay": "{{label}} 어제보다 {{v}}원 ({{pct}}%)",
-    "fxFromMax": "최고대비 {{v}}원({{pct}}%)",
-    "fxFromMin": "최저대비 {{v}}원({{pct}}%)",
-    "fxNote": "* 2주일 통계치",
+    "fxFromMax": "2주 최고대비 {{v}}원({{pct}}%)",
+    "fxFromMin": "2주 최저대비 {{v}}원({{pct}}%)",
     "fxSampleNote": "고시 환율이 쌓인 날만 그려요\n환전할 때는 은행 환율을 확인하세요",
     "quiet": "{{m}}월 {{d}}일이 더 한산해요 ({{rate}}%)",
     "quietSampleNote": "여행 기간 중 예측이 15 이상 낮은 날만\n한국관광공사 예측값이에요",
@@ -4066,5 +4073,10 @@
     "baggage": "수하물",
     "bus": "공항버스",
     "empty": "지금은 볼 정보가 없어요"
+  },
+  "cityIntro": {
+    "title": "{{name}} 소개",
+    "source": "위키백과 · CC BY-SA",
+    "open": "위키백과에서 더 보기"
   }
 }
