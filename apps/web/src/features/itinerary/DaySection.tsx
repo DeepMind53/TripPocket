@@ -70,10 +70,7 @@ import { lateNightAt } from '../../domain/travelExtras';
 import { airWarnings } from '../../domain/air';
 import { weatherCautionsAt } from '../../domain/weather';
 import { DayNoteField } from './DayNoteField';
-import { useLab } from '../../data/labsStore';
 import { useClosedDays } from './useClosedDays';
-import { TransferGapLine } from './TransferGapLine';
-import type { TransferGap } from '../../domain/transferGap';
 import { useTripDayNotes } from '../../data/hooks';
 import { ShorterOrderHint } from './ShorterOrderHint';
 import { type DayPlanInfo } from './usePlanView';
@@ -142,13 +139,7 @@ export const DaySection = memo(function DaySection({
   tripRange,
   onRouteMap,
   onUnfold,
-  tripId,
-  transferGap,
 }: {
-  /** 여행 id (실험실 "이동 예약 확인" [괜찮아요]) */
-  tripId?: string | undefined;
-  /** 실험실 "이동 예약 확인": 이날 숙소 도시가 바뀌는데 이동 예약이 없으면 */
-  transferGap?: TransferGap | undefined;
   /** 설정 "노선도": 미니맵을 누르면 여행 전체 노선도 */
   onRouteMap: () => void;
   /** 위 날짜·지도 줄을 접었으면: 날짜 머리 오른쪽 끝의 펴기 버튼 */
@@ -335,14 +326,13 @@ export const DaySection = memo(function DaySection({
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
   const routeRef = useRef<HTMLOListElement | null>(null);
   useRouteLine(routeRef);
-  // 실험실 "쉬는 날 확인" (2026-12-15): 오늘 이후 날, 그날 칸이 보일 때만 OSM 영업시간을 묻는다
+  // 쉬는 날 확인 (2026-12-15 정식, 늘 켜짐): 오늘 이후 날, 그날 칸이 보일 때만 OSM 영업시간을 묻는다
   const sectionRef = useRef<HTMLElement | null>(null);
-  const closedOn = useLab('closedDayCheck');
   const closedDays = useClosedDays(
     items,
     date && date >= today ? date : null,
     !!holiday,
-    closedOn,
+    true,
     sectionRef,
   );
   // 전체 보기에서 빈 "가고 싶은 곳"은 머리와 [추가] 버튼만 (사용자 요청 2026-12-13) — 고칠 수 없으면 숨긴다
@@ -534,12 +524,6 @@ export const DaySection = memo(function DaySection({
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-danger" />
           <span className="truncate">{t('plan.localHoliday', { name: holiday })}</span>
         </p>
-      )}
-      {/* 실험실 "이동 예약 확인": 숙소 도시가 바뀌는데 이동 예약이 없는 날 */}
-      {transferGap && tripId && (
-        <div className="mt-2">
-          <TransferGapLine tripId={tripId} gap={transferGap} />
-        </div>
       )}
       {/* 실험실: 오늘 체크아웃 */}
       {outs.map((o, i) => (

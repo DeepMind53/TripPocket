@@ -42,7 +42,7 @@ describe('실험실', () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
     // 2026-12-15 8개 정식·보류 2개 + 3차 7개
-    expect(LABS).toHaveLength(9);
+    expect(LABS).toHaveLength(2);
     const sw = await screen.findByRole('switch', { name: /준비물 담당/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
@@ -607,7 +607,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(25);
+    expect(samples).toBe(26);
   });
 
   it('시차(정식) · 교통카드·결제·바우처(정식) · 실험: 오프라인 준비·숙소 없는 밤·대중교통 안내·근처 찾기·공항 → 숙소', async () => {

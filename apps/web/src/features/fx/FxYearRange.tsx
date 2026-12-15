@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { getFxYear } from '../../data/services/fxYearService';
 import { fxYearRange, type FxYearPoint, type FxYearRange } from '../../domain/fxYearRange';
 import { useTranslation } from '../../i18n';
@@ -37,14 +36,13 @@ export function FxYearRangeView({ range: r }: { range: FxYearRange }) {
  * 유럽중앙은행(Frankfurter) 값이라 없는 통화(대만달러·베트남 동 등)·원화는 숨긴다. 사실만, 권유 없음
  */
 export function FxYearRangeLine({ currency }: { currency: string }) {
-  const on = useLab('fxYearRange');
   const unit = fxUnit(currency);
   const [got, setGot] = useState<{ code: string; list: FxYearPoint[] | null }>({
     code: '',
     list: null,
   });
   useEffect(() => {
-    if (!on || currency === 'KRW') return;
+    if (currency === 'KRW') return;
     let alive = true;
     void getFxYear(currency, unit).then(
       (list) => alive && setGot({ code: currency, list }),
@@ -53,8 +51,8 @@ export function FxYearRangeLine({ currency }: { currency: string }) {
     return () => {
       alive = false;
     };
-  }, [on, currency, unit]);
-  if (!on || currency === 'KRW' || got.code !== currency || !got.list) return null;
+  }, [currency, unit]);
+  if (currency === 'KRW' || got.code !== currency || !got.list) return null;
   const range = fxYearRange(got.list);
   return range ? <FxYearRangeView range={range} /> : null;
 }

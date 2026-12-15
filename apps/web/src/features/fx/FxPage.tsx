@@ -18,7 +18,7 @@ import { copyText } from '../../shared/lib/clipboard';
 import { cn } from '../../shared/lib/cn';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Chip, TopBar } from '../../shared/ui';
-import { FxTargetSection } from './FxTargetSection';
+import { FxTargetButton } from './FxTargetSection';
 import { FxTrend } from './FxTrend';
 import { FxYearRangeLine } from './FxYearRange';
 import { addAmount, quickSteps } from '../../domain/fxQuick';
@@ -188,10 +188,15 @@ export function FxPage() {
   );
   return (
     // 화면 높이에 맞춘다 (2026-12-15 사용자 요청 "작은 폰에서 한 화면에"): 숫자 버튼이 남는 높이만큼만 커지고
-    // 모자라면 작아진다 (한 칸 36~64px). 그래도 넘치면 아래 묶음만 스크롤
+    // 모자라면 작아진다 (한 칸 32~64px). 그래도 넘치면 아래 묶음만 스크롤
     <div className="mx-auto flex h-dvh max-w-[560px] flex-col">
-      <TopBar title={t('fx.title')} backTo="/" />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-2 pb-4 [@media(max-height:760px)]:gap-2">
+      {/* 목표 환율 알림은 제목 줄 오른쪽 종 버튼 → 팝업 (2026-12-15 사용자 요청) */}
+      <TopBar
+        title={t('fx.title')}
+        backTo="/"
+        actions={<FxTargetButton currency={currency} rate={rate} />}
+      />
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-1 pb-3 [@media(max-height:760px)]:gap-2 [@media(max-height:760px)]:pb-2">
         {tripCurrencies.length > 1 && (
           <div className="flex gap-2">
             {tripCurrencies.map((c) => (
@@ -218,18 +223,17 @@ export function FxPage() {
               <span>{fx ? t('fx.noRate', { code: currency }) : t('fx.loading')}</span>
             )}
             {fx && (
+              // 한 줄 "국제 시세 (26.12.15)" (2026-12-15 사용자 요청)
               <span className={cn(fx.stale && 'text-fg-muted')}>
-                {fx.source === 'koreaexim' && fx.fallback?.codes.includes(currency) ? (
-                  <>
-                    {t('fx.sourceFallback')} ·{' '}
-                    <span className="whitespace-nowrap">{fx.fallback.date}</span>
-                  </>
-                ) : (
-                  <>
-                    {t(fx.source === 'koreaexim' ? 'fx.sourceExim' : 'fx.sourceFallback')} ·{' '}
-                    <span className="whitespace-nowrap">{fx.date}</span>
-                  </>
-                )}
+                {fx.source === 'koreaexim' && fx.fallback?.codes.includes(currency)
+                  ? t('fx.sourceDated', {
+                      source: t('fx.sourceFallback'),
+                      date: shortDate(fx.fallback.date),
+                    })
+                  : t('fx.sourceDated', {
+                      source: t(fx.source === 'koreaexim' ? 'fx.sourceExim' : 'fx.sourceFallback'),
+                      date: shortDate(fx.date),
+                    })}
                 {fx.stale && ` · ${t('fx.stale')}`}
               </span>
             )}
@@ -265,7 +269,7 @@ export function FxPage() {
                 setKrwFirst((v) => !v);
                 setInput(result ? String(Math.round(result * 100) / 100) : '');
               }}
-              className="mx-auto grid size-10 place-items-center rounded-full bg-bg-subtle text-primary"
+              className="mx-auto grid size-10 place-items-center rounded-full bg-bg-subtle text-primary [@media(max-height:760px)]:size-8"
             >
               <ArrowUpDown aria-hidden="true" className="size-5" />
             </button>
@@ -337,8 +341,6 @@ export function FxPage() {
         <FxTrend currency={currency} />
         {/* 실험실 "1년 중 지금 환율" (2026-12-15) */}
         <FxYearRangeLine currency={currency} />
-        {/* 실험실 "환율 목표 알림" (2026-12-14) */}
-        <FxTargetSection currency={currency} rate={rate} />
       </div>
 
       <CurrencyPicker
@@ -354,6 +356,9 @@ export function FxPage() {
     </div>
   );
 }
+
+/** "2026-12-15" → "26.12.15" */
+const shortDate = (d: string) => d.slice(2).replaceAll('-', '.');
 
 function AmountRow(props: {
   label: string;
@@ -406,7 +411,7 @@ function Keypad({
   // ⌫를 누른 채 화면을 떠나면 남은 길게 누르기 타이머를 지운다
   useEffect(() => () => window.clearTimeout(hold.current), []);
   return (
-    <div className="mt-auto grid max-h-[280px] min-h-[168px] flex-1 grid-cols-3 grid-rows-4 gap-2">
+    <div className="mt-auto grid max-h-[280px] min-h-[146px] flex-1 grid-cols-3 grid-rows-4 gap-2 [@media(max-height:760px)]:gap-1.5">
       {keys.map((k) => (
         <button
           key={k}
@@ -419,7 +424,7 @@ function Keypad({
           }}
           onPointerUp={() => window.clearTimeout(hold.current)}
           onPointerLeave={() => window.clearTimeout(hold.current)}
-          className="tabular grid h-full min-h-9 place-items-center rounded-card bg-bg-subtle text-title-2 active:bg-line"
+          className="tabular grid h-full min-h-8 place-items-center rounded-card bg-bg-subtle text-title-2 active:bg-line"
         >
           {k === 'del' ? <Delete aria-hidden="true" className="size-6" /> : k}
         </button>

@@ -32,4 +32,6 @@ export const PLAN_LABELS = {
   embassyContacts: 'labs.item.embassyContacts.name',
   airportBus: 'labs.item.airportBus.name',
   dayLegMode: 'labs.item.dayLegMode.name',
+  // 2026-12-15 실험실에서 정식
+  jetLagPlan: 'labs.item.jetLagPlan.name',
 } as const satisfies Record<PlanFeature, string>;

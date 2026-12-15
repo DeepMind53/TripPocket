@@ -130,6 +130,22 @@ describe('환율', () => {
     await user.click(calc);
     expect(screen.getByText('1명당 ¥750 · 7,500원')).toBeInTheDocument();
   });
+
+  it('목표 환율: 제목 줄 종 버튼 → 팝업에서 저장, 저장한 값은 버튼 왼쪽에', async () => {
+    mockFallback();
+    const user = userEvent.setup();
+    render(
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: ['/fx?currency=JPY'] })}
+      />,
+    );
+    expect(await screen.findByText('¥100 = 1,000원')).toBeInTheDocument();
+    expect(screen.queryByText('930원 이하')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '목표 환율 알림' }));
+    await user.type(await screen.findByRole('textbox', { name: '100 JPY당 원' }), '930');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(await screen.findByText('930원 이하')).toBeInTheDocument();
+  });
 });
 
 describe('환율 처음 통화', () => {

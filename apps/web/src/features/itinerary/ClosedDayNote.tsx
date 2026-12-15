@@ -1,6 +1,5 @@
 import { weekday, type ItineraryItem } from '@trippocket/shared';
 import { CalendarX2 } from 'lucide-react';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { closedKey, useClosedDayStore } from './useClosedDays';
 
@@ -14,9 +13,8 @@ const dayName = (wd: number) => WEEKDAY.format(new Date(Date.UTC(2026, 0, 4 + wd
  */
 export function ClosedDayNote({ item }: { item: Pick<ItineraryItem, 'id' | 'date'> }) {
   const { t } = useTranslation();
-  const on = useLab('closedDayCheck');
   const reason = useClosedDayStore((s) =>
-    on && item.date ? s[closedKey(item.id, item.date)] : undefined,
+    item.date ? s[closedKey(item.id, item.date)] : undefined,
   );
   if (!reason || !item.date) return null;
   return (

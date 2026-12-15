@@ -2,7 +2,7 @@ import { todayIn, type Booking, type Trip } from '@trippocket/shared';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 import { Clock, Download, Map, type LucideIcon } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { vouchersNotSaved } from '../../domain/localInfo';
 import { jetLagPlan } from '../../domain/jetLagPlan';
@@ -33,7 +33,8 @@ export function HomeLabs({
     Date.parse(trip.startDate) - Date.parse(today) <= 7 * 86_400_000;
   // 시차·오프라인 준비는 늘 켜짐 (2026-12-14) — 오프라인 준비는 출발 7일 전부터
   const offlineOn = soon;
-  const jetLagOn = useLab('jetLagPlan');
+  // 시차 적응 계획 (2026-12-15 실험실 → 설정 "준비")
+  const jetLagOn = useSettings((s) => s.jetLagPlan);
   const docs = useLiveQuery(
     () => (offlineOn ? attachmentRepo.listByTrip(trip.id) : []),
     [offlineOn, trip.id],

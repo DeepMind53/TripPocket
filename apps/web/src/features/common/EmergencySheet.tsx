@@ -8,7 +8,6 @@ import {
   type LatLng,
 } from '@trippocket/shared';
 import { ExternalLink, Phone } from 'lucide-react';
-import { useLab } from '../../data/labsStore';
 import { useSettings } from '../../data/settingsStore';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
@@ -38,8 +37,8 @@ export function EmergencySheet({
   // 설정 "재외공관 연락처" (docs/34 §4.4 K6): 나라마다 한국 공관 주소·전화
   const missions = useSettings((s) => s.embassyContacts);
   const abroad = countries.filter((c) => c !== 'KR');
-  // 실험실 "여권 잃었을 때" (2026-12-15): 해외 여행일 때만, 접힌 채로
-  const lostPassport = useLab('lostPassportSteps') && abroad.length > 0;
+  // 여권 잃었을 때 (2026-12-15 정식, 늘 켜짐): 해외 여행일 때만, 접힌 채로
+  const lostPassport = abroad.length > 0;
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title={t('emergency.title')}>
       <div className="flex flex-col gap-4">

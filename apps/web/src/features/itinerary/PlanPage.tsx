@@ -94,8 +94,6 @@ import { distanceKm, formatDistance } from '@trippocket/shared';
 import { useTripWeather } from '../common/useTripWeather';
 import { confirmDelete } from '../../shared/ui';
 import { DaySection } from './DaySection';
-import { useTransferGaps } from './useTransferGaps';
-import { useLab } from '../../data/labsStore';
 import { MapPager } from './MapPager';
 import { groupEmptyDays } from './planSections';
 import { EmptyDayRow } from './EmptyDayRow';
@@ -185,9 +183,6 @@ function PlanView({
   // Plan B (실험실, 2026-11-03): 날짜마다 보일 플랜의 일정만 — 아래 화면은 모두 이 목록을 쓴다
   const plansView = usePlanView(trip, allItems, days, weather, holidays);
   const items = plansView.visible;
-  // 실험실 "이동 예약 확인" (2026-12-15): 숙소 도시가 바뀌는 날 이동 예약이 없으면 그날 칸에 한 줄
-  const transferGapOn = useLab('transferGap');
-  const transferGapOf = useTransferGaps(trip, bookings, allItems, transferGapOn);
   const planDate = useSheetArg<LocalDate | null>(['day-plan']) ?? null;
   const [planOpen, setPlanOpen] = useRouteSheet('day-plan');
   // 보기 전용으로 공유받은 여행이면 추가·편집·삭제를 숨긴다 (data/tripRoles.ts)
@@ -976,8 +971,6 @@ function PlanView({
                       onUnfold={headerUnfold ? dayCb.unfold : undefined}
                       noteTrip={dayNoteOn && canEdit && date && date <= today ? trip : undefined}
                       tripRange={tripRange}
-                      tripId={trip.id}
-                      transferGap={date ? transferGapOf.get(date) : undefined}
                     />
                   ),
                 )

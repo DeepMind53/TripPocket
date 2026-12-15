@@ -77,8 +77,6 @@ export type PreviewId =
   | 'conceptPacking'
   | 'climateOdds'
   | 'closedDayCheck'
-  | 'landingFirstHour'
-  | 'transferGap'
   | 'lostPassportSteps'
   | 'fxYearRange'
   | 'jetLagPlan'
@@ -165,8 +163,6 @@ const IDS: readonly string[] = [
   'conceptPacking',
   'climateOdds',
   'closedDayCheck',
-  'landingFirstHour',
-  'transferGap',
   'lostPassportSteps',
   'fxYearRange',
   'jetLagPlan',

@@ -35,8 +35,6 @@ import { TripRouteView } from '../itinerary/TripRouteView';
 import { TripCoverSample } from '../trips/TripCoverSample';
 import { ClimateOddsSample } from '../labs/samples/ClimateOddsSample';
 import { ClosedDayCheckSample } from '../labs/samples/ClosedDayCheckSample';
-import { LandingFirstHourSample } from '../labs/samples/LandingFirstHourSample';
-import { TransferGapSample } from '../labs/samples/TransferGapSample';
 import { LostPassportStepsSample } from '../labs/samples/LostPassportStepsSample';
 import { FxYearRangeSample } from '../labs/samples/FxYearRangeSample';
 import { JetLagPlanSample } from '../labs/samples/JetLagPlanSample';
@@ -813,10 +811,6 @@ ${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
       return <ClimateOddsSample />;
     case 'closedDayCheck':
       return <ClosedDayCheckSample />;
-    case 'landingFirstHour':
-      return <LandingFirstHourSample />;
-    case 'transferGap':
-      return <TransferGapSample />;
     case 'lostPassportSteps':
       return <LostPassportStepsSample />;
     case 'fxYearRange':

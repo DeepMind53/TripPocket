@@ -1,7 +1,6 @@
 import { addDays, todayIn, type LocalDate } from '@trippocket/shared';
 import { CloudRain } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { getClimateOdds } from '../../data/services/climateService';
 import type { ClimateSummary } from '../../domain/climateOdds';
 import { useTranslation } from '../../i18n';
@@ -40,7 +39,6 @@ export function ClimateOddsLine({
   tz: string;
   dates: readonly LocalDate[];
 }) {
-  const on = useLab('climateOdds');
   const lastForecast = addDays(todayIn(tz), FORECAST_DAYS - 1);
   const far = dates.filter((d) => d > lastForecast).sort();
   const from = far[0];
@@ -51,7 +49,7 @@ export function ClimateOddsLine({
     value: null,
   });
   useEffect(() => {
-    if (!on || !key || !coords || !from || !to) return;
+    if (!key || !coords || !from || !to) return;
     let alive = true;
     void getClimateOdds(coords.lat, coords.lng, tz, from, to).then(
       (value) => alive && setGot({ key, value }),
@@ -60,7 +58,7 @@ export function ClimateOddsLine({
     return () => {
       alive = false;
     };
-  }, [on, key, tz]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!on || !key || got.key !== key || !got.value) return null;
+  }, [key, tz]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!key || got.key !== key || !got.value) return null;
   return <ClimateOddsView summary={got.value} />;
 }
