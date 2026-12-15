@@ -120,7 +120,7 @@ export function TripLayout() {
         </p>
       )}
       <main className="pb-[calc(56px+env(safe-area-inset-bottom)+88px)]">{trip && <Outlet />}</main>
-      <WeatherBackdrop tripId={tripId} />
+      <WeatherBackdrop />
       {trip && <QuickMenuButton inTrip />}
       <TripMenuSheet trip={trip ?? null} keys={TRIP_MENU} inTrip />
       <TabBar

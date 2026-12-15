@@ -5,7 +5,7 @@ import {
   seaLife,
   snowmanScale,
   waterRise,
-  backdropDate,
+  weatherAt,
   backdropLook,
   nearestTrip,
   seasonOf,
@@ -37,12 +37,12 @@ describe('날씨 배경', () => {
     expect(nearestTrip([trips[0]!], '2026-12-13')).toBeUndefined();
   });
 
-  it('날짜: 여행 중이면 오늘, 떠나기 전이면 첫날, 예보 밖이면 없음', () => {
-    expect(backdropDate(trip('a', '2026-12-12', '2026-12-14'), '2026-12-13')).toBe('2026-12-13');
-    expect(backdropDate(trip('a', '2026-12-20', '2026-12-22'), '2026-12-13')).toBe('2026-12-20');
-    expect(backdropDate(trip('a', '2026-12-28', '2026-12-30'), '2026-12-13')).toBe('2026-12-28');
-    expect(backdropDate(trip('a', '2026-12-29', '2026-12-30'), '2026-12-13')).toBeNull();
-    expect(backdropDate(trip('a', '2026-12-01', '2026-12-02'), '2026-12-13')).toBeNull();
+  it('지금 날씨: 그 시각 하늘, 시간별이 없으면 하루 날씨', () => {
+    const day = { code: 3, min: 0, max: 5, hours: { code: [0, 61], temp: [1, 2] } };
+    expect(weatherAt(day, 1)?.code).toBe(61);
+    expect(weatherAt(day, 5)?.code).toBe(3);
+    expect(weatherAt({ code: 3, min: 0, max: 5 }, 1)?.code).toBe(3);
+    expect(weatherAt(undefined, 1)).toBeUndefined();
   });
 
   it('하늘·자외선·미세먼지', () => {

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
@@ -60,7 +60,7 @@ const trip = (title: string, lat: number, lng: number, startDate: string, endDat
   endDate,
 });
 
-it('날씨 배경: 켜면 홈은 가장 가까운 여행, 여행 안은 그 여행의 날씨를 맨 뒤에', async () => {
+it('날씨 배경: 어느 화면이든 가장 가까운 여행지의 지금 날씨를 맨 뒤에', async () => {
   await tripRepo.create(trip('삿포로', 43.062, 141.354, '2026-12-20', '2026-12-22'));
   const bkk = await tripRepo.create(trip('방콕', 13.756, 100.502, '2026-12-28', '2026-12-30'));
   renderAt('/');
@@ -68,7 +68,7 @@ it('날씨 배경: 켜면 홈은 가장 가까운 여행, 여행 안은 그 여�
   cleanup();
 
   renderAt('/');
-  // 홈: 가장 먼저 떠나는 삿포로 (첫날 12/20 예보) — 눈
+  // 홈: 가장 먼저 떠나는 삿포로의 오늘(12/13) 날씨 — 눈
   const home = await screen.findByTestId('weather-backdrop');
   expect(home).toHaveAttribute('data-weather', 'snow');
   expect(home).toHaveAttribute('aria-hidden', 'true');
@@ -76,10 +76,9 @@ it('날씨 배경: 켜면 홈은 가장 가까운 여행, 여행 안은 그 여�
   expect(home.className).toContain('pointer-events-none');
   cleanup();
 
-  // 방콕 여행 안: 그 여행 (12/28 — 16일 예보 안이지만 흉내 자료에 없는 날이라 안 그림)
+  // 방콕 여행 안에서도 가장 가까운 삿포로의 지금 날씨
   renderAt(`/trips/${bkk.id}/plan`);
-  await waitFor(() => expect(urls.some((u) => u.includes('latitude=13.76'))).toBe(true));
-  expect(screen.queryByTestId('weather-backdrop')).not.toBeInTheDocument();
+  expect(await screen.findByTestId('weather-backdrop')).toHaveAttribute('data-weather', 'snow');
 });
 
 it('날씨 배경: 여행 중이면 오늘 날씨 — 맑아도 자외선·미세먼지 주의는 그린다', async () => {

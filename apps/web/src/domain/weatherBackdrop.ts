@@ -4,14 +4,8 @@ import type { DayWeather } from './weather';
 
 /**
  * 날씨 배경 (실험실 weatherBackdrop, 2026-12-13 사용자 요청): 앱 전체 맨 뒤에 여행지 날씨를 은은하게.
- * 여행 안이면 그 여행, 아니면 가장 가까운 여행(여행 중 → 곧 떠날 여행) — 순수 함수
+ * 어느 화면이든 가장 가까운 여행(여행 중 → 곧 떠날 여행) 여행지의 지금 날씨 (2026-12-15 사용자 요청) — 순수 함수
  */
-
-/** 예보가 있는 날 (Open-Meteo 16일, 오늘 포함) */
-const FORECAST_DAYS = 15;
-
-const dayDiff = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /** 가장 가까운 여행: 지금 여행 중인 것, 없으면 가장 먼저 떠날 것 (날짜 미정·지난 여행·삭제한 여행 제외) */
 export function nearestTrip<
@@ -24,14 +18,10 @@ export function nearestTrip<
   );
 }
 
-/** 보여 줄 날짜: 여행 중이면 오늘, 떠나기 전이면 첫날 — 예보 밖(16일 넘게 남음)·지난 여행은 null */
-export function backdropDate(
-  trip: Pick<Trip, 'startDate' | 'endDate' | 'undated'>,
-  today: string,
-): string | null {
-  if (trip.undated || trip.endDate < today) return null;
-  if (trip.startDate <= today) return today;
-  return dayDiff(today, trip.startDate) <= FORECAST_DAYS ? trip.startDate : null;
+/** 지금 시각의 날씨: 그날 날씨에서 하늘만 그 시각 예보로 (시간별이 없으면 하루 날씨 그대로) */
+export function weatherAt<D extends DayWeather>(day: D | undefined, hour: number): D | undefined {
+  const code = day?.hours?.code[hour];
+  return day && code !== undefined ? { ...day, code } : day;
 }
 
 export type Sky =
