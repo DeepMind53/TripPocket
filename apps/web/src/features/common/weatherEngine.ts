@@ -572,7 +572,11 @@ export function startWeather(
 
   // ── 그리기 ──
   function draw() {
-    c.clearRect(0, 0, w, h);
+    // 변환과 상관없이 그림판 전체를 지운다 (크기가 어긋나도 남는 자국이 없게)
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.restore();
     const t = performance.now() / 1000;
     if (bands.length) drawFog();
     if (showSun) drawSun(t);
@@ -1268,24 +1272,39 @@ export function startWeather(
     }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
+    // 화면 크기가 resize 이벤트 없이 바뀌었으면 (앱 전환 중 잠깐 다른 크기를 알려 준 뒤 등) 다시 잡는다
+    if (window.innerWidth !== w || window.innerHeight !== h) resize();
     step(dt);
     draw();
     raf = requestAnimationFrame(frame);
   };
+  /**
+   * 앱에 돌아오면 그림판을 새로 잡는다 (2026-12-15 사용자 제보 "나갔다 오면 깨짐"): 안드로이드는 뒤에 있는 동안
+   * canvas 메모리를 회수하거나 잠깐 다른 화면 크기를 알려 주는데, 그대로 이어 그리면 안 지워진 줄무늬가 남는다.
+   * canvas.width를 다시 정하면 그림판 전체가 비워지고 설정도 처음부터
+   */
   const onVisible = () => {
     cancelAnimationFrame(raf);
     last = 0;
-    if (document.visibilityState === 'visible') raf = requestAnimationFrame(frame);
+    if (document.visibilityState === 'visible') {
+      resize();
+      raf = requestAnimationFrame(frame);
+    }
   };
   const onResize = () => resize();
+  const onRestored = () => resize();
   raf = requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('resize', onResize);
+  window.addEventListener('pageshow', onVisible);
+  canvas.addEventListener('contextrestored', onRestored);
   return {
     stop: () => {
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('pageshow', onVisible);
+      canvas.removeEventListener('contextrestored', onRestored);
     },
     tap,
   };
