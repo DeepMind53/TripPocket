@@ -2,7 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { EmojiPicker } from './EmojiPicker';
 import { TripCard } from './TripList';
@@ -13,7 +12,6 @@ beforeEach(async () => {
   await resetLocalDb();
   localStorage.clear();
 });
-afterEach(() => setLab('tripCover', false, { silent: true }));
 
 const makeTrip = (startDate: string, endDate: string, mark?: string) =>
   tripRepo.create({
@@ -35,7 +33,6 @@ it('꺼져 있으면 이모지만, 켜면 이모지 모서리에 컨셉 배지',
   expect(container).toHaveTextContent('🗼');
   expect(container.querySelector('.lucide-utensils-crossed')).toBeNull();
   unmount();
-  setLab('tripCover', true, { silent: true });
   const again = render(card());
   await waitFor(() =>
     expect(again.container.querySelector('.lucide-utensils-crossed')).not.toBeNull(),
@@ -45,22 +42,11 @@ it('꺼져 있으면 이모지만, 켜면 이모지 모서리에 컨셉 배지',
   expect(again.container).toHaveTextContent('🗼');
 });
 
-it('여행 꾸미기: 켜면 컨셉 줄, 고르면 표시와 색이 함께 바뀐다', async () => {
+it('여행 꾸미기: 컨셉 줄, 고르면 표시와 색이 함께 바뀐다', async () => {
   const user = userEvent.setup();
   const onMark = vi.fn();
   const onColor = vi.fn();
   const { rerender } = render(
-    <EmojiPicker
-      countryCodes={['JP']}
-      value="🗼"
-      onChange={() => {}}
-      onMark={onMark}
-      onColor={onColor}
-    />,
-  );
-  expect(screen.queryByRole('group', { name: '여행 컨셉' })).toBeNull();
-  setLab('tripCover', true, { silent: true });
-  rerender(
     <EmojiPicker
       countryCodes={['JP']}
       value="🗼"

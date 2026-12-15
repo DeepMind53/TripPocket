@@ -85,3 +85,36 @@ export function parseOsmHours(text: string): OsmWeek | null {
 export function osmPeriods(week: OsmWeek): { day: number; open: string; close: string }[] {
   return week.flatMap((h, day) => (h ?? []).map((p) => ({ day, ...p })));
 }
+
+/** 쉬는 날 확인 결과: weekday = 그 요일에 쉬는 곳, holiday = 공휴일에 쉬는 곳("PH off")이고 그날이 현지 공휴일 */
+export type ClosedReason = 'weekday' | 'holiday';
+
+/** 규칙 하나의 요일 부분이 공휴일(PH)을 말하면 그 규칙이 쉬는지 — PH가 없으면 null */
+function phRule(rule: string): boolean | null {
+  const m = /^((?:[A-Z][A-Za-z]|-|,|\s)*?)\s*(off|closed|24\/7|[\d:,\-\s]+)$/.exec(rule);
+  if (!m) return null;
+  const sel = m[1]!.split(',').map((s) => s.trim());
+  if (!sel.includes('PH')) return null;
+  return m[2]!.trim() === 'off' || m[2]!.trim() === 'closed';
+}
+
+/**
+ * 실험실 "쉬는 날 확인" (2026-12-15): 그 요일·그날 쉬는 곳일 수 있는지.
+ * OSM 규칙대로 적히지 않은 요일도 쉬는 날로 본다 (요일을 하나라도 적었을 때만). 읽지 못하면 null — 확신하지 않는다.
+ * 공휴일은 "PH off"처럼 적혀 있고 그날이 현지 공휴일일 때만
+ */
+export function osmClosedOn(text: string, wd: number, holiday: boolean): ClosedReason | null {
+  const src = text.replace(/"[^"]*"/g, '').trim();
+  if (holiday) {
+    let ph: boolean | null = null;
+    for (const raw of src.split(/;|\|\|/)) {
+      const r = phRule(raw.trim());
+      if (r !== null) ph = r;
+    }
+    if (ph) return 'holiday';
+  }
+  const week = parseOsmHours(src);
+  if (!week) return null;
+  const day = week[wd];
+  return day === null || day?.length === 0 ? 'weekday' : null;
+}

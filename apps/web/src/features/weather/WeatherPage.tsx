@@ -21,6 +21,7 @@ import { WeatherKindBadge } from './WeatherKindBadge';
 import { KIND_ICON, weatherKind, type WeatherKind } from './weatherKind';
 
 import { useWeatherDays, type TripDayWeather } from '../common/useTripWeather';
+import { ClimateOddsLine } from './ClimateOddsLine';
 import { DestinationAlerts } from './DestinationAlerts';
 import { DayHoursSheet } from '../common/DayHoursSheet';
 
@@ -88,6 +89,12 @@ export function WeatherPage() {
           <h2 className="text-caption font-medium text-fg-muted">
             {t('weatherPage.dest', { place: dest?.name ?? trip.title })}
           </h2>
+          {/* 실험실 "먼 날 비 확률": 예보보다 먼 여행 날의 지난 10년 기록 (2026-12-15) */}
+          <ClimateOddsLine
+            coords={trip.undated ? undefined : dest?.coords}
+            tz={trip.timezone}
+            dates={getTripDays(trip.startDate, trip.endDate)}
+          />
           <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
             {dates.map((d, i) => (
               <DayRow

@@ -9,7 +9,6 @@ import {
   useSettings,
 } from '../../data/settingsStore';
 import { useTranslation } from '../../i18n';
-import { useLab } from '../../data/labsStore';
 import { isChosungQuery, matchesChosung } from '../../domain/chosung';
 import { Button, toast, TopBar } from '../../shared/ui';
 import {
@@ -32,18 +31,16 @@ export function SettingsPage() {
   const sections = SETTINGS_SECTIONS.filter((x) => !x.signedIn || signedIn);
   const label = (key: string) => t(key as 'settings.title');
   // 실험실 "초성으로 찾기" (2026-12-14): 초성만 쳤으면 항목·묶음 이름의 초성으로
-  const chosungOn = useLab('chosungSearch');
-  const results =
-    chosungOn && isChosungQuery(q)
-      ? sections.flatMap((x) => {
-          const hits = x.items.map(label).filter((l) => matchesChosung(q, l));
-          return hits.length
-            ? hits.map((l) => ({ section: x, label: l as string | null }))
-            : matchesChosung(q, label(x.title))
-              ? [{ section: x, label: null }]
-              : [];
-        })
-      : searchSettings(q, sections, label);
+  const results = isChosungQuery(q)
+    ? sections.flatMap((x) => {
+        const hits = x.items.map(label).filter((l) => matchesChosung(q, l));
+        return hits.length
+          ? hits.map((l) => ({ section: x, label: l as string | null }))
+          : matchesChosung(q, label(x.title))
+            ? [{ section: x, label: null }]
+            : [];
+      })
+    : searchSettings(q, sections, label);
 
   const row = (x: SettingsSection, item: string | null, i: number) => {
     const on = x.plan?.filter((k) => s[k]).length ?? 0;

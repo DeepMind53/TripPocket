@@ -40,6 +40,7 @@ import { itemDocKey } from '../../data/repositories/attachmentRepo';
 import { TaxiCard } from '../phrases/TaxiCard';
 import { KIND_ICON, TRANSFER_ICON } from './itemKinds';
 import { MemoFx } from './MemoFx';
+import { ClosedDayNote } from './ClosedDayNote';
 import { ItemPhotos } from '../photos/ItemPhotos';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
@@ -202,6 +203,8 @@ export function ItemDetailSheet({
             )}
           </div>
 
+          {/* 실험실 "쉬는 날 확인": 일정 칸에서 확인한 결과 */}
+          <ClosedDayNote item={item} />
           {booking && <BookingSummary booking={booking} onOpen={onOpenBooking} />}
           {/* 근처 추천 (설정, 2026-12-15 합침): 가고 싶은 곳·관광공사·위키백과 */}
           {item && placeLike && (

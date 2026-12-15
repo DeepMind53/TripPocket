@@ -54,7 +54,6 @@ import { itemTransport } from '../../domain/transportStatus';
 import { useSeaWaves } from './useSeaWaves';
 import { useKrBeaches } from './useKrBeaches';
 import { useKrCrowdDays } from './useKrCrowd';
-import { useLab } from '../../data/labsStore';
 import { CrowdNote } from './CrowdNote';
 import { seaKey, seaSpotCoords } from '../../domain/beachSpot';
 import { rainAt } from '../../domain/rainHours';
@@ -71,6 +70,10 @@ import { lateNightAt } from '../../domain/travelExtras';
 import { airWarnings } from '../../domain/air';
 import { weatherCautionsAt } from '../../domain/weather';
 import { DayNoteField } from './DayNoteField';
+import { useLab } from '../../data/labsStore';
+import { useClosedDays } from './useClosedDays';
+import { TransferGapLine } from './TransferGapLine';
+import type { TransferGap } from '../../domain/transferGap';
 import { useTripDayNotes } from '../../data/hooks';
 import { ShorterOrderHint } from './ShorterOrderHint';
 import { type DayPlanInfo } from './usePlanView';
@@ -139,7 +142,13 @@ export const DaySection = memo(function DaySection({
   tripRange,
   onRouteMap,
   onUnfold,
+  tripId,
+  transferGap,
 }: {
+  /** 여행 id (실험실 "이동 예약 확인" [괜찮아요]) */
+  tripId?: string | undefined;
+  /** 실험실 "이동 예약 확인": 이날 숙소 도시가 바뀌는데 이동 예약이 없으면 */
+  transferGap?: TransferGap | undefined;
   /** 설정 "노선도": 미니맵을 누르면 여행 전체 노선도 */
   onRouteMap: () => void;
   /** 위 날짜·지도 줄을 접었으면: 날짜 머리 오른쪽 끝의 펴기 버튼 */
@@ -313,13 +322,12 @@ export const DaySection = memo(function DaySection({
   // 국내 공식 해수욕장이면 기상청 파고·수온·물때 (15102239)
   const krBeach = useKrBeaches(items, date, true);
   // 관광지 방문 집중률 (한국관광공사 15128555): 국내 여행만, 늘 켜짐 (2026-12-14 사용자 요청)
-  const quietOn = useLab('quietDay');
   const { rates: crowd, quiet: quietDays } = useKrCrowdDays(
     items,
     date,
     mapCtx?.countryCode === 'KR' ? (mapCtx.dest ?? '') : null,
     true,
-    quietOn ? tripRange : undefined,
+    tripRange,
   );
   const changed = useChangedItems(useSettings((st) => st.groupChanges));
   const todayPast = isToday ? pastIds : null;
@@ -327,6 +335,16 @@ export const DaySection = memo(function DaySection({
   // 그날 노선 선 위치를 실제 번호 원 가운데로 맞춘다 (2026-11-10)
   const routeRef = useRef<HTMLOListElement | null>(null);
   useRouteLine(routeRef);
+  // 실험실 "쉬는 날 확인" (2026-12-15): 오늘 이후 날, 그날 칸이 보일 때만 OSM 영업시간을 묻는다
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const closedOn = useLab('closedDayCheck');
+  const closedDays = useClosedDays(
+    items,
+    date && date >= today ? date : null,
+    !!holiday,
+    closedOn,
+    sectionRef,
+  );
   // 전체 보기에서 빈 "가고 싶은 곳"은 머리와 [추가] 버튼만 (사용자 요청 2026-12-13) — 고칠 수 없으면 숨긴다
   if (hideWhenEmpty && items.length === 0 && !canEdit) return null;
   // 오늘 진행률 (2026-10-27 정식): 메모는 빼고, 방문(파랑)·미방문(빨강)을 칸에 채운다
@@ -385,6 +403,7 @@ export const DaySection = memo(function DaySection({
 
   return (
     <section
+      ref={sectionRef}
       aria-label={title}
       data-day={date ?? 'wish'}
       className={cn('flex flex-col', isPast && 'opacity-60')}
@@ -516,6 +535,12 @@ export const DaySection = memo(function DaySection({
           <span className="truncate">{t('plan.localHoliday', { name: holiday })}</span>
         </p>
       )}
+      {/* 실험실 "이동 예약 확인": 숙소 도시가 바뀌는데 이동 예약이 없는 날 */}
+      {transferGap && tripId && (
+        <div className="mt-2">
+          <TransferGapLine tripId={tripId} gap={transferGap} />
+        </div>
+      )}
       {/* 실험실: 오늘 체크아웃 */}
       {outs.map((o, i) => (
         <p
@@ -627,6 +652,7 @@ export const DaySection = memo(function DaySection({
                     return km >= 0.01 ? t('plan.rideLeg', { distance: rideKm(km) }) : undefined;
                   })()}
                   changed={changed.has(item.id)}
+                  closed={closedDays.has(item.id)}
                   onOpen={() => {
                     if (changed.has(item.id)) clearChanged(item.id);
                     onOpen(item);

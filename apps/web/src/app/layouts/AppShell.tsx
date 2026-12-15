@@ -3,7 +3,6 @@ import { useTranslation } from '../../i18n';
 import { lazy, Suspense } from 'react';
 import { Outlet } from 'react-router';
 import { hasFxTargets } from '../../data/fxTargets';
-import { useLab } from '../../data/labsStore';
 import { useBottomInset } from '../../shared/hooks/useBottomInset';
 import { TabBar } from '../../shared/ui';
 import { QuickMenuButton } from '../../features/common/QuickMenu';
@@ -18,7 +17,7 @@ const FxTargetCheck = lazy(() => import('../../features/fx/FxTargetCheck'));
 export function AppShell() {
   const { t } = useTranslation();
   useBottomInset(TAB_BAR_HEIGHT);
-  const fxCheck = useLab('fxTarget') && hasFxTargets();
+  const fxCheck = hasFxTargets();
   return (
     <div className="mx-auto min-h-dvh max-w-[560px]">
       <main className="pb-[calc(56px+env(safe-area-inset-bottom)+88px)]">

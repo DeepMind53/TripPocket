@@ -18,7 +18,6 @@ import { formatPeriod, formatTripBadge, formatTripLength } from '../../shared/li
 import { cn } from '../../shared/lib/cn';
 import { Button, EmptyState, IconButton, RollingSlot, RouteBar, TripMark } from '../../shared/ui';
 import { TripMenuSheet } from './TripMenuSheet';
-import { useLab } from '../../data/labsStore';
 
 /** 실험실 tripCover: 켰을 때만 불러온다 */
 const TripCover = lazy(() => import('./TripCover'));
@@ -188,7 +187,6 @@ export function TripCard({
   const role = useTripRole(trip.id);
   const badge = trip.undated ? '' : formatTripBadge(trip.startDate, trip.endDate, today);
   const sub = onColor ? 'text-white/85' : 'text-fg-muted';
-  const coverLab = useLab('tripCover');
   return (
     <Tag
       className={cn(
@@ -221,13 +219,9 @@ export function TripCard({
                 }
           }
         >
-          {coverLab ? (
-            <Suspense fallback={<TripMark cover={trip.cover} />}>
-              <TripCover trip={trip} onColor={onColor} />
-            </Suspense>
-          ) : (
-            <TripMark cover={trip.cover} />
-          )}
+          <Suspense fallback={<TripMark cover={trip.cover} />}>
+            <TripCover trip={trip} onColor={onColor} />
+          </Suspense>
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* [D-day] 제목 👥 — D-day는 따로 칸이라 제목이 두 줄이 돼도 둘째 줄이 제목 첫 글자 아래에서 시작한다.

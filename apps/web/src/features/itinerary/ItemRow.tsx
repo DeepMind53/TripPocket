@@ -2,7 +2,7 @@ import { useLongPressCopy } from '../../shared/hooks/useLongPressCopy';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { type Booking, type ItineraryItem } from '@trippocket/shared';
-import { Check, StickyNote } from 'lucide-react';
+import { CalendarX2, Check, StickyNote } from 'lucide-react';
 import { type Visit } from '../../domain/visit';
 import { VisitToggle } from '../common/VisitToggle';
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -25,6 +25,7 @@ export function ItemRow({
   nearLodging = false,
   rideDistance,
   changed = false,
+  closed = false,
   onOpen,
   onVisit,
   onConfirmFlight,
@@ -61,6 +62,8 @@ export function ItemRow({
   rideDistance?: string | undefined;
   /** 실험실 "새로 바뀐 일정 표시": 일행·다른 기기에서 바뀐 뒤 아직 안 열어 봄 */
   changed?: boolean;
+  /** 실험실 "쉬는 날 확인": 이날 쉬는 곳일 수 있음 (OSM 영업시간·현지 공휴일) */
+  closed?: boolean;
   onOpen: () => void;
 }) {
   const { time, wide } = useTimeText();
@@ -258,6 +261,12 @@ export function ItemRow({
                 <span className="text-caption font-normal text-fg-muted">
                   {' '}
                   {t('plan.nearLodging')}
+                </span>
+              )}
+              {closed && (
+                <span className="ml-1 inline-flex items-center gap-1 align-middle text-micro font-normal text-warning">
+                  <CalendarX2 aria-hidden="true" className="size-3" />
+                  {t('lab3.closedDayCheck.mark')}
                 </span>
               )}
             </span>

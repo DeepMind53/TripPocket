@@ -41,8 +41,8 @@ describe('실험실', () => {
     const user = userEvent.setup();
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
-    // 2026-12-14 새 아이디어 10개 (사용자 요청)
-    expect(LABS).toHaveLength(10);
+    // 2026-12-15 8개 정식·보류 2개 + 3차 7개
+    expect(LABS).toHaveLength(9);
     const sw = await screen.findByRole('switch', { name: /준비물 담당/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);

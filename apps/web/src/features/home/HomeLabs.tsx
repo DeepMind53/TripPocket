@@ -2,14 +2,18 @@ import { todayIn, type Booking, type Trip } from '@trippocket/shared';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 import { Clock, Download, Map, type LucideIcon } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useLab } from '../../data/labsStore';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { vouchersNotSaved } from '../../domain/localInfo';
+import { jetLagPlan } from '../../domain/jetLagPlan';
 import { hoursAhead } from '../../domain/travelExtras';
 import { useTranslation } from '../../i18n';
+import { JetLagPlanBox } from './JetLagPlanBox';
 
 /**
  * 홈 여행 카드 아래 도움 줄:
  * - 출발 전 시차 (설정 "일정" — 2026-10-28 실험실에서 정식, Google 여행 참고)
+ * - 실험실 "시차 적응" (2026-12-15): 출발 7일 전부터, 시차 4시간 이상이면 잠자는 시각 계획
  * - 실험실 "오프라인 준비" (2026-11-03): 출발 7일 전부터 — 기기에 안 받은 바우처, 오프라인 지도 받기
  */
 export function HomeLabs({
@@ -29,6 +33,7 @@ export function HomeLabs({
     Date.parse(trip.startDate) - Date.parse(today) <= 7 * 86_400_000;
   // 시차·오프라인 준비는 늘 켜짐 (2026-12-14) — 오프라인 준비는 출발 7일 전부터
   const offlineOn = soon;
+  const jetLagOn = useLab('jetLagPlan');
   const docs = useLiveQuery(
     () => (offlineOn ? attachmentRepo.listByTrip(trip.id) : []),
     [offlineOn, trip.id],
@@ -44,6 +49,7 @@ export function HomeLabs({
           ? t('labs.jetLagSame')
           : t(ahead > 0 ? 'labs.jetLagAhead' : 'labs.jetLagBehind', { h: Math.abs(ahead) }),
     });
+  const plan = jetLagOn && soon && ahead !== null ? jetLagPlan(ahead, trip.startDate) : null;
   if (offlineOn && docs) {
     const n = vouchersNotSaved(
       bookings,
@@ -64,6 +70,11 @@ export function HomeLabs({
           {l.text}
         </li>
       ))}
+      {plan && (
+        <li>
+          <JetLagPlanBox plan={plan} today={today} />
+        </li>
+      )}
     </ul>
   );
 }

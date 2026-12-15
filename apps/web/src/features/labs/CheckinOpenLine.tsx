@@ -1,7 +1,6 @@
 import type { Booking } from '@trippocket/shared';
 import { ExternalLink } from 'lucide-react';
 import { checkinHoursLeft, checkinQuery } from '../../domain/checkinOpen';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { useMinuteClock } from '../../shared/hooks/useMinuteClock';
 
@@ -11,9 +10,7 @@ import { useMinuteClock } from '../../shared/hooks/useMinuteClock';
  */
 export function CheckinOpenLine({ booking }: { booking: Booking }) {
   const { t } = useTranslation();
-  const on = useLab('checkinOpen');
-  const now = useMinuteClock(on && booking.kind === 'flight');
-  if (!on) return null;
+  const now = useMinuteClock(booking.kind === 'flight');
   const hours = checkinHoursLeft(booking, now.getTime());
   if (hours === null) return null;
   const q = checkinQuery(booking, t('labPrep.checkinQuery'));

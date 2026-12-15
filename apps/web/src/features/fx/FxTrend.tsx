@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { fetchFxTrend } from '../../data/api/labInfo';
-import { useLab } from '../../data/labsStore';
 import { fxTone, fxTrendSummary, sparkPoints, type FxTrendSummary } from '../../domain/labTrend';
 import { useTranslation } from '../../i18n';
 import { fxShortLabel, fxUnit } from './fxTargetLabel';
@@ -78,20 +77,19 @@ export function FxTrendView({ label, summary: s }: { label: string; summary: FxT
  * 2일 넘게 모여야 보인다. 원화는 없음
  */
 export function FxTrend({ currency }: { currency: string }) {
-  const on = useLab('fxTrend');
   const [days, setDays] = useState<{ code: string; list: { date: string; rate: number }[] }>({
     code: '',
     list: [],
   });
   useEffect(() => {
-    if (!on || currency === 'KRW') return;
+    if (currency === 'KRW') return;
     let alive = true;
     void fetchFxTrend(currency).then((list) => alive && setDays({ code: currency, list }));
     return () => {
       alive = false;
     };
-  }, [on, currency]);
-  if (!on || currency === 'KRW' || days.code !== currency) return null;
+  }, [currency]);
+  if (currency === 'KRW' || days.code !== currency) return null;
   const summary = fxTrendSummary(days.list, fxUnit(currency));
   return summary ? <FxTrendView label={fxShortLabel(currency)} summary={summary} /> : null;
 }

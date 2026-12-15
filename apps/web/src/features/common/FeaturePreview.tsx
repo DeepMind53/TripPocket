@@ -33,6 +33,14 @@ import { routeColor, routeStyle } from '../../shared/ui/routeColor';
 import { DayMiniMap } from '../itinerary/DayMiniMap';
 import { TripRouteView } from '../itinerary/TripRouteView';
 import { TripCoverSample } from '../trips/TripCoverSample';
+import { ClimateOddsSample } from '../labs/samples/ClimateOddsSample';
+import { ClosedDayCheckSample } from '../labs/samples/ClosedDayCheckSample';
+import { LandingFirstHourSample } from '../labs/samples/LandingFirstHourSample';
+import { TransferGapSample } from '../labs/samples/TransferGapSample';
+import { LostPassportStepsSample } from '../labs/samples/LostPassportStepsSample';
+import { FxYearRangeSample } from '../labs/samples/FxYearRangeSample';
+import { JetLagPlanSample } from '../labs/samples/JetLagPlanSample';
+
 import { CityWikiBox } from '../trips/CityWiki';
 import { TourNearSample, WikiNearSample } from '../labs/samples/NearSamples';
 import { FxTrendSample, QuietDaySample } from '../labs/samples/TrendSamples';
@@ -801,6 +809,20 @@ ${t('idea.osmFrom', { name: t('sample.sensoji') })}`,
       return <QuietDaySample />;
     case 'conceptPacking':
       return <ConceptPackingSample />;
+    case 'climateOdds':
+      return <ClimateOddsSample />;
+    case 'closedDayCheck':
+      return <ClosedDayCheckSample />;
+    case 'landingFirstHour':
+      return <LandingFirstHourSample />;
+    case 'transferGap':
+      return <TransferGapSample />;
+    case 'lostPassportSteps':
+      return <LostPassportStepsSample />;
+    case 'fxYearRange':
+      return <FxYearRangeSample />;
+    case 'jetLagPlan':
+      return <JetLagPlanSample />;
     case 'checkinOpen':
       return <CheckinOpenSample />;
     case 'quickTimes':

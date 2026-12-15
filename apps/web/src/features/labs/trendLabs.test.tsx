@@ -1,7 +1,6 @@
 import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import { addDays, todayIn, type ItineraryItem } from '@trippocket/shared';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 import { FxTrend } from '../fx/FxTrend';
 import { fxTone } from '../../domain/labTrend';
 import { CrowdNote } from '../itinerary/CrowdNote';
@@ -21,8 +20,6 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
-  setLab('fxTrend', false, { silent: true });
-  setLab('quietDay', false, { silent: true });
   vi.unstubAllGlobals();
 });
 
@@ -36,7 +33,6 @@ it('환율 2주 흐름: 끄면 묻지 않고, 켜면 표시 단위(엔 100)로 �
   const { rerender, container } = render(<FxTrend currency="JPY" />);
   expect(container).toBeEmptyDOMElement();
   expect(urls).toEqual([]);
-  setLab('fxTrend', true, { silent: true });
   rerender(<FxTrend currency="JPY" />);
   const day = await screen.findByText('100엔 어제보다 +20.0원 (+2.2%)');
   // 2.2% 오름 → 파랑 20%
@@ -52,7 +48,6 @@ it('환율 2주 흐름: 끄면 묻지 않고, 켜면 표시 단위(엔 100)로 �
 });
 
 it('환율 2주 흐름: 하루치뿐이면 그리지 않는다', async () => {
-  setLab('fxTrend', true, { silent: true });
   reply = () => ({ days: [{ date: '2026-12-01', rate: 1400 }] });
   const { container } = render(<FxTrend currency="USD" />);
   await waitFor(() => expect(urls).toHaveLength(1));

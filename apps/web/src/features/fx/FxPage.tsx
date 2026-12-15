@@ -20,6 +20,7 @@ import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { BottomSheet, Chip, TopBar } from '../../shared/ui';
 import { FxTargetSection } from './FxTargetSection';
 import { FxTrend } from './FxTrend';
+import { FxYearRangeLine } from './FxYearRange';
 import { addAmount, quickSteps } from '../../domain/fxQuick';
 
 /**
@@ -304,6 +305,8 @@ export function FxPage() {
         <Keypad keys={keys} onKey={press} onClear={() => setInput('')} />
         {/* 실험실 "환율 2주 흐름" (2026-12-14) */}
         <FxTrend currency={currency} />
+        {/* 실험실 "1년 중 지금 환율" (2026-12-15) */}
+        <FxYearRangeLine currency={currency} />
         {/* 실험실 "환율 목표 알림" (2026-12-14) */}
         <FxTargetSection currency={currency} rate={rate} />
       </div>

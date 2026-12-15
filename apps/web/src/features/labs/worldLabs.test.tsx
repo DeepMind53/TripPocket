@@ -105,7 +105,6 @@ it('준비물 담당: 나·직접 더한 이름으로 정하고 사람마다 개
 
 it('환율 목표: 목표 환율만 이 기기에, 앱을 열 때 닿았으면 하루 한 번 알림', async () => {
   const user = userEvent.setup();
-  setLab('fxTarget', true, { silent: true });
   render(<FxTargetSection currency="JPY" rate={9.2} />);
   await user.type(screen.getByRole('textbox', { name: '100 JPY당 원' }), '930');
   // 이하/이상은 한 버튼 토글 (2026-12-14)

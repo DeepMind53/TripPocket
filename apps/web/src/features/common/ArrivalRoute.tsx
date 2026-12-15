@@ -1,4 +1,5 @@
 import { Navigation } from 'lucide-react';
+import { arrivalRouteHref } from '../../domain/localInfo';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 
@@ -8,9 +9,7 @@ import { formatMonthDay } from '../../shared/lib/dateFormat';
  */
 export function ArrivalRoute({ route }: { route: { from: string; to: string; date: string } }) {
   const { t } = useTranslation();
-  const href =
-    'https://www.google.com/maps/dir/?api=1&travelmode=transit' +
-    `&origin=${encodeURIComponent(route.from)}&destination=${encodeURIComponent(route.to)}`;
+  const href = arrivalRouteHref(route);
   return (
     <a
       href={href}

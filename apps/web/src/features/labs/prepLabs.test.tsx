@@ -25,8 +25,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  for (const id of ['conceptPacking', 'checkinOpen', 'quickTimes', 'chosungSearch'] as const)
-    setLab(id, false, { silent: true });
+  for (const id of ['conceptPacking'] as const) setLab(id, false, { silent: true });
   vi.useRealTimers();
 });
 
@@ -63,15 +62,10 @@ const flight = (date: string, time: string) =>
     details: { flightNo: 'KE703' },
   }) as unknown as Booking;
 
-it('온라인 체크인 열림: 출발 24시간 안이면 안내와 구글 검색, 꺼져 있거나 멀면 없음', () => {
+it('온라인 체크인 열림: 출발 24시간 안이면 안내와 구글 검색, 멀면 없음', () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-19T03:00:00Z'));
-  const { rerender, container } = render(
-    <CheckinOpenLine booking={flight('2026-12-20', '09:00')} />,
-  );
-  expect(container).toBeEmptyDOMElement();
-  setLab('checkinOpen', true, { silent: true });
-  rerender(<CheckinOpenLine booking={flight('2026-12-20', '09:00')} />);
+  const { rerender } = render(<CheckinOpenLine booking={flight('2026-12-20', '09:00')} />);
   expect(screen.getByText('온라인 체크인이 열렸을 거예요')).toBeInTheDocument();
   expect(screen.getByText('출발까지 21시간')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /체크인 찾아보기/ }).getAttribute('href')).toBe(
@@ -81,8 +75,7 @@ it('온라인 체크인 열림: 출발 24시간 안이면 안내와 구글 검�
   expect(screen.queryByText('온라인 체크인이 열렸을 거예요')).toBeNull();
 });
 
-it('빠른 시각: 켜면 시각 버튼, 누르면 시작 시각이 들어간다', async () => {
-  setLab('quickTimes', true, { silent: true });
+it('빠른 시각: 시각 버튼, 누르면 시작 시각이 들어간다', async () => {
   const trip = await tripRepo.create({
     title: '도쿄',
     destinations: [{ name: '도쿄', kind: 'city', countryCode: 'JP' }],
@@ -103,16 +96,11 @@ it('빠른 시각: 켜면 시각 버튼, 누르면 시작 시각이 들어간다
   );
 });
 
-it('초성으로 찾기: 켜면 설정 검색이 초성으로도 찾는다', async () => {
+it('초성으로 찾기: 설정 검색이 초성으로도 찾는다', async () => {
   const user = userEvent.setup();
   renderAt('/settings');
   const box = await screen.findByRole('searchbox', { name: '설정 검색' });
   await user.type(box, 'ㄱㅊ');
-  expect(screen.queryByRole('list', { name: '설정 검색' })).toBeNull();
-  cleanup();
-  setLab('chosungSearch', true, { silent: true });
-  renderAt('/settings');
-  await user.type(await screen.findByRole('searchbox', { name: '설정 검색' }), 'ㄱㅊ');
   const found = screen.getByRole('list', { name: '설정 검색' });
   expect(within(found).getAllByRole('link').length).toBeGreaterThan(0);
 });

@@ -5,7 +5,6 @@ import type { City } from '../../data/cities';
 import { CITY_EVENTS_CHECKED_AT, useCityEvents, type CityEventsData } from '../../data/cityEvents';
 import { eventsByMonth } from '../../domain/cityEvents';
 import { useTranslation } from '../../i18n';
-import { useLab } from '../../data/labsStore';
 import { isChosungQuery, matchesChosung } from '../../domain/chosung';
 import { Spinner, TopBar } from '../../shared/ui';
 import { CityEventList } from '../common/CityEventList';
@@ -26,7 +25,6 @@ export function CityEventsPage() {
   const data = useCityEvents(true);
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
-  const chosungOn = useLab('chosungSearch');
   if (!data) {
     return (
       <>
@@ -39,7 +37,7 @@ export function CityEventsPage() {
   const names = (c: City) => [c.name, ...(c.aliases ?? [])].map((n) => n.replace(/\s+/g, ''));
   // 이름이 똑같은 도시를 먼저, 그다음 이름에 들어간 도시
   // 실험실 "초성으로 찾기" (2026-12-14): ㄷㅋ → 도쿄
-  const cho = chosungOn && isChosungQuery(query);
+  const cho = isChosungQuery(query);
   const cities = !query
     ? []
     : cho

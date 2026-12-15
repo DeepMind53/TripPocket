@@ -1,5 +1,5 @@
 import { isOutsideHours } from '@trippocket/shared';
-import { osmPeriods, parseOsmHours } from './osmHours';
+import { osmClosedOn, osmPeriods, parseOsmHours } from './osmHours';
 
 describe('OSM 영업시간 읽기', () => {
   it('요일 범위·쉬는 날·여러 시간대', () => {
@@ -34,5 +34,26 @@ describe('OSM 영업시간 읽기', () => {
     expect(parseOsmHours('sunrise-sunset')).toBeNull();
     expect(parseOsmHours('')).toBeNull();
     expect(parseOsmHours('PH off')).toBeNull();
+  });
+});
+
+describe('쉬는 날 확인 (osmClosedOn)', () => {
+  it('적힌 쉬는 요일, 적히지 않은 요일은 쉬는 날일 수 있다', () => {
+    expect(osmClosedOn('Tu-Su 09:00-17:00; Mo off', 1, false)).toBe('weekday');
+    expect(osmClosedOn('Tu-Su 09:00-17:00', 1, false)).toBe('weekday');
+    expect(osmClosedOn('Tu-Su 09:00-17:00', 3, false)).toBeNull();
+    expect(osmClosedOn('24/7', 0, true)).toBeNull();
+  });
+
+  it('공휴일은 PH off이고 그날이 공휴일일 때만', () => {
+    expect(osmClosedOn('Mo-Su 10:00-18:00; PH off', 2, true)).toBe('holiday');
+    expect(osmClosedOn('Mo-Su 10:00-18:00; PH off', 2, false)).toBeNull();
+    expect(osmClosedOn('Mo-Su 10:00-18:00', 2, true)).toBeNull();
+    expect(osmClosedOn('Mo-Su 10:00-18:00; PH 10:00-15:00', 2, true)).toBeNull();
+  });
+
+  it('못 읽는 규칙은 확신하지 않는다', () => {
+    expect(osmClosedOn('Jan-Mar Mo-Fr 09:00-17:00', 0, false)).toBeNull();
+    expect(osmClosedOn('', 0, false)).toBeNull();
   });
 });

@@ -38,6 +38,11 @@ export function arrivalToStay(
   return { from: flight.end.place, to: stay.details?.address || stay.title, date };
 }
 
+/** 공항 → 숙소 대중교통 길찾기 (Google 지도). 출발지는 공항 이름이라 내 위치를 쓰지 않는다 */
+export const arrivalRouteHref = (route: { from: string; to: string }) =>
+  'https://www.google.com/maps/dir/?api=1&travelmode=transit' +
+  `&origin=${encodeURIComponent(route.from)}&destination=${encodeURIComponent(route.to)}`;
+
 /** 오프라인 준비: 바우처 링크만 있고 기기에 문서가 없는 예약 수 */
 export const vouchersNotSaved = (
   bookings: readonly Booking[],

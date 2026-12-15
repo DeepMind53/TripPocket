@@ -8,7 +8,6 @@ import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
 import { LodgingPick } from './LodgingPick';
 import { FestivalPick } from './FestivalPick';
-import { useLab } from '../../data/labsStore';
 import { cn } from '../../shared/lib/cn';
 
 const QUICK_TIMES = ['09:00', '12:00', '15:00', '18:00'];
@@ -178,7 +177,7 @@ function ItemForm({
     }
   }
   useSheetDirty(!saving && snapshot !== initial);
-  const quickOn = useLab('quickTimes') && !isNoteKind(kind);
+  const quickOn = !isNoteKind(kind);
   const afterPrev =
     quickOn && tripItems && date
       ? nextStartAfter(

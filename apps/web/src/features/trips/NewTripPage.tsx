@@ -16,7 +16,6 @@ import { tripRepo } from '../../data/repositories/tripRepo';
 import { COVER_COLORS, DEFAULT_EMOJIS } from '../../shared/lib/coverColors';
 import { EmojiPicker } from './EmojiPicker';
 import { CityWiki } from './CityWiki';
-import { useLab } from '../../data/labsStore';
 import { focusField } from '../../shared/lib/reveal';
 import { formatMonthDay, formatTripLength } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
@@ -333,7 +332,6 @@ function WhereStep({
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const wikiOn = useLab('cityWiki');
   const trimmed = query.trim();
   const hits = searchPlaces(trimmed);
   const exact = hits.some((h) => h.ko === trimmed || h.en.toLowerCase() === trimmed.toLowerCase());
@@ -387,12 +385,10 @@ function WhereStep({
             ))}
           </div>
           {/* 실험실 cityWiki: 마지막으로 고른 곳 소개 */}
-          {wikiOn && (
-            <CityWiki
-              key={selected[selected.length - 1]!.name}
-              name={selected[selected.length - 1]!.name}
-            />
-          )}
+          <CityWiki
+            key={selected[selected.length - 1]!.name}
+            name={selected[selected.length - 1]!.name}
+          />
         </div>
       )}
 

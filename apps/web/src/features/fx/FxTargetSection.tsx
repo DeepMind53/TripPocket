@@ -1,7 +1,6 @@
 import { ArrowUpDown, BellRing, X } from 'lucide-react';
 import { useState } from 'react';
 import { loadFxTargets, putFxTarget, saveFxTargets } from '../../data/fxTargets';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
 import { fxTargetLabel, fxUnit } from './fxTargetLabel';
@@ -18,11 +17,10 @@ export function FxTargetSection({
   rate: number | undefined;
 }) {
   const { t } = useTranslation();
-  const on = useLab('fxTarget');
   const [list, setList] = useState(loadFxTargets);
   const [text, setText] = useState('');
   const [below, setBelow] = useState(true);
-  if (!on || currency === 'KRW') return null;
+  if (currency === 'KRW') return null;
   const unit = fxUnit(currency);
   const now = rate ? Math.round(rate * unit * 100) / 100 : null;
   const value = Number(text.replace(/,/g, ''));

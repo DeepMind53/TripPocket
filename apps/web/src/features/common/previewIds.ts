@@ -75,6 +75,13 @@ export type PreviewId =
   | 'fxTrend'
   | 'quietDay'
   | 'conceptPacking'
+  | 'climateOdds'
+  | 'closedDayCheck'
+  | 'landingFirstHour'
+  | 'transferGap'
+  | 'lostPassportSteps'
+  | 'fxYearRange'
+  | 'jetLagPlan'
   | 'checkinOpen'
   | 'quickTimes'
   | 'chosungSearch'
@@ -156,6 +163,13 @@ const IDS: readonly string[] = [
   'fxTrend',
   'quietDay',
   'conceptPacking',
+  'climateOdds',
+  'closedDayCheck',
+  'landingFirstHour',
+  'transferGap',
+  'lostPassportSteps',
+  'fxYearRange',
+  'jetLagPlan',
   'checkinOpen',
   'quickTimes',
   'chosungSearch',

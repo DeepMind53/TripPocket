@@ -22,6 +22,7 @@ import { isTravelTab, type TravelTabId } from './travelTabs';
 import { useTrip, useTripBookings, useTripItems } from '../../data/hooks';
 import { TodayShareButton } from './TodayShareButton';
 import { TaxiPickButton } from './TaxiPickButton';
+import { LandingFirstHour } from './LandingFirstHour';
 import { setTravelMode, setTravelPrefs, useTravelMode } from '../../data/travelModeStore';
 import { airWarnings } from '../../domain/air';
 import { lodgingForNight } from '../../domain/lodging';
@@ -265,6 +266,16 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
               onCar={() => void navigate(`/trips/${trip.id}/bookings`)}
             />
           )}
+
+          {/* 실험실 "도착 첫 한 시간" (2026-12-15): 해외 가는 편이 내린 날, 도착 뒤 6시간 */}
+          <LandingFirstHour
+            trip={trip}
+            bookings={bookings}
+            today={today}
+            now={now}
+            onTab={(id) => setParams({ tab: id, trip: trip.id }, { preventScrollReset: false })}
+            onStay={toStay}
+          />
 
           {/* 홈 여행 중 화면과 그대로 (사용자 요청 2026-11-13): 여행 카드(일정 막대) → 다음 일정 카드 → 오늘 일정표.
               아침 브리핑은 다음 일정 위, 저녁 정리는 그 아래 */}

@@ -16,7 +16,6 @@ import {
 } from '../../shared/lib/tripMark';
 import { TripMark } from '../../shared/ui';
 import { useSettings } from '../../data/settingsStore';
-import { useLab } from '../../data/labsStore';
 import {
   conceptsMark,
   MAX_CONCEPTS,
@@ -61,7 +60,6 @@ export function EmojiPicker({
 }) {
   const { t } = useTranslation();
   const lab = useSettings((st) => st.tripMark);
-  const coverLab = useLab('tripCover');
   const concepts = parseConcepts(mark);
   const picked = parseTripMark(mark);
   // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 5~8개, 여러 도시면 이어서
@@ -90,7 +88,7 @@ export function EmojiPicker({
     );
   return (
     <div className="flex flex-col gap-3">
-      {coverLab && onMark && (
+      {onMark && (
         <div role="group" aria-label={t('tripCover.concept')} className="flex flex-wrap gap-2">
           {TRIP_CONCEPTS.map((c) => (
             <button

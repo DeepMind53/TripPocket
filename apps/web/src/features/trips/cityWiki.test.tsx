@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 
 const asked: string[] = [];
 beforeEach(async () => {
@@ -25,7 +24,6 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  setLab('cityWiki', false, { silent: true });
 });
 
 async function pickOsaka() {
@@ -38,8 +36,7 @@ async function pickOsaka() {
   return user;
 }
 
-it('실험실 도시 소개: 고른 도시 이름만 보내고, 접힌 소개를 펼치면 출처·원문 링크', async () => {
-  setLab('cityWiki', true, { silent: true });
+it('도시 소개: 고른 도시 이름만 보내고, 접힌 소개를 펼치면 출처·원문 링크', async () => {
   const user = await pickOsaka();
   const head = await screen.findByRole('button', { name: '오사카 소개' });
   expect(head).toHaveAttribute('aria-expanded', 'false');
@@ -52,10 +49,4 @@ it('실험실 도시 소개: 고른 도시 이름만 보내고, 접힌 소개를
     'href',
     'https://ko.m.wikipedia.org/wiki/오사카',
   );
-});
-
-it('실험실을 끄면 소개를 부르지 않는다', async () => {
-  await pickOsaka();
-  expect(await screen.findByRole('button', { name: '오사카 빼기' })).toBeInTheDocument();
-  expect(asked.some((u) => u.includes('/api/info/summary'))).toBe(false);
 });
