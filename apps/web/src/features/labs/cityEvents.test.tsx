@@ -109,5 +109,5 @@ it('여행 만들기 이모지: 도시 특색 이모지 줄이 맨 위 (나가�
     within(row)
       .getAllByRole('button')
       .map((b) => b.textContent),
-  ).toEqual(['🍜', '🍰', '🌃', '⛪']);
+  ).toEqual(['🍜', '🍰', '🌃', '⛪', '⚓', '🏮']);
 });

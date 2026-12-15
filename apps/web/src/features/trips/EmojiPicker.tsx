@@ -64,7 +64,7 @@ export function EmojiPicker({
   const coverLab = useLab('tripCover');
   const concepts = parseConcepts(mark);
   const picked = parseTripMark(mark);
-  // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 1~5개, 여러 도시면 이어서
+  // 여행 도시 특색 이모지 (2026-12-13 사용자 요청) — 도시마다 5~8개, 여러 도시면 이어서
   const cityEmojis = citiesOfTrip(destinations, CITIES).flatMap((c) => c.emojis);
   const { city, country, common } = emojiRows(countryCodes, value, cityEmojis);
   const pickEmoji = (e: string) => {
@@ -74,7 +74,7 @@ export function EmojiPicker({
   };
   const row = (list: string[], label: string) =>
     list.length > 0 && (
-      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={label} className="contents">
         {list.map((e) => (
           <button
             key={e}
@@ -121,12 +121,15 @@ export function EmojiPicker({
           )}
         </div>
       )}
-      {row(city, t('newTrip.emojiCity'))}
-      {row(country, t('newTrip.emojiCountry'))}
-      {row(common, t('newTrip.emojiCommon'))}
-      {lab && onMark && (
-        <MarkRows mark={mark} onMark={onMark} destinations={destinations} color={color} />
-      )}
+      {/* 줄마다 끝이 비지 않게 한 흐름으로 이어 붙인다 (2026-12-15 사용자 요청) — 줄 묶음은 보조기기용으로만 */}
+      <div className="flex flex-wrap gap-2">
+        {row(city, t('newTrip.emojiCity'))}
+        {row(country, t('newTrip.emojiCountry'))}
+        {row(common, t('newTrip.emojiCommon'))}
+        {lab && onMark && (
+          <MarkRows mark={mark} onMark={onMark} destinations={destinations} color={color} />
+        )}
+      </div>
     </div>
   );
 }
@@ -153,7 +156,7 @@ function MarkRows({
   const tint = color ? { color } : undefined;
   return (
     <>
-      <div role="group" aria-label={t('newTrip.markIcon')} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t('newTrip.markIcon')} className="contents">
         {TRIP_ICON_NAMES.map((name) => {
           const on = picked?.kind === 'icon' && picked.name === name;
           return (
@@ -171,7 +174,7 @@ function MarkRows({
           );
         })}
       </div>
-      <div role="group" aria-label={t('newTrip.markStamp')} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t('newTrip.markStamp')} className="contents">
         {suggestions.map((s) => {
           const on = pickedStamp === s;
           return (

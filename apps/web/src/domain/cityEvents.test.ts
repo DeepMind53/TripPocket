@@ -3,7 +3,7 @@ import { CITY_EVENTS, EVENT_CITIES } from '../data/cityEvents.data';
 import { citiesOfTrip, eventsBetween, eventsByMonth } from './cityEvents';
 
 describe('해외 도시 축제·행사 자료 (2026-12-13)', () => {
-  it('도시: 한국 50, 일본·중국·대만 30씩, 그 밖 100 — id·이름이 겹치지 않고 이모지 1~5개', () => {
+  it('도시: 한국 50, 일본·중국·대만 30씩, 그 밖 100 — id·이름이 겹치지 않고 이모지 5~8개', () => {
     const count = (f: (cc: string) => boolean) => EVENT_CITIES.filter((c) => f(c.cc)).length;
     expect(count((cc) => cc === 'KR')).toBe(50);
     expect(count((cc) => cc === 'JP')).toBe(30);
@@ -13,7 +13,7 @@ describe('해외 도시 축제·행사 자료 (2026-12-13)', () => {
     expect(new Set(EVENT_CITIES.map((c) => c.id)).size).toBe(EVENT_CITIES.length);
     expect(new Set(EVENT_CITIES.map((c) => c.name)).size).toBe(EVENT_CITIES.length);
     for (const c of EVENT_CITIES) {
-      expect(c.emojis.length >= 1 && c.emojis.length <= 5, c.id).toBe(true);
+      expect(c.emojis.length >= 5 && c.emojis.length <= 8, c.id).toBe(true);
       expect(new Set(c.emojis).size, c.id).toBe(c.emojis.length);
     }
   });
