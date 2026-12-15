@@ -94,5 +94,7 @@ it('여행 꾸미기: 켜면 컨셉 줄, 고르면 표시와 색이 함께 바�
 it('[샘플]: 여러 조합 9개', () => {
   render(<TripCoverSample />);
   expect(screen.getAllByRole('listitem')).toHaveLength(9);
-  expect(screen.getByText(/네 모서리 모두/)).toBeInTheDocument();
+  expect(screen.getByText(/컨셉 4개/)).toBeInTheDocument();
+  // 차오른 고리: 날짜 미정(뉴욕)·아직 0(오사카) 빼고 7개
+  expect(document.querySelectorAll('path[pathLength="100"]').length).toBe(7);
 });

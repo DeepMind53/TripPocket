@@ -271,7 +271,8 @@ export const DaySection = memo(function DaySection({
     : {};
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);
-  const recapOn = useSettings((st) => st.dayRecap);
+  // 여행 기록 (2026-12-15): 하루 돌아보기는 한 줄 기록과 같은 칸 (설정 dayNote 하나로)
+  const recapOn = useSettings((st) => st.dayNote);
   // 체크아웃 시각·날씨 주의는 늘 켜짐 (2026-12-14)
   // 늦은 귀가 안내 (설정 "일정" — 2026-10-28 실험실에서 정식)
   const lateOn = useSettings((st) => st.lateNight);
@@ -752,12 +753,6 @@ export const DaySection = memo(function DaySection({
             {t('plan.lateNight', { time: lateAt })}
           </li>
         )}
-        {/* 실험실: 하루 돌아보기 (오늘·지난 날, 방문한 곳이 있을 때) */}
-        {recap && recap.visited > 0 && (
-          <li className="mt-1 rounded-btn bg-bg-subtle px-3 py-2 text-caption text-fg-sub">
-            {t('labs.recap', { n: recap.visited, km: recap.km })}
-          </li>
-        )}
         {/* 마지막 장소에서 숙소까지 */}
         {/* 실험실 "도착역에서 숙소까지" (docs/35 B8): 기차·버스로 하루가 끝나면 도착역 → 숙소 거리와 [길찾기] */}
         {stationStay && lodging && toLodgingKm !== null && toLodgingKm > 0.05 && (
@@ -796,8 +791,18 @@ export const DaySection = memo(function DaySection({
       {legFor && <LegModeSheet item={legFor} onClose={() => setLegFor(null)} />}
       {/* 더 짧은 순서 (설정 "일정", 2026-11-13 실험실에서 정식) */}
       {date && items.length > 2 && <ShorterOrderHint items={items} />}
-      {noteTrip && date && myNotes && (
-        <DayNoteField key={savedNote} tripId={noteTrip.id} date={date} saved={savedNote} />
+      {/* 여행 기록: 하루 끝 숫자(방문한 곳이 있을 때) + 한 줄 기록을 한 칸에 */}
+      {((recap && recap.visited > 0) || (noteTrip && date && myNotes)) && (
+        <div className="mb-2 flex flex-col rounded-btn bg-bg-subtle">
+          {recap && recap.visited > 0 && (
+            <p className="px-3 pt-2 text-caption text-fg-sub">
+              {t('labs.recap', { n: recap.visited, km: recap.km })}
+            </p>
+          )}
+          {noteTrip && date && myNotes && (
+            <DayNoteField key={savedNote} tripId={noteTrip.id} date={date} saved={savedNote} />
+          )}
+        </div>
       )}
       {canEdit && (
         <button

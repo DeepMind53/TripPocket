@@ -237,17 +237,6 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           {row(2, '12:00', t('sample.tsukiji'))}
         </>,
       );
-    case 'dayRecap':
-      return day(
-        <>
-          {row(1, '10:00', t('sample.sensoji'), { done: true })}
-          {row(2, '13:00', t('sample.skytree'), { done: true })}
-          {row(3, '18:00', t('sample.ichiran'), { done: true })}
-          <p className="rounded-btn bg-bg-subtle px-3 py-2 text-caption text-fg-sub">
-            {t('labs.recap', { n: 3, km: 6.4 })}
-          </p>
-        </>,
-      );
     case 'nowScroll':
       return day(
         <>
@@ -383,16 +372,32 @@ export function FeaturePreview({ id }: { id: PreviewId }) {
           </p>
         </div>
       );
+    // 여행 기록 (2026-12-15 합침): 하루 끝 숫자 + 한 줄 기록, 귀국 뒤 회고 카드
     case 'dayNote':
-      return day(
-        <>
-          {row(1, '10:00', t('sample.sensoji'), { done: true })}
-          {row(2, '18:30', t('sample.ichiran'), { done: true })}
-          <span className="flex h-11 items-center gap-2 rounded-btn bg-bg-subtle px-3 text-body-2">
-            <PenLine aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
-            {t('sample.dayNote')}
-          </span>
-        </>,
+      return (
+        <div className="flex flex-col gap-3">
+          {day(
+            <>
+              {row(1, '10:00', t('sample.sensoji'), { done: true })}
+              {row(2, '18:30', t('sample.ichiran'), { done: true })}
+              <div className="flex flex-col gap-1 rounded-btn bg-bg-subtle px-3 py-2">
+                <span className="text-caption text-fg-sub">
+                  {t('labs.recap', { n: 2, km: 6.4 })}
+                </span>
+                <span className="flex h-9 items-center gap-2 text-body-2">
+                  <PenLine aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+                  {t('sample.dayNote')}
+                </span>
+              </div>
+            </>,
+          )}
+          {info(
+            t('tripRecap.title', { title: t('sample.trip'), nights: 4, days: 5 }),
+            `${t('tripRecap.stats', { places: 18, km: '42km', photos: 63 })}
+${t('tripRecap.noteRow', { n: 1, text: t('sample.dayNote') })}
+[${t('tripRecap.card')}] [${t('tripRecap.review')}]`,
+          )}
+        </div>
       );
     case 'routeMap':
       // 일차 머리 미니맵 → 누르면 여행 전체 노선도 (2026-11-10)
@@ -647,12 +652,6 @@ ${t('offlinePrep.docs', { n: 3 })} · ${t('offlinePrep.audio')} · ${t('offlineP
       );
     case 'syncLine':
       return note(`${t('syncLine.pending', { n: 3 })} · ${t('syncLine.push')}`);
-    case 'tripRecap':
-      return info(
-        t('tripRecap.title', { title: t('sample.trip'), nights: 4, days: 5 }),
-        `${t('tripRecap.stats', { places: 18, km: '42km', photos: 63 })}
-[${t('tripRecap.card')}] [${t('tripRecap.review')}] [${t('tripRecap.keep')}]`,
-      );
     case 'savedToPlan':
       return info(
         t('savedToPlan.title'),

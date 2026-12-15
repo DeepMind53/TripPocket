@@ -149,11 +149,11 @@ export interface Settings {
 // 2026-12-14 늘 켜짐 (사용자 요청): 지금 일정으로 이동·체크아웃 시각·날씨 주의·시차·현지 공휴일·외교부 안전공지·
 // 오프라인 준비(출발 전)·첫 여행 시작 안내, 이어서 미세먼지·자외선 안내·관광지 방문 집중률·
 // 지난 일정 흐리게·다음 장소까지 거리·일출 일몰
+// 2026-12-15 하루 돌아보기·여행 회고 카드는 하루 한 줄 기록(dayNote)과 합쳐 "여행 기록" 하나로 (사용자 결정)
 // 2026-12-15 뺐다 (사용자 결정): 장소 맞춤 팁·여행지 소개·오늘의 한마디, 축제는 일정 추가 [축제·행사]와 마이 → 도시 축제만 남김
 export const PLAN_FEATURES = [
   'planMapOpen',
   'nearbyWish',
-  'dayRecap',
   'lateNight',
   'planB',
   'flightDelay',
@@ -171,7 +171,6 @@ export const PLAN_FEATURES = [
   'luggageHold',
   'stationToStay',
   'rainHours',
-  'tripRecap',
   'groupChanges',
   'legSuggest',
   'airportNow',
@@ -198,19 +197,11 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   },
   {
     id: 'trip',
-    keys: ['tripMode', 'leavePush', 'meetup', 'dayNote', 'tripRecap'],
+    keys: ['tripMode', 'leavePush', 'meetup', 'dayNote'],
   },
   {
     id: 'notice',
-    keys: [
-      'nearbyWish',
-      'luggageHold',
-      'stationToStay',
-      'rainHours',
-      'lateNight',
-      'dayRecap',
-      'groupChanges',
-    ],
+    keys: ['nearbyWish', 'luggageHold', 'stationToStay', 'rainHours', 'lateNight', 'groupChanges'],
   },
   {
     id: 'local',
@@ -450,6 +441,8 @@ export function parseSettings(raw: unknown): Settings {
         : src[key];
     if (VALID[key](v)) (out as Record<keyof Settings, unknown>)[key] = v;
   }
+  // 여행 기록 (2026-12-15): 하루 돌아보기·여행 회고 카드를 켜 두었으면 합친 기능(dayNote)도 켠다
+  if (current && (src.dayRecap === true || src.tripRecap === true)) out.dayNote = true;
   return out;
 }
 

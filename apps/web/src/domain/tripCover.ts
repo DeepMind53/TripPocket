@@ -1,3 +1,5 @@
+import { diffDays, getTripStatus, type LocalDate } from '@trippocket/shared';
+
 /**
  * 여행 카드 표지 (실험실 tripCover). 2026-12-15 사용자 요청으로 바꿈: 노선 그림·여권 도장은 빼고
  * 고른 이모지 + 컨셉 배지(미식·휴양 등, 최대 4개, 모서리마다 하나).
@@ -47,3 +49,32 @@ export function toggleConcept(ids: readonly TripConceptId[], id: TripConceptId):
 
 export const conceptColor = (id: TripConceptId): string =>
   TRIP_CONCEPTS.find((c) => c.id === id)!.color;
+
+/** 진행 고리가 차오르기 시작하는 출발 전 날 수 */
+export const RING_DAYS = 30;
+
+export interface TripRing {
+  stage: 'before' | 'during' | 'past';
+  /** 0 ~ 1 */
+  ratio: number;
+}
+
+/**
+ * 진행 고리 (2026-12-15 사용자 선택): 출발 30일 전부터 출발까지 차오르고, 여행 중에는 며칠째인지,
+ * 지난 여행은 다 찬 흐린 고리. 날짜 없는 여행은 없음
+ */
+export function tripRing(
+  trip: { startDate: LocalDate; endDate: LocalDate; undated?: boolean | undefined },
+  today: LocalDate,
+): TripRing | null {
+  if (trip.undated) return null;
+  const status = getTripStatus(trip.startDate, trip.endDate, today);
+  if (status === 'past') return { stage: 'past', ratio: 1 };
+  if (status === 'ongoing') {
+    const total = diffDays(trip.startDate, trip.endDate) + 1;
+    const day = diffDays(trip.startDate, today) + 1;
+    return { stage: 'during', ratio: Math.min(1, Math.max(0, day / total)) };
+  }
+  const left = diffDays(today, trip.startDate);
+  return { stage: 'before', ratio: Math.min(1, Math.max(0, 1 - left / RING_DAYS)) };
+}

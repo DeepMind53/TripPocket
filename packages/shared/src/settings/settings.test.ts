@@ -43,9 +43,9 @@ describe('설정 검사', () => {
     const fresh = parseSettings(undefined);
     expect(PLAN_FEATURES.every((f) => fresh[f] === false)).toBe(true);
     expect(fresh.planPromptSeen).toEqual([]);
-    const old = parseSettings({ tripMark: true, dayRecap: true, dateFormat: 'korean' });
+    const old = parseSettings({ tripMark: true, dayNote: true, dateFormat: 'korean' });
     expect(old.tripMark).toBe(false);
-    expect(old.dayRecap).toBe(false);
+    expect(old.dayNote).toBe(false);
     expect(old.dateFormat).toBe('korean');
     const cur = parseSettings({
       planPromptV: 1,
@@ -57,10 +57,17 @@ describe('설정 검사', () => {
     expect(cur.planPromptSeen).toEqual(['tripMark']);
   });
 
+  it('여행 기록 (2026-12-15): 하루 돌아보기·회고 카드를 켜 두었으면 합친 기능도 켠다', () => {
+    expect(parseSettings({ planPromptV: 1, dayRecap: true }).dayNote).toBe(true);
+    expect(parseSettings({ planPromptV: 1, tripRecap: true }).dayNote).toBe(true);
+    expect(parseSettings({ planPromptV: 1 }).dayNote).toBe(false);
+    expect(parseSettings({ dayRecap: true }).dayNote).toBe(false);
+  });
+
   it('기능 안내: 안 물어본 것 중 하나, 다 물었으면 없음, 기록은 합친다', () => {
     expect(nextPlanPrompt(['tripMark'], () => 0)).toBe('planMapOpen');
     expect(nextPlanPrompt(PLAN_FEATURES)).toBeNull();
-    for (let i = 0; i < 20; i++) expect(nextPlanPrompt(['dayRecap'])).not.toBe('dayRecap');
+    for (let i = 0; i < 20; i++) expect(nextPlanPrompt(['dayNote'])).not.toBe('dayNote');
     // 켜 둔 기능은 묻지 않는다 (2026-12-13)
     expect(
       nextPlanPrompt(
@@ -76,7 +83,7 @@ describe('설정 검사', () => {
         () => true,
       ),
     ).toBeNull();
-    expect(mergePlanSeen(['dayRecap'], ['dayRecap', 'tripMark'])).toEqual(['dayRecap', 'tripMark']);
+    expect(mergePlanSeen(['dayNote'], ['dayNote', 'tripMark'])).toEqual(['dayNote', 'tripMark']);
   });
 
   it('국내 지도: 네이버·카카오·매번 묻기', () => {

@@ -4,7 +4,6 @@ import type { PlanFeature } from '@trippocket/shared';
 export const PLAN_LABELS = {
   planMapOpen: 'settings.planMapOpen',
   nearbyWish: 'settings.nearbyWish',
-  dayRecap: 'settings.dayRecap',
   lateNight: 'settings.lateNight',
   planB: 'settings.planB',
   // 2026-11-10 실험실에서 정식 — 이름은 실험실에서 쓰던 문구 그대로
@@ -12,7 +11,7 @@ export const PLAN_LABELS = {
   tripMode: 'labs.item.travelMode.name',
   // 2026-11-13 실험실에서 정식
   sunsetDark: 'labs.item.sunsetDark.name',
-  dayNote: 'labs.item.dayNote.name',
+  dayNote: 'settings.tripRecord',
   nextStopDayColor: 'labs.item.nextStopDayColor.name',
   bestWalkTime: 'labs.item.bestWalkTime.name',
   daylightLeft: 'labs.item.daylightLeft.name',
@@ -25,7 +24,6 @@ export const PLAN_LABELS = {
   luggageHold: 'labs.item.luggageHold.name',
   stationToStay: 'labs.item.stationToStay.name',
   rainHours: 'labs.item.rainHours.name',
-  tripRecap: 'labs.item.tripRecap.name',
   // 2026-12-12 실험실에서 정식
   groupChanges: 'labs.item.groupChanges.name',
   legSuggest: 'labs.item.legSuggest.name',

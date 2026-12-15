@@ -223,7 +223,7 @@ export function TripCard({
         >
           {coverLab ? (
             <Suspense fallback={<TripMark cover={trip.cover} />}>
-              <TripCover trip={trip} />
+              <TripCover trip={trip} onColor={onColor} />
             </Suspense>
           ) : (
             <TripMark cover={trip.cover} />

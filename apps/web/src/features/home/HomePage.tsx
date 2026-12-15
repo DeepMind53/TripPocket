@@ -53,7 +53,7 @@ export function HomePage() {
   const upcoming = withStatus.find((x) => x.status === 'upcoming' && !x.trip.undated)?.trip;
   const featured = ongoing ?? upcoming;
   const recap = recapTrip(trips ?? []);
-  const recapOn = useSettings((st) => st.tripRecap);
+  const recapOn = useSettings((st) => st.dayNote);
   // 위 카드 말고 보여 줄 여행(여행 중·다가오는)이 없으면 "내 여행" 제목을 숨기고 [+ 새 여행]만 (2026-11-14 다듬기)
   const moreTrips = withStatus.some((x) => x.status !== 'past' && x.trip.id !== featured?.id);
 

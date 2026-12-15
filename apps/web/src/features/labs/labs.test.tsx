@@ -590,12 +590,12 @@ describe('실험실', () => {
         router={createMemoryRouter(routes, { initialEntries: ['/settings/notice'] })}
       />,
     );
-    updateSettings({ dayRecap: true });
-    await user.click(await screen.findByRole('button', { name: '하루 끝에 돌아보기 샘플' }));
-    const sheet = await screen.findByRole('dialog', { name: '하루 끝에 돌아보기 샘플' });
+    updateSettings({ nearbyWish: true });
+    await user.click(await screen.findByRole('button', { name: '근처 추천 샘플' }));
+    const sheet = await screen.findByRole('dialog', { name: '근처 추천 샘플' });
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
-    expect(useSettings.getState().dayRecap).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44, 이동 수단 한 번에 → 45, 여덟 개 늘 켜짐 → 37, 미세먼지·집중률 늘 켜짐 → 35, 흐리게·거리·일출 늘 켜짐 → 32, 2026-12-15 다섯 개 뺌 → 27) — 6묶음 화면의 합
+    expect(useSettings.getState().nearbyWish).toBe(false);
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44, 이동 수단 한 번에 → 45, 여덟 개 늘 켜짐 → 37, 미세먼지·집중률 늘 켜짐 → 35, 흐리게·거리·일출 늘 켜짐 → 32, 2026-12-15 다섯 개 뺌 → 27, 여행 기록으로 합침 → 25) — 6묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
     for (const id of ['view', 'plan', 'prep', 'trip', 'local']) {
       cleanup();
@@ -607,7 +607,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(27);
+    expect(samples).toBe(25);
   });
 
   it('시차(정식) · 교통카드·결제·바우처(정식) · 실험: 오프라인 준비·숙소 없는 밤·대중교통 안내·근처 찾기·공항 → 숙소', async () => {

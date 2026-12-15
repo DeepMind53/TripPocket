@@ -45,11 +45,9 @@ export function FxTrendView({ label, summary: s }: { label: string; summary: FxT
         <span className="font-medium text-fg">
           {t('labTrend.fxDay', { label, v: signed(s.dayChange), pct: one(s.dayPct) })}
         </span>
-        <span className="flex flex-wrap gap-x-1">
-          <span>{t('labTrend.fxFromMax', { v: signed(s.fromMax), pct: one(s.fromMaxPct) })}</span>
-          <span aria-hidden="true">|</span>
-          <span>{t('labTrend.fxFromMin', { v: signed(s.fromMin), pct: one(s.fromMinPct) })}</span>
-        </span>
+        {/* 한 줄에 "|"로 잇기엔 휴대폰 폭이 좁아 두 줄로 (2026-12-15) */}
+        <span>{t('labTrend.fxFromMax', { v: signed(s.fromMax), pct: one(s.fromMaxPct) })}</span>
+        <span>{t('labTrend.fxFromMin', { v: signed(s.fromMin), pct: one(s.fromMinPct) })}</span>
         <span className="text-micro text-fg-muted">{t('labTrend.fxNote')}</span>
       </span>
     </section>

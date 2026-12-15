@@ -186,13 +186,13 @@ describe('로그인', () => {
       updatedAt: '2026-10-30T10:00:00.000Z',
     });
     const older = await api('PUT', '/api/me/settings', sid, {
-      data: { planPromptV: 1, tripMark: false, dateFormat: 'dot', planPromptSeen: ['dayRecap'] },
+      data: { planPromptV: 1, tripMark: false, dateFormat: 'dot', planPromptSeen: ['dayNote'] },
       updatedAt: '2026-10-30T09:00:00.000Z',
     });
     expect(older.json().data).toMatchObject({
       tripMark: true,
       dateFormat: 'korean',
-      planPromptSeen: ['tripMark', 'dayRecap'],
+      planPromptSeen: ['tripMark', 'dayNote'],
     });
     const oldClient = await api('PUT', '/api/me/settings', sid, {
       data: { tripMark: true },
@@ -200,7 +200,7 @@ describe('로그인', () => {
     });
     expect(oldClient.json().data).toMatchObject({
       tripMark: false,
-      planPromptSeen: ['tripMark', 'dayRecap'],
+      planPromptSeen: ['tripMark', 'dayNote'],
     });
   });
 

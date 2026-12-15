@@ -102,7 +102,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
     공항 주차 `airportParking`(`labs/FlightLabLines` 항공 예약 카드 → `GET /api/labs/parking/:airport`, `services/airportParking.ts`) ·
     준비물 담당 `packAssignee`(`checklist/AssigneeSheet`, 준비물 `assignee`, Dexie v22) ·
     환율 목표 알림 `fxTarget`(`fx/FxTargetSection` 한 줄: 목표 칸·이하(빨강)/이상(파랑) 토글·저장, 목표는 이 기기 `data/fxTargets.ts`, 앱을 열 때 `fx/FxTargetCheck`를 `AppShell`이 목표 있을 때만 불러옴)
-  - 여행 카드 표지 `tripCover`(2026-12-14, 2026-12-15 바꿈: 노선 실루엣·여권 도장 뺌 → 이모지 + 컨셉 배지 최대 4개, 타일 모서리마다 하나). `domain/tripCover.ts` `TRIP_CONCEPTS`·`MAX_CONCEPTS`·`conceptsMark`·`parseConcepts`·`toggleConcept`·`conceptColor`, 저장 `cover.mark = c:<글자들>`(f 미식·r 휴양·c 도시·n 자연·s 쇼핑·b 출장·y 가족·a 액티비티, 옛 `concept:<id>`도 읽음). 화면 `trips/TripCover`(지연 로딩)·`TripCoverArt`·`TripCoverSample`, 고르기 `EmojiPicker`. 컨셉 준비물 `conceptPacking`은 고른 컨셉 모두를 씀
+  - 여행 카드 표지 `tripCover`(2026-12-14, 2026-12-15 바꿈: 노선 실루엣·여권 도장 뺌 → 이모지 + 컨셉 배지 최대 4개, 타일 모서리마다 하나). `domain/tripCover.ts` `TRIP_CONCEPTS`·`MAX_CONCEPTS`·`conceptsMark`·`parseConcepts`·`toggleConcept`·`conceptColor`, 저장 `cover.mark = c:<글자들>`(f 미식·r 휴양·c 도시·n 자연·s 쇼핑·b 출장·y 가족·a 액티비티, 옛 `concept:<id>`도 읽음). 화면 `trips/TripCover`(지연 로딩)·`TripCoverArt`·`TripCoverSample`, 고르기 `EmojiPicker`. 컨셉 준비물 `conceptPacking`은 고른 컨셉 모두를 씀. 테두리 진행 고리(2026-12-15 사용자 선택) `tripRing` — 출발 30일 전부터 차오름·여행 중 며칠째·지난 여행은 흐리게, 날짜 미정은 없음
   - 2026-12-14 실험 2차 (사용자 요청, 샘플 `labs/samples/*Samples.tsx`): 근처 관광공사·위키 `tourNear`·`wikiNear`(2026-12-15 설정 "근처 추천" `nearbyWish`로 합침, `labs/NearPicks` → `services/labMore.ts`, KorService2 locationBasedList2·위키 geosearch) ·
     환율 2주 `fxTrend`(`fx/FxTrend` → `GET /api/labs/fx-trend/:cur`, 서버 `fx_rates`. 2026-12-15: 작은 선 그림 왼쪽에 2주 최고(위)·최저(아래), 글 "100엔 어제보다 +34.3원 (0.4%)" · "최고대비 … | 최저대비 …" · 작게 "* 2주일 통계치". 계산 `domain/labTrend.ts` `FxTrendSummary` `dayChange`·`dayPct`·`fromMax`·`fromMaxPct`·`fromMin`·`fromMinPct`, 단위 이름 `fx/fxTargetLabel.ts` `fxShortLabel`) · 더 한산한 날 `quietDay`(`useKrCrowdDays`·`CrowdNote`, `domain/labTrend.ts`) ·
     컨셉 준비물 `conceptPacking`(`domain/conceptPacking.ts`) · 온라인 체크인 `checkinOpen`(`labs/CheckinOpenLine`, `domain/checkinOpen.ts`) · 빠른 시각 `quickTimes`(ItemFormSheet) · 초성 검색 `chosungSearch`(`domain/chosung.ts`, 설정 검색·도시 축제)
@@ -189,6 +189,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 
 ### 내 기록 (계정마다 따로, ADR-0014)
 - 방문·미방문·다녀옴: `data/repositories/markRepo.ts` (표 `itemMarks`). `itemRepo`가 읽을 때 덮어 쓰고, `update`·`setVisit`의 visit·done은 여기로만 저장
+- **여행 기록 (2026-12-15 사용자 결정, 설정 `dayNote` 하나)**: 하루 한 줄 기록·하루 끝 돌아보기(`dayRecap`)·여행 회고 카드(`tripRecap`)를 합침. 일정 하루 끝 한 칸에 방문 수·거리 + 한 줄(`itinerary/DaySection`·`DayNoteField`), 귀국 뒤 `records/TripRecapCard`에 날마다 쓴 한 줄(3개까지). 옛 `dayRecap`·`tripRecap`을 켜 둔 설정은 `parseSettings`가 `dayNote`를 켠다
 - 하루 한 줄: `data/repositories/dayNoteRepo.ts` (표 `dayNotes`, 훅 `useTripDayNotes`·`useAllDayNotes`). `trip.dayNotes`는 예전 백업 호환용으로만 남음
 - 서버: `PERSONAL_TRIP_SCOPED`(packages/shared sync) → `syncRepo.authorize`·`pull`이 자기 행만. 마이그레이션 25가 예전 표시를 여행 주인 것으로 옮김
 

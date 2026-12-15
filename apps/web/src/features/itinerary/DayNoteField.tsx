@@ -25,7 +25,7 @@ export function DayNoteField({
     void dayNoteRepo.set(tripId, date, text);
   };
   return (
-    <label className="mb-2 flex items-center gap-2 rounded-btn bg-bg-subtle px-3">
+    <label className="flex items-center gap-2 px-3">
       <PenLine aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
       <span className="sr-only">{t('dayNote.label')}</span>
       <input

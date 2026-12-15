@@ -7,7 +7,6 @@ export type PreviewId =
   | 'compactList'
   | 'nearbyWish'
   | 'checkoutNotice'
-  | 'dayRecap'
   | 'nowScroll'
   | 'weatherMark'
   | 'jetLag'
@@ -48,7 +47,6 @@ export type PreviewId =
   | 'offlinePrep'
   | 'passportWarn'
   | 'syncLine'
-  | 'tripRecap'
   | 'savedToPlan'
   | 'packCheck'
   | 'taxiPick'
@@ -89,7 +87,6 @@ const IDS: readonly string[] = [
   'compactList',
   'nearbyWish',
   'checkoutNotice',
-  'dayRecap',
   'nowScroll',
   'weatherMark',
   'jetLag',
@@ -130,7 +127,6 @@ const IDS: readonly string[] = [
   'offlinePrep',
   'passportWarn',
   'syncLine',
-  'tripRecap',
   'savedToPlan',
   'packCheck',
   'taxiPick',

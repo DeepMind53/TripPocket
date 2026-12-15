@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useTripItems } from '../../data/hooks';
+import { useTripDayNotes, useTripItems } from '../../data/hooks';
 import { photoRepo } from '../../data/repositories/photoRepo';
 import { saveSkippedPlace } from '../../data/skippedToSaved';
 import { dayRecap } from '../../domain/dayExtras';
@@ -13,6 +13,9 @@ import { Button, IconButton, toast } from '../../shared/ui';
 import { closeRecap } from './recapTrip';
 import { useSettings } from '../../data/settingsStore';
 
+/** 회고 카드에 보일 하루 한 줄 수 */
+const NOTE_ROWS = 3;
+
 /**
  * 여행 회고 카드 (실험실 "여행 회고 카드", docs/35 B13): 귀국 뒤 3일간 홈·기록 탭 맨 위에.
  * 내 기록 기준 — 다녀온 곳·걸은 거리(직선)·사진 수, [카드 저장]·[회고 쓰기](기록 탭)·[못 간 곳 담기](저장 탭)
@@ -20,7 +23,9 @@ import { useSettings } from '../../data/settingsStore';
 export function TripRecapCard({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const on = useSettings((st) => st.tripRecap);
+  // 여행 기록 (2026-12-15 합침): 설정 dayNote 하나로, 날마다 쓴 한 줄도 모아 보여 준다
+  const on = useSettings((st) => st.dayNote);
+  const notes = useTripDayNotes(trip.id);
   const items = useTripItems(trip.id);
   const photos = useLiveQuery(() => photoRepo.countByTrip(trip.id), [trip.id]);
   const [closed, setClosed] = useState(false);
@@ -35,6 +40,10 @@ export function TripRecapCard({ trip }: { trip: Trip }) {
     km += r.km;
   }
   const nights = nightsBetween(trip.startDate, trip.endDate);
+  const written = (notes ?? [])
+    .filter((n) => n.text.trim() && n.date >= trip.startDate && n.date <= trip.endDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const dayIndex = (date: string) => nightsBetween(trip.startDate, date) + 1;
   const skipped = items.filter((i) => i.visit === 'skipped');
   const country = trip.destinations.find((d) => d.countryCode)?.countryCode;
   const toRecords = (id: string) => {
@@ -59,6 +68,23 @@ export function TripRecapCard({ trip }: { trip: Trip }) {
           <p className="tabular text-caption text-fg-sub">
             {t('tripRecap.stats', { places, km: formatDistance(km), photos: photos ?? 0 })}
           </p>
+          {written.length > 0 && (
+            <ul
+              aria-label={t('tripRecap.notes')}
+              className="mt-1 flex flex-col gap-0.5 text-caption"
+            >
+              {written.slice(0, NOTE_ROWS).map((n) => (
+                <li key={n.date} className="truncate text-fg">
+                  {t('tripRecap.noteRow', { n: dayIndex(n.date), text: n.text })}
+                </li>
+              ))}
+              {written.length > NOTE_ROWS && (
+                <li className="text-fg-muted">
+                  {t('tripRecap.notesMore', { n: written.length - NOTE_ROWS })}
+                </li>
+              )}
+            </ul>
+          )}
         </div>
         <IconButton
           label={t('tripRecap.close')}
