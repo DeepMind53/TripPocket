@@ -112,6 +112,24 @@ describe('환율', () => {
       expect.stringContaining('search.naver.com'),
     );
   });
+
+  it('나눠 내기: 인원을 적고 [계산]을 누르면 1명당 외화·원화', async () => {
+    mockFallback();
+    const user = userEvent.setup();
+    render(
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: ['/fx?currency=JPY'] })}
+      />,
+    );
+    expect(await screen.findByText('¥100 = 1,000원')).toBeInTheDocument();
+    for (const k of ['3', '0', '0', '0']) await user.click(screen.getByRole('button', { name: k }));
+    const calc = screen.getByRole('button', { name: '계산' });
+    expect(calc).toBeDisabled();
+    expect(screen.queryByText(/1명당/)).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: /나눌 인원/ }), '4');
+    await user.click(calc);
+    expect(screen.getByText('1명당 ¥750 · 7,500원')).toBeInTheDocument();
+  });
 });
 
 describe('환율 처음 통화', () => {

@@ -3711,6 +3711,9 @@
     "splitLabel": "나눠 내기",
     "splitPeople": "{{n}}명",
     "splitEach": "1명당 {{foreign}} · {{krw}}원",
+    "splitPeopleInput": "나눌 인원 (2~99명)",
+    "splitPeopleUnit": "명",
+    "splitCalc": "계산",
     "timerM": "{{m}}분",
     "timerHM": "{{h}}시간 {{m}}분"
   },

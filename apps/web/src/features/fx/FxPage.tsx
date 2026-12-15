@@ -141,7 +141,11 @@ export function FxPage() {
 
   const rate = fx?.rates[currency];
   // 실험실 "나눠 내기" (2026-11-13): 고른 인원으로 1명당 금액 (저장하지 않는 계산만)
-  const [people, setPeople] = useState(2);
+  // 나눠 내기: 인원을 적고 [계산]을 누르면 1명당 금액 (2026-12-15 사용자 요청, 칩 대신 입력)
+  const [peopleInput, setPeopleInput] = useState('');
+  const [people, setPeople] = useState<number | null>(null);
+  const typedPeople = Number(peopleInput);
+  const peopleOk = Number.isInteger(typedPeople) && typedPeople >= 2 && typedPeople <= 99;
   const amount = Number(input || '0');
   const topCode = krwFirst ? 'KRW' : currency;
   const bottomCode = krwFirst ? currency : 'KRW';
@@ -183,9 +187,11 @@ export function FxPage() {
     </a>
   );
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
+    // 화면 높이에 맞춘다 (2026-12-15 사용자 요청 "작은 폰에서 한 화면에"): 숫자 버튼이 남는 높이만큼만 커지고
+    // 모자라면 작아진다 (한 칸 36~64px). 그래도 넘치면 아래 묶음만 스크롤
+    <div className="mx-auto flex h-dvh max-w-[560px] flex-col">
       <TopBar title={t('fx.title')} backTo="/" />
-      <div className="flex flex-1 flex-col gap-3 px-5 pt-2 pb-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-2 pb-4 [@media(max-height:760px)]:gap-2">
         {tripCurrencies.length > 1 && (
           <div className="flex gap-2">
             {tripCurrencies.map((c) => (
@@ -238,7 +244,7 @@ export function FxPage() {
                   type="button"
                   aria-label={t('fx.addAmount', { amount: `${symbol(topCode)}${fmt(q, 0)}` })}
                   onClick={() => setInput((v) => addAmount(v, q, digits(topCode)))}
-                  className="tabular h-10 rounded-full border border-line bg-surface px-2 text-body-2 text-fg-sub active:bg-bg-subtle"
+                  className="tabular h-10 rounded-full border border-line bg-surface px-2 text-body-2 text-fg-sub whitespace-nowrap active:bg-bg-subtle max-[400px]:px-1 max-[400px]:text-caption [@media(max-height:760px)]:h-9"
                 >
                   +{fmt(q, 0)}
                 </button>
@@ -281,25 +287,49 @@ export function FxPage() {
         {result !== null && amount > 0 && (
           <section
             aria-label={t('tool.splitLabel')}
-            className="flex flex-col gap-2 rounded-card border border-line p-3"
+            className="flex flex-col gap-2 rounded-card border border-line px-3 py-2"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-caption font-medium text-fg-sub">{t('tool.splitLabel')}</span>
-              {[2, 3, 4, 5, 6].map((n) => (
-                <Chip key={n} selected={n === people} onClick={() => setPeople(n)}>
-                  {t('tool.splitPeople', { n })}
-                </Chip>
-              ))}
-            </div>
-            <p aria-live="polite" className="tabular text-body-1 font-semibold">
-              {t('tool.splitEach', {
-                foreign: `${symbol(currency)}${fmt(
-                  splitShare(krwFirst ? result : amount, people, digits(currency)),
-                  digits(currency),
-                )}`,
-                krw: fmt(splitShare(krwFirst ? amount : result, people, 0), 0),
-              })}
-            </p>
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (peopleOk) setPeople(typedPeople);
+              }}
+            >
+              <label htmlFor="fx-split" className="text-caption font-medium text-fg-sub">
+                {t('tool.splitLabel')}
+              </label>
+              <input
+                id="fx-split"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={2}
+                placeholder="2"
+                aria-label={t('tool.splitPeopleInput')}
+                value={peopleInput}
+                onChange={(e) => setPeopleInput(e.target.value.replace(/\D/g, ''))}
+                className="tabular h-9 w-12 rounded-btn bg-bg-subtle px-2 text-center text-body-1 outline-none"
+              />
+              <span className="text-body-2 text-fg-sub">{t('tool.splitPeopleUnit')}</span>
+              <button
+                type="submit"
+                disabled={!peopleOk}
+                className="h-9 rounded-btn bg-bg-subtle px-3 text-body-2 font-medium text-primary disabled:text-fg-muted"
+              >
+                {t('tool.splitCalc')}
+              </button>
+            </form>
+            {people !== null && (
+              <p aria-live="polite" className="tabular text-body-1 font-semibold">
+                {t('tool.splitEach', {
+                  foreign: `${symbol(currency)}${fmt(
+                    splitShare(krwFirst ? result : amount, people, digits(currency)),
+                    digits(currency),
+                  )}`,
+                  krw: fmt(splitShare(krwFirst ? amount : result, people, 0), 0),
+                })}
+              </p>
+            )}
           </section>
         )}
         <Keypad keys={keys} onKey={press} onClear={() => setInput('')} />
@@ -352,7 +382,7 @@ function AmountRow(props: {
         disabled={!props.onCopy && !props.active}
         aria-live={props.active ? undefined : 'polite'}
         className={cn(
-          'tabular flex h-14 items-center justify-end rounded-card border px-3 text-title-2',
+          'tabular flex h-14 items-center justify-end rounded-card border px-3 text-title-2 [@media(max-height:760px)]:h-12',
           props.active ? 'border-primary' : 'border-line bg-bg-subtle',
         )}
       >
@@ -376,7 +406,7 @@ function Keypad({
   // ⌫를 누른 채 화면을 떠나면 남은 길게 누르기 타이머를 지운다
   useEffect(() => () => window.clearTimeout(hold.current), []);
   return (
-    <div className="mt-auto grid grid-cols-3 gap-2">
+    <div className="mt-auto grid max-h-[280px] min-h-[168px] flex-1 grid-cols-3 grid-rows-4 gap-2">
       {keys.map((k) => (
         <button
           key={k}
@@ -389,7 +419,7 @@ function Keypad({
           }}
           onPointerUp={() => window.clearTimeout(hold.current)}
           onPointerLeave={() => window.clearTimeout(hold.current)}
-          className="tabular grid h-16 place-items-center rounded-card bg-bg-subtle text-title-2 active:bg-line"
+          className="tabular grid h-full min-h-9 place-items-center rounded-card bg-bg-subtle text-title-2 active:bg-line"
         >
           {k === 'del' ? <Delete aria-hidden="true" className="size-6" /> : k}
         </button>
