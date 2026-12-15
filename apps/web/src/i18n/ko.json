@@ -143,6 +143,10 @@
     "sectionPast": "다녀온 여행",
     "new": "새 여행",
     "menuTitle": "여행 메뉴",
+    "menuSearch": "검색",
+    "menuInvite": "초대",
+    "menuPrint": "인쇄용 일정",
+    "menuSettings": "여행 설정·삭제",
     "delete": "여행 삭제",
     "deleted": "여행을 삭제했어요",
     "openMenu": "{{title}} 메뉴",
@@ -179,6 +183,9 @@
     "emptyCta": "여행 장소 찾기"
   },
   "me": {
+    "groupRecords": "개인정보·후기·기록 복원",
+    "recordsRestore": "기록 복원",
+    "installShort": "앱 설치",
     "title": "마이",
     "settings": "설정",
     "backup": "백업·복원·용량",
@@ -1367,7 +1374,9 @@
         "trip-menu": "여행 메뉴",
         "trip-period": "여행 기간",
         "trip-search": "여행 안 검색",
-        "trip-share": "공유·내보내기"
+        "trip-share": "공유·내보내기",
+        "trip-invite": "초대",
+        "me-records": "개인정보·후기·기록 복원"
       },
       "tables": {
         "trips": "여행",
@@ -1880,7 +1889,7 @@
     "memoFxRow": "{{from}} (≈ {{to}})",
     "toLodging": "숙소까지 {{distance}} · 걸어서 약 {{min}}분",
     "dayRoute": "하루 동선 지도로 보기",
-    "dayRouteDesc": "장소 순서대로 Google 지도 길찾기",
+    "dayRouteDesc": "장소 순서대로 {{app}} 길찾기",
     "packTitle": "날씨 보고 챙길 것",
     "packAdd": "{{text}} 추가",
     "packAdded": "{{text}} 넣었어요\n저장해야 반영돼요",
@@ -3693,7 +3702,9 @@
     "bulkAdd": "{{n}}개 넣기",
     "bulkAdded": "일정 {{n}}개를 넣었어요",
     "mapLink": "지도 링크로 위치 넣기",
-    "scanButton": "사진으로 예약 정보 자동 채우기",
+    "scanButton": "사진",
+    "autoFill": "자동 채우기",
+    "scanInput": "자동 채우기 사진",
     "scanFilled": "캡처에서 {{n}}칸을 채웠어요\n맞는지 확인해 주세요",
     "scanBarcode": "탑승권 바코드로 {{n}}칸을 채웠어요\n사진은 보내지 않았어요",
     "scanNone": "채울 내용을 찾지 못했어요",
@@ -3868,6 +3879,8 @@
     "multi": "대중교통은 여러 개 고를 수 있어요",
     "done": "확인",
     "measuring": "재는 중",
+    "traffic": "교통 반영",
+    "congestion": "혼잡 예상",
     "noRoute": "경로 없음",
     "noPlace": "위치가 없어 못 재요",
     "stops": "정류장 {{n}}",
@@ -3877,7 +3890,7 @@
     "transit": "대중교통"
   },
   "idea": {
-    "pasteButton": "예약 글 붙여 넣기",
+    "pasteButton": "글",
     "pasteTitle": "예약 확인 글 붙여 넣기",
     "pasteHint": "메일·문자의 예약 확인 글을 통째로 붙여 넣어요",
     "pasteApply": "칸 채우기",
@@ -3972,6 +3985,7 @@
     "period": "{{from}} – {{until}}",
     "open": "공식 안내",
     "pageTitle": "도시 축제·행사",
+    "savedEntry": "축제·행사",
     "pageDesc": "해외 도시는 매달 공식 안내로 확인해요\n{{date}} 확인\n국내 도시는 관광공사 자료예요",
     "search": "도시 이름으로 찾기",
     "noCity": "찾는 도시가 없어요",

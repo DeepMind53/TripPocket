@@ -72,7 +72,7 @@ export function pathKm(
 }
 
 /**
- * 동선 순서 추천 (docs/20 G6): 시간을 정한 일정·좌표 없는 일정은 제자리에 두고,
+ * 동선 순서 추천 (docs/20 G6): 시간을 정한 일정·좌표 없는 일정·숙소(하루 처음·끝, 2026-12-15)는 제자리에 두고,
  * 시간 없는 장소들의 순서만 바꿔 이동 거리(직선)를 줄인다. 7곳 이하는 모든 순서를, 그보다 많으면 2-opt로.
  * 줄어드는 게 거의 없으면(100m 미만) null
  */
@@ -81,7 +81,7 @@ export function shortestOrder(
   dist: (a: LatLngLike, b: LatLngLike) => number,
 ): { ids: string[]; savedKm: number } | null {
   const slots = items
-    .map((it, i) => (!it.startTime && coordsOf(it) ? i : -1))
+    .map((it, i) => (!it.startTime && it.kind !== 'lodging' && coordsOf(it) ? i : -1))
     .filter((i) => i >= 0);
   if (slots.length < 2) return null;
   const movable = slots.map((i) => items[i]!);

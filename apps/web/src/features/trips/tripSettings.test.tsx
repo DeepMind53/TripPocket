@@ -126,11 +126,12 @@ describe('여행 설정', () => {
     expect(name).toHaveFocus();
   });
 
-  it('여행 메뉴에서 삭제하면 목록으로 가고 실행 취소할 수 있다', async () => {
+  it('여행 메뉴 → 여행 설정·삭제 → 삭제하면 목록으로 가고 실행 취소할 수 있다', async () => {
     const user = userEvent.setup();
     const router = renderAt(['/trips', `/trips/${tripId}/plan`]);
     await user.click(await screen.findByRole('button', { name: '더보기' }));
-    await user.click(screen.getByRole('button', { name: '여행 삭제' }));
+    await user.click(screen.getByRole('button', { name: '여행 설정·삭제' }));
+    await user.click(await screen.findByRole('button', { name: '여행 삭제' }));
     await acceptDelete(user);
     expect(await screen.findByText('여행을 삭제했어요')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/trips');

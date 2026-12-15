@@ -9,7 +9,7 @@ import type { ItineraryItem } from '@trippocket/shared';
 const formats = new Map<string, Intl.DateTimeFormat>();
 
 /** 그 시간대에서 이 순간의 UTC와의 차이(분) */
-function offsetMinutes(timeZone: string, at: number): number {
+export function offsetMinutes(timeZone: string, at: number): number {
   let f = formats.get(timeZone);
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', {

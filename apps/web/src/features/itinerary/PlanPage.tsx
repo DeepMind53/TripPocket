@@ -55,7 +55,12 @@ import {
   breakfastOn,
   bookingForItem,
 } from '../../domain/lodging';
-import type { Destination, MapApp } from '../../shared/lib/directions';
+import {
+  routeLink,
+  type Destination,
+  type MapApp,
+  type MapLink,
+} from '../../shared/lib/directions';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useRouteSheet, useSheetArg } from '../../shared/hooks/useRouteSheet';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
@@ -84,13 +89,13 @@ import { ItemFormSheet } from './ItemFormSheet';
 import { dayColor } from './itemKinds';
 import { MoveDaySheet } from './MoveDaySheet';
 import { isDomesticTrip } from '../../domain/tripPlace';
-import { dayRouteUrl } from '../../domain/dayRoute';
+import { dayRouteStops, dayRouteUrl } from '../../domain/dayRoute';
 import { sunTimes } from '../../domain/sun';
 import { checkoutsOn } from '../../domain/dayExtras';
 import { useTripHolidays } from './useTripHolidays';
 import { DayPlanSheet } from './DayPlanSheet';
 import { usePlanView } from './usePlanView';
-import { distanceKm, formatDistance } from '@trippocket/shared';
+import { distanceKm, formatDistance, inKorea } from '@trippocket/shared';
 import { useTripWeather } from '../common/useTripWeather';
 import { confirmDelete } from '../../shared/ui';
 import { DaySection } from './DaySection';
@@ -569,14 +574,25 @@ function PlanView({
     });
   }
 
-  // 날짜 메뉴의 [하루 동선] 주소 (메뉴가 열렸을 때만 계산)
-  const menuRouteUrl = dayMenuOpen
-    ? dayRouteUrl(
-        items.filter((i) => i.date === menuDate),
-        'transit',
-        (i) => exitOf(i)?.coords,
-      )
-    : null;
+  // 날짜 메뉴의 [하루 동선] (메뉴가 열렸을 때만 계산): 해외는 Google 지도,
+  // 국내(첫 곳이 한국)는 고른 길찾기 앱 — 국내는 Google 지도가 잘 안 됨 (2026-12-15 사용자 요청)
+  const menuRoute = ((): { link: MapLink; app: MapApp } | null => {
+    if (!dayMenuOpen) return null;
+    const stops = dayRouteStops(
+      items.filter((i) => i.date === menuDate),
+      exitOf,
+    );
+    if (stops.length < 2) return null;
+    if (!inKorea(stops[0]!)) {
+      const web = dayRouteUrl(stops);
+      return web ? { link: { web }, app: 'google' } : null;
+    }
+    const { directionsApp, domesticMap, travelMode } = useSettings.getState();
+    const app =
+      directionsApp !== 'ask' ? directionsApp : domesticMap !== 'ask' ? domesticMap : 'naver';
+    const link = routeLink(app, travelMode, stops, window.location.hostname);
+    return link ? { link, app } : null;
+  })();
 
   const dayTitle = (date: LocalDate | null) => {
     const i = date ? days.indexOf(date) : -1;
@@ -996,7 +1012,7 @@ function PlanView({
         dayLabel={dayTitle(menuDate)}
         canEdit={canEdit}
         hasLodging={!!menuDate && lodgingsOfDay(bookings, menuDate).length > 0}
-        routeUrl={menuRouteUrl}
+        route={menuRoute}
         onSwitch={switchDayMenuTo}
         onSort={() => void sortDay(menuDate)}
         onShorten={() => void shortenDay(menuDate)}

@@ -42,6 +42,8 @@ export const LegEtaBody = z.object({
   to: CoordsSchema,
   google: z.boolean(),
   modes: z.array(z.enum(LEG_MODES)).check(z.minLength(1), z.maxLength(3)),
+  /** 출발 예정 시각 (UTC ms, 앞 일정 시각) — 차 길을 그 시각 교통 예측으로 (2026-12-15). 지났거나 없으면 지금 */
+  depart: z.optional(z.number().check(z.gte(0))),
 });
 export type LegEtaBody = z.infer<typeof LegEtaBody>;
 
@@ -52,6 +54,8 @@ export interface LegEta {
   stops?: number | undefined;
   stations?: number | undefined;
   source: 'google' | 'osm';
+  /** 차 길을 실제·예측 교통으로 잼 (Google 교통 반영, 무료량 안에서만, 2026-12-15). 없으면 막힘 없는 시간 */
+  traffic?: boolean | undefined;
   /**
    * 대중교통으로 잰 길의 수단별 몫 (Google 단계 정보, 2026-12-12 사용자 요청): 버스 3km·지하철 10km처럼
    * 하루 이동 거리에서 수단마다 나눠 더한다. 갈아타며 걷는 길은 walk. 기다리는 시간은 가장 오래 탄 수단에

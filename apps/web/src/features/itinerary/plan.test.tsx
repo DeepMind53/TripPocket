@@ -906,7 +906,8 @@ describe('3단계 실험실 (docs/35)', () => {
       });
       await renderPlan('?day=all');
       const d1 = day('1일차 · 10.24 (토)');
-      expect(await within(d1).findByText('18분 · 13.9km')).toBeInTheDocument();
+      // 차 구간은 교통을 못 잰 값(18분)에 출발 시각별 혼잡 어림 (2026-12-15)
+      expect(await within(d1).findByText(/^\d+분 · 혼잡 예상 · 13\.9km$/)).toBeInTheDocument();
       expect(searched).toEqual(['경기 수원시 영통구 봉영로 1432-36']);
       expect(legCalls).toHaveLength(1);
       expect((await itemRepo.get(home.id))?.place).toMatchObject({
@@ -974,7 +975,7 @@ describe('3단계 실험실 (docs/35)', () => {
       });
       await renderPlan('?day=all');
       const d1 = day('1일차 · 10.24 (토)');
-      expect(await within(d1).findByText('21분 · 8.2km')).toBeInTheDocument();
+      expect(await within(d1).findByText(/^\d+분 (· 혼잡 예상 )?· 8\.2km$/)).toBeInTheDocument();
       expect(searched).toEqual(['수원역']);
       expect(JSON.parse(legCalls[0]!)).toMatchObject({ from: { lat: 37.266, lng: 127.0 } });
       expect((await bookingRepo.get(b.id))?.end?.coords).toEqual({ lat: 37.266, lng: 127.0 });

@@ -1,5 +1,5 @@
 import type { Coords, LegEta, LegMeasure, LegPart, RouteEta } from '@trippocket/shared';
-import { guardApi, trackApi } from './apiUsage';
+import { apiAllowed, guardApi, trackApi } from './apiUsage';
 
 /**
  * 두 장소 사이 걸어서·대중교통 소요 시간 (사용자 결정 2026-10-26, 2026-10-27 "실제 지도상 시간으로 둘 다"):
@@ -276,13 +276,24 @@ export async function googleLeg(
   to: Coords,
   measure: NonNullable<LegMeasure>,
   apiKey: string,
+  /** 출발 예정 시각 (UTC ms) — 차 길 교통 예측에만 */
+  depart?: number,
 ): Promise<LegEta> {
   const via = measure.kind === 'transit' ? measure.via.join('+') : '';
-  const k = key(from, to, `gl:${measure.kind}:${via}`);
+  // 차 길은 교통 반영(Pro, 월 5,000 무료) — 무료량을 다 쓰면(자동 중지) 막힘 없는 시간(Essentials)
+  const traffic = measure.kind === 'drive' && apiAllowed('google_routes_traffic');
+  // 지난 시각은 Google이 받지 않는다 → 지금 교통. 1분 뒤부터만 예정 시각으로
+  const departAt =
+    traffic && depart !== undefined && depart > Date.now() + 60_000 ? depart : undefined;
+  // 교통 반영 결과는 같은 출발 시각(시 단위)끼리만 다시 쓴다 (지금 교통은 1시간)
+  const slot = traffic ? `:t${departAt ? Math.floor(departAt / 3_600_000) : 'now'}` : '';
+  const k = key(from, to, `gl:${measure.kind}:${via}${slot}`);
   const hit = legCache.get(k);
-  if (hit && Date.now() - hit.at < DAY_MS) return hit.eta;
-  guardApi('google_routes');
-  trackApi('google_routes');
+  const ttl = traffic && !departAt ? 3_600_000 : DAY_MS;
+  if (hit && Date.now() - hit.at < ttl) return hit.eta;
+  const api = traffic ? 'google_routes_traffic' : 'google_routes';
+  guardApi(api);
+  trackApi(api);
   const ll = (c: Coords) => ({ location: { latLng: { latitude: c.lat, longitude: c.lng } } });
   const travelMode =
     measure.kind === 'walk'
@@ -306,6 +317,12 @@ export async function googleLeg(
       origin: ll(from),
       destination: ll(to),
       travelMode,
+      ...(traffic
+        ? {
+            routingPreference: 'TRAFFIC_AWARE',
+            ...(departAt ? { departureTime: new Date(departAt).toISOString() } : {}),
+          }
+        : {}),
       ...(transit
         ? {
             transitPreferences: {
@@ -338,6 +355,7 @@ export async function googleLeg(
     ...(stops ? { stops } : {}),
     ...(stations ? { stations } : {}),
     ...(parts.length ? { parts } : {}),
+    ...(traffic && min !== undefined ? { traffic: true } : {}),
     source: 'google',
   };
   if (legCache.size >= CACHE_MAX) legCache.delete(legCache.keys().next().value!);

@@ -45,11 +45,11 @@ it('여행 카드에는 축제를 보여 주지 않는다 (2026-12-13 사용자 
   expect(within(card).queryByText(/기온 마쓰리/)).not.toBeInTheDocument();
 });
 
-it('도시별 목록: 마이에서 들어가 도시를 검색하면 바로 아래 남은 행사를 달마다, 알약 목록은 없다', async () => {
+it('도시별 목록: 저장 탭에서 들어가 도시를 검색하면 바로 아래 남은 행사를 달마다, 알약 목록은 없다', async () => {
   useSettings.setState({ cityEvents: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  renderAt('/me');
-  await user.click(await screen.findByRole('link', { name: '도시 축제·행사' }));
+  renderAt('/saved');
+  await user.click(await screen.findByRole('button', { name: '축제·행사' }));
   const box = await screen.findByRole('searchbox', { name: '도시 이름으로 찾기' });
   expect(screen.queryByRole('list', { name: '도시' })).toBeNull();
   await user.type(box, '뮌');

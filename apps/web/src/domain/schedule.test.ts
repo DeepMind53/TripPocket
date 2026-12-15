@@ -94,6 +94,21 @@ describe('동선 순서 추천 (docs/20 G6)', () => {
     expect(r.savedKm).toBeCloseTo(444, 0);
   });
 
+  it('숙소는 시간이 없어도 제자리 (하루 처음·끝, 2026-12-15)', () => {
+    const stay = (id: string, lat: number) =>
+      ({ ...at(id, lat), kind: 'lodging' }) as unknown as ItineraryItem;
+    // 숙소를 움직이면 더 짧아지지만 처음·끝 그대로
+    const r = shortestOrder(
+      [stay('집1', 0), at('C', 3), at('A', 1), at('B', 2), stay('집2', 0)],
+      dist,
+    )!;
+    // 처음·끝이 같은 자리라 거꾸로 돌아도 같은 거리
+    expect([
+      ['집1', 'A', 'B', 'C', '집2'],
+      ['집1', 'C', 'B', 'A', '집2'],
+    ]).toContainEqual(r.ids);
+  });
+
   it('이미 가장 짧으면 null, 8곳 이상도 2-opt로 줄인다', () => {
     expect(shortestOrder([at('A', 1), at('B', 2), at('C', 3)], dist)).toBeNull();
     const many = [9, 1, 8, 2, 7, 3, 6, 4, 5].map((n) => at(`p${n}`, n));

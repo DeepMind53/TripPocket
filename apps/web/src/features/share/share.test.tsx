@@ -24,7 +24,7 @@ afterEach(() => {
   useAuth.setState({ status: 'unknown', me: null });
 });
 
-async function openShare() {
+async function openShare(menu: '공유·내보내기' | '초대' = '공유·내보내기') {
   const tripId = await seedSampleTrip();
   const user = userEvent.setup();
   // userEvent가 클립보드를 바꿔 끼우므로 그 뒤에 흉내 낸다
@@ -34,8 +34,8 @@ async function openShare() {
   });
   renderAt(`/trips/${tripId}/plan`);
   await user.click(await screen.findByRole('button', { name: '더보기' }));
-  await user.click(await screen.findByRole('button', { name: '공유·내보내기' }));
-  return { user, tripId, sheet: await screen.findByRole('dialog', { name: '공유·내보내기' }) };
+  await user.click(await screen.findByRole('button', { name: menu }));
+  return { user, tripId, sheet: await screen.findByRole('dialog', { name: menu }) };
 }
 
 describe('공유', () => {
@@ -77,8 +77,14 @@ describe('공유', () => {
       true,
     );
 
-    await user.click(within(sheet).getByRole('radio', { name: '보기' }));
-    await user.click(within(sheet).getByRole('button', { name: '초대 링크 만들고 복사' }));
+    // 초대는 여행 메뉴의 [초대]로 따로 (2026-12-15) — 공유 시트에는 없다
+    expect(within(sheet).queryByRole('button', { name: '초대 링크 만들고 복사' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: '더보기' }));
+    await user.click(await screen.findByRole('button', { name: '초대' }));
+    const invite = await screen.findByRole('dialog', { name: '초대' });
+    await user.click(await within(invite).findByRole('radio', { name: '보기' }));
+    await user.click(within(invite).getByRole('button', { name: '초대 링크 만들고 복사' }));
     expect(copied).toContain(`${window.location.origin}/invite/TOKEN`);
     expect(calls.some((c) => c.includes('/invites') && c.includes('"role":"viewer"'))).toBe(true);
   });
@@ -224,7 +230,7 @@ describe('초대 승인제', () => {
       if (url.includes('/requests/u2/approve')) return Response.json({ ok: true, role: 'editor' });
       return Response.json({}, { status: 404 });
     });
-    const { user, sheet } = await openShare();
+    const { user, sheet } = await openShare('초대');
     const box = await within(sheet).findByRole('region', { name: '참여 요청' });
     expect(box).toHaveTextContent('친구');
     await user.click(within(box).getByRole('button', { name: '허용' }));

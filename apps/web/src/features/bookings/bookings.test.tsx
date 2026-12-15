@@ -975,7 +975,7 @@ it('사진으로 채우기: 읽은 글에서 예약번호·편명·공항·날�
     await user.click(await screen.findByRole('button', { name: '예약 추가' }));
     const sheet = screen.getByRole('dialog', { name: '예약 추가' });
     const file = new File([new Uint8Array([1, 2, 3])], 'shot.jpg', { type: 'image/jpeg' });
-    await user.upload(within(sheet).getByLabelText('사진으로 예약 정보 자동 채우기'), file);
+    await user.upload(within(sheet).getByLabelText('자동 채우기 사진'), file);
     await waitFor(() => expect(within(sheet).getByLabelText('예약번호')).toHaveValue('AB12CD'));
     expect(within(sheet).getByLabelText('편명')).toHaveValue('KE703');
     expect(within(sheet).getByLabelText('출발 공항')).toHaveValue('ICN');
@@ -1007,7 +1007,7 @@ it('사진으로 채우기: 항공 탭에서 숙소 사진을 고르면 숙소�
     await user.click(await screen.findByRole('button', { name: '예약 추가' }));
     const sheet = screen.getByRole('dialog', { name: '예약 추가' });
     // 버튼은 종류 고르기보다 위에
-    const scan = within(sheet).getByRole('button', { name: '사진으로 예약 정보 자동 채우기' });
+    const scan = within(sheet).getByRole('button', { name: '사진' });
     const lodgingChip = within(sheet).getByRole('button', { name: '숙소' });
     expect(
       scan.compareDocumentPosition(lodgingChip) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1017,7 +1017,7 @@ it('사진으로 채우기: 항공 탭에서 숙소 사진을 고르면 숙소�
       'true',
     );
     const file = new File([new Uint8Array([1, 2, 3])], 'hotel.jpg', { type: 'image/jpeg' });
-    await user.upload(within(sheet).getByLabelText('사진으로 예약 정보 자동 채우기'), file);
+    await user.upload(within(sheet).getByLabelText('자동 채우기 사진'), file);
     await waitFor(() => expect(lodgingChip).toHaveAttribute('aria-pressed', 'true'));
     expect(within(sheet).getByLabelText('숙소 이름')).toHaveValue('Hotel Nikko Kansai Airport');
     expect(within(sheet).getByLabelText('예약번호')).toHaveValue('4821553190');
@@ -1059,7 +1059,7 @@ it('사진으로 채우기: 탑승권 바코드는 기기 안에서 읽고, 시�
     await user.click(await screen.findByRole('button', { name: '예약 추가' }));
     const sheet = screen.getByRole('dialog', { name: '예약 추가' });
     const file = new File([new Uint8Array([1, 2, 3])], 'pass.png', { type: 'image/png' });
-    await user.upload(within(sheet).getByLabelText('사진으로 예약 정보 자동 채우기'), file);
+    await user.upload(within(sheet).getByLabelText('자동 채우기 사진'), file);
     await waitFor(() => expect(timeOf(within(sheet).getByLabelText('출발 시간'))).toBe('09:00'));
     expect(within(sheet).getByLabelText('예약번호')).toHaveValue('AB12CD');
     expect(within(sheet).getByLabelText('편명')).toHaveValue('KE703');

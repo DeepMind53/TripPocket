@@ -22,7 +22,12 @@ import { TripMenuSheet } from './TripMenuSheet';
 /** 실험실 tripCover: 켰을 때만 불러온다 */
 const TripCover = lazy(() => import('./TripCover'));
 
-const LIST_MENU = { menu: 'trip-menu', share: 'trip-menu-share', search: 'trip-menu-search' };
+const LIST_MENU = {
+  menu: 'trip-menu',
+  share: 'trip-menu-share',
+  invite: 'trip-menu-invite',
+  search: 'trip-menu-search',
+};
 
 /**
  * 여행 목록: only = active(여행 중·다가오는 — 홈) / past(다녀온 — 기록 탭) / all.
@@ -225,25 +230,31 @@ export function TripCard({
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* [D-day] 제목 👥 — D-day는 따로 칸이라 제목이 두 줄이 돼도 둘째 줄이 제목 첫 글자 아래에서 시작한다.
-              D-day·인원은 제목 첫 줄 가운데 높이에 맞춘다 (사용자 요청 2026-11-23: 위아래 정렬) */}
+              D-day·인원은 제목 첫 줄 가운데 높이에 맞춘다 (사용자 요청 2026-11-23·12-15: 위아래 정렬).
+              고정 여백 대신 제목 한 줄 높이 칸 안에서 가운데 — 글자 크기 설정이 바뀌어도 맞는다 */}
           <span className="flex min-w-0 items-start gap-1.5">
-            <span
-              className={cn(
-                'tabular mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-micro',
-                onColor
-                  ? 'bg-white/20 text-white'
-                  : isPast
-                    ? 'bg-bg-subtle text-fg-muted'
-                    : 'bg-primary-weak text-primary',
-              )}
-            >
-              {badge}
+            <span className="flex h-[var(--text-body-1--line-height)] shrink-0 items-center">
+              <span
+                className={cn(
+                  'tabular shrink-0 rounded-full px-2 py-0.5 text-micro',
+                  onColor
+                    ? 'bg-white/20 text-white'
+                    : isPast
+                      ? 'bg-bg-subtle text-fg-muted'
+                      : 'bg-primary-weak text-primary',
+                )}
+              >
+                {badge}
+              </span>
             </span>
             <span className="line-clamp-2 min-w-0 text-body-1">{trip.title}</span>
             {/* 함께 쓰는 사람 (docs/16 E1) — 제목 오른쪽 */}
             {members > 1 && (
               <span
-                className={cn('tabular mt-1 flex shrink-0 items-center gap-0.5 text-micro', sub)}
+                className={cn(
+                  'tabular flex h-[var(--text-body-1--line-height)] shrink-0 items-center gap-0.5 text-micro',
+                  sub,
+                )}
               >
                 <InlineIcon icon={Users} className={sub} />
                 {members}

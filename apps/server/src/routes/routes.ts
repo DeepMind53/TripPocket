@@ -1,4 +1,5 @@
 import {
+  inKorea,
   LegEtaBody,
   legMeasure,
   RouteEtaBody,
@@ -106,7 +107,7 @@ export function routeEtaRoutes(app: FastifyInstance, config: Config, db: Db): vo
   app.post('/api/routes/leg', auth, async (req, reply) => {
     const body = LegEtaBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_request' });
-    const { from, to, google, modes } = body.data;
+    const { from, to, google, modes, depart } = body.data;
     const measure = legMeasure(modes);
     if (!measure) return reply.code(400).send({ error: 'bad_request' });
     reply.header('cache-control', 'no-store');
@@ -119,9 +120,11 @@ export function routeEtaRoutes(app: FastifyInstance, config: Config, db: Db): vo
     const gkey = config.GOOGLE_PLACES_KEY;
     const okey = config.GEOAPIFY_KEY;
     let eta: LegEta | null = null;
-    if (gkey && apiAllowed('google_routes')) {
+    // 한국 안 차 길은 Google에 없다 → 부르지 않는다 (무료량 아끼기, 2026-12-15)
+    const krDrive = measure.kind === 'drive' && inKorea(from) && inKorea(to);
+    if (gkey && apiAllowed('google_routes') && !krDrive) {
       try {
-        eta = await googleLeg(from, to, measure, gkey);
+        eta = await googleLeg(from, to, measure, gkey, depart);
       } catch (e) {
         req.log.warn(`google routes(leg) 실패: ${String(e)}`);
       }

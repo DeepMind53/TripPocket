@@ -27,7 +27,12 @@ import { EmptyState, IconButton, TabBar, TopBar } from '../../shared/ui';
 import { TAB_BAR_HEIGHT } from './AppShell';
 
 // ⋯ 메뉴와 그 안 공유·검색 시트 (멤버 수 버튼도 같은 공유 시트를 연다)
-const TRIP_MENU = { menu: 'trip-menu', share: 'trip-share', search: 'trip-search' };
+const TRIP_MENU = {
+  menu: 'trip-menu',
+  share: 'trip-share',
+  invite: 'trip-invite',
+  search: 'trip-search',
+};
 
 /**
  * 여행 상세: 앱 탭 대신 여행 전용 탭 4개 (docs/11 §6)
@@ -40,7 +45,8 @@ export function TripLayout() {
   const canEdit = useCanEdit(tripId);
   const members = useMemberCount(tripId);
   const [, setMenuOpen] = useRouteSheet(TRIP_MENU.menu);
-  const [, setShareOpen] = useRouteSheet(TRIP_MENU.share);
+  // 머리의 인원 버튼 → 초대·멤버 (2026-12-15 공유에서 나눔)
+  const [, setShareOpen] = useRouteSheet(TRIP_MENU.invite);
   useBottomInset(trip ? TAB_BAR_HEIGHT : 0);
   // 여행지 말 회화 음성을 한가할 때 미리 받아 둔다 (2026-11-26, 현지에서 인터넷 없이도 들리게)
   const countries = trip ? trip.destinations.map((d) => d.countryCode).join(',') : '';
@@ -122,7 +128,7 @@ export function TripLayout() {
       <main className="pb-[calc(56px+env(safe-area-inset-bottom)+88px)]">{trip && <Outlet />}</main>
       <WeatherBackdrop />
       {trip && <QuickMenuButton inTrip />}
-      <TripMenuSheet trip={trip ?? null} keys={TRIP_MENU} inTrip />
+      <TripMenuSheet trip={trip ?? null} keys={TRIP_MENU} />
       <TabBar
         viewTransition
         label={t('tripNav.label')}

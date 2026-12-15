@@ -89,3 +89,17 @@ describe('삭제 기록 복원', () => {
     await waitFor(async () => expect(await tripRepo.get(t.id)).toBeUndefined());
   });
 });
+
+it('마이: 개인정보·후기·기록 복원은 한 메뉴 → 시트에서 고르고, 앱 설치는 제목 줄 (2026-12-15)', async () => {
+  const user = userEvent.setup();
+  const router = createMemoryRouter(routes, { initialEntries: ['/me'] });
+  render(<RouterProvider router={router} />);
+  expect(await screen.findByRole('button', { name: '앱 설치' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '삭제 기록 복원' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: '개인정보·후기·기록 복원' }));
+  const sheet = await screen.findByRole('dialog', { name: '개인정보·후기·기록 복원' });
+  for (const name of ['개인정보', '내 후기'])
+    expect(within(sheet).getByRole('button', { name })).toBeInTheDocument();
+  await user.click(within(sheet).getByRole('button', { name: '기록 복원' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/me/trash'));
+});

@@ -6,6 +6,7 @@ import { TripMenuSheet } from '../trips/TripMenuSheet';
 const FEATURED_MENU = {
   menu: 'featured-trip-menu',
   share: 'featured-trip-share',
+  invite: 'featured-trip-invite',
   search: 'featured-trip-search',
 };
 

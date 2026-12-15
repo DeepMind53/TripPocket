@@ -26,4 +26,23 @@ describe('오늘 도움 줄·더 짧은 순서 계산 (2026-11-13)', () => {
     expect(r!.saveKm).toBeGreaterThan(1);
     expect(shorterOrder([s('A', 135), s('B', 135.1), s('C', 135.2)])).toBeNull();
   });
+
+  it('더 짧은 순서: 숙소는 처음·끝 제자리 (2026-12-15 사용자 제보 "숙소 → 숙소 → …")', () => {
+    const s = (id: string, lng: number, fixed = false) => ({
+      id,
+      title: id,
+      coords: { lat: 35, lng },
+      fixed,
+    });
+    const r = shorterOrder([
+      s('집', 135, true),
+      s('C', 135.3),
+      s('A', 135.1),
+      s('B', 135.2),
+      s('집 ', 135, true),
+    ]);
+    expect(r?.titles).toEqual(['집', 'A', 'B', 'C', '집 ']);
+    // 숙소 말고 움직일 곳이 하나뿐이면 없음
+    expect(shorterOrder([s('집', 135, true), s('A', 135.3), s('집 ', 135, true)])).toBeNull();
+  });
 });

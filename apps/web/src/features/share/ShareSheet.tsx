@@ -25,16 +25,19 @@ import { BottomSheet, Button, SegmentedControl, Switch, toast } from '../../shar
 import { saveFile } from '../backup/backupUtils';
 
 /**
- * S-25 공유·내보내기. 서버 없이: 텍스트·이미지·파일. 로그인하면: 보기 전용 링크·초대·멤버 (S-24)
+ * S-25 공유·내보내기 / 초대 (2026-12-15 사용자 요청으로 여행 메뉴에서 나눔).
+ * share: 텍스트·이미지·파일(서버 없이) + 보기 전용 링크. invite: 초대 링크·참여 요청·멤버 (S-24)
  */
 export function ShareSheet({
   trip,
   open,
   onOpenChange,
+  mode = 'share',
 }: {
   trip: Trip;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  mode?: 'share' | 'invite';
 }) {
   const { t } = useTranslation();
   const { time } = useTimeText();
@@ -88,127 +91,138 @@ export function ShareSheet({
   };
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={t('share.title')}>
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t(mode === 'invite' ? 'trips.menuInvite' : 'share.title')}
+    >
       <div className="flex flex-col gap-5">
-        <div className="grid grid-cols-3 gap-2">
-          <Tile
-            icon={<Copy />}
-            label={t('share.text')}
-            onClick={() =>
-              void run(async () => {
-                await copyText(await text(), t('share.textCopied'));
-              })
-            }
-          />
-          <Tile
-            icon={<Image />}
-            label={t('share.image')}
-            onClick={() =>
-              void run(async () => {
-                const blob = await textToImage((await text()).split('\n'));
-                await saveFile(`${trip.title}.png`, blob, trip.title, 'image/png');
-              })
-            }
-          />
-          <Tile
-            icon={<FileDown />}
-            label={t('share.file')}
-            onClick={() =>
-              void run(async () => {
-                const file = await createTripBackup(trip.id);
-                await saveFile(
-                  backupFileName(file).replace('backup', 'trip'),
-                  JSON.stringify(file),
-                  trip.title,
-                );
-              })
-            }
-          />
-        </div>
-        <p className="-mt-2 text-caption text-fg-muted">{t('share.exportHint')}</p>
-
-        <section className="flex flex-col gap-3 rounded-card border border-line p-4">
-          <h3 className="flex items-center gap-2 text-body-1 font-semibold">
-            <Link2 aria-hidden="true" className="size-5 text-primary" />
-            {t('share.link')}
-          </h3>
-          {!loggedIn ? (
-            // 로그인했던 기기가 서버에 닿지 않을 때 (앱은 로그인한 사람만 씀)
-            <p className="text-caption text-fg-muted">{t('share.offline')}</p>
-          ) : link ? (
-            <>
-              <p className="text-caption text-fg-sub">
-                {link.includeSensitive ? t('share.linkWithSensitive') : t('share.linkSafe')}
-              </p>
-              {link.expiry && (
-                <ExpiryPicker
-                  value={link.expiry}
-                  until={link.until ?? null}
-                  onChange={(next) =>
-                    void runWithToast(
-                      () => shareApi.setExpiry(trip.id, next),
-                      t('common.failed'),
-                    ).then((r) => r?.ok && setLink(r.data.share))
-                  }
-                />
-              )}
-              <div className="flex gap-2">
-                <Button
-                  className="flex-1"
-                  onClick={() => void copyText(shareUrl(link.id), t('share.linkCopied'))}
-                >
-                  {t('share.copyLink')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  loading={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      const res = await runWithToast(
-                        () => shareApi.revoke(trip.id),
-                        t('share.revokeFailed'),
-                      );
-                      if (res?.ok) {
-                        setLink(null);
-                        toast(t('share.linkOff'));
-                      }
-                    })
-                  }
-                >
-                  <Link2Off aria-hidden="true" className="size-4" />
-                  {t('share.turnOff')}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-body-2">{t('share.includeSensitive')}</span>
-                <Switch
-                  label={t('share.includeSensitive')}
-                  checked={sensitive}
-                  onCheckedChange={setSensitive}
-                />
-              </div>
-              <ExpiryPicker value={expiry} until={null} onChange={setExpiry} />
-              <Button
-                loading={busy}
+        {mode === 'invite' && !loggedIn && (
+          <p className="text-caption text-fg-muted">{t('share.offline')}</p>
+        )}
+        {mode === 'share' && (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              <Tile
+                icon={<Copy />}
+                label={t('share.text')}
                 onClick={() =>
                   void run(async () => {
-                    const r = await shareApi.create(trip.id, sensitive, expiry);
-                    if (!r.ok) throw new Error(r.reason);
-                    setLink(r.data.share);
-                    await copyText(shareUrl(r.data.share.id), t('share.linkCopied'));
+                    await copyText(await text(), t('share.textCopied'));
                   })
                 }
-              >
-                {t('share.makeLink')}
-              </Button>
-            </>
-          )}
-        </section>
+              />
+              <Tile
+                icon={<Image />}
+                label={t('share.image')}
+                onClick={() =>
+                  void run(async () => {
+                    const blob = await textToImage((await text()).split('\n'));
+                    await saveFile(`${trip.title}.png`, blob, trip.title, 'image/png');
+                  })
+                }
+              />
+              <Tile
+                icon={<FileDown />}
+                label={t('share.file')}
+                onClick={() =>
+                  void run(async () => {
+                    const file = await createTripBackup(trip.id);
+                    await saveFile(
+                      backupFileName(file).replace('backup', 'trip'),
+                      JSON.stringify(file),
+                      trip.title,
+                    );
+                  })
+                }
+              />
+            </div>
+            <p className="-mt-2 text-caption text-fg-muted">{t('share.exportHint')}</p>
 
-        {loggedIn && myRole === 'owner' && (
+            <section className="flex flex-col gap-3 rounded-card border border-line p-4">
+              <h3 className="flex items-center gap-2 text-body-1 font-semibold">
+                <Link2 aria-hidden="true" className="size-5 text-primary" />
+                {t('share.link')}
+              </h3>
+              {!loggedIn ? (
+                // 로그인했던 기기가 서버에 닿지 않을 때 (앱은 로그인한 사람만 씀)
+                <p className="text-caption text-fg-muted">{t('share.offline')}</p>
+              ) : link ? (
+                <>
+                  <p className="text-caption text-fg-sub">
+                    {link.includeSensitive ? t('share.linkWithSensitive') : t('share.linkSafe')}
+                  </p>
+                  {link.expiry && (
+                    <ExpiryPicker
+                      value={link.expiry}
+                      until={link.until ?? null}
+                      onChange={(next) =>
+                        void runWithToast(
+                          () => shareApi.setExpiry(trip.id, next),
+                          t('common.failed'),
+                        ).then((r) => r?.ok && setLink(r.data.share))
+                      }
+                    />
+                  )}
+                  <div className="flex gap-2">
+                    <Button
+                      className="flex-1"
+                      onClick={() => void copyText(shareUrl(link.id), t('share.linkCopied'))}
+                    >
+                      {t('share.copyLink')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      loading={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const res = await runWithToast(
+                            () => shareApi.revoke(trip.id),
+                            t('share.revokeFailed'),
+                          );
+                          if (res?.ok) {
+                            setLink(null);
+                            toast(t('share.linkOff'));
+                          }
+                        })
+                      }
+                    >
+                      <Link2Off aria-hidden="true" className="size-4" />
+                      {t('share.turnOff')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-body-2">{t('share.includeSensitive')}</span>
+                    <Switch
+                      label={t('share.includeSensitive')}
+                      checked={sensitive}
+                      onCheckedChange={setSensitive}
+                    />
+                  </div>
+                  <ExpiryPicker value={expiry} until={null} onChange={setExpiry} />
+                  <Button
+                    loading={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        const r = await shareApi.create(trip.id, sensitive, expiry);
+                        if (!r.ok) throw new Error(r.reason);
+                        setLink(r.data.share);
+                        await copyText(shareUrl(r.data.share.id), t('share.linkCopied'));
+                      })
+                    }
+                  >
+                    {t('share.makeLink')}
+                  </Button>
+                </>
+              )}
+            </section>
+          </>
+        )}
+
+        {mode === 'invite' && loggedIn && myRole === 'owner' && (
           <section className="flex flex-col gap-3 rounded-card border border-line p-4">
             <h3 className="flex items-center gap-2 text-body-1 font-semibold">
               <UserPlus aria-hidden="true" className="size-5 text-primary" />
@@ -241,7 +255,7 @@ export function ShareSheet({
         )}
 
         {/* 초대 링크로 들어온 사람 — 소유자가 허용해야 멤버 (사용자 요청 2026-10-24) */}
-        {myRole === 'owner' && requests.length > 0 && (
+        {mode === 'invite' && myRole === 'owner' && requests.length > 0 && (
           <section
             aria-label={t('share.requests')}
             className="flex flex-col gap-2 rounded-card bg-primary-weak/50 p-3"
@@ -297,7 +311,7 @@ export function ShareSheet({
             </ul>
           </section>
         )}
-        {loggedIn && members && members.length > 0 && (
+        {mode === 'invite' && loggedIn && members && members.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="flex items-center gap-2 text-body-2 font-semibold text-fg-sub">
               <Users aria-hidden="true" className="size-4" />

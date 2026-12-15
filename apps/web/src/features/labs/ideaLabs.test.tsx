@@ -56,7 +56,7 @@ it('예약 글 붙여 넣기 (2026-12-12 늘 켜짐): 붙여 넣은 글을 같�
     onScan: (scan: unknown, kind: string) => got.push([kind, scan]),
   };
   render(<BookingScanButton {...props} />);
-  await user.click(screen.getByRole('button', { name: '예약 글 붙여 넣기' }));
+  await user.click(screen.getByRole('button', { name: '글' }));
   await user.click(await screen.findByRole('textbox', { name: '예약 확인 글 붙여 넣기' }));
   await user.paste('KE703 ICN 2026-11-03 09:00 NRT 11:20\n예약번호 ABC123');
   await user.click(screen.getByRole('button', { name: '칸 채우기' }));
@@ -117,7 +117,7 @@ it('이동 수단 한 번에: 첫 일정 다음부터 메모 빼고 같은 수�
       dayLabel="1일차"
       canEdit
       hasLodging={false}
-      routeUrl={null}
+      route={null}
       onSwitch={() => {}}
       onSort={() => {}}
       onShorten={() => {}}

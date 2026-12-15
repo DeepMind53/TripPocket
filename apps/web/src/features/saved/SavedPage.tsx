@@ -6,7 +6,7 @@ import {
   todayIn,
   type SavedPlace,
 } from '@trippocket/shared';
-import { CalendarPlus, Map as MapIcon, MapPin, Trash2, Heart } from 'lucide-react';
+import { CalendarPlus, Map as MapIcon, MapPin, PartyPopper, Trash2, Heart } from 'lucide-react';
 import { SavedToPlanSheet } from './SavedToPlanSheet';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -95,7 +95,20 @@ export function SavedPage() {
 
   return (
     <>
-      <TopBar title={t('saved.title')} />
+      {/* 도시 축제·행사 (2026-12-15 사용자 요청: 마이 → 저장, 저장할 때 같이 보게) */}
+      <TopBar
+        title={t('saved.title')}
+        actions={
+          <Button
+            size="sm"
+            variant="ghost"
+            leading={<PartyPopper aria-hidden="true" className="size-4" />}
+            onClick={() => void navigate('/city-events')}
+          >
+            {t('cityEvents.savedEntry')}
+          </Button>
+        }
+      />
       {places && places.length === 0 ? (
         <EmptyState
           icon={Heart}

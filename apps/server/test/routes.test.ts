@@ -251,6 +251,36 @@ describe('일정 사이 이동 수단으로 재기 (2026-12-07)', () => {
     expect((await leg({ from, to, google: false, modes: ['bus', 'taxi'] })).statusCode).toBe(400);
   });
 
+  it('차 길은 교통 반영(월 5,000 무료)으로 출발 예정 시각 — 무료량을 다 쓰면 막힘 없는 시간, 한국 안은 Google을 부르지 않는다 (2026-12-15)', async () => {
+    const depart = Date.now() + 2 * 86_400_000;
+    const res = await leg({ from, to, google: false, modes: ['car'], depart });
+    expect(res.json()).toMatchObject({ min: 12, traffic: true });
+    const body = JSON.parse(calls[0]!.body) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_AWARE',
+      departureTime: new Date(depart).toISOString(),
+    });
+    // 지난 시각이면 지금 교통 (departureTime 없음)
+    clearRouteCache();
+    await leg({ from, to, google: false, modes: ['car'], depart: Date.now() - 60_000 });
+    const past = JSON.parse(calls.at(-1)!.body) as Record<string, unknown>;
+    expect(past).toMatchObject({ routingPreference: 'TRAFFIC_AWARE' });
+    expect(past).not.toHaveProperty('departureTime');
+    // 무료량 95%를 넘기면 교통 반영을 멈추고 Essentials
+    used('google_routes_traffic', 4800, 'America/Los_Angeles');
+    clearRouteCache();
+    const free = await leg({ from, to, google: false, modes: ['car'], depart });
+    expect(free.json()).not.toHaveProperty('traffic');
+    expect(JSON.parse(calls.at(-1)!.body)).not.toHaveProperty('routingPreference');
+    // 한국 안 차 길은 Google 없이 (OSM)
+    const n = calls.length;
+    const seoul = { lat: 37.55, lng: 126.97 };
+    const suwon = { lat: 37.26, lng: 127.0 };
+    await leg({ from: seoul, to: suwon, google: false, modes: ['car'] });
+    expect(calls.slice(n).every((c) => !c.url.includes('googleapis'))).toBe(true);
+  });
+
   it('길 조회와 따로 하루 50번', async () => {
     db.prepare(
       "INSERT INTO places_usage (user_id, date, kind, count) VALUES ('u1', ?, 'leg_eta', 50)",

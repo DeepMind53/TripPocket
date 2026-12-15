@@ -15,7 +15,6 @@ import {
   Inbox,
   MessageSquarePlus,
   Palette,
-  PartyPopper,
   Scale,
   Settings,
   ShieldCheck,
@@ -34,8 +33,8 @@ import { SyncStatus } from './SyncStatus';
 import { todayIn } from '@trippocket/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
-import { Link } from 'react-router';
-import { TopBar } from '../../shared/ui';
+import { Link, useNavigate } from 'react-router';
+import { BottomSheet, Button, TopBar } from '../../shared/ui';
 
 /** S-05 마이 — 계정(로그인), 설정, 백업, 앱 설치 */
 export function MePage() {
@@ -43,28 +42,38 @@ export function MePage() {
   const isAdmin = useAuth((s) => s.status === 'user' && s.me?.isAdmin === true);
   const [installOpen, setInstallOpen] = useRouteSheet('install');
   const [monthlyOpen, setMonthlyOpen] = useRouteSheet('monthly-update');
+  const [recordsOpen, setRecordsOpen] = useRouteSheet('me-records');
+  const navigate = useNavigate();
   return (
     <>
-      <TopBar title={t('me.title')} center={<SyncStatus />} />
+      {/* 앱 설치는 제목 줄 오른쪽 (2026-12-15 사용자 요청). 설치한 뒤에도 늘 보인다 (다른 기기·아이콘을 지운 경우, 2026-10-24) */}
+      <TopBar
+        title={t('me.title')}
+        center={<SyncStatus />}
+        actions={
+          <Button
+            size="sm"
+            variant="ghost"
+            leading={<Smartphone aria-hidden="true" className="size-4" />}
+            onClick={() => setInstallOpen(true)}
+          >
+            {t('me.installShort')}
+          </Button>
+        }
+      />
       <div className="flex flex-col gap-4 px-5 pt-2">
         <AccountCard />
         {/* 묶음: 여행 도구 · 관리자(관리자만) · 앱 정보 (docs/16 H1) */}
         <MenuGroup title={t('me.groupTools')}>
-          {/* 개인정보(여권 만료일 등)는 메뉴로 (사용자 요청 2026-11-02) */}
-          <MenuRow to="/me/profile" icon={<IdCard />} label={t('profile.title')} />
+          {/* 개인정보·내 후기·삭제 기록 복원은 한 메뉴 → 시트에서 고름 (사용자 요청 2026-12-15) */}
+          <MenuRow
+            icon={<IdCard />}
+            label={t('me.groupRecords')}
+            onClick={() => setRecordsOpen(true)}
+          />
           <MenuRow to="/settings" icon={<Settings />} label={t('me.settings')} />
           <MenuRow to="/backup" icon={<DatabaseBackup />} label={t('me.backup')} />
-          {/* 설치한 뒤에도 늘 보인다 (다른 기기에 추가·아이콘을 지운 경우, 사용자 요청 2026-10-24) */}
-          <MenuRow
-            icon={<Smartphone />}
-            label={t('pwa.installTitle')}
-            onClick={() => setInstallOpen(true)}
-          />
-          <MenuRow to="/me/reviews" icon={<SquarePen />} label={t('review.myTitle')} />
-          <MenuRow to="/me/trash" icon={<ArchiveRestore />} label={t('trash.title')} />
           <MenuRow to="/labs" icon={<FlaskConical />} label={t('me.labs')} />
-          {/* 도시 축제·행사 (2026-12-15 늘 보임, 축제는 여기와 일정 추가 [축제·행사]만) */}
-          <MenuRow to="/city-events" icon={<PartyPopper />} label={t('cityEvents.pageTitle')} />
         </MenuGroup>
         {isAdmin && (
           <MenuGroup title={t('me.groupAdmin')}>
@@ -102,6 +111,27 @@ export function MePage() {
         </p>
       </div>
       <InstallSheet open={installOpen} onOpenChange={setInstallOpen} />
+      <BottomSheet open={recordsOpen} onOpenChange={setRecordsOpen} title={t('me.groupRecords')}>
+        <div className="grid grid-cols-3 gap-2 pb-2">
+          {(
+            [
+              ['/me/profile', IdCard, t('profile.title')],
+              ['/me/reviews', SquarePen, t('review.myTitle')],
+              ['/me/trash', ArchiveRestore, t('me.recordsRestore')],
+            ] as const
+          ).map(([to, Icon, label]) => (
+            <button
+              key={to}
+              type="button"
+              onClick={() => void navigate(to, { replace: true })}
+              className="flex flex-col items-center gap-1.5 rounded-card bg-bg-subtle py-3 text-caption font-medium"
+            >
+              <Icon aria-hidden="true" className="size-6 text-primary" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
       {isAdmin && monthlyOpen && (
         <MonthlyUpdateSheet
           open={monthlyOpen}

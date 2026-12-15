@@ -28,7 +28,7 @@ export function CityEventsPage() {
   if (!data) {
     return (
       <>
-        <TopBar title={t('cityEvents.pageTitle')} backTo="/me" />
+        <TopBar title={t('cityEvents.pageTitle')} backTo="/saved" />
         <Spinner />
       </>
     );
@@ -53,7 +53,7 @@ export function CityEventsPage() {
         ].slice(0, MAX_CITIES);
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] pb-10">
-      <TopBar title={t('cityEvents.pageTitle')} backTo="/me" />
+      <TopBar title={t('cityEvents.pageTitle')} backTo="/saved" />
       <div className="flex flex-col gap-4 px-5 pt-2">
         <p className="text-caption whitespace-pre-line text-fg-muted">
           {t('cityEvents.pageDesc', { date: CITY_EVENTS_CHECKED_AT })}

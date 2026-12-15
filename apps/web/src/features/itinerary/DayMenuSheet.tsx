@@ -13,6 +13,7 @@ import { dayText } from '../../domain/dayTools';
 import { useTranslation } from '../../i18n';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
+import { openMapLink, type MapApp, type MapLink } from '../../shared/lib/directions';
 import { BottomSheet, Chip, toast } from '../../shared/ui';
 import { useState } from 'react';
 import type { LegMode } from '@trippocket/shared';
@@ -38,7 +39,7 @@ export function DayMenuSheet({
   dayLabel,
   canEdit,
   hasLodging,
-  routeUrl,
+  route,
   onSwitch,
   onSort,
   onShorten,
@@ -53,8 +54,8 @@ export function DayMenuSheet({
   dayLabel: string;
   canEdit: boolean;
   hasLodging: boolean;
-  /** 하루 동선 Google 지도 주소 (장소가 두 곳 이상일 때) */
-  routeUrl: string | null;
+  /** 하루 동선: 열 지도 링크와 지도 이름 (장소가 두 곳 이상일 때) */
+  route: { link: MapLink; app: MapApp } | null;
   onSwitch: (next: DayMenuNext) => void;
   onSort: () => void;
   onShorten: () => void;
@@ -90,21 +91,24 @@ export function DayMenuSheet({
           </span>
         </button>
       }
-      {/* 그날 장소를 순서대로 Google 지도 길찾기로 (키 없는 공식 URL, 항공 구간 빼고) */}
-      {routeUrl && (
-        <a
-          href={routeUrl}
-          target="_blank"
-          rel="noreferrer"
-          onClick={() => onOpenChange(false)}
+      {/* 그날 장소를 순서대로 길찾기로 (해외 Google, 국내 네이버·카카오 — 키 없는 공식 주소, 항공 구간 빼고) */}
+      {route && (
+        <button
+          type="button"
+          onClick={() => {
+            onOpenChange(false);
+            openMapLink(route.link);
+          }}
           className="flex w-full items-start gap-3 rounded-btn py-3 text-left"
         >
           <MapPinned aria-hidden="true" className="mt-0.5 size-5 text-fg-sub" />
           <span className="flex flex-col">
             <span className="text-body-1">{t('labs.dayRoute')}</span>
-            <span className="text-caption text-fg-muted">{t('labs.dayRouteDesc')}</span>
+            <span className="text-caption text-fg-muted">
+              {t('labs.dayRouteDesc', { app: t(`dir.${route.app}`) })}
+            </span>
           </span>
-        </a>
+        </button>
       )}
       {/* 실험실: 그날 일정을 다른 날·다른 여행으로 복제 */}
       {canEdit && dayItems.length > 0 && (

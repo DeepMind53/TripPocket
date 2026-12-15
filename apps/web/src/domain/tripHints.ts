@@ -41,27 +41,34 @@ export function daylightLeft(now: string, sunset: string): number | null {
   return m > 0 && m <= 180 ? m : null;
 }
 
-type Spot = { id: string; title: string; coords: Coords };
+/** fixed = 숙소: 동선과 상관없이 하루 처음·끝이라 제자리에 둔다 (2026-12-15 사용자 요청) */
+type Spot = { id: string; title: string; coords: Coords; fixed?: boolean };
 
 const pathKm = (list: readonly Spot[]) =>
   list.reduce((sum, s, i) => (i === 0 ? 0 : sum + distanceKm(list[i - 1]!.coords, s.coords)), 0);
 
 /**
- * 더 짧은 순서: 첫 장소는 그대로 두고, 남은 곳을 가장 가까운 곳부터 차례로 이었을 때
+ * 더 짧은 순서: 첫 장소와 숙소(fixed)는 제자리에 두고, 남은 곳을 가장 가까운 곳부터 차례로 이었을 때
  * 직선 합이 1km 넘게, 15% 넘게 줄면 그 순서 (장소 3곳부터). 바꾸지는 않고 알려만 준다
  */
 export function shorterOrder(spots: readonly Spot[]): { titles: string[]; saveKm: number } | null {
   if (spots.length < 3) return null;
-  const rest = spots.slice(1);
-  const out: Spot[] = [spots[0]!];
+  // 움직이는 자리: 첫 장소·숙소가 아닌 곳
+  const slots = spots.flatMap((s, i) => (i > 0 && !s.fixed ? [i] : []));
+  if (slots.length < 2) return null;
+  const rest = slots.map((i) => spots[i]!);
+  const picked: Spot[] = [];
+  let last = spots[0]!;
   while (rest.length) {
-    const last = out[out.length - 1]!;
     let k = 0;
     for (let i = 1; i < rest.length; i++)
       if (distanceKm(last.coords, rest[i]!.coords) < distanceKm(last.coords, rest[k]!.coords))
         k = i;
-    out.push(rest.splice(k, 1)[0]!);
+    last = rest.splice(k, 1)[0]!;
+    picked.push(last);
   }
+  const out = [...spots];
+  slots.forEach((slot, k) => (out[slot] = picked[k]!));
   const now = pathKm(spots);
   const better = pathKm(out);
   const save = now - better;

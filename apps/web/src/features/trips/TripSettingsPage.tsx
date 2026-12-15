@@ -1,6 +1,6 @@
 import { allCities, todayIn, type ItineraryItem, type Trip } from '@trippocket/shared';
-import { CalendarRange, Check, Trash2 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { CalendarRange, Check, CopyPlus, Trash2 } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { useNavigate, useParams } from 'react-router';
 import { planReflow, type ReflowMode } from '../../domain/schedule';
@@ -23,6 +23,10 @@ import {
 } from '../../shared/ui';
 import { deleteTripWithUndo } from './tripActions';
 import { TripCalendar } from './TripCalendar';
+
+const CloneTripSheet = lazy(async () => ({
+  default: (await import('./CloneTripSheet')).CloneTripSheet,
+}));
 
 /** S-19 여행 설정 */
 export function TripSettingsPage() {
@@ -51,6 +55,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   const [draft, setDraft] = useState<DateRange>(range);
   const [mode, setMode] = useState<ReflowMode>('keepDayNumber');
   const [saving, setSaving] = useState(false);
+  const [cloneOpen, setCloneOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useRouteSheet('trip-period');
 
   const start = range.start ?? trip.startDate;
@@ -231,14 +236,28 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
           </div>
         </fieldset>
 
-        <Button
-          variant="secondary"
-          className="mt-4 text-danger"
-          leading={<Trash2 aria-hidden="true" className="size-4" />}
-          onClick={() => void remove()}
-        >
-          {t('trips.delete')}
-        </Button>
+        {/* 여행 복제·삭제 (2026-12-15 사용자 요청: 여행 메뉴에서 옮김) */}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button
+            variant="secondary"
+            leading={<CopyPlus aria-hidden="true" className="size-4" />}
+            onClick={() => setCloneOpen(true)}
+          >
+            {t('cloneTrip.menu')}
+          </Button>
+          <Button
+            variant="dangerSoft"
+            leading={<Trash2 aria-hidden="true" className="size-4" />}
+            onClick={() => void remove()}
+          >
+            {t('trips.delete')}
+          </Button>
+        </div>
+        {cloneOpen && (
+          <Suspense fallback={null}>
+            <CloneTripSheet trip={trip} open onOpenChange={setCloneOpen} />
+          </Suspense>
+        )}
       </div>
 
       <div

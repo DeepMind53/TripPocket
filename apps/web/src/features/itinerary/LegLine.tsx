@@ -9,6 +9,7 @@ import { RefreshCw, TrainFront } from 'lucide-react';
 import { useEffect } from 'react';
 import { legKey, measureLeg, useLegEtas } from '../../data/api/legEta';
 import { FAR_LEG_KM, type Leg } from '../../domain/dayTools';
+import { departEpoch, isDriveLeg, shownLegMin } from '../../domain/driveTraffic';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { LEG_MODE_ICON } from './legModes';
@@ -25,6 +26,7 @@ export function LegLine({
   ride = false,
   modes = [],
   itemId,
+  depart,
   google = false,
   showKm = false,
   onPick,
@@ -37,6 +39,8 @@ export function LegLine({
   modes?: readonly LegMode[];
   /** 도착하는 일정 id — 잰 결과를 이 기기에 둘 열쇠 */
   itemId?: string;
+  /** 출발 예정 (앞 장소 시각) — 차 길 교통 예측·막힘 어림 (2026-12-15) */
+  depart?: { date: string | null; time: string | undefined; timeZone: string };
   /** 둘 중 하나라도 Google 좌표 (약관상 Google 길찾기만) */
   google?: boolean;
   /** 설정 "다음 장소까지 거리" */
@@ -56,14 +60,28 @@ export function LegLine({
   const key = measurable && leg && itemId ? legKey(itemId, modes, leg.from, leg.to) : null;
   const result = useLegEtas((s) => (key ? s.results[key] : undefined));
   const busy = useLegEtas((s) => (key ? !!s.busy[key] : false));
+  const departAt =
+    depart && isDriveLeg(modes)
+      ? departEpoch(depart.date, depart.time, depart.timeZone)
+      : undefined;
+  const body = () =>
+    leg && {
+      from: leg.from,
+      to: leg.to,
+      google,
+      modes: [...modes],
+      ...(departAt !== undefined ? { depart: departAt } : {}),
+    };
   const measure = () => {
-    if (!key || !leg) return;
-    void measureLeg(key, { from: leg.from, to: leg.to, google, modes: [...modes] });
+    const b = body();
+    if (!key || !b) return;
+    void measureLeg(key, b);
   };
   // 고른 뒤 한 번만 (잰 결과가 이 기기에 없을 때). 오프라인이면 다음에
   useEffect(() => {
-    if (!key || !leg || result || !navigator.onLine) return;
-    void measureLeg(key, { from: leg.from, to: leg.to, google, modes: [...modes] });
+    const b = body();
+    if (!key || !b || result || !navigator.onLine) return;
+    void measureLeg(key, b);
     // 열쇠(일정·수단·좌표)가 바뀔 때만 — modes·leg는 열쇠에 들어 있다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, !!result]);
@@ -113,6 +131,7 @@ export function LegLine({
       ? t('tool.timerHM', { h: Math.floor(min / 60), m: min % 60 })
       : t('tool.timerM', { m: min });
   const eta = result?.eta;
+  const legMin = shownLegMin(eta, modes, depart?.date, depart?.time);
   const walkPart = eta?.parts?.find((p) => p.mode === 'walk' && p.min > 0);
   const walking = modes.length === 0 || (modes.length === 1 && modes[0] === 'walk');
   const straight =
@@ -123,9 +142,11 @@ export function LegLine({
       : null;
   const text = busy
     ? t('legMode.measuring')
-    : eta && eta.min !== undefined
+    : eta && legMin
       ? [
-          duration(eta.min),
+          duration(legMin.min),
+          // 차 길: 실제·예측 교통으로 잼 / 출발 시각별 어림 (2026-12-15)
+          eta.traffic ? t('legMode.traffic') : legMin.adjusted ? t('legMode.congestion') : null,
           eta.stops ? t('legMode.stops', { n: eta.stops }) : null,
           eta.stations ? t('legMode.stations', { n: eta.stations }) : null,
           // 대중교통은 역·정류장까지 걷는 시간도 (전체 시간·거리에 들어 있음, 사용자 요청 2026-12-13)

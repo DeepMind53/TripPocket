@@ -86,6 +86,7 @@ import { LegModeSheet } from './LegModeSheet';
 import { legModesOf, legModesPatch } from '../../domain/legModes';
 import { legKey, useLegEtas } from '../../data/api/legEta';
 import { suggestLegMode } from '../../domain/labIdeas';
+import { shownLegMin } from '../../domain/driveTraffic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useChangedItems, clearChanged } from '../../data/changedItems';
 import { fillPlaceCoords, fillStationCoords } from '../../data/placeCoordsFill';
@@ -266,8 +267,19 @@ export const DaySection = memo(function DaySection({
   const distance = distanceOn
     ? dayDistance(items, endsOf, partsOf, (it, leg) => etaOf(it, leg)?.km)
     : null;
+  // 차 구간 출발 시각 = 앞 장소의 끝(없으면 시작) 시각 — 교통 예측·막힘 어림에 (2026-12-15)
+  const departOf = (it: ItineraryItem) => {
+    const k = items.indexOf(it);
+    const prev = k > 0 ? items[prevStop(k - 1)] : undefined;
+    return prev?.endTime ?? prev?.startTime;
+  };
   const modeMin = etaResults
-    ? dayModeMinutes(items, endsOf, (it, leg) => etaOf(it, leg)?.min, partsOf)
+    ? dayModeMinutes(
+        items,
+        endsOf,
+        (it, leg) => shownLegMin(etaOf(it, leg), legModesOf(it), date, departOf(it))?.min,
+        partsOf,
+      )
     : {};
   // 설정 "일정" (2026-10-27 실험실에서 정식)
   const nearbyOn = useSettings((st) => st.nearbyWish);
@@ -391,6 +403,9 @@ export const DaySection = memo(function DaySection({
     ? t('plan.dayHeader', { n: index + 1, date: formatMonthDay(date) })
     : t('plan.wishlist');
 
+  // 일차 구분선 (2026-12-15 사용자 요청): 머리 아래 점선 · 그날 끝 실선, 그날 색 50% · 2px. 가고 싶은 곳은 회색 1px 그대로
+  const dayLine = date ? `color-mix(in srgb, ${routeColor(index).line} 50%, transparent)` : null;
+
   return (
     <section
       ref={sectionRef}
@@ -401,7 +416,13 @@ export const DaySection = memo(function DaySection({
       {/* 날짜 머리글: "1일차" 알약(일정 번호 색과 같음) + 날짜, 아래 선 (unslop 2026-11-09 카드 상자 → 평평한 목록).
           그날 일정이 보이는 동안 화면 위(고정 영역 아래)에 붙어 있고, 다음 날로 넘어가면 다음 날 머리로 바뀐다 (2026-10-27) */}
       <div className="sticky top-[var(--day-top,0px)] z-[5] -mx-5 bg-bg/95 px-5 backdrop-blur">
-        <div className="flex min-h-12 items-center gap-1 border-b border-line">
+        <div
+          className={cn(
+            'flex min-h-12 items-center gap-1',
+            dayLine ? 'border-b-2 border-dashed' : 'border-b border-line',
+          )}
+          style={dayLine ? { borderColor: dayLine } : undefined}
+        >
           <h2 aria-label={title} className="tabular flex min-w-0 flex-wrap items-center gap-1 py-2">
             {date && onPlans ? (
               // Plan B (실험실): 날짜를 누르면 플랜 고르기·만들기
@@ -724,6 +745,7 @@ export const DaySection = memo(function DaySection({
                       leg={allLegs.get(items[i + 1]!.id)}
                       modes={legModesOf(items[i + 1]!)}
                       itemId={items[i + 1]!.id}
+                      depart={{ date, time: departOf(items[i + 1]!), timeZone: timezone }}
                       google={googleLeg(i)}
                       showKm={legs}
                       between={{ from: prevStop(i) + 1, to: i + 2 }}
@@ -844,6 +866,9 @@ export const DaySection = memo(function DaySection({
           </span>
           <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
         </button>
+      )}
+      {dayLine && (
+        <div aria-hidden="true" className="mt-1 border-b-2" style={{ borderColor: dayLine }} />
       )}
     </section>
   );

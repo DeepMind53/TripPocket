@@ -37,7 +37,12 @@ export function ShorterOrderHint({ items }: { items: readonly ItineraryItem[] })
   if (!on) return null;
   const stops = items
     .filter((i) => i.kind !== 'note' && !i.bookingId && i.place?.coords)
-    .map((i) => ({ id: i.id, title: i.title, coords: i.place!.coords! }));
+    .map((i) => ({
+      id: i.id,
+      title: i.title,
+      coords: i.place!.coords!,
+      fixed: i.kind === 'lodging',
+    }));
   const order = shorterOrder(stops);
   if (!order) return null;
   const mark = fingerprint(stops);

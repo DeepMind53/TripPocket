@@ -383,9 +383,12 @@ describe('실험실', () => {
       expect(within(day).getByLabelText(/^일출 0[56]:\d\d$/)).toBeInTheDocument();
       expect(within(day).getByLabelText(/^일몰 1[67]:\d\d$/)).toBeInTheDocument();
       await user.click(within(day).getByRole('button', { name: /날짜 메뉴|메뉴/ }));
-      const route = await screen.findByRole('link', { name: /하루 동선 지도로 보기/ });
-      expect(route.getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?/);
-      expect(route.getAttribute('target')).toBe('_blank');
+      // 해외 여행은 Google 지도 길찾기를 새 탭으로 (국내는 네이버·카카오, dayRoute.test.ts)
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      await user.click(await screen.findByRole('button', { name: /하루 동선 지도로 보기/ }));
+      expect(open.mock.calls[0]?.[0]).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?/);
+      expect(open.mock.calls[0]?.[1]).toBe('_blank');
+      open.mockRestore();
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
@@ -797,7 +800,7 @@ describe('실험실', () => {
     const router = createMemoryRouter(routes, { initialEntries: [`/trips/${trip.id}/plan`] });
     render(<RouterProvider router={router} />);
     await user.click(await screen.findByRole('button', { name: '더보기' }));
-    await user.click(await screen.findByRole('button', { name: '여행 안 검색' }));
+    await user.click(await screen.findByRole('button', { name: '검색' }));
     const sheet = await screen.findByRole('dialog', { name: '여행 안 검색' });
     await user.type(within(sheet).getByRole('searchbox'), '라멘');
     await user.click(await within(sheet).findByRole('button', { name: /이치란 라멘/ }));
@@ -864,7 +867,7 @@ describe('실험실', () => {
     const router = createMemoryRouter(routes, { initialEntries: [`/trips/${trip.id}/plan`] });
     render(<RouterProvider router={router} />);
     await user.click(await screen.findByRole('button', { name: '더보기' }));
-    await user.click(await screen.findByRole('button', { name: '인쇄용 일정표' }));
+    await user.click(await screen.findByRole('button', { name: '인쇄용 일정' }));
     // 주소는 일정 화면에도 있으니, 인쇄 화면으로 옮긴 뒤에 확인한다 (느린 CI에서 먼저 찾히던 문제)
     await waitFor(() => expect(router.state.location.pathname).toBe(`/trips/${trip.id}/print`));
     expect(await screen.findByRole('button', { name: '인쇄 · PDF로 저장' })).toBeInTheDocument();

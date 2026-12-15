@@ -83,6 +83,65 @@ export function directionsLink(
   }
 }
 
+/** 여러 곳 길찾기 지점 */
+export interface Stop {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+/** 앱 주소가 받는 최대 지점 수 (출발·도착 포함): 네이버 경유 5곳, 카카오 경유 2곳(vp·vp2) */
+export const ROUTE_MAX: Record<Exclude<MapApp, 'google'>, number> = { naver: 7, kakao: 4 };
+
+const KAKAO_WEB_MODE: Record<TravelMode, string> = { transit: 'traffic', walk: 'walk', car: 'car' };
+
+/**
+ * 국내 하루 동선 (2026-12-15 사용자 요청, 국내는 Google 지도가 잘 안 됨): 첫 곳 → 경유 → 마지막 곳을
+ * 네이버·카카오 지도 앱으로. 지점이 많으면 앞쪽 + 마지막 곳만 (ROUTE_MAX). 2곳보다 적으면 null.
+ * PC(앱 없음): 네이버는 마지막 곳 검색, 카카오는 웹 길찾기
+ */
+export function routeLink(
+  app: Exclude<MapApp, 'google'>,
+  mode: TravelMode,
+  stops: readonly Stop[],
+  appName: string,
+): MapLink | null {
+  if (stops.length < 2) return null;
+  const max = ROUTE_MAX[app];
+  const r = stops.length > max ? [...stops.slice(0, max - 1), stops[stops.length - 1]!] : stops;
+  const first = r[0]!;
+  const last = r[r.length - 1]!;
+  const way = r.slice(1, -1);
+  if (app === 'naver') {
+    const q = new URLSearchParams({
+      slat: String(first.lat),
+      slng: String(first.lng),
+      sname: first.name,
+      dlat: String(last.lat),
+      dlng: String(last.lng),
+      dname: last.name,
+    });
+    way.forEach((s, i) => {
+      q.set(`v${i + 1}lat`, String(s.lat));
+      q.set(`v${i + 1}lng`, String(s.lng));
+      q.set(`v${i + 1}name`, s.name);
+    });
+    q.set('appname', appName);
+    return {
+      app: `nmap://route/${NAVER_MODE[mode]}?${q.toString()}`,
+      web: `https://map.naver.com/p/search/${enc(last.name)}`,
+    };
+  }
+  const q = new URLSearchParams({ sp: `${first.lat},${first.lng}`, ep: `${last.lat},${last.lng}` });
+  way.forEach((s, i) => q.set(i === 0 ? 'vp' : `vp${i + 1}`, `${s.lat},${s.lng}`));
+  q.set('by', KAKAO_MODE[mode]);
+  const webPts = r.map((s) => `${enc(s.name.replaceAll(',', ' ') || '-')},${s.lat},${s.lng}`);
+  return {
+    app: `kakaomap://route?${q.toString()}`,
+    web: `https://map.kakao.com/link/by/${KAKAO_WEB_MODE[mode]}/${webPts.join('/')}`,
+  };
+}
+
 /** 지도에서 장소 보기 (길찾기 없이) */
 export function placeLink(app: MapApp, dest: Destination, appName: string): MapLink {
   const q = queryOf(dest);

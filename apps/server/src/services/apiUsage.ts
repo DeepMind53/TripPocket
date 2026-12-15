@@ -16,6 +16,7 @@ export type ApiId =
   | 'google_autocomplete'
   | 'google_details_basic'
   | 'google_routes'
+  | 'google_routes_traffic'
   | 'google_static_maps'
   | 'geoapify'
   | 'openfreemap'
@@ -120,6 +121,9 @@ export const APIS: readonly ApiDef[] = [
   { id: 'google_details_basic', group: 'paid', freeMonthly: 10000, tz: 'America/Los_Angeles' },
   // 출발 시각(실험실, 2026-10-26): Routes API Compute Routes Essentials 월 1만 무료 — 걷기·대중교통 2건씩
   { id: 'google_routes', group: 'paid', freeMonthly: 10000, tz: 'America/Los_Angeles' },
+  // 차 길 교통 반영 (2026-12-15 사용자 요청 "무료까지만"): Compute Routes Pro(TRAFFIC_AWARE) 월 5,000 무료 —
+  // 무료량 95%에서 자동 중지되면 Essentials(막힘 없는 시간)로. 한국은 Google 차 길이 없어 쓰이지 않는다
+  { id: 'google_routes_traffic', group: 'paid', freeMonthly: 5000, tz: 'America/Los_Angeles' },
   // 일정표 상세 출력의 일차 지도 (2026-11-25): Maps Static API Essentials 월 10,000장 무료 (2025-03 요금 기준)
   { id: 'google_static_maps', group: 'paid', freeMonthly: 10000, tz: 'America/Los_Angeles' },
   // 영수증 글자 인식 (ADR-0012, 2026-11-11): Cloud Vision Document Text Detection 월 1,000장 무료, 넘으면 1,000장당 $1.50

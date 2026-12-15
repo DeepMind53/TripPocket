@@ -63,13 +63,18 @@ export function BookingScanButton({
   // 실험실 "예약 글 붙여 넣기" (2026-12-11): 메일·문자 글을 같은 해석기로 — 인터넷 요청 없음
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
+  // "자동 채우기" 제목 + [글] [사진] 작은 버튼 한 줄 (2026-12-15 사용자 요청: 공간을 너무 차지함)
   return (
-    <>
+    <div role="group" aria-label={t('tool.autoFill')} className="flex items-center gap-2">
+      <span aria-hidden="true" className="shrink-0 text-caption font-medium text-fg-sub">
+        {t('tool.autoFill')}
+      </span>
       {
         <>
           <Button
             variant="secondary"
-            fullWidth
+            size="sm"
+            className="min-w-0 flex-1"
             leading={<ClipboardPaste aria-hidden="true" className="size-4" />}
             onClick={() => setPasteOpen(true)}
           >
@@ -113,7 +118,8 @@ export function BookingScanButton({
       }
       <Button
         variant="secondary"
-        fullWidth
+        size="sm"
+        className="min-w-0 flex-1"
         loading={busy}
         leading={<ScanText aria-hidden="true" className="size-4" />}
         onClick={() => input.current?.click()}
@@ -125,7 +131,7 @@ export function BookingScanButton({
         type="file"
         accept="image/*"
         hidden
-        aria-label={t('tool.scanButton')}
+        aria-label={t('tool.scanInput')}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
@@ -153,6 +159,6 @@ export function BookingScanButton({
           })();
         }}
       />
-    </>
+    </div>
   );
 }
