@@ -1,6 +1,7 @@
 import { COUNTRY_CURRENCY } from '@trippocket/shared';
 import type { Db } from '../db/database';
 import { guardApi, trackApi } from './apiUsage';
+import { fxHistory } from './fxHistory';
 import { DATA_GO_KR, getDataGoKr, memo, okItems, str } from './dataGoKr';
 
 /**
@@ -121,9 +122,9 @@ export function fxTrend(db: Db, currency: string, days = 14): { date: string; ra
 const CDN_DAY = (date: string) =>
   `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/krw.min.json`;
 const cdnDays = new Map<string, Record<string, number> | null>();
-const KNOWN = new Set(Object.values(COUNTRY_CURRENCY));
+export const KNOWN = new Set(Object.values(COUNTRY_CURRENCY));
 
-async function cdnDay(date: string): Promise<Record<string, number> | null> {
+export async function cdnDay(date: string): Promise<Record<string, number> | null> {
   if (cdnDays.has(date)) return cdnDays.get(date) ?? null;
   guardApi('jsdelivr');
   trackApi('jsdelivr');
@@ -150,6 +151,9 @@ export async function fxTrendAny(
 ): Promise<{ date: string; rate: number }[]> {
   const kept = fxTrend(db, currency);
   if (kept.length >= 2 || !KNOWN.has(currency)) return kept;
+  // 서버가 날마다 쌓는 보조 환율 기록이 있으면 그것 (services/fxHistory.ts, 2026-12-15)
+  const history = fxHistory(db, currency, 14);
+  if (history.length >= 2) return history;
   return memo(`fxTrendCdn:${currency}`, 360, async () => {
     const dates = Array.from({ length: 14 }, (_, i) =>
       new Date(now.getTime() - (14 - i) * 86_400_000).toISOString().slice(0, 10),

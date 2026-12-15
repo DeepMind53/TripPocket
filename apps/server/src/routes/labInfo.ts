@@ -5,6 +5,7 @@ import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
 import { ApiPaused } from '../services/apiUsage';
 import { airportParking, isParkingAirport } from '../services/airportParking';
+import { fxHistory } from '../services/fxHistory';
 import { fxTrendAny, tourNear, wikiNear } from '../services/labMore';
 
 const Point = z.object({
@@ -78,6 +79,17 @@ export function labInfoRoutes(app: FastifyInstance, config: Config, db: Db): voi
       } catch (err) {
         return unavailable(req, reply, err);
       }
+    },
+  );
+
+  // 1년 중 지금 환율 — 서버가 날마다 쌓은 보조 환율 기록 (외부 호출 없음, 2026-12-15)
+  app.get<{ Params: { currency: string } }>(
+    '/api/labs/fx-year/:currency',
+    user,
+    async (req, reply) => {
+      const cur = req.params.currency;
+      if (!/^[A-Z]{3}$/.test(cur)) return reply.code(400).send({ error: 'bad_request' });
+      return { days: fxHistory(db, cur) };
     },
   );
 }

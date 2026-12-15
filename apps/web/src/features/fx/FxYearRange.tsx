@@ -33,7 +33,7 @@ export function FxYearRangeView({ range: r }: { range: FxYearRange }) {
 
 /**
  * 실험실 "1년 중 지금 환율" (fxYearRange, 2026-12-15): 고른 통화의 지금 환율이 지난 1년 중 어디쯤인지.
- * 유럽중앙은행(Frankfurter) 값이라 없는 통화(대만달러·베트남 동 등)·원화는 숨긴다. 사실만, 권유 없음
+ * 유럽중앙은행(Frankfurter) 값, 없는 통화(대만달러·베트남 동 등)는 서버의 보조 환율 기록. 원화·기록이 30일 미만이면 숨긴다. 사실만, 권유 없음
  */
 export function FxYearRangeLine({ currency }: { currency: string }) {
   const unit = fxUnit(currency);

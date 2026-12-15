@@ -2,6 +2,7 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { openDb } from './db/database';
 import { scheduleFx } from './services/fx';
+import { scheduleFxHistory } from './services/fxHistory';
 import { scheduleMaintenance } from './services/maintenance';
 import { initPush } from './services/push';
 import { schedulePushes } from './services/pushScheduler';
@@ -38,3 +39,5 @@ if (initPush(config))
 
 // 환율 받기 (키가 있을 때만)
 if (config.EXIM_API_KEY) scheduleFx(db, config.EXIM_API_KEY, (m) => app.log.warn(m));
+// 날짜별 보조 환율 기록 (1년 중 지금 환율 — 대만 달러 등, 무료·키 없음)
+scheduleFxHistory(db, (m) => app.log.warn(m));

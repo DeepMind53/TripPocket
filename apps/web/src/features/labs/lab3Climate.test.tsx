@@ -73,7 +73,7 @@ it('먼 날 비 확률: 예보 안쪽 날뿐이면 아무것도 묻지 않는다
   expect(external('open-meteo')).toEqual([]);
 });
 
-it('1년 중 지금 환율: 100엔 기준 자리 · 없는 통화는 묻지 않는다', async () => {
+it('1년 중 지금 환율: 100엔 기준 자리 · 유럽중앙은행에 없는 통화는 서버 기록으로', async () => {
   // 40일 동안 오르기만 함 → 마지막 날이 1년 중 가장 높음
   const rates: Record<string, { JPY: number }> = {};
   for (let i = 0; i < 40; i++) rates[addDays('2026-01-01', i)] = { JPY: 1 / (9 + i * 0.01) };
@@ -84,11 +84,22 @@ it('1년 중 지금 환율: 100엔 기준 자리 · 없는 통화는 묻지 않�
   expect(screen.getByText('최고 939원')).toBeInTheDocument();
   expect(external('frankfurter')[0]).toMatch(/v1\/\d{4}-\d{2}-\d{2}\.\.\?base=KRW&symbols=JPY$/);
 
+  // 대만 달러: 홈 서버가 쌓은 보조 환율 (1단위당 원화), 내리기만 함 → 1년 중 가장 낮음
   urls = [];
+  const days = Array.from({ length: 40 }, (_, i) => ({
+    date: addDays('2026-01-01', i),
+    rate: 46 - i * 0.05,
+  }));
+  reply = (u) => (u.includes('/api/labs/fx-year/TWD') ? { days } : {});
   rerender(<FxYearRangeLine currency="TWD" />);
+  expect(await screen.findByText('지난 1년 중 낮은 편 · 하위 3%')).toBeInTheDocument();
+  expect(external('frankfurter')).toEqual([]);
+
+  // 서버에 기록이 아직 없으면 숨긴다
+  reply = () => ({ days: [] });
+  rerender(<FxYearRangeLine currency="VND" />);
   await new Promise((r) => setTimeout(r, 30));
   expect(container).toBeEmptyDOMElement();
-  expect(external('frankfurter')).toEqual([]);
 });
 
 it('샘플: 네트워크 없이 예시를 그린다', () => {

@@ -4,7 +4,7 @@
  * 순수 함수만 — 받기는 data/services/fxYearService.ts
  */
 
-/** Frankfurter(유럽중앙은행)가 원화 기준으로 주는 통화 (대만달러·베트남 동 등은 없음) */
+/** Frankfurter(유럽중앙은행)가 원화 기준으로 주는 통화 (대만달러·베트남 동 등은 서버 보조 기록으로) */
 export const FRANKFURTER_CODES: ReadonlySet<string> = new Set([
   'AUD',
   'BGN',

@@ -122,6 +122,21 @@ describe('/api/labs/tour-near · wiki-near · fx-trend', () => {
     expect((await req('POST', '/api/labs/tour-near', at, false)).statusCode).toBe(401);
     expect((await req('POST', '/api/labs/wiki-near', at, false)).statusCode).toBe(401);
     expect((await req('GET', '/api/labs/fx-trend/JPY', undefined, false)).statusCode).toBe(401);
+    expect((await req('GET', '/api/labs/fx-year/TWD', undefined, false)).statusCode).toBe(401);
+    expect(urls).toEqual([]);
+  });
+
+  it('1년 환율: 서버에 쌓인 보조 환율 기록만 (외부 호출 없음)', async () => {
+    db.prepare(
+      "INSERT INTO fx_history (date, currency, rate) VALUES ('2026-12-13', 'TWD', 45), ('2026-12-14', 'TWD', 46)",
+    ).run();
+    expect((await req('GET', '/api/labs/fx-year/TWD')).json()).toEqual({
+      days: [
+        { date: '2026-12-13', rate: 45 },
+        { date: '2026-12-14', rate: 46 },
+      ],
+    });
+    expect((await req('GET', '/api/labs/fx-year/twd')).statusCode).toBe(400);
     expect(urls).toEqual([]);
   });
 

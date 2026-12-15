@@ -478,4 +478,13 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX admin_messages_user ON admin_messages(user_id, created_at);
   `,
+  // 31: 날짜별 보조 환율 기록 (2026-12-15 사용자 요청 "1년 중 지금 환율"에 대만 달러 등) — 처음 1년치, 이후 날마다, 빠진 날은 다시 채움. 400일 보관
+  `
+  CREATE TABLE fx_history (
+    date TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    rate REAL NOT NULL,
+    PRIMARY KEY (date, currency)
+  );
+  `,
 ];
