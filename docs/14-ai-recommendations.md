@@ -143,6 +143,8 @@ const AiResult = z.object({ places: z.array(AiPlace).max(40) });
 4. **원문 확인**: AI가 이은 근거 글에 가게 이름(또는 현지어 이름)이 실제로 있어야 근거로 인정. 남은 근거가 없으면 그 장소는 뺀다 (`keepNamed`)
 5. **지도 확인된 곳만**: 카카오·Google에서 찾은 곳만 보여 주고, Google `businessStatus = CLOSED_PERMANENTLY`(같은 Pro 요금 필드)는 뺀다
 6. **다른 출처 확인** (출처마다 점수 +30%, 화면에 표시): 네이버 카페 글(작성일이 없어 확인용만, "카페 글에도 나옴") · 국내 관광공사 위치기반 관광정보 5km("관광공사 소개") · 해외 Wikivoyage 근처 문서의 목록 좌표 150m 안("여행 백과에 실림", CC BY-SA 출처 표기)
+7. **국내 폐업 확인** (2026-12-17): 행정안전부 식품 인허가(일반음식점 `general_restaurants`·휴게음식점 `rest_cafes`)를 가게 도로명주소로 찾아, 이름이 맞는 업소가 모두 폐업·말소(영업상태 03·04)면 뺀다. 모르면 빼지 않는다. 식당·카페만, 앞쪽 후보 8곳, 하루 보관
+8. **해외 Google 평점** (2026-12-17 사용자 승인): 앞쪽 후보 8곳의 `rating`·`userRatingCount`(Place Details Enterprise, SKU마다 월 1,000회 무료 — 가격표 확인, 넘으면 1,000회당 $20). 장소 상세와 같은 SKU라 `google_places_rating`을 `google_places_details` 묶음으로 세어 **둘을 합쳐 95%(950회)에서 자동 중지**. 리뷰 10개만큼 4.0쪽으로 당긴 평점으로 점수 × (평점/4.0), 리뷰 20개 이상인데 3.5 미만이면 뺀다. **평점은 응답·저장에 넣지 않는다** (Google 약관, docs/10 §2.1). 국내는 Google을 쓰지 않는다 (2026-11-02 결정)
 - 관광공사·Wikivoyage는 사용자 위치가 아니라 **첫 후보 가게의 좌표**로 찾는다 (사용자 위치를 밖으로 보내지 않는다)
 - 코드: 서버 `services/recommendQuality.ts`(꼬리표·원문 확인) · `services/recommendSources.ts`(관광공사·Wikivoyage) · `naverBlog.searchCafe` · `routes/ai.ts` `checkRecs`
 - SNS(인스타그램·페이스북·X·Threads)는 공식 검색 API가 막혀 있거나 유료라 쓰지 않는다 (2026-12-17 조사, §2 표)

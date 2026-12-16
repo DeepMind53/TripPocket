@@ -276,6 +276,8 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | airkorea | 무료 | 하루 500 | 미세먼지 안내 (같은 키) |
 | kdca_quarantine | 무료 | 하루 1,000 | 질병관리청 검역관리지역 — 검역감염병 지정 나라 (같은 키, 전체 목록 하루 한 번) |
 | airlabs | 무료 | 월 1,000 | 항공편 지연 (docs/26) |
+| google_places_rating | 과금 가능 | 월 1,000 (장소 상세와 합산) | AI 추천 정확도 높이기의 해외 평점 — Place Details Enterprise, `google_places_details` 묶음 (docs/14 §6.1) |
+| mois_restaurants | 무료 | 하루 1,000 (스스로 정함) | 행정안전부 식품 인허가 일반음식점·휴게음식점 — AI 추천 국내 폐업 확인 (같은 키, 활용신청 필요) |
 | wikivoyage | 무료 | 하루 2,000 (스스로 정함) | AI 추천 정확도 높이기의 해외 확인 출처 — 첫 후보 가게 좌표 10km 안 문서 2개의 볼거리·먹거리 목록 (docs/14 §6.1, 하루 보관) |
 | wikipedia | 무료 | 하루 5,000 | 해외 일정 장소 1km 안 명소(geosearch, 한국어 3개 미만이면 영어, 설정 "근처 추천", 7일 보관). 위키백과 요약(`/api/info/summary`, 서버 `wikiSummary`)은 새 여행 만들기의 도시 소개 `trips/CityWiki`가 쓴다 (홈 여행지 소개는 2026-12-15 뺐다) |
 | agoda_lookup | 무료 | 하루 100 (스스로 정함) | 숙소 최저가: 아고다 숙소 자동 찾기 (docs/28 §4.2). 공개 API가 아니라 사이트 부담·차단 위험을 줄이려는 한도 |

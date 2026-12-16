@@ -25,8 +25,8 @@ import { basicExtract, namesOf, norm, widenSources, WORD } from '../services/bas
 import { extractPlaces, llmProviders, type LlmEngine } from '../services/llm';
 import { naverSearchKeys, searchBlog, searchCafe, type BlogPost } from '../services/naverBlog';
 import { ALSO_BONUS, keepNamed, mentionedIn, tagPosts } from '../services/recommendQuality';
-import { tourAround, wikivoyageAround } from '../services/recommendSources';
-import { searchGoogle, searchKakao } from '../services/places';
+import { restaurantClosed, tourAround, wikivoyageAround } from '../services/recommendSources';
+import { googleRating, searchGoogle, searchKakao } from '../services/places';
 import { apiAllowed } from '../services/apiUsage';
 import { statsRepo } from '../repositories/statsRepo';
 
@@ -104,6 +104,14 @@ const KEYWORDS_MAX = 2;
 const KEYWORD_PLACES = 3;
 /** 정확도순으로 받을 글 수 (검색어마다). 최신순에 묻히는 소개 글을 함께 본다 */
 const SIM_POSTS = 100;
+/** 정확도 높이기: 폐업·평점 확인은 앞쪽 후보만 (보여 줄 5곳 + 여유) */
+const CHECK_MAX = 8;
+/** 평점 보정: 리뷰가 적으면 4.0쪽으로 (리뷰 10개만큼의 무게) */
+const PRIOR_RATING = 4.0;
+const PRIOR_REVIEWS = 10;
+/** 리뷰가 이만큼 있는데 평점이 이보다 낮으면 뺀다 */
+const LOW_RATING = 3.5;
+const LOW_RATING_MIN_REVIEWS = 20;
 /** Wikivoyage 목록 좌표와 이 거리 안이면 같은 곳으로 본다 */
 const WIKI_MATCH_KM = 0.15;
 
@@ -589,13 +597,70 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
           score: Math.round(r.score * (1 + ALSO_BONUS * also.length) * 100) / 100,
         };
       });
-      // 블로그 근거가 있는 곳 먼저 (점수순), 지도로만 찾은 곳은 확인된 출처가 많은 순
-      return out
-        .map((r, i) => ({ r, i }))
+      const firstOrder = (a: Rec, b: Rec) =>
+        Number(b.mentions > 0) - Number(a.mentions > 0) || b.score - a.score;
+      const top = [...out].sort(firstOrder).slice(0, CHECK_MAX);
+
+      // 국내: 행정안전부 인허가에서 폐업·말소면 뺀다 (식당·카페만, 모르면 그대로)
+      const closed = new Set<Rec>();
+      const mois = config.DATA_GO_KR_KEY;
+      if (domestic && mois && c !== 'play' && apiAllowed('mois_restaurants')) {
+        const flags = await Promise.all(
+          top.map((r) =>
+            r.place?.address
+              ? restaurantClosed(
+                  r.place.name,
+                  r.place.address,
+                  mois,
+                  c === 'cafe' ? 'cafe' : 'general',
+                  sameName,
+                ).catch(() => false)
+              : false,
+          ),
+        );
+        top.forEach((r, i) => flags[i] && closed.add(r));
+      }
+
+      // 해외: Google 평점·리뷰 수 (순위에만 쓰고 응답·저장에는 넣지 않는다, Google 약관)
+      // 리뷰가 적으면 평균 쪽으로 당겨 본다 (리뷰 3개짜리 5.0이 리뷰 2,000개짜리 4.6을 이기지 않게)
+      const quality = new Map<Rec, number>();
+      const gkey = config.GOOGLE_PLACES_KEY;
+      if (!domestic && gkey) {
+        const rated = top.filter((r) => r.place?.source === 'google');
+        const got = await Promise.all(
+          rated.map((r) =>
+            apiAllowed('google_places_rating')
+              ? googleRating(r.place!.id, gkey).catch(() => null)
+              : Promise.resolve(null),
+          ),
+        );
+        rated.forEach((r, i) => {
+          const g = got[i];
+          if (!g) return;
+          if (g.count >= LOW_RATING_MIN_REVIEWS && g.rating < LOW_RATING) closed.add(r);
+          else
+            quality.set(
+              r,
+              (g.rating * g.count + PRIOR_RATING * PRIOR_REVIEWS) / (g.count + PRIOR_REVIEWS),
+            );
+        });
+      }
+      const withQuality = out
+        .filter((r) => !closed.has(r))
+        .map((r) => {
+          const q = quality.get(r);
+          return q === undefined
+            ? { r, q: PRIOR_RATING }
+            : { r: { ...r, score: Math.round(r.score * (q / PRIOR_RATING) * 100) / 100 }, q };
+        });
+      // 블로그 근거가 있는 곳 먼저 (점수순), 지도로만 찾은 곳은 평점·확인된 출처가 많은 순
+      return withQuality
+        .map((x, i) => ({ ...x, i }))
         .sort(
           (a, b) =>
             Number(b.r.mentions > 0) - Number(a.r.mentions > 0) ||
             b.r.score - a.r.score ||
+            b.q - a.q ||
             (b.r.also?.length ?? 0) - (a.r.also?.length ?? 0) ||
             a.i - b.i,
         )

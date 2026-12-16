@@ -362,3 +362,25 @@ export async function geoapifyLocalName(
   const r = ((await res.json()) as { results?: GeoapifyResult[] }).results?.[0];
   return { name: r?.name, address: r?.formatted };
 }
+
+/**
+ * 평점·리뷰 수만 (AI 추천 정확도 높이기, 2026-12-17). Place Details Enterprise — 장소 상세와 같은 SKU라 함께 센다.
+ * 순위를 정하는 데만 쓰고 응답·저장에는 넣지 않는다 (Google 약관, docs/10 §2.1)
+ */
+export async function googleRating(
+  placeId: string,
+  key: string,
+): Promise<{ rating: number; count: number } | null> {
+  guardApi('google_places_rating');
+  trackApi('google_places_rating');
+  const res = await fetch(
+    `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
+    {
+      headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'rating,userRatingCount' },
+      signal: timeout(),
+    },
+  );
+  if (!res.ok) throw new Error(`google ${res.status}`);
+  const d = (await res.json()) as { rating?: number; userRatingCount?: number };
+  return typeof d.rating === 'number' ? { rating: d.rating, count: d.userRatingCount ?? 0 } : null;
+}

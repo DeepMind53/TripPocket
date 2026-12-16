@@ -3,6 +3,7 @@ import { buildApp, PROXY_HEADER } from '../src/app';
 import { createSession } from '../src/auth/session';
 import { loadConfig } from '../src/config';
 import { openDb, type Db } from '../src/db/database';
+import { resetDataGoKrMemo } from '../src/services/dataGoKr';
 import { resetLlmCooldown } from '../src/services/llm';
 import {
   bloggerOf,
@@ -136,6 +137,9 @@ let sid: string;
 let urls: string[];
 let aiPlaces: unknown[];
 let aiLikeIds: string[];
+/** Google 평점 (place id → 평점·리뷰 수) · 인허가 응답 행 */
+let ratings: Record<string, { rating: number; userRatingCount: number }>;
+let moisRows: Record<string, string>[];
 
 const blogItems = [
   // 같은 블로거(a) 글 둘 → 한 번
@@ -172,12 +176,15 @@ const blogItems = [
 
 beforeEach(async () => {
   resetLlmCooldown();
+  resetDataGoKrMemo();
   db = openDb(':memory:');
   app = await buildApp(config, db);
   db.prepare("INSERT INTO users (id, nickname, created_at) VALUES ('u1', 'n', 'x')").run();
   sid = createSession(db, 'u1', 't');
   urls = [];
   aiLikeIds = [];
+  ratings = {};
+  moisRows = [];
   aiPlaces = [
     {
       name: '어니언 성수',
@@ -224,6 +231,14 @@ beforeEach(async () => {
           body: { items: { item: [{ title: '어니언 성수', mapx: '127.05', mapy: '37.54' }] } },
         },
       });
+    if (url.includes('apis.data.go.kr/1741000/'))
+      return Response.json({
+        response: { header: { resultCode: '00' }, body: { items: { item: moisRows } } },
+      });
+    if (url.includes('places.googleapis.com/v1/places/')) {
+      const id = url.split('/v1/places/')[1]!;
+      return Response.json(ratings[id] ?? {});
+    }
     if (url.includes('places.googleapis.com'))
       return Response.json({
         places: [
@@ -340,5 +355,83 @@ describe('정확도 높이기 라우트', () => {
     );
     // Wikivoyage는 가게 좌표로 찾는다 (기준 위치 아님)
     expect(urls.find((u) => u.includes('geosearch'))).toContain('gscoord=35.69%7C139.7');
+  });
+
+  it('국내: 행정안전부 인허가에서 폐업이면 뺀다 (같은 건물 다른 가게는 보지 않음)', async () => {
+    moisRows = [
+      {
+        BPLC_NM: '어니언 성수',
+        ROAD_NM_ADDR: '서울특별시 성동구 아차산로9길 8',
+        SALS_STTS_CD: '03',
+        SALS_STTS_NM: '폐업',
+      },
+      {
+        BPLC_NM: '옆집 국밥',
+        ROAD_NM_ADDR: '서울특별시 성동구 아차산로9길 8',
+        SALS_STTS_CD: '01',
+        SALS_STTS_NM: '영업/정상',
+      },
+    ];
+    const res = await recommend({
+      anchor: { type: 'place', name: '성수역', lat: 37.5446, lng: 127.0561 },
+      categories: ['cafe'],
+      domestic: true,
+      quality: true,
+    });
+    expect(res.json().categories.cafe.places.map((p: { name: string }) => p.name)).not.toContain(
+      '어니언 성수',
+    );
+    // 카페는 휴게음식점, 도로명주소로 찾는다
+    const q = urls.find((u) => u.includes('/1741000/'))!;
+    expect(q).toContain('/1741000/rest_cafes?');
+    expect(new URL(q).searchParams.get('cond[ROAD_NM_ADDR::LIKE]')).toBe('아차산로9길 8');
+  });
+
+  it('국내: 영업 중인 행이 있으면 그대로', async () => {
+    moisRows = [{ BPLC_NM: '어니언', SALS_STTS_CD: '01', SALS_STTS_NM: '영업/정상' }];
+    const res = await recommend({
+      anchor: { type: 'place', name: '성수역', lat: 37.5446, lng: 127.0561 },
+      categories: ['cafe'],
+      domestic: true,
+      quality: true,
+    });
+    expect(res.json().categories.cafe.places[0].name).toBe('어니언 성수');
+  });
+
+  it('해외: 평점은 순위에만, 리뷰 많은데 3.5 미만이면 빼고, 응답에는 평점을 넣지 않는다', async () => {
+    aiPlaces = [];
+    ratings = { g1: { rating: 3.1, userRatingCount: 500 } };
+    const low = await recommend({
+      anchor: { type: 'place', name: '신주쿠역', lat: 35.6896, lng: 139.7006 },
+      categories: ['food'],
+      quality: true,
+    });
+    expect(low.json().categories.food.places.map((p: { name: string }) => p.name)).not.toContain(
+      '이치란 신주쿠',
+    );
+    expect(urls.find((u) => u.includes('/v1/places/g1'))).toBeDefined();
+    // 평점이 좋으면 남고, 응답에 평점 칸이 없다
+    ratings = { g1: { rating: 4.6, userRatingCount: 2000 } };
+    const good = await recommend({
+      anchor: { type: 'place', name: '신주쿠역', lat: 35.6896, lng: 139.7006 },
+      categories: ['cafe'],
+      quality: true,
+    });
+    const text = good.body;
+    expect(text).toContain('이치란 신주쿠');
+    expect(text).not.toMatch(/"rating"|userRatingCount|"q":/);
+  });
+});
+
+describe('평점 조회 사용량', () => {
+  it('장소 상세와 같은 Google SKU로 함께 세고, 합쳐서 95%가 되면 멈춘다', async () => {
+    const { initApiUsage, trackApi, apiAllowed } = await import('../src/services/apiUsage');
+    initApiUsage(openDb(':memory:'));
+    trackApi('google_places_details', 940);
+    expect(apiAllowed('google_places_rating')).toBe(true);
+    trackApi('google_places_rating', 10);
+    // 상세 940 + 평점 10 = 950 (월 1,000회의 95%)
+    expect(apiAllowed('google_places_rating')).toBe(false);
+    expect(apiAllowed('google_places_details')).toBe(false);
   });
 });

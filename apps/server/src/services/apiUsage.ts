@@ -56,6 +56,8 @@ export type ApiId =
   | 'frankfurter'
   | 'wikipedia'
   | 'wikivoyage'
+  | 'google_places_rating'
+  | 'mois_restaurants'
   | 'agoda_lookup'
   | 'serpapi_hotels'
   | 'oauth_kakao'
@@ -114,6 +116,15 @@ export const APIS: readonly ApiDef[] = [
   // 검색 = Text Search Pro(이름·주소·좌표·지도 링크), 상세 = Place Details Enterprise(평점·영업시간), 지도 = Dynamic Maps(Essentials)
   { id: 'google_places_search', group: 'paid', freeMonthly: 5000, tz: 'America/Los_Angeles' },
   { id: 'google_places_details', group: 'paid', freeMonthly: 1000, tz: 'America/Los_Angeles' },
+  // AI 추천 정확도 높이기의 평점·리뷰 수 (rating·userRatingCount = Place Details Enterprise, 가격표 2026-12-17 확인:
+  // SKU마다 월 1,000회 무료, 넘으면 1,000회당 $20). 장소 상세와 같은 SKU라 묶어서 센다 → 둘을 합쳐 95%에서 자동 중지
+  {
+    id: 'google_places_rating',
+    group: 'paid',
+    freeMonthly: 1000,
+    tz: 'America/Los_Angeles',
+    pool: 'google_places_details',
+  },
   // 택시용 현지어 이름 (Place Details Pro, 무료 월 5,000회) — docs/20 G4
   { id: 'google_places_local', group: 'paid', freeMonthly: 5000, tz: 'America/Los_Angeles' },
   // 백업 (docs/23, 사용자 결정 2026-10-26): 검색(Text Search)이 이번 달 무료량을 다 쓰면 자동완성 + 상세 Essentials.
@@ -218,6 +229,9 @@ export const APIS: readonly ApiDef[] = [
   { id: 'wikipedia', group: 'free', freeDaily: 5000, tz: 'UTC' },
   // Wikivoyage(키 없음, 위키백과와 같은 예의 규칙) — AI 추천 정확도 높이기의 해외 확인 출처 (2026-12-17). 문서는 하루 보관
   { id: 'wikivoyage', group: 'free', freeDaily: 2000, tz: 'UTC' },
+  // 행정안전부 식품 인허가 (일반음식점·휴게음식점, 공공데이터포털 같은 키·서비스마다 활용신청) — 국내 폐업 확인 (2026-12-17).
+  // 개발 계정 하루 한도가 문서에 없어 보수적으로 1,000
+  { id: 'mois_restaurants', group: 'free', freeDaily: 1000, tz: 'Asia/Seoul' },
   // 아고다 숙소 자동 찾기 (docs/28 §4.2, ADR-0010): 공개 API가 아니라 스스로 정한 하루 100회 — 사이트 부담·차단 위험을 줄인다
   { id: 'agoda_lookup', group: 'free', freeDaily: 100, tz: 'Asia/Seoul' },
   // SerpApi 무료 플랜 (serpapi.com 계정 확인 2026-11-09): 월 250회, 시간당 250회, 결제 수단 없음 → 넘으면 거절될 뿐.

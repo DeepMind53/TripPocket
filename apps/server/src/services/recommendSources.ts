@@ -140,3 +140,55 @@ export async function wikivoyageAround(
   const types = WV_TYPES[category];
   return lists.flat().filter((l) => types.includes(l.type));
 }
+
+/** "서울 성동구 아차산로9길 8" → "아차산로9길 8" (인허가 자료의 도로명주소와 맞출 부분) */
+export function roadPart(address: string): string | null {
+  const m = /([가-힣0-9]+(?:로|길))\s*(\d+(?:-\d+)?)/.exec(address);
+  return m ? `${m[1]} ${m[2]}` : null;
+}
+
+/** 응답 항목에서 이름이 바뀔 수 있는 칸 찾기 (문서에 출력 항목이 없어 접미사로 찾는다) */
+const field = (row: Record<string, unknown>, re: RegExp) => {
+  const k = Object.keys(row).find((x) => re.test(x));
+  return k ? str(row[k]) : '';
+};
+
+/** 영업상태: 01 영업/정상 · 02 휴업 · 03 폐업 · 04 취소·말소 (지방행정 인허가 공통 코드) */
+export function isClosedRow(row: Record<string, unknown>): boolean {
+  const code = field(row, /^(?!DTL_).*SALS_STTS_CD$/i);
+  const name = field(row, /^(?!DTL_).*SALS_STTS_NM$/i);
+  return code === '03' || code === '04' || /폐업|취소|말소/.test(name);
+}
+
+/**
+ * 행정안전부 식품 인허가로 국내 가게가 문을 닫았는지 (2026-12-17 사용자 요청, docs/14 §6.1).
+ * 도로명주소로 그 건물의 업소를 받아 이름이 맞는 것만 본다. 맞는 업소가 있고 모두 폐업·말소면 true,
+ * 영업 중인 것이 하나라도 있거나 못 찾으면 false (모르면 빼지 않는다). 같은 가게는 하루 보관
+ */
+export function restaurantClosed(
+  name: string,
+  address: string,
+  key: string,
+  kind: 'general' | 'cafe',
+  same: (a: string, b: string) => boolean,
+): Promise<boolean> {
+  const road = roadPart(address);
+  if (!road) return Promise.resolve(false);
+  const path = kind === 'cafe' ? 'rest_cafes' : 'general_restaurants';
+  return memo(`mois:${path}:${road}:${name}`, 1440, async () => {
+    const q = new URLSearchParams({
+      serviceKey: key,
+      pageNo: '1',
+      numOfRows: '100',
+      returnType: 'json',
+      'cond[ROAD_NM_ADDR::LIKE]': road,
+    });
+    const rows = okItems(
+      await getDataGoKr('mois_restaurants', `${DATA_GO_KR}/1741000/${path}?${q}`),
+    ).filter((r) => {
+      const n = field(r, /BPLC_NM$/i);
+      return !!n && same(n, name);
+    });
+    return rows.length > 0 && rows.every(isClosedRow);
+  });
+}
