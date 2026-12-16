@@ -1,6 +1,7 @@
 import type { ChecklistItem } from '@trippocket/shared';
 import { Check, Trash2, Users } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
+import { isSubmitEnter } from '../../shared/lib/keys';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
@@ -101,7 +102,7 @@ function CustomLine({ item }: { item: ChecklistItem }) {
           onChange={(e) => setEditing(e.target.value)}
           onBlur={save}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') save();
+            if (isSubmitEnter(e)) save();
             if (e.key === 'Escape') cancel();
           }}
           className="h-10 min-w-0 flex-1 rounded-btn border border-line bg-surface px-2 text-body-2"

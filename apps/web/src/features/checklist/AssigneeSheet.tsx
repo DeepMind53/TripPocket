@@ -1,5 +1,6 @@
 import type { ChecklistItem } from '@trippocket/shared';
 import { useEffect, useState } from 'react';
+import { isSubmitEnter } from '../../shared/lib/keys';
 import { shareApi } from '../../data/api/share';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { useTranslation } from '../../i18n';
@@ -74,7 +75,7 @@ export function AssigneeSheet({
             maxLength={20}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addName()}
+            onKeyDown={(e) => isSubmitEnter(e) && addName()}
             className="h-11 min-w-0 flex-1 rounded-btn border border-line bg-bg-subtle px-3 text-body-1 outline-none focus:border-primary"
           />
           <Button variant="secondary" onClick={addName} disabled={!draft.trim()}>

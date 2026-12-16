@@ -50,7 +50,8 @@ export function VisitLogPage() {
   const [params, setParams] = useSearchParams();
   const view: View = isView(params.get('view')) ? (params.get('view') as View) : 'trip';
   const filter: Filter = isFilter(params.get('f')) ? (params.get('f') as Filter) : 'all';
-  const q = params.get('q') ?? '';
+  // 검색 칸 값은 화면 안에 — 주소를 거쳐 돌아오면 한글 조합이 끊긴다 (2026-12-16). 주소는 뒤로 오기용
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   const setParam = (key: string, value: string | null) =>
     setParams(
       (cur) => {
@@ -121,7 +122,10 @@ export function VisitLogPage() {
             aria-label={t('visit.searchLabel')}
             placeholder={t('visit.searchPlaceholder')}
             value={q}
-            onChange={(e) => setParam('q', e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setParam('q', e.target.value);
+            }}
             className="h-full min-w-0 flex-1 bg-transparent text-body-1 outline-none"
           />
         </label>

@@ -1,4 +1,5 @@
 import { addDays, flagEmoji, todayIn } from '@trippocket/shared';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useFestivals } from '../../data/api/festivals';
 import type { City } from '../../data/cities';
@@ -24,7 +25,8 @@ export function CityEventsPage() {
   const { t } = useTranslation();
   const data = useCityEvents(true);
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
+  // 칸의 값은 화면 안에 — 주소를 거쳐 돌아오면 한글 조합이 끊겨 자모로 풀린다 (2026-12-16 사용자 제보). 주소는 뒤로 오기용으로만 적는다
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   if (!data) {
     return (
       <>
@@ -61,9 +63,10 @@ export function CityEventsPage() {
         <input
           type="search"
           value={q}
-          onChange={(e) =>
-            setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })
-          }
+          onChange={(e) => {
+            setQ(e.target.value);
+            setParams(e.target.value ? { q: e.target.value } : {}, { replace: true });
+          }}
           placeholder={t('cityEvents.search')}
           aria-label={t('cityEvents.search')}
           className="h-12 rounded-btn border border-line bg-bg-subtle px-3 text-body-1 outline-none focus:border-primary"
