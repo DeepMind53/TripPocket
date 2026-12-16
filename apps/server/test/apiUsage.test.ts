@@ -3,7 +3,7 @@ import { buildApp, PROXY_HEADER } from '../src/app';
 import { createSession } from '../src/auth/session';
 import { loadConfig } from '../src/config';
 import { openDb, type Db } from '../src/db/database';
-import { dailyQuota, MAP_LOADS_PER_IP_DAY } from '../src/routes/usage';
+import { dailyQuota, MAP_LOADS_PER_USER_DAY } from '../src/routes/usage';
 import { apiAllowed, APIS, guardApi, trackApi } from '../src/services/apiUsage';
 
 const SECRET = 's'.repeat(40);
@@ -163,9 +163,18 @@ describe('dailyQuota (지도 로드 부풀리기 방지)', () => {
     expect(q.hit('a')).toBe(true);
   });
 
+  it('한국 자정에 다시 센다 (UTC 자정 아님)', () => {
+    let now = new Date('2026-10-24T14:59:00Z'); // 한국 23:59
+    const q = dailyQuota(1, () => now);
+    expect(q.hit('a')).toBe(true);
+    expect(q.left('a')).toBe(false);
+    now = new Date('2026-10-24T15:00:00Z'); // 한국 0:00
+    expect(q.left('a')).toBe(true);
+  });
+
   it('유료 지도는 한 사람 하루 100번을 넘어도 늘 센다 — 대신 그 사람에게는 막는다 (2026-11-12)', async () => {
     // 분당 30번 요청 제한은 주소마다라, 시험에서는 요청마다 다른 주소로
-    for (let i = 0; i < MAP_LOADS_PER_IP_DAY + 2; i++)
+    for (let i = 0; i < MAP_LOADS_PER_USER_DAY + 2; i++)
       await app.inject({
         method: 'POST',
         url: '/api/usage/map-load',
@@ -173,7 +182,7 @@ describe('dailyQuota (지도 로드 부풀리기 방지)', () => {
         headers: { [PROXY_HEADER]: SECRET, origin: ORIGIN, cookie: `__Host-sid=${member}` },
         payload: { api: 'google_maps_js' },
       });
-    expect(api(await report(), 'google_maps_js').used).toBe(MAP_LOADS_PER_IP_DAY + 2);
+    expect(api(await report(), 'google_maps_js').used).toBe(MAP_LOADS_PER_USER_DAY + 2);
     const flags = (await req('GET', '/api/usage/flags', member)).json() as {
       apis: Record<string, boolean>;
     };

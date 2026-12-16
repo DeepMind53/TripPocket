@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
+import { seoulToday } from '../repositories/userDailyRepo';
 import { APIS, apiAllowed, isBrowserApi, trackApi, type ApiId } from '../services/apiUsage';
 
 /**
@@ -8,14 +9,14 @@ import { APIS, apiAllowed, isBrowserApi, trackApi, type ApiId } from '../service
  * 넘으면 그 사람에게는 유료 지도를 막아 무료 지도(OpenFreeMap)로 — 한 사람이 부풀려 모두의 지도를 멈추게 하지 못하게.
  * 2026-11-12: 예전에는 넘은 뒤 "기록만" 멈춰 지도는 열리는데 사용량이 덜 세졌다 → 이제 늘 기록하고, 대신 막는다
  */
-export const MAP_LOADS_PER_IP_DAY = 100;
+export const MAP_LOADS_PER_USER_DAY = 100;
 
-/** 키마다 오늘 센 수 (날짜가 바뀌면 비운다, 메모리에만 — 저장·로그 안 함) */
+/** 키마다 오늘(한국 날짜) 센 수 — 다른 하루 한도처럼 한국 자정에 비운다 (2026-12-16 점검 D10). 메모리에만, 저장·로그 안 함 */
 export function dailyQuota(limit: number, now = () => new Date()) {
   let day = '';
   const used = new Map<string, number>();
   const roll = () => {
-    const today = now().toISOString().slice(0, 10);
+    const today = seoulToday(now());
     if (today !== day) {
       day = today;
       used.clear();
@@ -48,7 +49,7 @@ const PAID_BROWSER = new Set(APIS.filter((a) => a.browser && a.group === 'paid')
  * 사람·API마다 하루 제한 (부풀려서 자동 중지시키는 것 방지)
  */
 export function usageRoutes(app: FastifyInstance, db: Db): void {
-  const quota = dailyQuota(MAP_LOADS_PER_IP_DAY);
+  const quota = dailyQuota(MAP_LOADS_PER_USER_DAY);
   const auth = requireUser(db);
 
   // 지금 불러도 되나 (관리자가 멈췄거나 자동 상한이면 false, 유료 지도는 이 사람의 오늘 한도도)
