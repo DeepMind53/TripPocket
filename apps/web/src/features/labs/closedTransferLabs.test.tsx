@@ -4,7 +4,6 @@ import { resetLocalDb } from '../../data/dev';
 import { resetClosedDayBudget } from '../../data/closedDayHours';
 import { ClosedDayNote } from '../itinerary/ClosedDayNote';
 import { closedKey, useClosedDays, useClosedDayStore } from '../itinerary/useClosedDays';
-import { ClosedDayCheckSample } from './samples/ClosedDayCheckSample';
 
 /** 쉬는 날 확인 (2026-12-15 실험실 → 정식, 늘 켜짐) */
 let urls: string[] = [];
@@ -70,11 +69,4 @@ it('쉬는 날 확인: 상세 한 줄', () => {
   useClosedDayStore.setState({ [closedKey('m', '2026-12-21')]: 'weekday' });
   render(<ClosedDayNote item={museum} />);
   expect(screen.getByText('월요일엔 쉬는 곳일 수 있어요')).toBeInTheDocument();
-});
-
-it('샘플: 미술관 줄 표시 (네트워크 없음)', () => {
-  render(<ClosedDayCheckSample />);
-  expect(screen.getByText('쉬는 날일 수도')).toBeInTheDocument();
-  expect(screen.getByText('월요일엔 쉬는 곳일 수 있어요')).toBeInTheDocument();
-  expect(urls).toEqual([]);
 });

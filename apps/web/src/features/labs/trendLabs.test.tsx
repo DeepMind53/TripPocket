@@ -5,7 +5,6 @@ import { FxTrend } from '../fx/FxTrend';
 import { fxTone } from '../../domain/labTrend';
 import { CrowdNote } from '../itinerary/CrowdNote';
 import { resetKrCrowdMemo, useKrCrowdDays } from '../itinerary/useKrCrowd';
-import { FxTrendSample, QuietDaySample } from './samples/TrendSamples';
 
 /** 실험실 2차: 환율 2주 흐름·더 한산한 날 (2026-12-14) */
 let urls: string[] = [];
@@ -79,12 +78,9 @@ it('더 한산한 날: 여행 기간 안 이날 말고 15 이상 낮은 날, 기
   expect(plain.result.current.quiet.size).toBe(0);
 });
 
-it('더 한산한 날 한 줄과 샘플', () => {
+it('더 한산한 날 한 줄', () => {
   render(<CrowdNote rate={80} quiet={{ date: '2026-12-18', rate: 40 }} />);
   expect(screen.getByText('12월 18일이 더 한산해요 (40%)')).toBeInTheDocument();
-  render(<QuietDaySample />);
-  render(<FxTrendSample />);
-  expect(screen.getByText(/100엔 어제보다/)).toBeInTheDocument();
 });
 
 it('환율 글자색: 내리면 빨강·오르면 파랑, 1%마다 10%씩 진하게, 10%부터 가장 진함', () => {

@@ -5,7 +5,6 @@ import { resetLocalDb } from '../../data/dev';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { EmojiPicker } from './EmojiPicker';
 import { TripCard } from './TripList';
-import { TripCoverSample } from './TripCoverSample';
 
 /** 실험실 tripCover (2026-12-15): 이모지 + 컨셉 배지 최대 4개 */
 beforeEach(async () => {
@@ -75,12 +74,4 @@ it('여행 꾸미기: 컨셉 줄, 고르면 표시와 색이 함께 바뀐다', 
   await user.click(within(group).getByRole('button', { name: /미식/ }));
   expect(onMark).toHaveBeenLastCalledWith('c:rcn');
   expect(onColor).toHaveBeenCalledTimes(1);
-});
-
-it('[샘플]: 여러 조합 9개', () => {
-  render(<TripCoverSample />);
-  expect(screen.getAllByRole('listitem')).toHaveLength(9);
-  expect(screen.getByText(/컨셉 4개/)).toBeInTheDocument();
-  // 차오른 고리: 날짜 미정(뉴욕)·아직 0(오사카) 빼고 7개
-  expect(document.querySelectorAll('path[pathLength="100"]').length).toBe(7);
 });

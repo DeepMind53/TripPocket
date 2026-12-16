@@ -4,8 +4,6 @@ import { resetLocalDb } from '../../data/dev';
 import { resetUsageFlags } from '../../data/api/usage';
 import { FxYearRangeLine } from '../fx/FxYearRange';
 import { ClimateOddsLine } from '../weather/ClimateOddsLine';
-import { ClimateOddsSample } from './samples/ClimateOddsSample';
-import { FxYearRangeSample } from './samples/FxYearRangeSample';
 
 /** 먼 날 비 확률·1년 중 지금 환율 (2026-12-15 실험실 → 정식, 늘 켜짐) */
 let urls: string[] = [];
@@ -100,16 +98,4 @@ it('1년 중 지금 환율: 100엔 기준 자리 · 유럽중앙은행에 없는
   rerender(<FxYearRangeLine currency="VND" />);
   await new Promise((r) => setTimeout(r, 30));
   expect(container).toBeEmptyDOMElement();
-});
-
-it('샘플: 네트워크 없이 예시를 그린다', () => {
-  render(
-    <>
-      <ClimateOddsSample />
-      <FxYearRangeSample />
-    </>,
-  );
-  expect(screen.getByText('비 온 날 30% · 낮 24° 밤 17°')).toBeInTheDocument();
-  expect(screen.getByText('지난 1년 중 낮은 편 · 하위 20%')).toBeInTheDocument();
-  expect(urls).toEqual([]);
 });
