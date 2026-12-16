@@ -25,6 +25,8 @@ test('편집 모드: 끌어서 같은 날 순서 바꾸기, 다른 날로 옮기
 
   // 완료 후 새로고침해도 유지
   await page.getByRole('button', { name: '완료' }).click();
+  // 편집 모드는 주소에 남는다 — 닫힌 걸 보고 새로고침해야 편집 모드로 되돌아가지 않는다 (느린 실행에서 실패)
+  await expect(page.getByRole('button', { name: '편집' })).toBeVisible();
   await page.reload();
   await expect(
     page
