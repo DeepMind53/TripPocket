@@ -7,6 +7,8 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
+  // 2026-12-17 AI 추천 정확도 높이기 (사용자 요청, 기본 켜짐 — 결과가 이상하면 끈다. docs/14 §6.1)
+  'aiQuality',
   // 2026-12-15 정식(사용자 요청 "2,3,4,5,7,8,9,10 기본 적용", 늘 켜짐): 환율 목표 알림·여행 카드 표지·환율 2주 흐름·
   // 더 한산한 날·온라인 체크인 열림·빠른 시각·초성 검색·도시 소개. 보류: 준비물 담당·컨셉 준비물
   // 2026-12-14 (사용자 요청 "아이디어 10개 모두 실험실에", 계산 domain/labWorld.ts · 서버 routes/labInfo.ts)
@@ -61,6 +63,9 @@ export const LABS = [
 ] as const;
 export type LabId = (typeof LABS)[number];
 
+/** 처음부터 켜진 실험 (사용자가 끄면 false로 저장) */
+export const LABS_ON_BY_DEFAULT: readonly LabId[] = ['aiQuality'];
+
 const KEY = 'tp-labs';
 /** 한 번 모두 끄기 (사용자 요청 2026-11-03: 샘플 테스트가 전부 켠 것을 모든 기기에서 되돌림) — 값을 바꾸면 다시 한 번 */
 const RESET_KEY = 'tp-labs-reset';
@@ -74,7 +79,12 @@ function load(): Partial<Record<LabId, boolean>> {
       return {};
     }
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
-    return Object.fromEntries(LABS.filter((id) => v[id] === true).map((id) => [id, true]));
+    // 기본으로 켜진 실험은 끈 값(false)도 기억한다
+    return Object.fromEntries(
+      LABS.filter(
+        (id) => v[id] === true || (v[id] === false && LABS_ON_BY_DEFAULT.includes(id)),
+      ).map((id) => [id, v[id] as boolean]),
+    );
   } catch {
     return {};
   }
@@ -82,7 +92,8 @@ function load(): Partial<Record<LabId, boolean>> {
 
 export const useLabs = create<Partial<Record<LabId, boolean>>>(load);
 
-export const useLab = (id: LabId): boolean => useLabs((s) => s[id] === true);
+export const useLab = (id: LabId): boolean =>
+  useLabs((s) => s[id] ?? LABS_ON_BY_DEFAULT.includes(id));
 
 export function setLab(id: LabId, on: boolean, opts: { silent?: boolean } = {}): void {
   useLabs.setState({ [id]: on });

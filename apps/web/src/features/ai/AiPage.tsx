@@ -18,6 +18,7 @@ import { useSearchParams } from 'react-router';
 import { api } from '../../data/api/client';
 import { useAuth } from '../../data/authStore';
 import { useSettings } from '../../data/settingsStore';
+import { useLab } from '../../data/labsStore';
 import { countUse } from '../../shared/lib/usageCount';
 import { useTrip, useTripBookings } from '../../data/hooks';
 import { itemRepo } from '../../data/repositories/itemRepo';
@@ -85,6 +86,7 @@ export function AiPage() {
   const [keywordOpen, setKeywordOpen] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [busy, setBusy] = useState(false);
+  const quality = useLab('aiQuality');
   // 한도로 막히면 직접 볼 곳 (네이버 블로그·지도)
   const [limitLinks, setLimitLinks] = useState<FallbackLink[]>([]);
   const [result, setResult] = useState<Result | null>(null);
@@ -146,6 +148,8 @@ export function AiPage() {
         body: JSON.stringify({
           ...where,
           categories: cats,
+          // 실험실 "추천 정확도 높이기" (기본 켜짐)
+          ...(quality ? { quality: true } : {}),
           ...(keywordOpen && keyword.trim() ? { keyword: keyword.trim() } : {}),
         }),
       });
@@ -340,6 +344,7 @@ export function AiPage() {
                           rank={i + 1}
                           tripId={tripId}
                           domestic={domestic}
+                          byBlogger={!!r.byBlogger}
                         />
                       ))}
                     </ol>
@@ -362,11 +367,14 @@ function RecCard({
   rank,
   tripId,
   domestic,
+  byBlogger,
 }: {
   rec: Rec;
   rank: number;
   tripId: string;
   domestic: boolean;
+  /** 정확도 높이기: 언급 수가 블로거 수, 출처 안내도 넓게 */
+  byBlogger: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -396,13 +404,14 @@ function RecCard({
           </span>
           <span className="text-caption text-fg-sub">
             {rec.mentions > 0
-              ? t('ai.mentions', {
+              ? t(byBlogger ? 'ai.mentionsBloggers' : 'ai.mentions', {
                   n: rec.mentions,
                   date: `${rec.lastMentioned.slice(4, 6)}.${rec.lastMentioned.slice(6, 8)}`,
                 })
               : t(rec.origin === 'map' ? 'ai.fromMap' : 'ai.fromGoogle')}
             {rec.origin === 'both' && ` · ${t('ai.alsoGoogle')}`}
             {!place && ` · ${t('ai.unverified')}`}
+            {rec.also?.map((a) => ` · ${t(`ai.also.${a}`)}`)}
           </span>
           {rec.summary && <span className="text-body-2 text-fg-sub">{rec.summary}</span>}
         </div>
@@ -501,7 +510,9 @@ function RecCard({
               </a>
             </li>
           ))}
-          <li className="text-micro text-fg-muted">{t('ai.sourceNote')}</li>
+          <li className="text-micro whitespace-pre-line text-fg-muted">
+            {t(byBlogger ? 'ai.sourceNoteQuality' : 'ai.sourceNote')}
+          </li>
         </ul>
       )}
     </li>

@@ -8,6 +8,7 @@ import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
+import { setLab } from '../../data/labsStore';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -74,6 +75,7 @@ it('AI 추천: 직접 입력 → 근거(언급 수·원문 링크·기간)와 �
     anchor: { type: 'text', name: '신주쿠역' },
     categories: ['food'],
     domestic: false,
+    quality: true, // 실험실 "추천 정확도 높이기"는 기본 켜짐
   });
 
   const results = await screen.findByRole('region', { name: '추천 결과' });
@@ -171,6 +173,7 @@ it('지역 입력 드롭다운에서 고르면 그 장소 위치로, 키워드�
     domestic: false,
     categories: [],
     keyword: '라멘',
+    quality: true,
   });
   const results = await screen.findByRole('region', { name: '추천 결과' });
   expect(within(results).getByText('"라멘" 추천')).toBeInTheDocument();
@@ -228,4 +231,67 @@ it('AI 추천: 숙소가 여러 곳이면 하나를 골라 그 숙소 기준으�
     name: '아사쿠사 료칸',
     area: '도쿄',
   });
+});
+
+it('정확도 높이기: 블로거 수·다른 출처 표시, 실험실에서 끄면 보내지 않는다 (2026-12-17)', async () => {
+  await resetLocalDb();
+  useAuth.setState({
+    status: 'user',
+    me: { id: 'u', nickname: 'n', createdAt: '', providers: [] },
+  });
+  const bodies: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url !== '/api/v1/ai/recommend') return Response.json({}, { status: 404 });
+    bodies.push(String(init?.body));
+    return Response.json({
+      anchor: '성수역',
+      createdAt: '',
+      categories: {
+        food: {
+          months: 1,
+          enough: true,
+          byBlogger: true,
+          places: [
+            {
+              name: '어니언 성수',
+              category: 'food',
+              mentions: 3,
+              lastMentioned: '20261214',
+              score: 3,
+              adSuspect: false,
+              summary: '',
+              sources: [
+                {
+                  id: 'p0',
+                  title: '어니언 후기',
+                  link: 'https://blog.naver.com/a/1',
+                  postdate: '20261214',
+                },
+              ],
+              also: ['cafe', 'tour'],
+              place: { source: 'kakao', id: '9', name: '어니언 성수', address: '', coords: null },
+              origin: 'blog',
+            },
+          ],
+        },
+      },
+    });
+  });
+  const user = userEvent.setup();
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/ai'] })} />);
+  await user.type(await screen.findByLabelText('역·지역 이름'), '성수역');
+  await user.click(screen.getByRole('button', { name: /추천 받기/ }));
+  const results = await screen.findByRole('region', { name: '추천 결과' });
+  expect(
+    within(results).getByText(/블로거 3명 · 최근 12.14 · 카페 글에도 나옴 · 관광공사 소개/),
+  ).toBeInTheDocument();
+  await user.click(within(results).getByRole('button', { name: /근거 글 1개/ }));
+  expect(within(results).getByText(/Wikivoyage \(CC BY-SA\)/)).toBeInTheDocument();
+  expect(JSON.parse(bodies[0]!)).toMatchObject({ quality: true });
+
+  setLab('aiQuality', false, { silent: true });
+  await user.click(screen.getByRole('button', { name: /추천 받기/ }));
+  await vi.waitFor(() => expect(bodies).toHaveLength(2));
+  expect(JSON.parse(bodies[1]!)).not.toHaveProperty('quality');
+  setLab('aiQuality', true, { silent: true });
 });

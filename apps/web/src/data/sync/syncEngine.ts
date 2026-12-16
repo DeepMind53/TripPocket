@@ -120,17 +120,20 @@ async function run(): Promise<void> {
 
 /** 기기 설정(테마·글자 크기)·실험실은 서버에 없으므로 기기 환경으로 함께 센다 */
 async function sendUsage(): Promise<void> {
-  const [{ flushUsage }, { useSettings }, { LABS, useLabs }] = await Promise.all([
-    import('../usageStats'),
-    import('../settingsStore'),
-    import('../labsStore'),
-  ]);
+  const [{ flushUsage }, { useSettings }, { LABS, LABS_ON_BY_DEFAULT, useLabs }] =
+    await Promise.all([
+      import('../usageStats'),
+      import('../settingsStore'),
+      import('../labsStore'),
+    ]);
   const s = useSettings.getState();
   const labs = useLabs.getState();
   await flushUsage({
     [`theme.${s.theme}`]: true,
     [`font.${Math.round(s.fontScale * 100)}`]: true,
-    ...Object.fromEntries(LABS.map((id) => [`lab.${id}`, labs[id] === true])),
+    ...Object.fromEntries(
+      LABS.map((id) => [`lab.${id}`, labs[id] ?? LABS_ON_BY_DEFAULT.includes(id)]),
+    ),
   });
 }
 
