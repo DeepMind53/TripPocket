@@ -116,4 +116,13 @@ describe('DB 마이그레이션', () => {
     expect(rows).toHaveLength(MIGRATIONS.length);
     expect(db.prepare("SELECT value FROM counters WHERE name = 'rev'").get()).toEqual({ value: 0 });
   });
+
+  it('33: 저장 장소 수 세기는 계정 인덱스를 쓴다 (점검 O2)', () => {
+    const plan = db
+      .prepare(
+        "EXPLAIN QUERY PLAN SELECT COUNT(*) FROM records WHERE table_name = 'savedPlaces' AND owner_user_id = ? AND deleted_at IS NULL",
+      )
+      .all('u') as { detail: string }[];
+    expect(plan.map((p) => p.detail).join(' ')).toContain('records_owner');
+  });
 });

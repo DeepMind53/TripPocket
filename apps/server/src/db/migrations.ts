@@ -496,4 +496,8 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX purged_attachments_trip ON purged_attachments(trip_id);
   `,
+  // 33: 저장 장소 수 세기(올리기마다)·계정별 행 찾기 (2026-12-16 점검 O2)
+  `
+  CREATE INDEX records_owner ON records(table_name, owner_user_id);
+  `,
 ];

@@ -31,16 +31,37 @@ export type SyncOp = 'create' | 'update' | 'delete' | 'restore' | 'conflict';
 export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => void = () => {}) {
   const roleOf = (userId: string, tripId: string): Role | null => tripRoleOf(db, tripId, userId);
   const canEdit = (role: Role | null) => role === 'owner' || role === 'editor';
-  const getRow = (table: SyncTable, id: string) =>
-    db
-      .prepare(
-        'SELECT trip_id, owner_user_id, data_json, rev, deleted_at FROM records WHERE table_name = ? AND id = ?',
-      )
-      .get(table, id) as StoredRow | undefined;
+  // 올리기는 행마다 같은 SQL을 여러 번 쓴다 — 한 번만 준비해 둔다 (2026-12-16 점검 O2)
+  const sql = {
+    row: db.prepare(
+      'SELECT trip_id, owner_user_id, data_json, rev, deleted_at FROM records WHERE table_name = ? AND id = ?',
+    ),
+    bumpRev: db.prepare("UPDATE counters SET value = value + 1 WHERE name = 'rev'"),
+    rev: db.prepare("SELECT value FROM counters WHERE name = 'rev'"),
+    savedCount: db.prepare(
+      "SELECT COUNT(*) AS n FROM records WHERE table_name = 'savedPlaces' AND owner_user_id = ? AND deleted_at IS NULL",
+    ),
+    conflict: db.prepare(
+      'INSERT INTO conflicts (table_name, record_id, user_id, losing_data_json, created_at) VALUES (?, ?, ?, ?, ?)',
+    ),
+    upsert: db.prepare(
+      `INSERT INTO records (table_name, id, trip_id, owner_user_id, data_json, updated_at, deleted_at, rev)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (table_name, id) DO UPDATE SET
+         trip_id = excluded.trip_id, data_json = excluded.data_json,
+         updated_at = excluded.updated_at, deleted_at = excluded.deleted_at, rev = excluded.rev`,
+    ),
+    owner: db.prepare(
+      "INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES (?, ?, 'owner', ?)",
+    ),
+    sample: db.prepare(
+      "SELECT 1 FROM records WHERE table_name = 'trips' AND id = ? AND json_extract(data_json, '$.sample') = 1",
+    ),
+  };
+  const getRow = (table: SyncTable, id: string) => sql.row.get(table, id) as StoredRow | undefined;
   const nextRev = () => {
-    db.prepare("UPDATE counters SET value = value + 1 WHERE name = 'rev'").run();
-    return (db.prepare("SELECT value FROM counters WHERE name = 'rev'").get() as { value: number })
-      .value;
+    sql.bumpRev.run();
+    return (sql.rev.get() as { value: number }).value;
   };
 
   /** 이 사용자가 이 행을 쓸 수 있나. 쓸 수 있으면 저장할 trip_id */
@@ -96,6 +117,8 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
     changes: { table: SyncTable; record: Record<string, unknown>; baseRev: number | null }[],
   ): PushResult {
     const result: PushResult = { applied: [], rejected: [] };
+    /** 이번 올리기에서 이미 본 여행이 샘플인지 (행마다 다시 묻지 않게) */
+    const samples = new Map<string, boolean>();
     db.exec('BEGIN');
     try {
       for (const c of changes) {
@@ -114,11 +137,7 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
         }
         // 저장한 장소는 한 사람 200곳까지 (기기도 막지만, 고친 앱·여러 기기에서 넘지 않게)
         if (c.table === 'savedPlaces' && !existing && !record.deletedAt) {
-          const { n } = db
-            .prepare(
-              "SELECT COUNT(*) AS n FROM records WHERE table_name = 'savedPlaces' AND owner_user_id = ? AND deleted_at IS NULL",
-            )
-            .get(userId) as { n: number };
+          const { n } = sql.savedCount.get(userId) as { n: number };
           if (n >= SAVED_PLACES_MAX) {
             result.rejected.push({ table: c.table, id: record.id, reason: 'limit' });
             continue;
@@ -126,20 +145,18 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
         }
         // 충돌: 기기가 본 뒤에 서버 쪽이 바뀌었으면, 진 쪽(서버 기존 값)을 보관하고 나중 도착분 채택
         if (existing && c.baseRev !== existing.rev) {
-          db.prepare(
-            'INSERT INTO conflicts (table_name, record_id, user_id, losing_data_json, created_at) VALUES (?, ?, ?, ?, ?)',
-          ).run(c.table, record.id, userId, existing.data_json, new Date().toISOString());
+          sql.conflict.run(
+            c.table,
+            record.id,
+            userId,
+            existing.data_json,
+            new Date().toISOString(),
+          );
           onApplied(c.table, 'conflict');
         }
         const rev = nextRev();
         const { rev: _ignored, ...data } = record;
-        db.prepare(
-          `INSERT INTO records (table_name, id, trip_id, owner_user_id, data_json, updated_at, deleted_at, rev)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT (table_name, id) DO UPDATE SET
-             trip_id = excluded.trip_id, data_json = excluded.data_json,
-             updated_at = excluded.updated_at, deleted_at = excluded.deleted_at, rev = excluded.rev`,
-        ).run(
+        sql.upsert.run(
           c.table,
           record.id,
           auth.tripId,
@@ -150,18 +167,15 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
           rev,
         );
         if (c.table === 'trips' && !existing) {
-          db.prepare(
-            "INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES (?, ?, 'owner', ?)",
-          ).run(record.id, userId, new Date().toISOString());
+          sql.owner.run(record.id, userId, new Date().toISOString());
         }
         // 샘플로 만든 여행·장소와 그 여행 안의 기록은 사용 통계에서 뺀다 (2026-11-02)
-        const sampleTrip = (id: string | null) =>
-          !!id &&
-          !!db
-            .prepare(
-              "SELECT 1 FROM records WHERE table_name = 'trips' AND id = ? AND json_extract(data_json, '$.sample') = 1",
-            )
-            .get(id);
+        const sampleTrip = (id: string | null) => {
+          if (!id) return false;
+          let hit = samples.get(id);
+          if (hit === undefined) samples.set(id, (hit = !!sql.sample.get(id)));
+          return hit;
+        };
         if (!(record as { sample?: boolean }).sample && !sampleTrip(auth.tripId))
           onApplied(
             c.table,
