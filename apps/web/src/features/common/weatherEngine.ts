@@ -170,6 +170,18 @@ interface Birds {
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 
+// 초당 30장까지만 (120Hz 화면에서 4배 덜 그림) — 늘 켜진 뒤 배경이 스크롤·누르기를 느리게 하지 않게 (2026-12-14)
+const FRAME_MS = 1000 / 30 - 2;
+/** 3분 넘게 안 만지면 초당 10장 — 켜 두기만 한 화면의 배터리 (2026-12-16 점검 Q9) */
+const IDLE_AFTER_MS = 3 * 60_000;
+const IDLE_FRAME_MS = 1000 / 10 - 2;
+const TOUCH_EVENTS = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchmove'] as const;
+
+/** 다음 장까지 기다릴 시간 (ms) */
+export function frameGap(now: number, touchedAt: number): number {
+  return now - touchedAt > IDLE_AFTER_MS ? IDLE_FRAME_MS : FRAME_MS;
+}
+
 export function startWeather(
   canvas: HTMLCanvasElement,
   scene: WeatherScene,
@@ -1296,15 +1308,20 @@ export function startWeather(
 
   let raf = 0;
   let last = 0;
-  // 초당 30장까지만 (120Hz 화면에서 4배 덜 그림) — 늘 켜진 뒤 배경이 스크롤·누르기를 느리게 하지 않게 (2026-12-14)
-  const FRAME_MS = 1000 / 30 - 2;
+  // 마지막으로 만진 시각 — 3분 넘게 안 만지면 천천히 그린다 (2026-12-16 점검 Q9)
+  let touchedAt = performance.now();
+  const onTouch = () => {
+    touchedAt = performance.now();
+  };
   let ceilCheck = 0;
   const frame = (now: number) => {
-    if (last && now - last < FRAME_MS) {
+    const gap = frameGap(now, touchedAt);
+    if (last && now - last < gap) {
       raf = requestAnimationFrame(frame);
       return;
     }
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    // 멈췄다 돌아온 때 크게 튀지 않게 한 장 시간을 묶는다 (천천히 그릴 때는 한 장이 길다)
+    const dt = last ? Math.min(gap > FRAME_MS ? 0.12 : 0.05, (now - last) / 1000) : 0;
     last = now;
     // 화면 크기가 resize 이벤트 없이 바뀌었으면 (앱 전환 중 잠깐 다른 크기를 알려 준 뒤 등) 다시 잡는다
     if (window.innerWidth !== w || window.innerHeight !== vh) resize();
@@ -1334,6 +1351,8 @@ export function startWeather(
   const onResize = () => resize();
   const onRestored = () => resize();
   raf = requestAnimationFrame(frame);
+  for (const e of TOUCH_EVENTS)
+    window.addEventListener(e, onTouch, { capture: true, passive: true });
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('resize', onResize);
   window.addEventListener('pageshow', onVisible);
@@ -1341,6 +1360,7 @@ export function startWeather(
   return {
     stop: () => {
       cancelAnimationFrame(raf);
+      for (const e of TOUCH_EVENTS) window.removeEventListener(e, onTouch, { capture: true });
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pageshow', onVisible);

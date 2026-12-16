@@ -1,4 +1,4 @@
-import { startWeather, type WeatherColors, type WeatherScene } from './weatherEngine';
+import { frameGap, startWeather, type WeatherColors, type WeatherScene } from './weatherEngine';
 import type { SkyColors } from './skyExtras';
 
 /** 그리기 명령은 무시하는 가짜 2D 그림판 */
@@ -45,4 +45,12 @@ it('날씨 그림판: 앱에 돌아오면 그림판을 새로 잡는다 (나갔�
   handle.stop();
   document.dispatchEvent(new Event('visibilitychange'));
   expect(widths.length).toBe(before + 2);
+});
+
+describe('안 만지면 천천히 (2026-12-16 점검 Q9)', () => {
+  it('3분 안에는 초당 30장, 넘으면 초당 10장', () => {
+    expect(frameGap(60_000, 0)).toBeLessThan(34);
+    expect(frameGap(180_001, 0)).toBeGreaterThan(90);
+    expect(frameGap(200_000, 190_000)).toBeLessThan(34);
+  });
 });
