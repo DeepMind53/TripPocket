@@ -11,3 +11,12 @@ export function tripRoleOf(db: Db, tripId: string, userId: string): TripRole | n
     .get(tripId, userId) as { role: TripRole } | undefined;
   return r?.role ?? null;
 }
+
+/** 주인이 아닌 멤버를 여행에서 뺀다. 뺐으면 true (주인은 빠지지 않는다) */
+export function removeMember(db: Db, tripId: string, userId: string): boolean {
+  return (
+    db
+      .prepare("DELETE FROM trip_members WHERE trip_id = ? AND user_id = ? AND role <> 'owner'")
+      .run(tripId, userId).changes > 0
+  );
+}

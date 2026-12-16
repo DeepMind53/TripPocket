@@ -1,4 +1,4 @@
-import { tripRoleOf } from '../repositories/membersRepo';
+import { removeMember, tripRoleOf } from '../repositories/membersRepo';
 import { noteRemoved } from '../repositories/ownerHandover';
 import {
   isShareExpiry,
@@ -401,10 +401,7 @@ export function shareRoutes(app: FastifyInstance, db: Db): void {
       const self = req.params.userId === me;
       if (!myRole || (!self && myRole !== 'owner') || (self && myRole === 'owner'))
         return notFound(reply);
-      const res = db
-        .prepare("DELETE FROM trip_members WHERE trip_id = ? AND user_id = ? AND role <> 'owner'")
-        .run(req.params.id, req.params.userId);
-      if (!res.changes) return notFound(reply);
+      if (!removeMember(db, req.params.id, req.params.userId)) return notFound(reply);
       if (!self) noteRemoved(db, req.params.userId, req.params.id, me);
       return { ok: true };
     },
