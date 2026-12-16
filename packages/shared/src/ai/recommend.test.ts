@@ -73,3 +73,48 @@ describe('가까운 곳부터 (5 → 10km)', () => {
     ).toEqual(['a']);
   });
 });
+
+describe('정확도 높이기: 블로거 단위·협찬 (2026-12-17)', () => {
+  const at = (i: number, blogger: string, sponsored = false): SourcePost => ({
+    id: `b${i}`,
+    title: `글 ${i}`,
+    link: `https://blog.naver.com/${blogger}/${i}`,
+    postdate: ago(3),
+    blogger,
+    sponsored,
+  });
+  const extracted = (ids: string[]) => [
+    { name: '가게', category: 'food' as const, sourceIds: ids, adSuspect: false, summary: '' },
+  ];
+
+  it('같은 블로거의 글은 한 번만 센다', () => {
+    const posts = [at(1, 'a'), at(2, 'a'), at(3, 'a'), at(4, 'b')];
+    const r = buildRecommendations(extracted(['b1', 'b2', 'b3', 'b4']), posts, now, 5, {
+      byBlogger: true,
+    }).food;
+    expect(r.byBlogger).toBe(true);
+    expect(r.places[0]!.mentions).toBe(2);
+    expect(r.places[0]!.score).toBe(2);
+    // 끄면 예전처럼 글 수
+    expect(
+      buildRecommendations(extracted(['b1', 'b2', 'b3', 'b4']), posts, now).food.places[0]!
+        .mentions,
+    ).toBe(4);
+  });
+
+  it('협찬 글은 0.3, 모두 협찬이면 광고 의심', () => {
+    const posts = [at(1, 'a', true), at(2, 'b', true)];
+    const p = buildRecommendations(extracted(['b1', 'b2']), posts, now, 5, { byBlogger: true }).food
+      .places[0]!;
+    expect(p.score).toBe(0.6);
+    expect(p.adSuspect).toBe(true);
+  });
+
+  it('한 블로거가 협찬 글과 직접 쓴 글이 있으면 직접 쓴 글로 센다', () => {
+    const posts = [at(1, 'a', true), at(2, 'a')];
+    const p = buildRecommendations(extracted(['b1', 'b2']), posts, now, 5, { byBlogger: true }).food
+      .places[0]!;
+    expect(p.score).toBe(1);
+    expect(p.adSuspect).toBe(false);
+  });
+});

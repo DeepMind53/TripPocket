@@ -32,7 +32,7 @@ export function naverSearchKeys(config: Config): NaverKeys | null {
 /** 검색 요청 주소·헤더 (응답 형식은 둘이 같다: total·items) */
 export function naverSearchRequest(
   keys: NaverKeys,
-  kind: 'blog' | 'local',
+  kind: 'blog' | 'local' | 'cafearticle',
   params: URLSearchParams,
 ): [string, Record<string, string>] {
   return keys.hub
@@ -101,4 +101,22 @@ export async function searchBlog(
     if (items.length < 100) break;
   }
   return out.slice(0, max);
+}
+
+/**
+ * 네이버 카페 글 (블로그와 같은 무료 한도) — 정확도 높이기의 두 번째 출처 (2026-12-17).
+ * 카페 글은 작성일을 주지 않아 점수의 최신 가중에는 쓰지 않고 "카페에도 나옴" 확인용으로만. 제목·요약만 쓰고 저장하지 않는다
+ */
+export async function searchCafe(query: string, keys: NaverKeys, max = 100): Promise<string[]> {
+  const [url, headers] = naverSearchRequest(
+    keys,
+    'cafearticle',
+    new URLSearchParams({ query, display: String(Math.min(max, 100)), start: '1', sort: 'sim' }),
+  );
+  guardApi('naver_search');
+  trackApi('naver_search');
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`naver cafe ${res.status}`);
+  const body = (await res.json()) as { items?: Record<string, unknown>[] };
+  return (body.items ?? []).map((it) => `${strip(it.title)} ${strip(it.description)}`);
 }

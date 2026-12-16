@@ -8,6 +8,7 @@ import {
   pickRadius,
   RADIUS_TIERS_KM,
   type AiCategory,
+  type AlsoSource,
   type CategoryResult,
   type PlaceSummary,
   type Recommendation,
@@ -22,7 +23,9 @@ import { requireAdmin } from './admin';
 import { resolveAnchor } from '../services/anchor';
 import { basicExtract, namesOf, norm, widenSources, WORD } from '../services/basicRecommend';
 import { extractPlaces, llmProviders, type LlmEngine } from '../services/llm';
-import { naverSearchKeys, searchBlog, type BlogPost } from '../services/naverBlog';
+import { naverSearchKeys, searchBlog, searchCafe, type BlogPost } from '../services/naverBlog';
+import { ALSO_BONUS, keepNamed, mentionedIn, tagPosts } from '../services/recommendQuality';
+import { tourAround, wikivoyageAround } from '../services/recommendSources';
 import { searchGoogle, searchKakao } from '../services/places';
 import { apiAllowed } from '../services/apiUsage';
 import { statsRepo } from '../repositories/statsRepo';
@@ -77,6 +80,8 @@ const Body = z.object({
   keyword: z.optional(z.string().check(z.maxLength(40))),
   /** 국내 여행이면 결과 장소를 카카오로 확인(좌표, 무료) */
   domestic: z._default(z.boolean(), false),
+  /** 실험실 "추천 정확도 높이기" (docs/14 §6.1): 블로거 단위·협찬·AI 글·원문 확인·지도 확인·다른 출처 */
+  quality: z._default(z.boolean(), false),
 });
 
 const DAILY_LIMIT = 20;
@@ -99,6 +104,8 @@ const KEYWORDS_MAX = 2;
 const KEYWORD_PLACES = 3;
 /** 정확도순으로 받을 글 수 (검색어마다). 최신순에 묻히는 소개 글을 함께 본다 */
 const SIM_POSTS = 100;
+/** Wikivoyage 목록 좌표와 이 거리 안이면 같은 곳으로 본다 */
+const WIKI_MATCH_KM = 0.15;
 
 export interface RecommendResult {
   anchor: string;
@@ -231,6 +238,7 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
       /** 현재 위치 기준 (결과 저장본을 DB에 두지 않는다) */
       here: a.type === 'coords',
       domestic: parsed.data.domestic,
+      quality: parsed.data.quality,
       keyword: keyword ?? undefined,
       at,
       lodging,
@@ -297,7 +305,7 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
     if (!p) return;
     const where = p.at ? `${p.at.lat},${p.at.lng}` : '';
     const stay = p.lodging ? `${p.lodging.address ?? ''}|${p.lodging.area ?? ''}` : '';
-    const key = `rec|${p.anchor}|${where}|${stay}|${p.categories.join(',')}|${p.keyword ?? ''}|${p.domestic}|${today()}`;
+    const key = `rec|${p.anchor}|${where}|${stay}|${p.categories.join(',')}|${p.keyword ?? ''}|${p.domestic}|${p.quality ? 'q' : ''}|${today()}`;
     const hit = getCache(key, p.here);
     if (hit) {
       stats.bump('ai', 'cache.hit');
@@ -360,9 +368,19 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
     // 카테고리끼리 동시에: 블로그 수집·AI 정리 + 지도 후보 → 합치기 → 가까운 순 단계(5·10km)
     const done = await Promise.all(
       p.categories.map(async (c) => {
-        const posts = (await collect(blogAnchors, c, p.keyword))
-          .slice(0, AI_POSTS)
-          .map((x, i) => ({ ...x, id: `p${i}` }));
+        // 정확도 높이기: 카페 글을 함께 받아 두고(확인용), 블로그 글에는 글쓴이·협찬을 붙이고 AI가 쓴 것 같은 글은 뺀다
+        const cafe = p.quality
+          ? Promise.all(
+              queriesFor(c, p.keyword).map((q) =>
+                searchCafe(`${blogAnchors[0]} ${q}`, naver!).catch(() => [] as string[]),
+              ),
+            ).then((x) => x.flat().map(norm))
+          : Promise.resolve([] as string[]);
+        const collected = (await collect(blogAnchors, c, p.keyword)).map((x, i) => ({
+          ...x,
+          id: `p${i}`,
+        }));
+        const posts = (p.quality ? tagPosts(collected) : collected).slice(0, AI_POSTS);
         const ai = await extractPlaces(
           providers,
           aiAnchor,
@@ -373,19 +391,27 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
         );
         let engine: LlmEngine | 'basic' = ai?.engine ?? 'basic';
         // 언급 수: AI가 이은 글 + 이름이 그대로 나온 글 (서버가 다시 셈)
+        // 정확도 높이기: 근거 글에 가게 이름이 정말 있는지 확인 (AI가 쓴 글로 본 id도 뺀다), 블로거 단위로 센다
+        const widened = widenSources(ai?.places ?? [], posts);
+        const opts = { byBlogger: p.quality };
+        const aiLike = new Set(p.quality ? (ai?.aiLikeIds ?? []) : []);
+        // AI 없는 집계도 AI가 쓴 글로 본 글은 세지 않는다
+        const counted = aiLike.size ? posts.filter((x) => !aiLike.has(x.id)) : posts;
         let built = buildRecommendations(
-          widenSources(ai?.places ?? [], posts),
+          p.quality ? keepNamed(widened, posts, aiLike) : widened,
           posts,
           now,
           CANDIDATES,
+          opts,
         )[c];
         // AI가 실패했거나 근거 있는 곳을 하나도 못 찾으면 AI 없는 집계로
         if (built.places.length === 0) {
           const basic = buildRecommendations(
-            await basicExtract(mapArea, c, posts, { kakao, naver }, p.keyword),
-            posts,
+            await basicExtract(mapArea, c, counted, { kakao, naver }, p.keyword),
+            counted,
             now,
             CANDIDATES,
+            opts,
           )[c];
           if (basic.places.length > 0 || !ai) {
             built = basic;
@@ -461,6 +487,8 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
           }
         }
 
+        if (p.quality) recs = await checkRecs(recs, c, await cafe, p.domestic);
+
         // 해외: 블로그 인기 키워드(예: 규카츠)로 기준점 주변 찾기 — 장소 이름이 블로그와 달라도 추천이 나온다
         const keywordPicks: KeywordPick[] = [];
         if (!p.domestic && anchorAt && ai && c !== 'custom') {
@@ -515,6 +543,65 @@ export function aiRoutes(app: FastifyInstance, config: Config, db: Db): void {
         ] as const;
       }),
     );
+    /**
+     * 정확도 높이기 (docs/14 §6.1): 지도에서 확인된 곳만(폐업 빼고) → 카페 글·관광공사(국내)·Wikivoyage(해외)에서도
+     * 나오면 표시하고 점수에 더한다. 확인 출처의 기준 좌표는 첫 후보 가게 (사용자 위치를 밖으로 보내지 않는다)
+     */
+    async function checkRecs(
+      list: Rec[],
+      c: AiCategory,
+      cafeTexts: readonly string[],
+      domestic: boolean,
+    ): Promise<Rec[]> {
+      const placed = list.filter((r) => r.place?.coords && !r.place.closed);
+      const center = placed[0]?.place?.coords ?? undefined;
+      const tour =
+        domestic && center && config.DATA_GO_KR_KEY && apiAllowed('tourapi')
+          ? await tourAround(center, config.DATA_GO_KR_KEY, c).catch(() => [])
+          : [];
+      const wiki =
+        !domestic && center && apiAllowed('wikivoyage')
+          ? await wikivoyageAround(center, c).catch(() => [])
+          : [];
+      const out = placed.map((r): Rec => {
+        const g = r.place!;
+        const also: AlsoSource[] = [];
+        if (
+          mentionedIn(r.name, r.localName, cafeTexts) ||
+          mentionedIn(g.name, undefined, cafeTexts)
+        )
+          also.push('cafe');
+        if (tour.some((s) => sameName(s.name, g.name) || sameName(s.name, r.name)))
+          also.push('tour');
+        if (
+          wiki.some(
+            (l) =>
+              distanceKm(l, g.coords!) <= WIKI_MATCH_KM ||
+              sameName(l.name, g.name) ||
+              (!!r.localName && sameName(l.name, r.localName)),
+          )
+        )
+          also.push('wikivoyage');
+        if (also.length === 0) return r;
+        return {
+          ...r,
+          also,
+          score: Math.round(r.score * (1 + ALSO_BONUS * also.length) * 100) / 100,
+        };
+      });
+      // 블로그 근거가 있는 곳 먼저 (점수순), 지도로만 찾은 곳은 확인된 출처가 많은 순
+      return out
+        .map((r, i) => ({ r, i }))
+        .sort(
+          (a, b) =>
+            Number(b.r.mentions > 0) - Number(a.r.mentions > 0) ||
+            b.r.score - a.r.score ||
+            (b.r.also?.length ?? 0) - (a.r.also?.length ?? 0) ||
+            a.i - b.i,
+        )
+        .map((x) => x.r);
+    }
+
     for (const [c, value] of done) {
       result.categories[c] = value;
       // 추천 품질: 정리한 AI(basic = AI 없이 집계), 0곳, 블로그 근거가 있는 곳 수

@@ -55,6 +55,7 @@ export type ApiId =
   | 'jsdelivr'
   | 'frankfurter'
   | 'wikipedia'
+  | 'wikivoyage'
   | 'agoda_lookup'
   | 'serpapi_hotels'
   | 'oauth_kakao'
@@ -215,6 +216,8 @@ export const APIS: readonly ApiDef[] = [
   { id: 'frankfurter', group: 'free', tz: 'UTC', browser: true },
   // 위키백과 REST 요약(키 없음, 예의상 초당 몇 번) — 여행지 소개 (docs/26 A4). 서버가 30일 저장해 하루 수백 회면 충분
   { id: 'wikipedia', group: 'free', freeDaily: 5000, tz: 'UTC' },
+  // Wikivoyage(키 없음, 위키백과와 같은 예의 규칙) — AI 추천 정확도 높이기의 해외 확인 출처 (2026-12-17). 문서는 하루 보관
+  { id: 'wikivoyage', group: 'free', freeDaily: 2000, tz: 'UTC' },
   // 아고다 숙소 자동 찾기 (docs/28 §4.2, ADR-0010): 공개 API가 아니라 스스로 정한 하루 100회 — 사이트 부담·차단 위험을 줄인다
   { id: 'agoda_lookup', group: 'free', freeDaily: 100, tz: 'Asia/Seoul' },
   // SerpApi 무료 플랜 (serpapi.com 계정 확인 2026-11-09): 월 250회, 시간당 250회, 결제 수단 없음 → 넘으면 거절될 뿐.

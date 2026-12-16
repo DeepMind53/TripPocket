@@ -131,7 +131,7 @@ describe('장소 검색', () => {
     expect(res.places[0]).toMatchObject({ source: 'google', id: 'ChIJ_onion_tokyo' });
     const g = calls.find((c) => c.url.includes('searchText'))!;
     expect(g.headers['X-Goog-FieldMask']).toBe(
-      'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri',
+      'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.businessStatus',
     );
     expect(g.headers['X-Goog-FieldMask']).not.toMatch(/rating|reviews|OpeningHours/);
     await search({ q: '어니언', scope: 'overseas', near: { lat: 35.68, lng: 139.69 } });

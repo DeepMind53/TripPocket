@@ -90,7 +90,8 @@ export async function searchGoogle(
       'content-type': 'application/json',
       'X-Goog-Api-Key': key,
       'X-Goog-FieldMask':
-        'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri',
+        // businessStatus: 같은 Pro 등급 필드 (요금 같음) — 폐업한 곳을 추천에서 빼려고 (2026-12-17)
+        'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.businessStatus',
     },
     body: JSON.stringify({
       textQuery: q,
@@ -114,6 +115,7 @@ export async function searchGoogle(
       formattedAddress?: string;
       location?: { latitude: number; longitude: number };
       googleMapsUri?: string;
+      businessStatus?: string;
     }[];
   };
   return (body.places ?? []).map((p) => ({
@@ -123,6 +125,7 @@ export async function searchGoogle(
     address: p.formattedAddress ?? '',
     coords: p.location ? { lat: p.location.latitude, lng: p.location.longitude } : null,
     url: p.googleMapsUri,
+    ...(p.businessStatus === 'CLOSED_PERMANENTLY' ? { closed: true } : {}),
   }));
 }
 

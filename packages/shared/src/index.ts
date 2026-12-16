@@ -155,6 +155,8 @@ export {
 } from './alerts/alerts';
 export {
   buildRecommendations,
+  SPONSORED_WEIGHT,
+  type AlsoSource,
   type AiCategory,
   type CategoryResult,
   type ExtractedPlace,

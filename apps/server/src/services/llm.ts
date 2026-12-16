@@ -31,6 +31,8 @@ const Output = z.object({
     ),
     [],
   ),
+  // 직접 다녀온 후기가 아니라 AI가 짜깁기한 것 같은 글 id (정확도 높이기에서 근거로 쓰지 않는다, 2026-12-17)
+  aiLikeIds: z._default(z.array(z.string()).check(z.maxLength(100)), []),
 });
 
 /** 글에서 자주 나온 음식·체험 키워드 (장소 이름 아님) */
@@ -56,8 +58,9 @@ const SYSTEM = `너는 여행 블로그 글 목록에서 장소 이름을 뽑는
 - category는 food(식당)·cafe(카페·디저트·바·핫플)·play(관광지·체험·쇼핑) 중 하나.
 - localName: 그 장소의 현지어 또는 영어 공식 이름을 확실히 알 때만 (예: "一蘭 新宿中央東口店"). 모르면 빼라.
 - keywords: 글에서 자주 나온 음식·체험 키워드를 많이 나온 순서로 최대 3개 (예: "규카츠", "야시장"). 장소 이름·지역명은 빼고, 그 키워드가 나온 글 id를 sourceIds에.
+- aiLikeIds: 직접 다녀온 후기가 아니라 여러 정보를 짜깁기한 것 같은 글(AI가 쓴 듯한 말투, 가게 목록 나열)의 id. 확실할 때만.
 - 사용자 메시지에 keyword가 있으면 그 키워드에 맞는 곳만 뽑고 category는 모두 "custom".
-- 출력은 JSON 하나: {"places":[{"name":"","localName":"","category":"food","sourceIds":["p1"],"adSuspect":false,"summary":""}],"keywords":[{"word":"","sourceIds":["p1"]}]}`;
+- 출력은 JSON 하나: {"places":[{"name":"","localName":"","category":"food","sourceIds":["p1"],"adSuspect":false,"summary":""}],"keywords":[{"word":"","sourceIds":["p1"]}],"aiLikeIds":[]}`;
 
 export type LlmEngine = 'gemini' | 'workers-ai' | 'groq';
 
@@ -206,7 +209,7 @@ async function tryProvider(
   category: AiCategory,
   posts: readonly (SourcePost & { description?: string })[],
   keyword?: string,
-): Promise<{ places: ExtractedPlace[]; keywords: BlogKeyword[] }> {
+): Promise<{ places: ExtractedPlace[]; keywords: BlogKeyword[]; aiLikeIds: string[] }> {
   const half = posts.slice(0, Math.ceil(Math.min(posts.length, p.maxPosts) / 2));
   let user = userMessage(p, anchor, category, posts, keyword);
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -221,6 +224,7 @@ async function tryProvider(
               ? parsed.data.places.map((x) => ({ ...x, category: 'custom' as const }))
               : parsed.data.places.filter((x) => x.category === category),
           keywords: parsed.data.keywords,
+          aiLikeIds: parsed.data.aiLikeIds,
         };
     } catch (e) {
       if (e instanceof RateLimited) {
@@ -250,7 +254,12 @@ export async function extractPlaces(
   onError: (engine: LlmEngine, err: unknown) => void = () => {},
   /** category = custom일 때 사용자 키워드 */
   keyword?: string,
-): Promise<{ engine: LlmEngine; places: ExtractedPlace[]; keywords: BlogKeyword[] } | null> {
+): Promise<{
+  engine: LlmEngine;
+  places: ExtractedPlace[];
+  keywords: BlogKeyword[];
+  aiLikeIds: string[];
+} | null> {
   for (const p of providers) {
     // 한도로 잠시 쉬는 중이거나 관리자가 멈춘 AI는 건너뜀
     if ((cooldownUntil.get(p.engine) ?? 0) > Date.now() || !apiAllowed(p.engine)) continue;
