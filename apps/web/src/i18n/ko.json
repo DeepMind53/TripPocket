@@ -112,6 +112,7 @@
   },
   "home": {
     "backdropOnly": "배경만 보기",
+    "backdropBack": "로고 클릭시 원복",
     "emptyTitle": "어디로 떠나볼까요?",
     "emptyDesc": "여행을 만들면 여기에서 다음 일정과 오늘 숙소를 바로 볼 수 있어요",
     "emptyCta": "새 여행 만들기",

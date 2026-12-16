@@ -1,5 +1,5 @@
 import { getTripStatus, daysUntil, todayIn, type Trip } from '@trippocket/shared';
-import { CircleHelp, Plus, Luggage } from 'lucide-react';
+import { ArrowLeft, CircleHelp, Plus, Luggage } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTripBookings, useTrips } from '../../data/hooks';
@@ -82,8 +82,19 @@ export function HomePage() {
             onToggle: () => setBackdropOnly((v) => !v),
           }}
         />
+        {/* 배경만 보는 동안 돌아가는 법 (사용자 요청 2026-12-16 "← 로고 클릭시 원복") */}
+        {backdropOnly && (
+          <p
+            data-backdrop-keep=""
+            className="flex min-w-0 items-center gap-0.5 justify-self-start text-micro leading-tight break-keep text-fg-sub"
+          >
+            <ArrowLeft aria-hidden="true" className="size-3.5 shrink-0" />
+            {t('home.backdropBack')}
+          </p>
+        )}
         {/* 앱 소개 다시 보기 (사용자 요청 2026-10-26) */}
         <Link
+          hidden={backdropOnly}
           to="/help"
           className="flex min-h-11 items-center justify-center gap-1 justify-self-end rounded-btn px-2 whitespace-nowrap text-caption font-medium text-fg-sub active:bg-bg-subtle"
         >
