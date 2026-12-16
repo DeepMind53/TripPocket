@@ -57,13 +57,27 @@ export function weekday(date: LocalDate): number {
  * timezone이 없으면 기기 타임존.
  */
 export function todayIn(timezone?: string, now: Date = new Date()): LocalDate {
-  // en-CA 형식이 YYYY-MM-DD
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  return dayFormat(timezone).format(now);
+}
+
+/**
+ * 시간대별 날짜 형식기 (en-CA 형식이 YYYY-MM-DD). 만들기가 비싸서 시간대마다 한 번만.
+ * 모르는 시간대(손으로 고친 백업 등)면 화면이 죽지 않게 기기 시간대로 (2026-12-16 점검 F13)
+ */
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+function dayFormat(timezone: string | undefined): Intl.DateTimeFormat {
+  const key = timezone ?? '';
+  let f = dayFormats.get(key);
+  if (!f) {
+    const opts = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
+    try {
+      f = new Intl.DateTimeFormat('en-CA', { ...opts, timeZone: timezone });
+    } catch {
+      f = new Intl.DateTimeFormat('en-CA', opts);
+    }
+    dayFormats.set(key, f);
+  }
+  return f;
 }
 
 /**
