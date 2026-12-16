@@ -185,7 +185,7 @@ export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 /** 설정 "일정"을 나눈 묶음 (사용자 요청 2026-11-03 — 항목이 많아져 카테고리로) */
 export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeature[] }[] = [
-  // 2026-12-05 다시 나눔 (사용자 요청 — 실험실 22개가 정식이 되어 34 → 56개): 화면 · 일정 만들기 · 준비 · 여행 중 · 알림 · 현지 정보 · 빠른 메뉴
+  // 2026-12-05 다시 나눔 (사용자 요청 — 실험실 22개가 정식이 되어 34 → 56개). 지금 6묶음: 화면 · 일정 만들기 · 준비 · 여행 중 · 알림 · 현지 정보
   {
     id: 'view',
     keys: ['planMapOpen', 'dayDistance', 'nextStopDayColor', 'sunsetDark', 'tripMark'],

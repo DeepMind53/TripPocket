@@ -29,13 +29,13 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | `apps/web/src/app` | 라우터(`router.tsx` — 홈과 내 여행 `/trips`만 바로, 나머지 화면은 지연 로딩), 로그인 문(`AuthGate`)·관리자 문(`AdminGate`), 레이아웃(`layouts/AppShell`·`TripLayout` — 하단 탭과 ⚡ 플로팅 버튼), PWA 등록(`pwa.ts`) |
 | `apps/web/src/features/<기능>` | 화면 단위. 둘 이상이 쓰는 것은 `features/common`으로. 다른 기능의 조각을 바로 쓰는 곳은 꼭 필요할 때만 (지금: 기록 → `photos/PhotoViewer`·`itinerary/itemKinds`, 마이 → `legal/content.ko`) |
 | `apps/web/src/data` | **DB 접근은 여기만**: `repositories/`(Dexie), `services/`(여러 저장소를 묶는 일), `sync/`(동기화 엔진), `api/`(서버 호출 — `client.ts`의 `api()`는 오류 대신 결과 종류를 돌려준다), 작은 스토어(`authStore`·`settingsStore`·`labsStore`) |
-| `apps/web/src/domain` | 웹 전용 순수 로직 (숙소 밤 계산·일정 정렬·공유 텍스트 등) |
+| `apps/web/src/domain` | 웹 전용 순수 로직 (숙소 밤 계산·일정 정렬·하늘 장면 등). data·shared·features를 import 하지 않는다 (공유 텍스트는 `features/common/shareText.ts`) |
 | `apps/web/src/shared` | UI 부품(`ui/`), 훅(`hooks/`), 유틸(`lib/`), 지도 SDK 감싸기(`maps/`) |
 | `apps/web/src/sw/sw-template.js` | 직접 만든 서비스 워커 (빌드 때 `vite.config.ts` 플러그인이 파일 목록을 채움) |
 | `apps/web/public` | `_headers`(CSP·캐시), `_routes.json`(함수가 도는 경로 — 앱 파일 제외), 아이콘·매니페스트 |
 | `apps/server/src/routes` | API. `auth`(소셜 로그인·가입 요청), `me`, `admin`(사용자 관리·API 사용량), `sync`, `share`, `places`, `ai`, `usage`(지도 로드 기록), `routes`(이동 시간), `flights`, `reviews`, `push`, `attachments`(예약 문서·일정 메모 사진·문서), `suggestions`(개선 제안), `alerts`(여행지 특보), `info`(여행지 소개·축제·입국 정보 점검), `krInfo`(국내 공공 정보), `labInfo`(공개 정보: 공항 주차·근처 관광공사·근처 위키·환율 2주), `transport`(열차·여객선 운행), `messages`(관리자 메시지), `observe`(관찰 기록), `lodging`(숙소 최저가: 가격 기록·아고다 찾기·참고 가격), `ocr`(영수증 글자 인식), `vision`(사진 번역·장소·분류), `translate`(개인정보 카드 번역), `stats`(사용 통계) |
 | `apps/server/src/services` | 외부 API 호출. **모든 외부 호출은 `apiUsage.ts`의 `guardApi`/`trackApi`를 거친다** |
-| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 30번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 22번) |
+| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 32번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 22번) |
 | `functions/` | Cloudflare Pages Functions: `_proxy.ts`(→ 홈 서버), `_middleware.ts`(옛 주소 이동) |
 | `ops/` | 홈 PC 설치(`install.ps1`, 작업 스케줄러 S4U)·Funnel·운영 문서·`restart-server.ps1`(바탕화면 "TripPocket 서버 재시작.bat") |
 | `apps/server/.env` | 비밀값·키. 기능별로 묶고 키마다 [유효기간] 안내 (`.env.example`이 같은 틀, 값 비움). 값은 절대 출력·커밋하지 않는다 |
@@ -44,7 +44,11 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 
 ## 3. 자주 하는 수정 — 어디를 고치나
 
-- **화면 문구**: `apps/web/src/i18n/ko.json` (키는 타입 검사됨 — 없는 키는 빌드 실패)
+- **화면 문구**: `apps/web/src/i18n/ko.json` (키는 타입 검사됨 — 없는 키는 빌드 실패, 안 쓰는 키는 `i18n/unusedKeys.test.ts`가 실패)
+- **기기 캐시 (설정 표에 두는 다시 받을 값)**: 접두어를 `data/cacheKeys.ts`에 더한다 — 백업 파일에서 빠진다
+- **여행 멤버 역할 확인 (서버)**: `repositories/membersRepo.ts` `tripRoleOf` 하나만 쓴다. 외부 API 실패 503은 `routes/unavailable.ts`
+- **앱이 열려 있을 때 기기 알림**: `shared/lib/localNotify.ts` `notifyLocal` (안드로이드는 서비스 워커 알림만 됨, 같은 tag 한 번)
+- **설치·기기 판별 (iOS·안드로이드·앱 안 브라우저)**: `shared/lib/pwaEnv.ts` (서비스 워커 등록은 `app/pwa.ts`)
 - **새 화면**: `features/<기능>/XxxPage.tsx` + `app/router.tsx`에 `lazy` 경로. 첫 화면 예산 300KB(`pnpm size`)
 - **일정 화면** (2026-11-17 나눔, 파일당 컴포넌트 1개): `itinerary/PlanPage.tsx`(화면 상태·시트) → `DaySection.tsx`(하루) → `ItemRow`·`BookingLine`·`LegLine`·`SunLine`, 빈 날 `EmptyDayRow`·`EmptyRun`(묶기 `planSections.ts`), 크게 본 지도 아래 카드 `MapPager`. 지도 크기 규칙 `domain/mapView.ts`, 시트 대상(날짜·일정)은 `useRouteSheet(...)`의 `setOpen(true, arg)` → `useSheetArg` (브라우저 기록에 저장돼 새로고침해도 같은 대상)
 - **방문 기록** (2026-11-24, docs/32): 기록 탭 요약 `records/VisitSummary.tsx` → 전체 `/records/visits` `records/VisitLogPage.tsx`(묶음 `VisitGroup`·줄 `VisitRow`·상세 `VisitItemSheet`). 도시 판정·검색·묶기는 `domain/visitLog.ts`
@@ -71,7 +75,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **5단계 실험실 (docs/35)**: 오프라인 준비 `data/services/offlinePrep.ts`+`common/OfflinePrepCard`(홈·일정 위, 출발 2일 전부터) · 여권 만료 `domain/passportCheck.ts`+`common/PassportBanner`(홈·일정·새 여행) · 동기화 상태 `me/SyncStatus`(`rejected`) · 회고 카드 `records/TripRecapCard`+`recapTrip.ts`(귀국 뒤 3일, 홈·기록) · 저장 장소 넣기 `saved/SavedToPlanSheet` · 준비물 마지막 확인 `checklist/PackCheckSheet` · 택시 `travel/TaxiPickButton`(여행 모드, 해외)
 - **6단계 알림 (docs/35)**: 알림 종류 `flight`·`docs` 추가(shared `PUSH_KINDS`). 필수 항목 기한은 출발 전날 한 번 더(`entry-last:`) · 항공편 변경 `services/flightPush.ts`(30분마다, 출발 6시간 전부터, AirLabs, 마지막 상태 `flight_watch`) · 문서 정리 전 `pushScheduler`(여행 마지막 날 18시, 받은 문서는 `POST /api/attachments/received` → `attachment_received`, 마이그레이션 28) + 홈 `DocsExpiryCard`
 - **7단계 실험실 (docs/35)**: 여행 복제 `data/services/cloneTrip.ts`+`trips/CloneTripSheet`(⋯ 메뉴, 날짜 밀기, 개인 기록·예약번호 빼고) · 날짜 미정 여행: shared `Trip.undated` + 날짜 칸 `UNDATED_DATE`(2999-12-31 — 날짜 기반 기능이 저절로 건너뜀), 여행 목록 "언젠가" 묶음, 일정은 가고 싶은 곳만, 설정에서 날짜를 고르면 풀림
-- **실험실 → 설정 정식 (2026-12-05, 사용자 요청 "2,3,6,7 빼고 모두 적용")**: 22개가 설정 "일정" 항목(`PLAN_FEATURES`, 설정 키 = 예전 실험실 id)으로. 실험실에는 남은 일정 미루기·캘린더로 내보내기·단위 바꾸기·타이머만 남겼다가 2026-12-10 모두 뺐다(사용자 결정, 지금 실험실은 비어 있음 — `LabsPage`가 `labs.none` 안내). 일정 기능 묶음은 7개(일정 화면·일정 만들기·여행 준비·여행 중·알림·안내·날씨·현지 정보·빠른 메뉴). 켜 둔 기기는 `migrateGraduatedLabs`, 처음엔 끔 + 접속마다 `PlanFeaturePrompt`가 하나씩 묻는다
+- **실험실 → 설정 정식 (2026-12-05, 사용자 요청 "2,3,6,7 빼고 모두 적용")**: 22개가 설정 "일정" 항목(`PLAN_FEATURES`, 설정 키 = 예전 실험실 id)으로. 실험실에는 남은 일정 미루기·캘린더로 내보내기·단위 바꾸기·타이머만 남겼다가 2026-12-10 모두 뺐다(사용자 결정). 지금 실험실은 아래 "지금 실험실" 2개. 일정 기능 묶음은 6개(`PLAN_FEATURE_GROUPS`: 화면·일정 만들기·여행 준비·여행 중·알림·현지 정보). 켜 둔 기기는 `migrateGraduatedLabs`, 처음엔 끔 + 접속마다 `PlanFeaturePrompt`가 하나씩 묻는다
 - **설정 "일정"에서 빼고 늘 켬 (2026-12-14, 사용자 요청)**: 지금 일정으로 이동·체크아웃 시각·날씨 주의·시차·현지 공휴일·외교부 안전공지·오프라인 준비(출발 전)·첫 여행 시작 안내·미세먼지·자외선 안내·관광지 방문 집중률·지난 일정 흐리게·다음 장소까지 거리·일출 일몰 (13개). 화면은 `useSettings` 대신 `true`, 값은 옛 백업용으로 `Settings`·`SETTINGS_DEFAULTS`에 남김. `parseSettings`는 `planPromptSeen`에서 모르는 기능만 버린다. 남은 설정 "일정"은 `PLAN_FEATURES`(shared `settings/settings.ts`)
 - **지금 실험실 (2026-12-15)**: 준비물 담당 `packAssignee` · 컨셉 준비물 `conceptPacking` (사용자 보류). 3차 7개(에이전트 토의로 고름, 문구 `lab3.<id>`, 샘플 `labs/samples/<Id>Sample.tsx`)는 같은 날 정리(사용자 요청 "3,4,7,8 기본·9 설정·5,6 삭제"): 늘 켜짐 = 먼 날 비 확률 `climateOdds`(`domain/climateOdds`·`data/services/climateService` Open-Meteo archive 10년 ±3일, `weather/ClimateOddsLine` 날씨 화면) · 쉬는 날 확인 `closedDayCheck`(`domain/osmHours` `osmClosedOn`, `data/closedDayHours`·`itinerary/useClosedDays`·`ClosedDayNote`, 기존 `/api/places/osm-hours`, 보이는 날만·30일 저장·켠 동안 20회) · 여권 잃었을 때 `lostPassportSteps`(`common/LostPassportSteps`, 긴급 시트) · 1년 중 지금 환율 `fxYearRange`(`domain/fxYearRange`·`data/services/fxYearService` Frankfurter 1년, 없는 통화는 `GET /api/labs/fx-year/:cur` ← 서버 `services/fxHistory.ts` `fx_history` 1년치·6시간마다 빠진 날 채움, `fx/FxYearRange`). 설정 "여행 준비" = 시차 적응 `jetLagPlan`(`domain/jetLagPlan`, `home/JetLagPlanBox`, 켜 둔 기기는 `migrateGraduatedLabs`). 뺌 = 도착 첫 한 시간·이동 예약 확인. 같은 날 정식(늘 켜짐, 사용자 요청 "2,3,4,5,7,8,9,10"): 환율 목표 알림 `fxTarget` · 여행 카드 표지 `tripCover` · 환율 2주 `fxTrend` · 더 한산한 날 `quietDay` · 온라인 체크인 `checkinOpen` · 빠른 시각 `quickTimes` · 초성 검색 `chosungSearch` · 도시 소개 `cityWiki`(새 여행 만들기 1단계, `trips/CityWiki` → `/api/info/summary`). 이 기기에서 켜 둔 값은 버림(늘 켜짐이라 옮길 것 없음). `tourNear`·`wikiNear`는 설정 "근처 추천"(`nearbyWish`)으로 합침
 - **특정 지역 전용 기능 뺌 (2026-12-15, 사용자 결정)**: 일본 더위 지수·홍콩 태풍·폭우 신호·홍콩 버스 도착·미국 국립공원 알림·미국 공항 지연·유럽 꽃가루. 서버 `services/heatJp`·`hkBus`·`npsAlerts`·`usAirports`, 경로 `/api/labs/heat-jp`·`hk-bus`·`nps`·`us-airports`, APIS `env_wbgt`·`kmb_eta`·`nps`·`faa_status`, `NPS_API_KEY`, 웹 `labs/HeatJpSection`·`useHkSignal`·`HkBusEta`·`NpsSection`·`PollenSection`, `travelInfo.getPollen` 모두 지움. 홍콩 천문대 특보(`services/nationalAlerts.ts` `hko`)는 여행지 특보에 그대로
@@ -138,11 +142,11 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **숙소 최저가 (늘 켜짐, docs/28·ADR-0010)**: 웹 `features/lodging/`(`/lodging-price` 화면 + 숙소 예약 시트 안 시트), 서버 `routes/lodging.ts` + `services/agodaLookup.ts`·`serpapiHotels.ts`, 관리자 `/admin/lodging`
 - **여행 모드 (설정 "일정" `tripMode`, docs/25-travel-mode·docs/27)**: `features/travel/TravelModePage.tsx`(`/trips/:tripId/go`), 기기 설정 `data/travelModeStore.ts`
 - **시트(아래에서 올라오는 창)**: `shared/ui/BottomSheet.tsx`(처음 열 때 `BottomSheetImpl`을 불러옴). 시트 안 양식 제출은 바깥 양식으로 올라가지 않게 막는다 (2026-11-11). 시트는 한 번에 하나만 보인다 (2026-11-12): 시트 위에 시트가 열리면 `sheetStack.ts`가 열린 순서를 기억해 아래 시트를 숨기고(그려 둔 채라 입력 내용 유지) 위 시트에 "뒤로"를 둔다 — 새 시트를 만들 때 따로 할 일 없음. "뒤로"가 필요 없는 시트는 `backButton={false}`(삭제 확인 창)
-- **일정표 출력 (2026-11-25)**: `itinerary/PrintPage.tsx`([간단|상세], 브라우저 인쇄 → PDF 저장) + 하루 칸 `PrintDay.tsx`. 날짜 옆 날씨·작년 기록 문구 `domain/dayPrint.ts` `weatherText`(공유 글·이미지 `domain/shareText.ts`도 같은 함수), 상세 지도 점 `mapPointsParam`(번호 = 일정 목록 번호)
+- **일정표 출력 (2026-11-25)**: `itinerary/PrintPage.tsx`([간단|상세], 브라우저 인쇄 → PDF 저장) + 하루 칸 `PrintDay.tsx`. 날짜 옆 날씨·작년 기록 문구 `domain/dayPrint.ts` `weatherText`(공유 글·이미지 `features/common/shareText.ts`도 같은 함수), 상세 지도 점 `mapPointsParam`(번호 = 일정 목록 번호)
 - **지도·노선도 번호 = 일정 목록 번호 (2026-11-25)**: `TripMap.tsx` `numberOf`, `TripRouteView` 역 `n` — 좌표 없는 일정·메모도 세고 건너뛴다
 - **허용·거절할 요청 팝업 (2026-11-25)**: `me/PendingApprovals.tsx`(App에서 로그인하면 늘) ← 서버 `GET /api/me/pending-approvals`(관리자 = 가입 요청, 소유자 = 여행 참여 요청). 고를 때까지 앱을 열 때마다, [나중에]는 이번 실행만
 - **공항 색 (2026-11-25)**: `domain/airportColors.ts` — 한 여행 항공이 둘 이상이면 공항마다 노선 색 점선(`BookingCard` `FlightTicket`의 `Point`)
-- **꾹 눌러 복사 (2026-11-25)**: `shared/hooks/useLongPressCopy.ts` — 일정 줄 이름·주소, 일정 상세 주소. 줄의 다른 곳을 꾹 누르면 지금처럼 편집 모드
+- **꾹 눌러 복사 (2026-11-25)**: `features/common/useLongPressCopy.ts` — 일정 줄 이름·주소, 일정 상세 주소. 줄의 다른 곳을 꾹 누르면 지금처럼 편집 모드
 - **알림(toast) (docs/31 B1, 2026-11-25)**: `shared/ui/toastStore.ts` — 한 번에 하나(같은 문구는 시간만 다시), [실행 취소] 알림은 남김, 시트가 열리면 일반 알림 닫기(`sheetStack.ts`). `Toaster.tsx`는 시트 아래 버튼 줄(`data-sheet-footer`)·⚡ 버튼(`data-quick-fab`) 위에 띄운다
 - **새 외부 API (서버)**: `services/apiUsage.ts`의 `APIS`에 id·분류(`paid`=과금 가능 / `free`)·무료 월 사용량 추가 →
   호출 직전에 `guardApi(id)`(멈춤이면 `ApiPaused` → 503 `api_paused`), `trackApi(id)` → `ko.json` `apiUsage.name/note`.
@@ -173,7 +177,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **삭제 확인 팝업**: `shared/ui/confirmStore.ts`의 `confirmDelete(문구)` (모든 삭제는 한 번 더 묻는다)
 - **여행지 특보 나라 추가**: 링크는 shared `alerts/alerts.ts` `WEATHER_WARNING_LINKS`, 내용은 서버 `services/nationalAlerts.ts`에 파서 + `APIS` 등록 + docs/24 §7 표
 - **월간 갱신 요청문**: 주기적으로 확인할 정보를 넣으면 `features/me/monthlyUpdate.ko.ts`와 docs/22에 같은 번호로 함께 더한다
-- **백업·복원**: `features/backup/BackupPage.tsx`, 파일 저장·열기 `backupUtils.ts`(PC 크롬·엣지는 저장 창 `id`로 폴더 기억, 휴대폰은 공유 시트·파일 입력), 이 기기 최근 백업 3개 `data/services/localBackups.ts`(OPFS 파일 — Dexie 표 아님), 형식·검사 shared `backup/`
+- **백업·복원**: `features/backup/BackupPage.tsx`, 파일 저장·열기 `backupUtils.ts`(PC 크롬·엣지는 저장 창 `id`로 폴더 기억, 휴대폰은 공유 시트·파일 입력), 이 기기 최근 백업 5개 `data/services/localBackups.ts`(OPFS 파일 — Dexie 표 아님), 형식·검사 shared `backup/`
 
 ### 여행 회화·음성 (2026-11-26 20개 언어 × 20문장)
 - 문장: `packages/shared/src/data/phrases.ts` (나라 → 언어 `COUNTRY_LANG`)
@@ -267,7 +271,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | airkorea | 무료 | 하루 500 | 미세먼지 안내 (같은 키) |
 | kdca_quarantine | 무료 | 하루 1,000 | 질병관리청 검역관리지역 — 검역감염병 지정 나라 (같은 키, 전체 목록 하루 한 번) |
 | airlabs | 무료 | 월 1,000 | 항공편 지연 (docs/26) |
-| wikipedia | 무료 | 하루 5,000 | 해외 일정 장소 1km 안 명소(geosearch, 한국어 3개 미만이면 영어, 설정 "근처 추천", 7일 보관). 여행지 소개(위키백과 요약, docs/26 A4)는 2026-12-15 앱에서 뺐다 (서버 `wikiSummary`는 남음) |
+| wikipedia | 무료 | 하루 5,000 | 해외 일정 장소 1km 안 명소(geosearch, 한국어 3개 미만이면 영어, 설정 "근처 추천", 7일 보관). 위키백과 요약(`/api/info/summary`, 서버 `wikiSummary`)은 새 여행 만들기의 도시 소개 `trips/CityWiki`가 쓴다 (홈 여행지 소개는 2026-12-15 뺐다) |
 | agoda_lookup | 무료 | 하루 100 (스스로 정함) | 숙소 최저가: 아고다 숙소 자동 찾기 (docs/28 §4.2). 공개 API가 아니라 사이트 부담·차단 위험을 줄이려는 한도 |
 | serpapi_hotels | 무료 | 월 250 | 숙소 최저가: 구글 호텔 참고 가격 (docs/28 §4.3). 검색 1번에 최대 2회, 6시간 재사용. 결제 수단 없음 |
 | oauth_kakao · oauth_google | 무료 | 없음 | 기록만 (멈추면 로그인 불가) |
@@ -280,6 +284,10 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | kma_beach | 무료 | 하루 10,000 | 기상청 전국 해수욕장 날씨 (같은 키, 실험실 `beachSea`). 예보 3시간·수온 1시간·물때 하루 보관 |
 | kto_crowd | 무료 | 하루 1,000 | 한국관광공사 관광지 집중률 예측 (같은 키, 2026-12-14 늘 켜짐 — 실험실 `quietDay`는 같은 값으로 한산한 날). 시군구마다 하루 1번
 | icn_bus · kac_bus | 무료 | 하루 1,000씩 | 인천공항 버스정보·한국공항공사 전국공항 버스노선 (같은 키, 실험실 `airportBus`). 공항마다 7일 보관
+| mofa_missions · mofa_contacts | 무료 | 하루 10,000씩 | 외교부 재외공관·현지 연락처 (같은 키, 설정 `embassyContacts`). 나라마다 하루 한 번 서버 보관 |
+| hko · meteoalarm | 무료 | 한도 없음(기록만) | 홍콩 천문대 특보·유럽 MeteoAlarm 피드 (여행지 특보, docs/34 §4.1·4.2) |
+| icn_departure_t1 · icn_departure_t2 · icn_baggage | 무료 | 하루 1,000씩 | 인천공항 출국장 혼잡(T1·T2, 2분 보관)·편명별 카운터(10분 보관) (같은 키, 설정 `airportNow`) |
+| kac_process_time · kac_congestion | 무료 | 하루 5,000씩 | 한국공항공사 출국 소요시간·혼잡도 (같은 키, 설정 `airportNow`, 5분 보관) |
 | icn_parking · kac_parking | 무료 | 하루 1,000씩 | 인천공항 주차 정보·한국공항공사 전국공항 실시간 주차정보(15158681) (같은 키, 활용신청 필요, 2026-12-14 늘 켜짐). 5분 보관 |
 
 새 외부 API를 넣으면 이 표와 `APIS`를 함께 고친다. `test/apiUsage.test.ts`가 잡는 것: 등록 안 된 id, `guardApi`·`trackApi` 없이 부르는 서버 `fetch(`, 웹 `BrowserApi`와 서버 `browser` 목록 차이

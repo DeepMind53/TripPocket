@@ -9,9 +9,9 @@
 ```
 휴대폰·PC 브라우저 (PWA, https://trippocket.day)
   UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v22, 1차 저장 — 서버 없이 모든 핵심 기능)
-  기기 전용: 사진·영수증(photos 표), 개인정보(여권 만료 등), 최근 백업 3개(OPFS 파일) — 서버·동기화로 보내지 않음
+  기기 전용: 사진·영수증(photos 표), 개인정보(여권 만료 등), 최근 백업 5개(OPFS 파일) — 서버·동기화로 보내지 않음
   첨부 파일(예약 문서·일정 메모 사진·문서) ─ 기기에 저장, 여행이 끝나기 전에는 서버에도 올려 일행과 나눔 (동기화와 따로)
-  동기화 엔진 ─ 고친 행(dirty) 올리기 / 바뀐 행 받기 (시작·복귀·고친 뒤·30초마다)
+  동기화 엔진 ─ 고친 행(dirty) 올리기 / 바뀐 행 받기 (시작·복귀·고친 뒤·쓰는 동안 주기 — 실패하면 최대 10분, 3분 안 만지면 쉼)
   서비스 워커 (직접 작성, 앱 파일 미리 저장, /api·/auth는 가로채지 않음)
   지도 SDK ─ 지도를 열 때만 불러옴: 해외 Google / 국내 네이버·카카오(설정) / 막히면 MapLibre + OpenFreeMap
   길찾기 ─ 지도 앱 딥링크 · 영수증 글자 인식 마지막 단계 ─ 기기 안 Tesseract.js
@@ -22,7 +22,7 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
        ▼
 홈 PC: Node.js + Fastify (127.0.0.1:8787, 비밀 헤더 없으면 404)
   로그인(카카오·Google)·동기화·공유·후기·알림·첨부 파일(예약·일정)·숙소 가격 기록·사용 통계
-  SQLite(node:sqlite, 마이그레이션 30) + 첨부 파일 + 암호화 백업(매일 03:00)
+  SQLite(node:sqlite, 마이그레이션 32) + 첨부 파일 + 암호화 백업(매일 03:00)
   외부 API는 모두 services/apiUsage.ts를 거친다: 호출 직전 guardApi(멈춤·한도 확인) + trackApi(기록), 무료량 95%에서 자동 중지
     장소: 국내 네이버 → 카카오 / 해외 Google → 자동완성 → Geoapify
     AI: Gemini → Workers AI → Groq → AI 없이 · 글자 인식: Google Vision → Azure Read (→ 웹이 기기 안에서)
@@ -61,7 +61,7 @@ app  ──▶  features  ──▶  shared (ui, hooks, lib, maps)
 data ──▶ domain        shared ──▶ domain
 모든 앱 ──▶ packages/shared (공용 스키마·순수 함수)  /  packages/shared ──▶ (앱을 모름)
 ```
-- 거꾸로 import 하지 않는다. **lint로 강제하는 것**: `packages/shared`가 React·앱 코드를 import 하면 오류 (`eslint.config.js`)
+- 거꾸로 import 하지 않는다. **lint로 강제하는 것** (`eslint.config.js`): `packages/shared`가 React·앱 코드를 import 하면 오류, 웹 레이어 역방향(features→app, data→features·app, shared→data·features·app, domain→그 밖 모두, 테스트 제외)도 오류 (2026-12-16)
 - 기능끼리: 둘 이상이 쓰는 것은 `features/common`으로 내린다. 한 기능이 다른 기능의 화면 조각을 그대로 쓰는 것은 허용하되 꼭 필요할 때만
   (지금 예: 기록 → 사진 창·일정 종류 아이콘, 마이 → 법적 고지 도움말 내용). 셋 이상이 쓰게 되면 common으로 옮긴다
 - DB 접근은 repository만 (웹 `data/repositories`, 서버 `repositories`). 컴포넌트·라우트에서 DB를 직접 부르지 않는다
@@ -112,7 +112,7 @@ Travel_Planner/
 - 새 버전이 있으면 [업데이트] 안내 (편집 중 강제 새로고침 없음)
 - 지도는 온라인에서만. 오프라인에서는 안내 + 지도 앱 오프라인 지도 팁·택시 카드
 - 외부 API가 실패하거나 한도면 대체 API → 대체 기능 → 안내 팝업 순서 (docs/23)
-- 백업: 파일(공유 시트·다운로드, PC는 폴더 기억) + 이 기기에 최근 3개 (`data/services/localBackups.ts`)
+- 백업: 파일(공유 시트·다운로드, PC는 폴더 기억) + 이 기기에 최근 5개 (`data/services/localBackups.ts`)
 
 ## 8. 보안 / 개인정보
 
