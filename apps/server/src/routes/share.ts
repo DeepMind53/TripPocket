@@ -1,3 +1,4 @@
+import { tripRoleOf } from '../repositories/membersRepo';
 import {
   isShareExpiry,
   shareExpired,
@@ -37,12 +38,7 @@ function tripTitleIn(db: Db, tripId: string): string {
 
 export function shareRoutes(app: FastifyInstance, db: Db): void {
   const auth = { preHandler: requireUser(db) };
-  const roleOf = (userId: string, tripId: string) =>
-    (
-      db
-        .prepare('SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?')
-        .get(tripId, userId) as { role: Role } | undefined
-    )?.role ?? null;
+  const roleOf = (userId: string, tripId: string) => tripRoleOf(db, tripId, userId);
   const notFound = (reply: FastifyReply) => reply.code(404).send({ error: 'not_found' });
   const tripTitle = (tripId: string) => tripTitleIn(db, tripId);
   const nicknameOf = (userId: string) =>

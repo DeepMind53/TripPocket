@@ -1,9 +1,9 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { unavailable as sendUnavailable } from './unavailable';
+import type { FastifyInstance } from 'fastify';
 import * as z from 'zod/mini';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
-import { ApiPaused } from '../services/apiUsage';
 import { airportParking, isParkingAirport } from '../services/airportParking';
 import { fxHistory } from '../services/fxHistory';
 import { fxTrendAny, tourNear, wikiNear } from '../services/labMore';
@@ -23,10 +23,7 @@ export function labInfoRoutes(app: FastifyInstance, config: Config, db: Db): voi
     config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
   };
   /** 외부 API 실패·중지·키 없음 → 503 (앱은 그 칸만 비움) */
-  const unavailable = (req: FastifyRequest, reply: FastifyReply, err: unknown) => {
-    if (!(err instanceof ApiPaused)) req.log.warn({ err: String(err) }, 'lab info api failed');
-    return reply.code(503).send({ error: 'unavailable' });
-  };
+  const unavailable = sendUnavailable('lab info');
 
   // 국내 공항 주차장 — 공항 코드만
   app.get<{ Params: { airport: string } }>(

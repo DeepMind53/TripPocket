@@ -1,3 +1,4 @@
+import { tripRoleOf } from '../repositories/membersRepo';
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -39,12 +40,7 @@ interface Row {
 export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): void {
   const auth = { preHandler: requireUser(db) };
   const dir = () => attachmentsDir(config.DATA_DIR);
-  const roleIn = (tripId: string, userId: string) =>
-    (
-      db
-        .prepare('SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?')
-        .get(tripId, userId) as { role: string } | undefined
-    )?.role;
+  const roleIn = (tripId: string, userId: string) => tripRoleOf(db, tripId, userId);
   const tripEnded = (tripId: string) => {
     const r = db
       .prepare("SELECT data_json FROM records WHERE table_name = 'trips' AND id = ?")

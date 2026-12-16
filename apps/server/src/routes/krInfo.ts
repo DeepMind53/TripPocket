@@ -1,9 +1,9 @@
+import { unavailable as sendUnavailable } from './unavailable';
 import { KR_SIGUNGU } from '@trippocket/shared';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
-import { ApiPaused } from '../services/apiUsage';
 import { beachKr } from '../services/beachKr';
 import { crowdKr } from '../services/crowdKr';
 import { airportBus, BUS_AIRPORTS } from '../services/airportBus';
@@ -21,10 +21,7 @@ export function krInfoRoutes(app: FastifyInstance, config: Config, db: Db): void
     config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
   };
   /** 외부 API 실패·중지·키 없음 → 503 (앱은 그 칸만 비움) */
-  const unavailable = (req: FastifyRequest, reply: FastifyReply, err: unknown) => {
-    if (!(err instanceof ApiPaused)) req.log.warn({ err: String(err) }, 'kr info api failed');
-    return reply.code(503).send({ error: 'unavailable' });
-  };
+  const unavailable = sendUnavailable('kr info');
   const key = config.DATA_GO_KR_KEY;
 
   // 기상청 해수욕장 날씨: 번호(1~999)·날짜

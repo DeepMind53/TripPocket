@@ -1,3 +1,4 @@
+import { tripRoleOf } from './membersRepo';
 import {
   parseRecord,
   SAVED_PLACES_MAX,
@@ -28,12 +29,7 @@ interface StoredRow {
 export type SyncOp = 'create' | 'update' | 'delete' | 'restore' | 'conflict';
 
 export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => void = () => {}) {
-  const roleOf = (userId: string, tripId: string): Role | null => {
-    const r = db
-      .prepare('SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?')
-      .get(tripId, userId) as { role: Role } | undefined;
-    return r?.role ?? null;
-  };
+  const roleOf = (userId: string, tripId: string): Role | null => tripRoleOf(db, tripId, userId);
   const canEdit = (role: Role | null) => role === 'owner' || role === 'editor';
   const getRow = (table: SyncTable, id: string) =>
     db

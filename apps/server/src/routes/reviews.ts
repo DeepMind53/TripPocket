@@ -1,3 +1,4 @@
+import { tripRoleOf } from '../repositories/membersRepo';
 import { seoulDayStartIso } from '../repositories/userDailyRepo';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -64,12 +65,7 @@ function view(r: ReviewRow, me: string): ReviewView {
  */
 export function reviewRoutes(app: FastifyInstance, db: Db): void {
   const auth = { preHandler: requireUser(db) };
-  const roleIn = (tripId: string, userId: string) =>
-    (
-      db
-        .prepare('SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?')
-        .get(tripId, userId) as { role: string } | undefined
-    )?.role;
+  const roleIn = (tripId: string, userId: string) => tripRoleOf(db, tripId, userId);
   const balance = (userId: string) =>
     Number(
       (

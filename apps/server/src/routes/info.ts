@@ -1,10 +1,10 @@
+import { unavailable as sendUnavailable } from './unavailable';
 import { COUNTRY_ESSENTIALS } from '@trippocket/shared';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import * as z from 'zod/mini';
 import type { Config } from '../config';
 import type { Db } from '../db/database';
 import { requireUser } from '../auth/session';
-import { ApiPaused } from '../services/apiUsage';
 import {
   airKoreaPm25,
   airlabsStatus,
@@ -38,10 +38,7 @@ export function infoRoutes(app: FastifyInstance, config: Config, db: Db): void {
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
   };
   /** 외부 API 실패·중지·키 없음 → 503 (앱은 그 칸만 비움) */
-  const unavailable = (req: FastifyRequest, reply: FastifyReply, err: unknown) => {
-    if (!(err instanceof ApiPaused)) req.log.warn({ err: String(err) }, 'info api failed');
-    return reply.code(503).send({ error: 'unavailable' });
-  };
+  const unavailable = sendUnavailable('info');
   const dataKey = config.DATA_GO_KR_KEY;
 
   app.get('/api/info/summary', user, async (req, reply) => {
