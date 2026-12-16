@@ -182,3 +182,4 @@ export { KR_SIGUNGU } from './data/krSigungu';
 export { DEFAULT_PUSH_PREFS, PUSH_KINDS, type PushKind, type PushPrefs } from './push/push';
 export type { FerrySailing, TrainRun, TrainStop } from './transportStatus';
 export * from './airport/airportNow';
+export type { AirportSide, FlightInfo, FlightPoint, NearPick, ParkingLot } from './apiTypes';

@@ -1,3 +1,4 @@
+import type { FlightInfo } from '@trippocket/shared';
 import { guardApi, trackApi } from './apiUsage';
 
 /**
@@ -7,19 +8,7 @@ import { guardApi, trackApi } from './apiUsage';
  * 미래 날짜 시간표는 유료라 쓰지 않는다. 같은 편명은 7일 저장(서버 메모리) — 사용량 아끼기.
  * 무료 요금제가 HTTPS를 막으면(https_access_restricted) 그 뒤로는 HTTP로 (키가 주소에 실리므로 서버에서만 부른다)
  */
-/** 공항 코드·터미널·시각(현지 HH:mm) — 모르는 항목은 비움 */
-export interface FlightPoint {
-  iata?: string | undefined;
-  terminal?: string | undefined;
-  time?: string | undefined;
-}
-
-export interface FlightInfo {
-  flightNo: string;
-  airline?: string;
-  from: FlightPoint;
-  to: FlightPoint;
-}
+export type { FlightInfo, FlightPoint } from '@trippocket/shared';
 
 const TTL = 7 * 86_400_000;
 const cache = new Map<string, { exp: number; value: FlightInfo | null }>();

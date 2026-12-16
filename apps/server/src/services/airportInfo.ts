@@ -1,3 +1,4 @@
+import type { AirportSide } from '@trippocket/shared';
 import { guardApi, trackApi } from './apiUsage';
 
 /**
@@ -8,22 +9,7 @@ import { guardApi, trackApi } from './apiUsage';
  *     어제~내일은 게이트·수하물 수취대(detail: 거르기 없이 예정 시각 순 100개씩이라 시각으로 쪽을 찾아 간다)
  * 값은 바뀔 수 있어 저장하지 않고, 앱이 확인 시각과 함께 보여 준다 (사용자 요청 2026-11-02)
  */
-export interface AirportSide {
-  airport: string;
-  /** "T1" · "T1 탑승동" · "T2" · 국내선/국제선 */
-  terminal?: string;
-  /** 체크인 카운터 ("B29-B32", "A B C D") */
-  counter?: string;
-  gate?: string;
-  /** 도착: 수하물 수취대·출구 */
-  carousel?: string;
-  exit?: string;
-  /** 예정·변경 시각 HH:mm */
-  scheduled?: string;
-  estimated?: string;
-  /** 출발·지연·결항 등 */
-  status?: string;
-}
+export type { AirportSide } from '@trippocket/shared';
 
 export const KAC_AIRPORTS = new Set([
   'GMP',

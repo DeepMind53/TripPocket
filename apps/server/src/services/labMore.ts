@@ -1,3 +1,4 @@
+import type { NearPick } from '@trippocket/shared';
 import { COUNTRY_CURRENCY } from '@trippocket/shared';
 import type { Db } from '../db/database';
 import { guardApi, trackApi } from './apiUsage';
@@ -11,16 +12,7 @@ import { DATA_GO_KR, getDataGoKr, memo, okItems, str } from './dataGoKr';
  * - fxTrend: 서버에 쌓아 둔 수출입은행 고시 환율(외부 호출 없음) — 최근 2주
  * 받는 좌표는 일정 장소(사용자 위치 아님). 약 100m로 줄여 캐시 키로만 쓰고 저장·기록하지 않는다
  */
-export interface NearPick {
-  title: string;
-  /** 관광지·음식점·문화시설 / 위키 문서 */
-  kind: 'spot' | 'food' | 'culture' | 'wiki';
-  meters: number;
-  lat: number;
-  lng: number;
-  address?: string;
-  url?: string;
-}
+export type { NearPick } from '@trippocket/shared';
 
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
 const KTO_TYPES: Record<string, NearPick['kind']> = { '12': 'spot', '39': 'food', '14': 'culture' };

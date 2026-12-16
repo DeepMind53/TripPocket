@@ -1,3 +1,4 @@
+import type { ParkingLot } from '@trippocket/shared';
 import { DATA_GO_KR, getDataGoKr, memo, okItems, str } from './dataGoKr';
 
 /**
@@ -6,13 +7,7 @@ import { DATA_GO_KR, getDataGoKr, memo, okItems, str } from './dataGoKr';
  * - 그 밖 14곳: 한국공항공사 전국공항 실시간 주차정보(15158681) — 공항 한글 이름으로 거른다
  * 보내는 것은 키뿐 (공항 코드도 보내지 않고 전체 목록을 받아 서버가 거른다). 5분 보관
  */
-export interface ParkingLot {
-  name: string;
-  /** 전체 면수 */
-  total: number;
-  /** 지금 주차된 차 */
-  used: number;
-}
+export type { ParkingLot } from '@trippocket/shared';
 
 /** 한국공항공사 공항 → 응답의 한글 공항 이름에 들어 있는 글자 */
 export const KAC_PARKING: Readonly<Record<string, string>> = {

@@ -1,15 +1,15 @@
-import { distanceKm, type Coords, type ItineraryItem } from '@trippocket/shared';
+import {
+  distanceKm,
+  type Coords,
+  type ItineraryItem,
+  type NearPick as ApiNearPick,
+} from '@trippocket/shared';
 import { NEARBY_KM } from './dayExtras';
 
 /** 근처 추천 (실험실 2차 tourNear·wikiNear): 관광공사 관광지·음식점·문화시설 / 위키백과 문서 */
-export interface NearPick {
-  title: string;
-  kind: 'spot' | 'food' | 'culture' | 'wiki' | 'wish';
-  meters: number;
-  lat: number;
-  lng: number;
-  address?: string;
-  url?: string;
+export interface NearPick extends Omit<ApiNearPick, 'kind'> {
+  /** 서버에서 받은 종류 + 기기의 가고 싶은 곳(wish) */
+  kind: ApiNearPick['kind'] | 'wish';
 }
 
 /** 그 장소 자신으로 볼 거리 (m) */

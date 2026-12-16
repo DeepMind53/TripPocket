@@ -1,3 +1,4 @@
+import type { ParkingLot } from '@trippocket/shared';
 import type { NearPick } from '../../domain/nearPicks';
 import { settingsRepo } from '../repositories/settingsRepo';
 import { api } from './client';
@@ -6,11 +7,7 @@ import { api } from './client';
  * 실험실 공개 정보 (2026-12-14, 서버 routes/labInfo.ts). 좌표는 여행지·일정 장소뿐(현재 위치 아님)이고 본문으로만 보낸다.
  * 환율 흐름은 기기에 저장해 오프라인에서도 마지막 값을 보여 준다. 공항처럼 지금 값은 저장하지 않는다
  */
-export interface ParkingLot {
-  name: string;
-  total: number;
-  used: number;
-}
+export type { ParkingLot } from '@trippocket/shared';
 
 export type { NearPick } from '../../domain/nearPicks';
 
