@@ -3,6 +3,7 @@ import { useAuth } from '../../data/authStore';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { chooseAccountData, syncNow, useSync } from '../../data/sync/syncEngine';
 import { useTranslation } from '../../i18n';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { BottomSheet, Button } from '../../shared/ui';
 
 /**
@@ -28,15 +29,17 @@ export function AccountChoiceSheet() {
 
   async function choose(mode: 'upload' | 'replace') {
     if (!choiceFor) return;
+    const userId = choiceFor;
     setBusy(true);
-    try {
-      await chooseAccountData(choiceFor, mode);
-      useSync.setState({ choiceFor: null });
-      setOpen(false);
-      void syncNow();
-    } finally {
-      setBusy(false);
-    }
+    const done = await runWithToast(async () => {
+      await chooseAccountData(userId, mode);
+      return true;
+    }, t('common.failed'));
+    setBusy(false);
+    if (!done) return;
+    useSync.setState({ choiceFor: null });
+    setOpen(false);
+    void syncNow();
   }
 
   return (

@@ -2,7 +2,8 @@ import { useAuth } from '../authStore';
 import { db } from '../db';
 import { resetLocalDb } from '../dev';
 import { tripRepo } from '../repositories/tripRepo';
-import { syncNow, useSync } from './syncEngine';
+import { setTripRoles, tripRole } from '../tripRoles';
+import { chooseAccountData, syncNow, useSync } from './syncEngine';
 
 const tokyo = {
   title: '도쿄',
@@ -48,5 +49,22 @@ describe('동기화 엔진', () => {
     );
     await expect(syncNow()).resolves.toBeUndefined();
     expect(useSync.getState().state).toBe('error');
+  });
+
+  it('보기 전용 여행이 남은 기기에서도 [올리기]가 된다 (2026-12-16 F04)', async () => {
+    const mine = await tripRepo.create(tokyo);
+    const shared = await tripRepo.create({ ...tokyo, title: '오사카' });
+    setTripRoles({ [shared.id]: 'viewer' });
+    await expect(chooseAccountData('u2', 'upload')).resolves.toBeUndefined();
+    expect((await db.trips.get(mine.id))?.dirty).toBe(1);
+    setTripRoles({});
+  });
+
+  it('로그아웃하면 여행 역할을 지운다', async () => {
+    setTripRoles({ t1: 'viewer' });
+    vi.stubGlobal('fetch', async () => Response.json({}));
+    const { logout } = await import('../authStore');
+    await logout(false);
+    expect(tripRole('t1')).toBeUndefined();
   });
 });

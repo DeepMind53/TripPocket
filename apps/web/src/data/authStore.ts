@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api } from './api/client';
 import { db } from './db';
+import { setMemberCounts, setTripRoles } from './tripRoles';
 
 export interface Me {
   id: string;
@@ -87,6 +88,9 @@ export async function logout(wipe: boolean): Promise<void> {
   }
   // 다음 로그인 때 "이 기기 데이터를 올릴까요?"를 다시 묻도록
   else await db.syncState.clear();
+  // 이 계정의 여행 역할·멤버 수 — 남으면 다음 계정에서 보기 전용 여행 때문에 [올리기]가 실패한다 (F04)
+  setTripRoles({});
+  setMemberCounts({});
   useAuth.setState({ status: 'anon', me: null });
 }
 

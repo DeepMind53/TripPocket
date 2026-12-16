@@ -1,4 +1,4 @@
-import { setMemberCounts, setTripRoles } from '../tripRoles';
+import { canEditTrip, setMemberCounts, setTripRoles } from '../tripRoles';
 import {
   SYNC_BATCH,
   SYNC_TABLES,
@@ -286,10 +286,15 @@ export async function chooseAccountData(userId: string, mode: 'upload' | 'replac
       for (const t of SYNC_TABLES)
         await (
           db[t] as unknown as {
-            toCollection(): { modify(fn: (r: Row) => void): Promise<number> };
+            filter(fn: (r: Row) => boolean): { modify(fn: (r: Row) => void): Promise<number> };
           }
         )
-          .toCollection()
+          // 보기 전용으로 받은 여행은 건드리지 않는다 — 쓰기 확인이 트랜잭션 전체를 막는다 (2026-12-16 점검 F04).
+          // modify 안에서 건너뛰어도 Dexie 쓰기 훅은 불리므로 미리 거른다
+          .filter((r) => {
+            if (t !== 'trips' && t !== 'items' && t !== 'bookings') return true;
+            return canEditTrip(t === 'trips' ? r.id : (r as { tripId?: string }).tripId);
+          })
           .modify((r) => {
             delete r.rev;
             if (!(t === 'checklistTemplates' && r.dirty === 0)) r.dirty = 1;
