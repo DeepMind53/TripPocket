@@ -8,7 +8,7 @@ import { setLab } from '../../data/labsStore';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
-import { CheckinOpenLine } from './CheckinOpenLine';
+import { CheckinOpenLine } from '../bookings/CheckinOpenLine';
 
 /** 실험실 2차: 컨셉 맞춤 준비물·온라인 체크인 열림·빠른 시각·초성으로 찾기 (2026-12-14) */
 const renderAt = (path: string) =>

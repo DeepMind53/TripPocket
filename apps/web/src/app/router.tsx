@@ -194,7 +194,7 @@ const allRoutes: RouteObject[] = [
   {
     path: 'city-events',
     lazy: async () => ({
-      Component: (await import('../features/labs/CityEventsPage')).CityEventsPage,
+      Component: (await import('../features/events/CityEventsPage')).CityEventsPage,
     }),
   },
   // 마이 → 개인정보 (여권 만료일 등, 이 기기에만)

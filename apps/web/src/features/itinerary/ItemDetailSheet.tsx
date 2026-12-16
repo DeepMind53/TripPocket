@@ -1,5 +1,5 @@
 import { useLongPressCopy } from '../common/useLongPressCopy';
-import { NearPicks } from '../labs/NearPicks';
+import { NearPicks } from './NearPicks';
 import { useTrip, useTripItems } from '../../data/hooks';
 import { wishesNear } from '../../domain/nearPicks';
 import { isAttachableStop } from '../../domain/bookingAttach';

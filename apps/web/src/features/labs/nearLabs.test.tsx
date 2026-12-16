@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { updateSettings } from '../../data/settingsStore';
-import { NearPicks } from './NearPicks';
+import { NearPicks } from '../itinerary/NearPicks';
 import { wishesNear, withoutSelf } from '../../domain/nearPicks';
 import { TourNearSample, WikiNearSample } from './samples/NearSamples';
 

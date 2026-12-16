@@ -10,7 +10,7 @@ import { Toaster } from '../../shared/ui';
 import { AssigneeSheet } from '../checklist/AssigneeSheet';
 import FxTargetCheck from '../fx/FxTargetCheck';
 import { FxTargetSection } from '../fx/FxTargetSection';
-import { FlightLabLines } from './FlightLabLines';
+import { FlightLabLines } from '../bookings/FlightLabLines';
 
 /** 실험실 아이디어 10개 (2026-12-14) — 꺼져 있으면 아무것도, 켜면 받은 값만 */
 let calls: { url: string; body?: unknown }[] = [];

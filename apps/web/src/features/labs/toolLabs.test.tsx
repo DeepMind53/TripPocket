@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { resetLocalDb } from '../../data/dev';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
-import { BulkAddSheet } from './BulkAddSheet';
-import { MapLinkField } from './MapLinkField';
+import { BulkAddSheet } from '../itinerary/BulkAddSheet';
+import { MapLinkField } from '../itinerary/MapLinkField';
 
 beforeEach(async () => {
   await resetLocalDb();

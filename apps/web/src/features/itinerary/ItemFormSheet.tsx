@@ -13,7 +13,7 @@ import { cn } from '../../shared/lib/cn';
 const QUICK_TIMES = ['09:00', '12:00', '15:00', '18:00'];
 const isNoteKind = (k: ItemKind) => k === 'note';
 import { focusField } from '../../shared/lib/reveal';
-import { MapLinkField } from '../labs/MapLinkField';
+import { MapLinkField } from './MapLinkField';
 import { PlaceHours } from './PlaceHours';
 import { OsmHours } from './OsmHours';
 import { useSettings } from '../../data/settingsStore';

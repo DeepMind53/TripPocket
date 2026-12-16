@@ -24,7 +24,7 @@ import { NextStopBar } from './NextStopBar';
 import { earlierVisits, type Visit } from '../../domain/visit';
 import { applyVisit } from '../../data/skippedToSaved';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
-import { BulkAddSheet } from '../labs/BulkAddSheet';
+import { BulkAddSheet } from './BulkAddSheet';
 import {
   lazy,
   Suspense,
