@@ -40,6 +40,16 @@
 - 색/간격은 디자인 토큰만 사용 (임의 값 `[13px]` 지양).
 - 모바일 우선: 기본 클래스 = 모바일, `md:` 이상에서 확장.
 
+## 6.1 화면 문구 (i18n) 예외
+
+화면 문구는 `src/i18n/ko.json` 키로 쓴다 (CLAUDE.md §3). 아래만 예외로 한국어를 코드에 둔다 (2026-12-16 점검 Q10, 사용자 결정):
+- **사용자가 고칠 수 있는 초기 데이터**: 준비물 기본 카테고리 `'기타'`(`useChecklistDraft.ts`, `ChecklistPage.tsx`), 준비물 템플릿·날씨·컨셉 준비물(`templates.ts`, `packingWeather.ts`, `conceptPacking.ts`). 저장되는 값이라 번역 키로 바꾸면 이미 저장된 카테고리와 어긋난다
+- **서버 푸시 알림 제목·본문**: `apps/server/src/routes/share.ts`, `suggestions.ts` 등. 서버에는 문구 표가 없다
+- **관리자 개발 화면** `DevAiPage`(`/admin/ai`): 관리자만 본다
+- **긴 글**: 법적 고지·도움말은 언어별 파일 `features/legal/content.ko.ts`
+
+새 예외는 이 목록에 더하고 이유를 적는다.
+
 ## 7. 접근성
 - 아이콘 버튼은 `aria-label` 필수 (i18n).
 - 드래그 기능은 키보드/메뉴 대체 수단 제공.
