@@ -49,6 +49,11 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **여행 멤버 역할 확인 (서버)**: `repositories/membersRepo.ts` `tripRoleOf` 하나만 쓴다. 외부 API 실패 503은 `routes/unavailable.ts`
 - **앱이 열려 있을 때 기기 알림**: `shared/lib/localNotify.ts` `notifyLocal` (안드로이드는 서비스 워커 알림만 됨, 같은 tag 한 번)
 - **설치·기기 판별 (iOS·안드로이드·앱 안 브라우저)**: `shared/lib/pwaEnv.ts` (서비스 워커 등록은 `app/pwa.ts`)
+- **화면 오류 (흰 화면 대신)**: `app/RouteError.tsx` — 라우터 `errorElement`, 1분에 한 번 저절로 새로고침(`app/autoReload.ts`), 사용 횟수 `error.screen`
+- **여행에서 빠짐·나가기**: 서버 `DELETE /api/trips/:id/members/:userId`가 남이 내보내면 `member_notices`에 `removed`(`ownerHandover.ts` `noteRemoved`) → 받기 때 웹 `data/services/forgetTrip.ts`로 기기에서 지움(사진은 남김). [나가기]는 `share/ShareSheet` 멤버 목록
+- **백업 전체 바꾸기와 계정**: 복원한 행은 `dirty = 2`(계정과 비교 전) + `syncState.restoreMerge` → 다음 받기가 처음부터, 서버 것이 더 새로우면 그것, 아니면 올림 (`data/sync/syncKeys.ts`, `syncEngine` `finishRestoreMerge`)
+- **다른 계정의 여행 파일**: 백업 `exportedBy`(선택 칸)가 지금 계정과 다르면 합치기 때 새 id 사본 (`data/services/backupCopy.ts` `asCopy`)
+- **오래된 캐시 정리**: 한가할 때 60일 넘은 접두어 캐시를 지움 (`data/cacheKeys.ts` `pruneOldCaches`, `app/App.tsx`)
 - **새 화면**: `features/<기능>/XxxPage.tsx` + `app/router.tsx`에 `lazy` 경로. 첫 화면 예산 300KB(`pnpm size`)
 - **일정 화면** (2026-11-17 나눔, 파일당 컴포넌트 1개): `itinerary/PlanPage.tsx`(화면 상태·시트) → `DaySection.tsx`(하루) → `ItemRow`·`BookingLine`·`LegLine`·`SunLine`, 빈 날 `EmptyDayRow`·`EmptyRun`(묶기 `planSections.ts`), 크게 본 지도 아래 카드 `MapPager`. 지도 크기 규칙 `domain/mapView.ts`, 시트 대상(날짜·일정)은 `useRouteSheet(...)`의 `setOpen(true, arg)` → `useSheetArg` (브라우저 기록에 저장돼 새로고침해도 같은 대상)
 - **방문 기록** (2026-11-24, docs/32): 기록 탭 요약 `records/VisitSummary.tsx` → 전체 `/records/visits` `records/VisitLogPage.tsx`(묶음 `VisitGroup`·줄 `VisitRow`·상세 `VisitItemSheet`). 도시 판정·검색·묶기는 `domain/visitLog.ts`
