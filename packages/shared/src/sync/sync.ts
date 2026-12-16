@@ -72,6 +72,15 @@ export interface PullResult {
   roles?: Record<string, TripRole>;
   /** 그 여행의 멤버 수 (나 포함) — 여행 제목 옆 "👥 3" */
   memberCounts?: Record<string, number>;
-  /** 한 번만 보여 줄 안내 — 주인이 탈퇴해 내가 새 주인이 됨 (docs/35 A7) */
-  notices?: { kind: 'ownerLeft'; tripId: string; from: string }[];
+  /**
+   * 한 번만 보여 줄 안내 — ownerLeft: 주인이 탈퇴해 내가 새 주인이 됨 (docs/35 A7),
+   * removed: 주인이 나를 여행에서 내보냄 → 기기에서 그 여행을 지운다 (2026-12-16 점검 Q2). 예전 앱은 removed를 모름
+   */
+  notices?: MemberNotice[];
+}
+
+export interface MemberNotice {
+  kind: 'ownerLeft' | 'removed';
+  tripId: string;
+  from: string;
 }

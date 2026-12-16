@@ -87,4 +87,35 @@ describe('동기화 엔진', () => {
     expect(sizes.slice(0, 3)).toEqual([3, 2, 1]);
     expect(await db.trips.where('dirty').equals(1).count()).toBe(0);
   });
+  it('주인이 나를 내보냈다는 안내를 받으면 그 여행만 기기에서 지운다 (2026-12-16 Q2)', async () => {
+    const gone = await tripRepo.create(tokyo);
+    const kept = await tripRepo.create({ ...tokyo, title: '오사카' });
+    await db.items.put({
+      id: 'i1',
+      tripId: gone.id,
+      date: '2026-11-01',
+      order: 'a0',
+      kind: 'place',
+      title: '센소지',
+      createdAt: '',
+      updatedAt: '',
+      dirty: 0,
+    } as never);
+    await db.trips.toCollection().modify({ dirty: 0 });
+    let pushes = 0;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.includes('/push')) pushes++;
+      return Response.json({
+        changes: [],
+        nextRev: 1,
+        hasMore: false,
+        notices: [{ kind: 'removed', tripId: gone.id, from: 'A' }],
+      });
+    });
+    await syncNow();
+    expect(await db.trips.get(gone.id)).toBeUndefined();
+    expect(await db.items.where('tripId').equals(gone.id).count()).toBe(0);
+    expect(await db.trips.get(kept.id)).toBeDefined();
+    expect(pushes).toBe(0);
+  });
 });

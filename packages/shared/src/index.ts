@@ -65,6 +65,7 @@ export {
   TRIP_SCOPED,
   PERSONAL_TRIP_SCOPED,
   USER_SCOPED,
+  type MemberNotice,
   type PullResult,
   type TripRole,
   type PushResult,

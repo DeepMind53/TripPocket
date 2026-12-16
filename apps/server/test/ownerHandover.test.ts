@@ -98,3 +98,22 @@ it('혼자 쓰던 여행은 탈퇴하면 지운다', async () => {
   expect((await call('A', 'DELETE', '/api/me')).statusCode).toBe(200);
   expect(db.prepare('SELECT COUNT(*) AS n FROM records').get()).toEqual({ n: 0 });
 });
+
+it('주인이 내보낸 멤버는 다음 받기에 "빠짐" 안내를 한 번 받는다 — 스스로 나가면 없음 (2026-12-16 점검 Q2)', async () => {
+  join('u-B', 'editor', '2026-10-24T00:00:00Z');
+  join('u-C', 'viewer', '2026-10-24T00:00:00Z');
+  expect((await call('A', 'DELETE', `/api/trips/${TRIP}/members/u-B`)).statusCode).toBe(200);
+  expect((await call('C', 'DELETE', `/api/trips/${TRIP}/members/u-C`)).statusCode).toBe(200);
+  const b = (await call('B', 'GET', '/api/sync/pull?since=0')).json();
+  expect(b.notices).toEqual([{ kind: 'removed', tripId: TRIP, from: 'A' }]);
+  expect(b.roles[TRIP]).toBeUndefined();
+  expect((await call('B', 'GET', '/api/sync/pull?since=0')).json().notices).toBeUndefined();
+  expect((await call('C', 'GET', '/api/sync/pull?since=0')).json().notices).toBeUndefined();
+});
+
+it('내보낸 뒤 받기 전에 다시 들어왔으면 "빠짐" 안내는 버린다', async () => {
+  join('u-B', 'editor', '2026-10-24T00:00:00Z');
+  await call('A', 'DELETE', `/api/trips/${TRIP}/members/u-B`);
+  join('u-B', 'editor', '2026-10-26T00:00:00Z');
+  expect((await call('B', 'GET', '/api/sync/pull?since=0')).json().notices).toBeUndefined();
+});

@@ -1,3 +1,4 @@
+import type { MemberNotice } from '@trippocket/shared';
 import type { Db } from '../db/database';
 
 /**
@@ -7,12 +8,14 @@ import type { Db } from '../db/database';
  * - 혼자 쓰던 여행은 그대로 (탈퇴 처리에서 지운다)
  * 탈퇴 트랜잭션 안에서, 내 행을 지우기 전에 부른다
  */
+const nicknameOf = (db: Db, userId: string) =>
+  (
+    db.prepare('SELECT nickname FROM users WHERE id = ?').get(userId) as
+      { nickname: string } | undefined
+  )?.nickname ?? '';
+
 export function handOverOwnedTrips(db: Db, userId: string, now = new Date().toISOString()): void {
-  const name =
-    (
-      db.prepare('SELECT nickname FROM users WHERE id = ?').get(userId) as
-        { nickname: string } | undefined
-    )?.nickname ?? '';
+  const name = nicknameOf(db, userId);
   const owned = db
     .prepare("SELECT trip_id FROM trip_members WHERE user_id = ? AND role = 'owner'")
     .all(userId) as { trip_id: string }[];
@@ -61,17 +64,29 @@ export function handOverOwnedTrips(db: Db, userId: string, now = new Date().toIS
 }
 
 /** 내게 온 안내를 꺼내고 지운다 (동기화 받기 때 한 번) */
-export function takeMemberNotices(
-  db: Db,
-  userId: string,
-): { kind: 'ownerLeft'; tripId: string; from: string }[] {
+export function takeMemberNotices(db: Db, userId: string): MemberNotice[] {
   const rows = db
     .prepare(
       'SELECT trip_id, kind, from_name FROM member_notices WHERE user_id = ? ORDER BY created_at',
     )
     .all(userId) as { trip_id: string; kind: string; from_name: string }[];
   if (rows.length) db.prepare('DELETE FROM member_notices WHERE user_id = ?').run(userId);
+  // 내보낸 뒤 다시 초대돼 지금 멤버면 '빠짐' 안내는 버린다 — 기기에서 지우면 안 되니까
+  const member = db.prepare('SELECT 1 FROM trip_members WHERE trip_id = ? AND user_id = ?');
   return rows
-    .filter((r) => r.kind === 'ownerLeft')
-    .map((r) => ({ kind: 'ownerLeft' as const, tripId: r.trip_id, from: r.from_name }));
+    .filter(
+      (r) => r.kind === 'ownerLeft' || (r.kind === 'removed' && !member.get(r.trip_id, userId)),
+    )
+    .map((r) => ({
+      kind: r.kind as MemberNotice['kind'],
+      tripId: r.trip_id,
+      from: r.from_name,
+    }));
+}
+
+/** 주인이 멤버를 내보냈다는 안내를 남긴다 — 그 사람 기기가 다음 동기화 때 여행을 지운다 */
+export function noteRemoved(db: Db, userId: string, tripId: string, byUserId: string): void {
+  db.prepare(
+    'INSERT INTO member_notices (user_id, trip_id, kind, from_name, created_at) VALUES (?, ?, ?, ?, ?)',
+  ).run(userId, tripId, 'removed', nicknameOf(db, byUserId), new Date().toISOString());
 }

@@ -22,6 +22,7 @@ import { db, toDomain } from '../db';
 export { useSync, type SyncState } from './syncStore';
 import { useSync } from './syncStore';
 import { markChanged } from '../changedItems';
+import { forgetTrip } from '../services/forgetTrip';
 
 const LAST_REV = 'lastRev';
 const USER_ID = 'userId';
@@ -212,8 +213,14 @@ async function pull(): Promise<Step> {
     if (res.data.roles) setTripRoles(res.data.roles);
     if (res.data.memberCounts) setMemberCounts(res.data.memberCounts);
     // 주인이 떠나 내가 새 주인이 됨 (docs/35 A7) — 서버가 한 번만 내려준다
-    for (const n of res.data.notices ?? [])
+    for (const n of res.data.notices ?? []) {
       if (n.kind === 'ownerLeft') toast(t('share.ownerLeft', { name: n.from }));
+      // 주인이 나를 내보냄 → 이 기기에서도 그 여행을 지운다 (2026-12-16 점검 Q2)
+      if (n.kind === 'removed') {
+        const title = await forgetTrip(n.tripId);
+        if (title !== null) toast(t('share.removedMe', { trip: title }));
+      }
+    }
     // 실험실 "새로 바뀐 일정 표시": 처음 받기가 아닐 때, 이 기기와 다른 내용으로 온 일정
     const changedIds: string[] = [];
     await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
