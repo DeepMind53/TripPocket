@@ -36,12 +36,11 @@ export function useTripWeather(trip: Trip | undefined): Record<LocalDate, TripDa
   const coords = trip?.undated ? undefined : trip?.destinations.find((d) => d.coords)?.coords;
   const dates = trip ? getTripDays(trip.startDate, trip.endDate) : [];
   // 미세먼지·자외선은 늘 켜짐 (2026-12-14 사용자 요청, 설정에서 뺌)
-  const air = true;
-  const days = useWeatherDays(coords, trip?.timezone ?? 'Asia/Seoul', dates, air);
+  const days = useWeatherDays(coords, trip?.timezone ?? 'Asia/Seoul', dates, true);
   // 국내 여행 오늘 미세먼지는 에어코리아 공식 측정값으로 (docs/26 B5, 서버 경유·시도 평균)
   const today = trip ? todayIn(trip.timezone) : '';
   const sido =
-    air && trip && trip.destinations.every((d) => !d.countryCode || d.countryCode === 'KR')
+    trip && trip.destinations.every((d) => !d.countryCode || d.countryCode === 'KR')
       ? sidoOf(trip.destinations[0]?.name ?? '')
       : null;
   const krPm = useKrPm25(sido && dates.includes(today) ? sido : null);

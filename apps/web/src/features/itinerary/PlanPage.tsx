@@ -225,16 +225,12 @@ function PlanView({
   const dayNoteOn = useSettings((st) => st.dayNote);
   // 설정 "노선도" (2026-11-10): 일차 머리 미니맵을 누르면 여행 전체 노선도
   const [routeOpen, setRouteOpen] = useState(false);
-  // 지난 일정 흐리게·일정 사이 일출·일몰(목적지 좌표로 계산): 늘 켜짐 (2026-12-14 사용자 요청)
-  const dimPast = true;
-  const sunOn = true;
   // 실험실 "더 한산한 날": 일차마다 같은 객체 (DaySection 메모가 깨지지 않게)
   const tripRange = useMemo(
     () => ({ from: trip.startDate, to: trip.endDate }),
     [trip.startDate, trip.endDate],
   );
   // 하루 마지막 일정 → 숙소까지 거리 (일정표에 들어간 숙소 좌표, 2026-10-27 정식)
-  const lodgingReturnOn = true;
   const coordsOfBooking = (id: string | undefined) =>
     id ? items.find((i) => i.bookingId === id && i.place?.coords)?.place?.coords : undefined;
   // 날짜 없는 가고 싶은 곳 (실험실 "근처 가고 싶은 곳")
@@ -304,8 +300,9 @@ function PlanView({
   );
   const sunByDay = useMemo(() => {
     const at = trip.destinations.find((d) => d.coords)?.coords;
-    return sunOn && at ? new Map(days.map((d) => [d, sunTimes(d, at, trip.timezone)])) : null;
-  }, [sunOn, days, trip.destinations, trip.timezone]);
+    // 일정 사이 일출·일몰(목적지 좌표로 계산): 늘 켜짐 (2026-12-14 사용자 요청)
+    return at ? new Map(days.map((d) => [d, sunTimes(d, at, trip.timezone)])) : null;
+  }, [days, trip.destinations, trip.timezone]);
   // 지도는 누를 때만 (지도 불러오기도 무료 사용량에 포함)
   // 설정 "일정 화면 지도 기본 펼침"
   // 지도를 누르면 크게(아래 일정은 하나씩), 꾹 누르면 지도만 전체 화면(뒤로 가기·X로 닫음) — 상태 규칙은 domain/mapView
@@ -959,15 +956,13 @@ function PlanView({
                       weather={date ? weather[date] : undefined}
                       onWeather={date ? dayCb.weather : undefined}
                       sun={date ? (sunByDay?.get(date) ?? null) : null}
-                      isPast={dimPast && date !== null && date < today}
+                      isPast={date !== null && date < today}
                       lodging={date ? (perDay.get(date)?.lodging ?? null) : null}
                       wishes={date ? wishItems : undefined}
                       checkouts={date ? perDay.get(date)?.checkouts : undefined}
                       holiday={date ? holidays[date] : undefined}
                       lodgingCoords={
-                        lodgingReturnOn && date
-                          ? coordsOfBooking(perDay.get(date)?.lodging?.booking.id)
-                          : undefined
+                        date ? coordsOfBooking(perDay.get(date)?.lodging?.booking.id) : undefined
                       }
                       breakfast={date ? (perDay.get(date)?.breakfast ?? null) : null}
                       bookingRows={date ? (perDay.get(date)?.bookingRows ?? NO_ROWS) : NO_ROWS}

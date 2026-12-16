@@ -53,8 +53,7 @@ export function ChecklistPage() {
   const { tripId = '' } = useParams();
   const [list, setList] = useState<ListKind>('packing');
   const { draft, dirty, actions, save, cancel } = useChecklistDraft(tripId);
-  // 준비 목록은 사람마다 따로라 보기 전용으로 받은 여행도 내 목록은 고친다 (2026-10-27)
-  const canEdit = true;
+  // 준비 목록은 사람마다 따로라 보기 전용으로 받은 여행도 내 목록은 늘 고친다 (2026-10-27)
   // 일행과 공유: 함께 쓰는 사람이 있을 때만
   const members = useMemberCount(tripId);
   const savedPacking = useChecklist(tripId, 'packing') ?? [];
@@ -125,16 +124,14 @@ export function ChecklistPage() {
         </Link>
       )}
       {/* 템플릿에서 불러오기 */}
-      {canEdit && (
-        <Button
-          variant="secondary"
-          fullWidth
-          leading={<ListPlus aria-hidden="true" className="size-4" />}
-          onClick={() => setTemplateOpen(true)}
-        >
-          {t('checklist.template')}
-        </Button>
-      )}
+      <Button
+        variant="secondary"
+        fullWidth
+        leading={<ListPlus aria-hidden="true" className="size-4" />}
+        onClick={() => setTemplateOpen(true)}
+      >
+        {t('checklist.template')}
+      </Button>
 
       <SegmentedControl
         label={t('checklist.listLabel')}
@@ -148,10 +145,10 @@ export function ChecklistPage() {
 
       {total > 0 && <Progress done={done} total={total} list={list} />}
 
-      {canEdit && <AddRow key={list} list={list} draft={draft} actions={actions} />}
+      <AddRow key={list} list={list} draft={draft} actions={actions} />
 
       {/* 날씨 맞춤 준비물 (2026-10-27 실험실에서 정식) */}
-      {canEdit && list === 'packing' && trip && (
+      {list === 'packing' && trip && (
         <WeatherPackingTips
           trip={trip}
           have={draft.packing.map((i) => i.text)}
@@ -271,16 +268,12 @@ export function ChecklistPage() {
             (ok) => ok && actions.remove(list, key),
           );
         }}
-        readOnly={!canEdit}
-        onRemoveGroup={
-          canEdit
-            ? (name) =>
-                void confirmDelete(t('confirm.group', { name })).then((ok) => {
-                  if (!ok) return;
-                  actions.removeCategory(name);
-                  toast(t('checklist.groupDeleted', { name }));
-                })
-            : undefined
+        onRemoveGroup={(name) =>
+          void confirmDelete(t('confirm.group', { name })).then((ok) => {
+            if (!ok) return;
+            actions.removeCategory(name);
+            toast(t('checklist.groupDeleted', { name }));
+          })
         }
         onReorder={(next) => actions.reorder(list, next)}
       />

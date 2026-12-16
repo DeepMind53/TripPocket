@@ -13,10 +13,9 @@ const PARKING = new Set('ICN GMP PUS CJU TAE CJJ KWJ RSU USN KPO WJU YNY MWX HIN
  * 지금 값이라 저장하지 않는다 — 오프라인·실패면 숨김
  */
 export function FlightLabLines({ booking: b }: { booking: Booking }) {
-  const parkOn = true; /* 2026-12-14 정식, 늘 켜짐 */
+  // 공항 주차: 2026-12-14 정식, 늘 켜짐
   const from = airportCode(b.start.place);
-  const parkAt =
-    parkOn && from && PARKING.has(from) && b.start.date === todayIn('Asia/Seoul') ? from : null;
+  const parkAt = from && PARKING.has(from) && b.start.date === todayIn('Asia/Seoul') ? from : null;
   return <>{parkAt && navigator.onLine && <Parking airport={parkAt} />}</>;
 }
 

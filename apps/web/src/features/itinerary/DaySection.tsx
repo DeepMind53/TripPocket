@@ -200,16 +200,14 @@ export const DaySection = memo(function DaySection({
   const { t } = useTranslation();
   const myNotes = useTripDayNotes(noteTrip && date ? noteTrip.id : undefined);
   const savedNote = myNotes?.find((n) => n.date === date)?.text ?? '';
-  // 다음 장소까지 거리: 늘 켜짐 (2026-12-14 사용자 요청, 설정에서 뺌)
-  const legs = true;
   // 사이에 낀 예약·이동은 건너뛰고 앞 장소 기준으로 (2026-11-26)
   // 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)
   const rideOf = (i: ItineraryItem) => (i.bookingId ? bookingById.get(i.bookingId) : undefined);
   const endsOf = (i: ItineraryItem) =>
     stationEnds(i, i.bookingId ? bookingById.get(i.bookingId) : undefined);
-  // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 거리 글자는 설정 "다음 장소까지 거리"일 때만
+  // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 다음 장소까지 거리도 늘 켜짐 (2026-12-14 사용자 요청)
   const allLegs = dayLegs(items, endsOf);
-  const legTo = legs ? allLegs : null;
+  const legTo = allLegs;
   // 잴 수 있는 수단을 골랐는데 구간이 없으면 앞뒤 일정 중 좌표가 빈 쪽을 한 번 찾는다 (2026-12-10):
   // 주소만 있는 장소는 주소로, 기차·버스 예약은 앞 일정이면 도착역·이 일정이면 출발역 이름으로
   const stationBooking = (it: ItineraryItem) => {
@@ -252,8 +250,6 @@ export const DaySection = memo(function DaySection({
       .reverse()
       .find((x) => x.place?.coords)?.place?.coordsSource === 'google';
   // 2026-10-27 정식: 하루 일정 글로 복사·하루 동선 지도
-  const copyDayOn = true;
-  const dayRouteOn = true;
   const stationStayOn = useSettings((st) => st.stationToStay);
   const luggageOn = useSettings((st) => st.luggageHold);
   const rainOn = useSettings((st) => st.rainHours);
@@ -288,7 +284,6 @@ export const DaySection = memo(function DaySection({
   // 체크아웃 시각·날씨 주의는 늘 켜짐 (2026-12-14)
   // 늦은 귀가 안내 (설정 "일정" — 2026-10-28 실험실에서 정식)
   const lateOn = useSettings((st) => st.lateNight);
-  const dupOn = true;
   // 여행 당일: 현지 시각으로 지금 진행 중인 일정 (1분마다 다시 계산)
   const now = useMinuteClock(isToday);
   const nowTime = isToday ? timeIn(timezone, now) : null;
@@ -477,7 +472,7 @@ export const DaySection = memo(function DaySection({
             rolling
           )}
           {((canEdit && items.length > 1) ||
-            ((copyDayOn || dayRouteOn || (dupOn && canEdit)) && items.length > 0) ||
+            items.length > 0 ||
             // 여러 일정 붙여 넣기: 빈 날에도 메뉴
             (canEdit && !!date) ||
             // [숙소 일정 추가]: 그날 숙소가 있으면 빈 날에도 메뉴 (2026-11-25)
@@ -747,7 +742,7 @@ export const DaySection = memo(function DaySection({
                       itemId={items[i + 1]!.id}
                       depart={{ date, time: departOf(items[i + 1]!), timeZone: timezone }}
                       google={googleLeg(i)}
-                      showKm={legs}
+                      showKm
                       between={{ from: prevStop(i) + 1, to: i + 2 }}
                       onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
                       suggest={(() => {
