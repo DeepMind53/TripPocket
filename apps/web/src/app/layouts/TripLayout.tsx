@@ -10,7 +10,7 @@ import {
   Ticket,
   Users,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { prefetchPhraseAudio } from '../../data/phraseAudioCache';
 import { useTranslation } from '../../i18n';
 import { Link, Outlet, useParams } from 'react-router';
@@ -48,6 +48,15 @@ export function TripLayout() {
   // 머리의 인원 버튼 → 초대·멤버 (2026-12-15 공유에서 나눔)
   const [, setShareOpen] = useRouteSheet(TRIP_MENU.invite);
   useBottomInset(trip ? TAB_BAR_HEIGHT : 0);
+  // 여행 제목을 누르면 배경만 보기 ↔ 원래대로 (2026-12-16 사용자 요청, 홈 로고와 같음). 여행을 떠나면 원래대로
+  // 켠 여행 id로 기억 — 다른 여행으로 가면 저절로 꺼진다
+  const [backdropFor, setBackdropFor] = useState<string | null>(null);
+  const backdropOnly = backdropFor === tripId;
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute('data-backdrop-only', backdropOnly);
+    return () => root.removeAttribute('data-backdrop-only');
+  }, [backdropOnly]);
   // 여행지 말 회화 음성을 한가할 때 미리 받아 둔다 (2026-11-26, 현지에서 인터넷 없이도 들리게)
   const countries = trip ? trip.destinations.map((d) => d.countryCode).join(',') : '';
   useEffect(() => {
@@ -85,6 +94,12 @@ export function TripLayout() {
       <TopBar
         title={trip ? `${trip.cover.emoji ?? ''} ${trip.title}`.trim() : ''}
         singleLine
+        titleToggle={{
+          label: t('header.backdropOnly'),
+          pressed: backdropOnly,
+          onToggle: () => setBackdropFor(backdropOnly ? null : tripId),
+          hint: t('header.backdropBack'),
+        }}
         {...(trip
           ? {
               subtitle: trip.undated

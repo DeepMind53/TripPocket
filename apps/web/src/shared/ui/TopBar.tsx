@@ -16,13 +16,26 @@ export interface TopBarProps {
   center?: ReactNode;
   /** 제목을 한 줄로 고정하고 넘치면 … (여행 화면 — 긴 여행 이름에 머리 높이가 바뀌지 않게, 사용자 요청 2026-11-23) */
   singleLine?: boolean;
+  /**
+   * 제목을 누르면 켜고 끄는 버튼으로 (여행 화면: 배경만 보기, 2026-12-16 사용자 요청).
+   * 켜진 동안 제목 옆에 hint를 보이고, 배경만 보기에서도 제목·hint는 남는다(data-backdrop-keep)
+   */
+  titleToggle?: { label: string; pressed: boolean; onToggle: () => void; hint: string } | undefined;
 }
 
 /**
  * 화면 상단 헤더. 스크롤해도 위에 고정된다.
  * 뒤로 버튼이 있는 화면에는 그 왼쪽에 홈 버튼을 항상 둔다 (어디서든 한 번에 홈으로 — 사용자 요청).
  */
-export function TopBar({ title, subtitle, backTo, actions, center, singleLine }: TopBarProps) {
+export function TopBar({
+  title,
+  subtitle,
+  backTo,
+  actions,
+  center,
+  singleLine,
+  titleToggle,
+}: TopBarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const header = useRef<HTMLElement>(null);
@@ -67,9 +80,35 @@ export function TopBar({ title, subtitle, backTo, actions, center, singleLine }:
         <span className="w-3" />
       )}
       <div className="min-w-0 flex-1 tight:order-last tight:basis-full tight:px-3 tight:pb-1">
-        <h1 className={singleLine ? 'truncate text-title-2' : 'line-clamp-2 text-title-2'}>
-          {title}
-        </h1>
+        {titleToggle ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label={titleToggle.label}
+              aria-pressed={titleToggle.pressed}
+              onClick={titleToggle.onToggle}
+              data-backdrop-keep=""
+              className="min-w-0 rounded-btn text-left active:bg-bg-subtle"
+            >
+              <h1 className={singleLine ? 'truncate text-title-2' : 'line-clamp-2 text-title-2'}>
+                {title}
+              </h1>
+            </button>
+            {titleToggle.pressed && (
+              <p
+                data-backdrop-keep=""
+                className="flex shrink-0 items-center gap-0.5 text-micro text-fg-sub"
+              >
+                <ArrowLeft aria-hidden="true" className="size-3.5" />
+                {titleToggle.hint}
+              </p>
+            )}
+          </div>
+        ) : (
+          <h1 className={singleLine ? 'truncate text-title-2' : 'line-clamp-2 text-title-2'}>
+            {title}
+          </h1>
+        )}
         {subtitle && <p className="tabular truncate text-caption text-fg-muted">{subtitle}</p>}
       </div>
       {center && (
