@@ -120,6 +120,8 @@ export function App() {
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 3000));
     idle(() => void trashRepo.purge());
+    // 60일 넘게 안 쓴 캐시(지난 여행 날씨·장소별 값)는 지운다 (2026-12-16 점검 Q5)
+    idle(() => void import('../data/cacheKeys').then((m) => m.pruneOldCaches()));
     // 만든 지 24시간 지난 샘플 여행은 지운다 (실험실 샘플 테스트, 2026-11-03)
     idle(
       () => void import('../data/labSample').then((m) => m.removeLabSample({ expiredOnly: true })),

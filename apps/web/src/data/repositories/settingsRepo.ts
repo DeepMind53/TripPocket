@@ -13,4 +13,9 @@ export const settingsRepo = {
   async set(key: string, value: unknown): Promise<void> {
     await db.settings.put({ key, value });
   },
+
+  /** 조건에 맞는 행을 지우고 지운 수를 돌려준다 (오래된 캐시 정리) */
+  async deleteWhere(match: (key: string, value: unknown) => boolean): Promise<number> {
+    return db.settings.filter((r) => match(r.key, r.value)).delete();
+  },
 };
