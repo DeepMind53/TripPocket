@@ -119,6 +119,7 @@ export const DaySection = memo(function DaySection({
   onLodging,
   bookingRows,
   bookingById,
+  bookingSpots,
   onBooking,
   hideWhenEmpty,
   weather,
@@ -194,6 +195,8 @@ export const DaySection = memo(function DaySection({
   bookingRows: BookingRow[];
   /** 예약에서 넘어온 일정의 원래 예약 (점선 테두리·탑승권 모양) */
   bookingById: ReadonlyMap<string, Booking>;
+  /** 예약에서 들어간 일정의 좌표 (예약 id → 좌표) — 좌표 없는 숙소 예약의 "(숙소 근처)"용 */
+  bookingSpots?: ReadonlyMap<string, { lat: number; lng: number }>;
   onBooking: () => void;
   hideWhenEmpty: boolean;
 }) {
@@ -644,7 +647,7 @@ export const DaySection = memo(function DaySection({
                   // 공항 도착 일정: 탑승권 공항 코드와 같은 색 점선 (2026-11-25 사용자 요청)
                   arrivalColor={arrivalColorOf(item)}
                   // 숙소와 1km 안이면 이름 옆 "(숙소 근처)" (2026-11-25 사용자 요청)
-                  nearLodging={isNearLodging(item, dayLodgings)}
+                  nearLodging={isNearLodging(item, dayLodgings, bookingSpots)}
                   // 기차·버스 출발역 → 도착역 직선거리는 표 점선 위에 (설정 "다음 장소까지 거리", 2026-12-10)
                   rideDistance={(() => {
                     const ends = legTo && rideOf(item)?.kind === 'train' ? endsOf(item) : null;

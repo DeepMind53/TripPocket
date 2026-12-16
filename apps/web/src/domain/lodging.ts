@@ -163,11 +163,19 @@ export const NEAR_LODGING_KM = 1;
  * 일정 장소가 그날 숙소와 1km 안인가 (숙소 일정·숙소 예약에서 온 일정은 빼고).
  * 좌표가 있는 장소·숙소만 — 없으면 false
  */
-export function isNearLodging(item: ItineraryItem, lodgings: readonly Booking[]): boolean {
+export function isNearLodging(
+  item: ItineraryItem,
+  lodgings: readonly Booking[],
+  /**
+   * 예약에 좌표가 없을 때 쓸 그 숙소 일정의 좌표 (예약 id → 좌표). 해외 숙소는 Google에서 찾은 좌표를
+   * 예약에 남기지 않아 일정에만 있다 — 그래서 해외에서는 "(숙소 근처)"가 뜨지 않았다 (2026-12-16 사용자 신고)
+   */
+  spots?: ReadonlyMap<string, { lat: number; lng: number }>,
+): boolean {
   const c = item.place?.coords;
   if (!c || item.kind === 'lodging' || item.kind === 'note') return false;
-  return lodgings.some(
-    (b) =>
-      b.start.coords && b.id !== item.bookingId && distanceKm(c, b.start.coords) <= NEAR_LODGING_KM,
-  );
+  return lodgings.some((b) => {
+    const at = b.start.coords ?? spots?.get(b.id);
+    return !!at && b.id !== item.bookingId && distanceKm(c, at) <= NEAR_LODGING_KM;
+  });
 }

@@ -218,6 +218,14 @@ function PlanView({
     return bookings.filter((b) => !linked.has(b.id));
   }, [allItems, bookings]);
   const bookingById = useMemo(() => new Map(bookings.map((b) => [b.id, b])), [bookings]);
+  // 예약에서 들어간 일정의 좌표 (예약 id → 좌표) — 좌표 없는 해외 숙소 예약의 "(숙소 근처)" 판단용 (2026-12-16)
+  const bookingSpots = useMemo(() => {
+    const m = new Map<string, { lat: number; lng: number }>();
+    for (const i of allItems)
+      if (i.bookingId && i.place?.coords && !i.deletedAt && !m.has(i.bookingId))
+        m.set(i.bookingId, i.place.coords);
+    return m;
+  }, [allItems]);
   // 기차·버스 예약 일정의 도착역 (지도 순서선·하루 동선, 2026-12-03)
   const exitOf = (i: ItineraryItem) => {
     const b = i.bookingId ? bookingById.get(i.bookingId) : undefined;
@@ -971,6 +979,7 @@ function PlanView({
                       breakfast={date ? (perDay.get(date)?.breakfast ?? null) : null}
                       bookingRows={date ? (perDay.get(date)?.bookingRows ?? NO_ROWS) : NO_ROWS}
                       bookingById={bookingById}
+                      bookingSpots={bookingSpots}
                       luggage={date ? luggageOf(date) : null}
                       mapCtx={mapCtx}
                       onBooking={dayCb.bookings}

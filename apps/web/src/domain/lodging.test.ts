@@ -152,6 +152,11 @@ describe('숙소 근처 (2026-11-25)', () => {
       false,
     );
   });
+  it('예약에 좌표가 없으면(해외 숙소) 그 숙소 일정의 좌표로 (2026-12-16)', () => {
+    const bare = { ...hotel, start: { date: hotel.start.date } };
+    expect(isNearLodging(at(35.695), [bare])).toBe(false);
+    expect(isNearLodging(at(35.695), [bare], new Map([[bare.id, hotel.start.coords!]]))).toBe(true);
+  });
   it('그날 숙소: 아침에 나오는 숙소 먼저, 오늘 밤 숙소 다음 (옮기는 날 둘 다)', () => {
     const next = {
       ...hotel,
