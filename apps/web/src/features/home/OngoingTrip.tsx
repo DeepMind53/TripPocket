@@ -26,6 +26,7 @@ import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { useTimeText } from '../../shared/hooks/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { cn } from '../../shared/lib/cn';
+import { notifyLocal } from '../../shared/lib/localNotify';
 import type { Destination } from '../../shared/lib/directions';
 import {
   Button,
@@ -146,11 +147,10 @@ export function OngoingTrip({
   const leave = next?.startTime ? leaveAt(next.startTime, now, nextLeg.travelMin) : null;
   useEffect(() => {
     if (!remind || !leave || leave.inMin < 0 || !next) return;
-    const timer = window.setTimeout(() => {
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted')
-        new Notification(t('travel.remindTitle'), { body: next.title });
-      navigator.vibrate?.(200);
-    }, leave.inMin * 60_000);
+    const timer = window.setTimeout(
+      () => void notifyLocal(t('travel.remindTitle'), next.title, `leave:${today}:${next.id}`),
+      leave.inMin * 60_000,
+    );
     return () => window.clearTimeout(timer);
   }, [remind, leave?.inMin, next, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
