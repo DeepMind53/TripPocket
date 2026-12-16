@@ -144,27 +144,47 @@ export function createLandmark(
         break;
       }
       case 'hanok': {
-        // 처마가 올라간 기와지붕 세 채
+        // 한옥 세 채: 돌 기단 · 기둥과 창살 벽 · 가운데가 처지고 처마 끝이 올라간 기와지붕 · 용마루 (2026-12-16 다시 그림)
         for (const [dx, s] of [
-          [-70, 0.8],
-          [10, 1],
-          [90, 0.75],
+          [-78, 0.78],
+          [8, 1],
+          [92, 0.72],
         ] as const) {
           const hx = x + dx;
-          fill(0.24);
+          // 기단
+          fill(0.2);
+          c.fillRect(hx - 40 * s, y - 7 * s, 80 * s, 7 * s);
+          // 벽 (옅게) + 기둥
+          fill(0.12);
+          c.fillRect(hx - 30 * s, y - 38 * s, 60 * s, 31 * s);
+          fill(0.26);
+          for (const px of [-30, -11, 8, 26]) c.fillRect(hx + px * s, y - 38 * s, 4 * s, 31 * s);
+          // 지붕: 아래 선은 가운데가 처지고 양 끝이 올라간다
+          fill(0.28);
           c.beginPath();
-          c.moveTo(hx - 46 * s, y - 52 * s);
-          c.quadraticCurveTo(hx, y - 64 * s, hx + 46 * s, y - 52 * s);
-          c.lineTo(hx + 34 * s, y - 40 * s);
-          c.lineTo(hx - 34 * s, y - 40 * s);
+          c.moveTo(hx - 58 * s, y - 50 * s);
+          c.quadraticCurveTo(hx - 40 * s, y - 38 * s, hx - 18 * s, y - 39 * s);
+          c.lineTo(hx + 18 * s, y - 39 * s);
+          c.quadraticCurveTo(hx + 40 * s, y - 38 * s, hx + 58 * s, y - 50 * s);
+          c.quadraticCurveTo(hx + 40 * s, y - 47 * s, hx + 28 * s, y - 60 * s);
+          c.lineTo(hx - 28 * s, y - 60 * s);
+          c.quadraticCurveTo(hx - 40 * s, y - 47 * s, hx - 58 * s, y - 50 * s);
           c.closePath();
           c.fill();
-          c.fillRect(hx - 30 * s, y - 40 * s, 60 * s, 40 * s);
+          // 용마루 (양 끝이 살짝 올라감)
+          c.beginPath();
+          c.moveTo(hx - 34 * s, y - 64 * s);
+          c.quadraticCurveTo(hx, y - 59 * s, hx + 34 * s, y - 64 * s);
+          c.lineTo(hx + 32 * s, y - 59 * s);
+          c.quadraticCurveTo(hx, y - 56 * s, hx - 32 * s, y - 59 * s);
+          c.closePath();
+          c.fill();
           if (night) {
-            c.globalAlpha = 0.55;
+            // 창호지 불빛
+            c.globalAlpha = 0.5;
             c.fillStyle = colors.lantern;
-            c.fillRect(hx - 18 * s, y - 30 * s, 12 * s, 14 * s);
-            c.fillRect(hx + 6 * s, y - 30 * s, 12 * s, 14 * s);
+            c.fillRect(hx - 25 * s, y - 32 * s, 13 * s, 18 * s);
+            c.fillRect(hx + 13 * s, y - 32 * s, 12 * s, 18 * s);
           }
         }
         break;
