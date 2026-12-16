@@ -1616,265 +1616,79 @@
     "leg": "{{distance}} · 걸어서 약 {{min}}분 (직선거리 기준)",
     "none": "지금 시험 중인 기능이 없어요\n새 기능이 생기면 여기에 먼저 보여요",
     "item": {
-      "offlineReady": {
-        "name": "오프라인 준비",
-        "desc": "출발 7일 전부터 홈에\n바우처와 지도 준비를 알려 줘요"
-      },
-      "safetyNotice": {
-        "name": "외교부 안전공지",
-        "desc": "날씨 정보 화면에\n여행 나라의 외교부 최신 공지"
-      },
       "flightDelay": {
-        "name": "항공편 지연",
-        "desc": "출발 당일 항공 예약 카드에\n지연 정보를 보여 줘요"
+        "name": "항공편 지연"
       },
       "travelMode": {
-        "name": "여행 모드",
-        "desc": "여행 중에는 오늘과 내일만\n크게 보여 줘요"
-      },
-      "lodgingPrice": {
-        "name": "숙소 최저가",
-        "desc": "아고다 경로별 · 예약 앱 링크로\n숙소 가격을 한 번에 비교해요"
+        "name": "여행 모드"
       },
       "nextStopDayColor": {
-        "name": "다음 역 카드 노선 색",
-        "desc": "다음 일정 카드를\n그날 노선 색으로 칠해요"
+        "name": "다음 역 카드 노선 색"
       },
       "sunsetDark": {
-        "name": "해 질 녘 자동 다크",
-        "desc": "여행 중 현지 해가 지면\n화면을 어둡게 바꿔요\n테마가 시스템일 때만"
-      },
-      "dayNote": {
-        "name": "하루 한 줄 기록",
-        "desc": "하루 끝에 다닌 곳과 거리, 한 줄 기록\n귀국 뒤에는 회고 카드로 모아 보여요"
+        "name": "해 질 녘 자동 다크"
       },
       "bestWalkTime": {
-        "name": "걷기 좋은 시간",
-        "desc": "시간별 예보로 비 없고\n선선한 시간을 알려 줘요"
+        "name": "걷기 좋은 시간"
       },
       "daylightLeft": {
-        "name": "해 지기까지",
-        "desc": "해 지기 3시간 전부터\n남은 시간을 알려 줘요"
+        "name": "해 지기까지"
       },
       "shorterOrder": {
-        "name": "더 짧은 순서",
-        "desc": "장소 순서를 바꾸면 덜 가는\n순서를 알려 줘요"
-      },
-      "bulkAdd": {
-        "name": "여러 일정 붙여 넣기",
-        "desc": "메모·카톡의 일정을 붙여 넣으면\n한 번에 일정으로 만들어요"
-      },
-      "mapLink": {
-        "name": "지도 링크로 장소",
-        "desc": "구글·네이버 지도 링크를 붙이면\n그 위치를 장소로 넣어요"
-      },
-      "splitBill": {
-        "name": "나눠 내기",
-        "desc": "환율 화면에서 인원을 고르면\n1명당 금액을 계산해요"
+        "name": "더 짧은 순서"
       },
       "leavePush": {
-        "name": "나갈 시각 알림",
-        "desc": "앱을 닫아도 나갈 시각에 알려요\n마이에서 알림을 켜야 해요\n서버에는 나갈 시각만 보내요"
-      },
-      "todayShare": {
-        "name": "오늘 일정 보내기",
-        "desc": "여행 모드에서 오늘 일정만 보내요\n공유 링크가 켜져 있으면 링크로"
+        "name": "나갈 시각 알림"
       },
       "meetup": {
-        "name": "모이는 곳·시각",
-        "desc": "일정에 모이기 표시를 하면\n여행 모드 맨 위에 띄워요"
+        "name": "모이는 곳·시각"
       },
       "tripMark": {
-        "name": "여행 아이콘·도장",
-        "desc": "이모지 대신 선 아이콘이나\n글자 도장을 여행 표시로 써요"
-      },
-      "restaurantReserve": {
-        "name": "음식점 예약 앱",
-        "desc": "맛집·음식점 예약에 [예약하기]\n네이버·캐치테이블·테이블링을 열어요\n국내 여행에서만 보여요"
-      },
-      "bookingDrift": {
-        "name": "예약 시각 맞추기",
-        "desc": "연결한 예약과 일정 시각이\n다르면 알려요"
+        "name": "여행 아이콘·도장"
       },
       "dayDistance": {
-        "name": "하루 이동 거리",
-        "desc": "날짜 아래에 걷는 거리와\n이동 수단별 거리를 보여요"
+        "name": "하루 이동 거리"
       },
       "luggageHold": {
-        "name": "짐 맡기기 안내",
-        "desc": "체크아웃 뒤 출발까지 길면\n근처 보관함을 찾아 줘요"
+        "name": "짐 맡기기 안내"
       },
       "stationToStay": {
-        "name": "도착역에서 숙소까지",
-        "desc": "기차·버스로 하루가 끝나면\n숙소까지 거리를 보여요"
+        "name": "도착역에서 숙소까지"
       },
       "rainHours": {
-        "name": "비 오는 시간 일정",
-        "desc": "일정 시각에 비가 오면\n야외 일정에 표시해요"
-      },
-      "offlinePrep": {
-        "name": "오프라인 준비",
-        "desc": "출발 전 문서·소리·날씨를\n한 번에 받아요"
-      },
-      "passportWarn": {
-        "name": "여권 만료 경고",
-        "desc": "여권 기간이 모자라면 알려요"
-      },
-      "syncLine": {
-        "name": "동기화 상태",
-        "desc": "안 올린 변경을 알려요"
+        "name": "비 오는 시간 일정"
       },
       "tripRecap": {
-        "name": "여행 회고 카드",
-        "desc": "귀국 뒤 3일간 여행 요약을 보여요"
-      },
-      "savedToPlan": {
-        "name": "저장 장소 일정에 넣기",
-        "desc": "저장 탭에서 바로 일정에 넣어요"
-      },
-      "packCheck": {
-        "name": "준비물 마지막 확인",
-        "desc": "안 챙긴 것만 한 장씩 봐요"
-      },
-      "taxiPick": {
-        "name": "택시 카드 바로 열기",
-        "desc": "오늘 장소를 골라 택시 카드를 열어요"
-      },
-      "cloneTrip": {
-        "name": "여행 복제",
-        "desc": "지난 여행을 틀로 새 여행을 만들어요"
-      },
-      "undatedTrip": {
-        "name": "날짜 미정 여행",
-        "desc": "날짜 없이 가고 싶은 곳만 모아요"
-      },
-      "pasteBooking": {
-        "name": "예약 글 붙여 넣기",
-        "desc": "예약 확인 메일 글을 붙여 넣으면\n예약 칸을 채워요\n인터넷 없이 이 기기에서 읽어요"
+        "name": "여행 회고 카드"
       },
       "groupChanges": {
-        "name": "새로 바뀐 일정 표시",
-        "desc": "일행이나 다른 기기에서 바꾼 일정에\n점이 붙어요\n눌러서 보면 사라져요"
+        "name": "새로 바뀐 일정 표시"
       },
       "dayLegMode": {
-        "name": "이동 수단 한 번에",
-        "desc": "날짜 ⋯ 메뉴에서\n그날 이동 수단을 한 번에 골라요"
+        "name": "이동 수단 한 번에"
       },
       "legSuggest": {
-        "name": "이동 수단 추천",
-        "desc": "안 고른 구간에 추천 수단이 보여요\n누르면 그 수단으로 정해요"
-      },
-      "noPlaceFix": {
-        "name": "위치 없을 때 바로 고치기",
-        "desc": "\"위치가 없어 못 재요\"를 누르면\n위치 없는 일정을 열어요"
-      },
-      "helpSearch": {
-        "name": "도움말 검색",
-        "desc": "도움말 맨 위 검색 칸으로\n궁금한 것을 바로 찾아요"
-      },
-      "firstTripGuide": {
-        "name": "첫 여행 시작 안내",
-        "desc": "새 여행 일정 화면 위에\n항공 → 숙소 → 첫 일정 순서를 보여 줘요\n하나씩 하면 체크돼요"
-      },
-      "osmHours": {
-        "name": "영업시간 OSM으로도",
-        "desc": "네이버·카카오로 고른 장소도\nOpenStreetMap에서 영업시간을 찾아요\n누를 때만 불러와요"
-      },
-      "beachSea": {
-        "name": "해변 파도·자외선",
-        "desc": "해변이나 바닷가 일정 아래에\n그날 최대 파도 높이와 자외선을 보여 줘요\n바다 예보가 있는 곳만 보여요"
-      },
-      "trainRun": {
-        "name": "열차 운행 정보",
-        "desc": "기차 예약에 코레일 운행 시각을 보여 줘요\n열차 번호와 날짜만 보내요\n운행 기록은 다음 날 올라와요"
-      },
-      "ferryStatus": {
-        "name": "여객선 운항 상태",
-        "desc": "배 일정에 오늘 운항 상태를 보여 줘요\n배 이름이나 항구 이름이 있을 때만 보여요\n서버 밖으로는 날짜만 보내요"
-      },
-      "quarantineRegion": {
-        "name": "검역감염병 지정 나라",
-        "desc": "날씨 정보 화면에\n여행 나라의 검역감염병을 보여 줘요\n질병관리청 지정 목록이에요"
+        "name": "이동 수단 추천"
       },
       "airportNow": {
-        "name": "출발 날 공항 지금",
-        "desc": "출발 날 공항 정보 카드에\n출국장 대기와 소요시간을 보여 줘요\n공항공사 값을 그대로 보여 줘요"
+        "name": "출발 날 공항 지금"
       },
       "embassyContacts": {
-        "name": "재외공관 연락처",
-        "desc": "긴급 연락처에\n한국 공관 주소·전화와\n경찰·병원 연락처를 보여 줘요\n한 번 받으면 인터넷 없이도 보여요"
-      },
-      "crowdForecast": {
-        "name": "관광지 방문 집중률",
-        "desc": "국내 관광지 일정 아래에\n그날 방문 집중률 예측을 보여 줘요\n한국관광공사 예측값이에요\n앞으로 30일만 있어요"
+        "name": "재외공관 연락처"
       },
       "airportBus": {
-        "name": "공항 버스",
-        "desc": "국내 공항 항공 예약 카드에서\n그 공항 버스 노선을 찾아봐요\n첫차·막차·요금을 보여 줘요"
-      },
-      "weatherBackdrop": {
-        "name": "날씨 배경",
-        "desc": "여행지 날씨를 앱 배경에 그려요\n눈이 쌓이고 비가 차올라요\n빈 곳을 누르면 숨은 재미가 있어요\n여행 안에서는 그 여행 날씨예요\n밖에서는 가장 가까운 여행이에요"
+        "name": "공항 버스"
       },
       "packAssignee": {
         "name": "준비물 담당",
         "desc": "준비물마다 챙길 사람을 정해요\n사람마다 몇 개인지 보여 줘요"
       },
-      "fxTarget": {
-        "name": "환율 목표 알림",
-        "desc": "원하는 환율을 적어 두면\n앱을 열 때 닿았는지 알려 줘요\n금액은 저장하지 않아요"
-      },
-      "tripCover": {
-        "name": "여행 카드 표지",
-        "desc": "여행 카드 테두리에 진행 고리를 그려요\n이모지 모서리에 컨셉을 4개까지 붙여요"
-      },
-      "fxTrend": {
-        "name": "환율 2주 흐름",
-        "desc": "환율 계산기에\n최근 2주 고시 환율 흐름을 보여 줘요"
-      },
-      "quietDay": {
-        "name": "더 한산한 날",
-        "desc": "국내 관광지 집중률이 높으면\n여행 기간 중 한산한 날을 알려 줘요"
-      },
       "conceptPacking": {
         "name": "컨셉 맞춤 준비물",
         "desc": "여행 표지 컨셉에 맞는\n준비물 후보를 한 번에 넣어요"
       },
-      "checkinOpen": {
-        "name": "온라인 체크인 열림",
-        "desc": "항공편 출발 하루 전부터\n예약 카드에 체크인 안내를 보여 줘요"
-      },
-      "quickTimes": {
-        "name": "빠른 시각 고르기",
-        "desc": "일정 추가 시각 칸 아래\n아침·점심·저녁 시각 버튼을 보여 줘요"
-      },
-      "chosungSearch": {
-        "name": "초성으로 찾기",
-        "desc": "설정 검색과 도시 축제 검색에서\nㄷㅋ처럼 초성으로 찾아요"
-      },
-      "cityWiki": {
-        "name": "도시 소개",
-        "desc": "새 여행 만들기에서 고른 도시를\n위키백과 두 문장으로 소개해요"
-      },
-      "climateOdds": {
-        "name": "먼 날 비 확률",
-        "desc": "예보보다 먼 날은\n10년 기록으로 비 올 확률을 보여 줘요"
-      },
-      "closedDayCheck": {
-        "name": "쉬는 날 확인",
-        "desc": "쉬는 날일 수 있는 일정에\n작은 표시를 붙여요"
-      },
-      "lostPassportSteps": {
-        "name": "여권 잃었을 때",
-        "desc": "긴급 연락처에\n여권 분실 때 할 일을 넣어요"
-      },
-      "fxYearRange": {
-        "name": "1년 중 지금 환율",
-        "desc": "지금 환율이 지난 1년 중\n어디쯤인지 보여 줘요"
-      },
       "jetLagPlan": {
-        "name": "시차 적응",
-        "desc": "시차가 4시간 넘으면\n출발 전 잠자는 시각을 알려 줘요"
+        "name": "시차 적응"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -1883,7 +1697,6 @@
     "recap": "오늘 돌아보기 · 방문 {{n}}곳 · 약 {{km}}km 이동",
     "preview": "샘플",
     "previewOf": "{{name}} 샘플",
-    "previewNow": "여행 중 일정 화면을 열면 진행 중 일정으로 바로 내려가요",
     "turnOn": "이 기능 켜기",
     "turnOff": "이 기능 끄기",
     "memoFxLabel": "메모 속 금액 원화 환산",
@@ -3946,8 +3759,7 @@
   },
   "quarantine": {
     "title": "검역감염병 지정 나라",
-    "source": "출처: 질병관리청",
-    "sample": "태국 뎅기열, 지카바이러스, 홍역\n출처: 질병관리청"
+    "source": "출처: 질병관리청"
   },
   "airportNow": {
     "desk": "오늘 {{v}}",
@@ -4008,7 +3820,6 @@
     "parkingTitle": "{{airport}} 주차장 남은 자리",
     "parkingRow": "{{name}} {{free}}자리",
     "parkingFull": "{{name}} 꽉 참",
-    "parkingSample": "T1 단기주차장 지상층 497자리\nT1 장기주차장 꽉 참",
     "assignButton": "준비물 담당 정하기",
     "assignMe": "나",
     "assignNone": "안 정함",
@@ -4029,7 +3840,6 @@
     "fxTargetRemove": "{{label}} 알림 지우기",
     "fxTargetNow": "지금 {{rate}}원",
     "fxTargetHit": "{{label}} {{rate}}원 {{dir}}가 됐어요",
-    "fxTargetSample": "엔화 100엔 900원 이하\n엔화가 900원 이하가 됐어요",
     "bagNoItems": "저장한 준비물이 없어요"
   },
   "tripCover": {
@@ -4080,13 +3890,9 @@
     "fxDay": "{{label}} 어제보다 {{v}}원 ({{pct}}%)",
     "fxFromMax": "2주 최고대비 {{v}}원({{pct}}%)",
     "fxFromMin": "2주 최저대비 {{v}}원({{pct}}%)",
-    "fxSampleNote": "고시 환율이 쌓인 날만 그려요\n환전할 때는 은행 환율을 확인하세요",
-    "quiet": "{{m}}월 {{d}}일이 더 한산해요 ({{rate}}%)",
-    "quietSampleNote": "여행 기간 중 예측이 15 이상 낮은 날만\n한국관광공사 예측값이에요",
-    "sampleSpot": "경복궁"
+    "quiet": "{{m}}월 {{d}}일이 더 한산해요 ({{rate}}%)"
   },
   "labPrep": {
-    "title": "준비",
     "conceptButton": "{{concept}} 준비물 넣기",
     "conceptAdded": "준비물 {{n}}개를 넣었어요\n저장을 눌러 확정해요",
     "conceptNone": "새로 넣을 준비물이 없어요",
@@ -4096,13 +3902,7 @@
     "checkinQuery": "온라인 체크인",
     "quickTimes": "빠른 시각",
     "quickAfterPrev": "앞 일정 뒤",
-    "sampleConcept": "휴양 여행이면\n수영복, 선크림, 선글라스를 넣어요",
-    "sampleCheckin": "KE703 출발까지 21시간\n온라인 체크인이 열렸을 거예요",
-    "sampleQuick": "09:00, 12:00, 15:00, 18:00\n누르면 시작 시각이 바로 들어가요",
-    "sampleChosung": "ㄷㅋ로 찾으면 도쿄\nㅁㅅㅁㅈ로 찾으면 미세먼지",
-    "sampleFlight": "KE703 인천 → 나리타",
-    "sampleQuery": "ㄷㅋ",
-    "sampleCity": "도쿄"
+    "sampleConcept": "휴양 여행이면\n수영복, 선크림, 선글라스를 넣어요"
   },
   "flightInfo": {
     "label": "항공편 정보",
@@ -4121,20 +3921,14 @@
   },
   "lab3": {
     "climateOdds": {
-      "title": "먼 날 비 확률",
       "label": "지난 {{n}}년 같은 때",
-      "line": "비 온 날 {{pct}}% · 낮 {{high}}° 밤 {{low}}°",
-      "sampleNote": "예보보다 먼 여행 날만\n날씨 정보 화면 위에 보여요\n앞뒤 3일을 함께 셌어요"
+      "line": "비 온 날 {{pct}}% · 낮 {{high}}° 밤 {{low}}°"
     },
     "closedDayCheck": {
-      "title": "쉬는 날 확인",
       "mark": "쉬는 날일 수도",
       "weekday": "{{day}}엔 쉬는 곳일 수 있어요",
       "holiday": "공휴일엔 쉬는 곳일 수 있어요",
-      "source": "OpenStreetMap 영업시간 기준\n실제와 다를 수 있어요",
-      "sampleName": "국립서양미술관",
-      "sampleAddress": "도쿄 다이토구 우에노 공원",
-      "sampleDay": "월요일"
+      "source": "OpenStreetMap 영업시간 기준\n실제와 다를 수 있어요"
     },
     "lostPassportSteps": {
       "title": "여권 잃었을 때",
