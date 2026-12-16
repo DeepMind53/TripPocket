@@ -735,7 +735,9 @@ export const DaySection = memo(function DaySection({
                 {/* 메모는 위치가 없어 앞뒤에 이동 수단 줄을 두지 않는다 (사용자 요청 2026-12-11).
                     장소 → 메모 → 장소면 그 사이 구간 한 줄만 다음 장소 바로 위에 */}
                 {/* 비행·공항 도착끼리는 이동 수단이 필요 없다 (일행이 다른 비행기, 사용자 요청 2026-12-13) */}
-                {items[i + 1] &&
+                {/* 가고 싶은 곳(날짜 없음)은 장소만 모아 두는 곳 — 이동 수단 줄 없음 (사용자 요청 2026-12-16) */}
+                {date &&
+                  items[i + 1] &&
                   items[i + 1]!.kind !== 'note' &&
                   items.slice(0, i + 1).some((x) => x.kind !== 'note') &&
                   !(isAirItem(items[prevStop(i)]!) && isAirItem(items[i + 1]!)) && (

@@ -60,6 +60,21 @@ describe('일정 화면', () => {
     expect(within(wish).queryByText(/날짜를 정하지 않은/)).not.toBeInTheDocument();
   });
 
+  it('가고 싶은 곳은 장소만 모아 두는 곳 — 장소 사이 이동 수단 줄이 없다 (2026-12-16)', async () => {
+    for (const title of ['광어다', '명진전복'])
+      await itemRepo.create({ tripId, date: null, kind: 'food', title });
+    await itemRepo.create({ tripId, date: '2026-10-24', kind: 'place', title: '센소지' });
+    await itemRepo.create({ tripId, date: '2026-10-24', kind: 'place', title: '아사쿠사' });
+    await renderPlan('?day=all');
+    const wish = await screen.findByRole('region', { name: '가고 싶은 곳' });
+    await within(wish).findByText('명진전복');
+    expect(within(wish).queryByRole('button', { name: /이동 수단/ })).not.toBeInTheDocument();
+    // 날짜가 있는 일정 사이에는 그대로
+    expect(
+      within(day('1일차 · 10.24 (토)')).getAllByRole('button', { name: /이동 수단/ }).length,
+    ).toBeGreaterThan(0);
+  });
+
   it('항공편 출발 전날: 일정 위 [확인]과 빨간 깜빡임, 누르면 사라진다', async () => {
     const user = userEvent.setup();
     localStorage.removeItem('tp-flight-ok');
