@@ -951,6 +951,8 @@
     "approveFailed": "허용하지 못했어요\n잠시 뒤 다시 해 주세요",
     "rejectFailed": "거절하지 못했어요\n잠시 뒤 다시 해 주세요",
     "roleFailed": "권한을 바꾸지 못했어요\n잠시 뒤 다시 해 주세요",
+    "removeAsk": "{{name}} 님을 내보낼까요?\n다시 초대해야 볼 수 있어요",
+    "removeFailed": "내보내지 못했어요\n잠시 뒤 다시 해 주세요",
     "revokeFailed": "링크를 끄지 못했어요\n잠시 뒤 다시 해 주세요",
     "title": "공유·내보내기",
     "text": "텍스트 복사",

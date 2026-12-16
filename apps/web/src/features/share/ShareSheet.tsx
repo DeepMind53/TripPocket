@@ -21,7 +21,14 @@ import { useTimeText } from '../common/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { textToImage } from '../../shared/lib/textImage';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
-import { BottomSheet, Button, SegmentedControl, Switch, toast } from '../../shared/ui';
+import {
+  BottomSheet,
+  Button,
+  confirmAction,
+  SegmentedControl,
+  Switch,
+  toast,
+} from '../../shared/ui';
 import { saveFile } from '../backup/backupUtils';
 
 /**
@@ -351,12 +358,23 @@ export function ShareSheet({
                         size="sm"
                         variant="ghost"
                         onClick={() =>
-                          void shareApi.remove(trip.id, m.userId).then((r) => {
-                            if (r.ok)
+                          void (async () => {
+                            const sure = await confirmAction({
+                              title: t('share.removeMember'),
+                              message: t('share.removeAsk', { name: m.nickname }),
+                              ok: t('share.removeMember'),
+                              danger: true,
+                            });
+                            if (!sure) return;
+                            const r = await runWithToast(
+                              () => shareApi.remove(trip.id, m.userId),
+                              t('share.removeFailed'),
+                            );
+                            if (r?.ok)
                               setMembers((list) =>
                                 (list ?? []).filter((x) => x.userId !== m.userId),
                               );
-                          })
+                          })()
                         }
                       >
                         {t('share.removeMember')}

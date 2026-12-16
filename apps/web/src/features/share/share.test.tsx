@@ -241,4 +241,47 @@ describe('초대 승인제', () => {
     expect(within(sheet).queryByRole('region', { name: '참여 요청' })).not.toBeInTheDocument();
     expect(within(sheet).getByText('친구')).toBeInTheDocument();
   });
+  it('멤버 내보내기는 한 번 묻고, 실패하면 안내 (2026-12-16 점검 Q8)', async () => {
+    asUser();
+    const calls: string[] = [];
+    let fail = true;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url.endsWith('/share')) return Response.json({ share: null });
+      if (url.endsWith('/members'))
+        return Response.json({
+          members: [
+            { userId: 'u1', nickname: '나', role: 'owner', me: true },
+            { userId: 'u2', nickname: '친구', role: 'editor', me: false },
+          ],
+        });
+      if (url.endsWith('/members/u2'))
+        return fail ? Response.json({}, { status: 500 }) : Response.json({ ok: true });
+      return Response.json({}, { status: 404 });
+    });
+    const { user, sheet } = await openShare('초대');
+    await user.click(await within(sheet).findByRole('button', { name: '내보내기' }));
+    const ask = await screen.findByRole('dialog', { name: '내보내기' });
+    expect(ask).toHaveTextContent('친구 님을 내보낼까요?');
+    await user.click(within(ask).getByRole('button', { name: '취소' }));
+    expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
+
+    await user.click(within(sheet).getByRole('button', { name: '내보내기' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: '내보내기' })).getByRole('button', {
+        name: '내보내기',
+      }),
+    );
+    expect(await screen.findByText(/내보내지 못했어요/)).toBeInTheDocument();
+    expect(within(sheet).getByText('친구')).toBeInTheDocument();
+
+    fail = false;
+    await user.click(within(sheet).getByRole('button', { name: '내보내기' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: '내보내기' })).getByRole('button', {
+        name: '내보내기',
+      }),
+    );
+    await waitFor(() => expect(within(sheet).queryByText('친구')).not.toBeInTheDocument());
+  });
 });
