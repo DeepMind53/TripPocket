@@ -1922,7 +1922,7 @@
     "weather": "날씨 정보",
     "weatherLater": "예보는 출발 2주 전부터 보여요",
     "weatherPast": "작년 기록\n예보는 출발 2주 전부터 보여요",
-    "weatherForecast": "{{date}} 예보 날씨",
+    "weatherForecast": "* 여행기간 날씨 예보",
     "weatherDays": "{{n}}일",
     "weatherDaysLabel": "{{look}} {{n}}일",
     "weatherNone": "날씨 정보 없음",
