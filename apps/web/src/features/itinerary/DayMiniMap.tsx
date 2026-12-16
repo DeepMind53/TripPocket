@@ -60,7 +60,18 @@ export function DayMiniMap({
         strokeLinejoin="round"
       />
       {/* 출발 방향 화살표 하나 — 시작점에서 첫 구간 위 (사용자 요청 2026-12-13) */}
-      {arrow && <path data-start-arrow d={arrow} fill="var(--route-ink)" />}
+      {/* 흰 테두리로 선과 떼어 끝이 또렷하게 (2026-12-16) */}
+      {arrow && (
+        <path
+          data-start-arrow
+          d={arrow}
+          fill="var(--route-ink)"
+          stroke="var(--tp-surface)"
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+          paintOrder="stroke"
+        />
+      )}
       {/* 시작점은 맨 나중에 그려 다른 점에 가리지 않게 (사용자 요청 2026-12-13) */}
       {[...xy.keys()]
         .slice(1)
