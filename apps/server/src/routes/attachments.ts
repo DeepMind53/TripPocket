@@ -131,17 +131,19 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
           .send({ error: table === 'items' ? 'item_not_synced' : 'booking_not_synced' });
       const id = String(req.headers['x-attachment-id'] ?? '') || uuidv7();
       if (!safeId(id)) return reply.code(400).send({ error: 'bad_id' });
-      // 같은 id를 다시 올리는 것(재시도)은 용량을 두 번 세지 않는다.
+      // 같은 id를 다시 올리는 것(재시도)은 늘어난 크기만 용량에 센다 — 작은 파일을 큰 파일로 바꿔
+      // 한도를 비켜 가지 못하게 (2026-12-16 점검 F11).
       // 다른 여행·예약의 문서 id면 거절 — 남의 파일을 덮어쓰거나 정보를 받아 가지 못하게
       const again = db
-        .prepare('SELECT trip_id, booking_id FROM attachments WHERE id = ?')
-        .get(id) as { trip_id: string; booking_id: string } | undefined;
+        .prepare('SELECT trip_id, booking_id, size FROM attachments WHERE id = ?')
+        .get(id) as { trip_id: string; booking_id: string; size: number } | undefined;
       if (again && (again.trip_id !== tripId || again.booking_id !== bookingId))
         return reply.code(400).send({ error: 'bad_id' });
-      if (!again) {
-        if (tripUsed(db, tripId) + req.body.length > TRIP_QUOTA)
+      const grows = req.body.length - (again?.size ?? 0);
+      if (grows > 0) {
+        if (tripUsed(db, tripId) + grows > TRIP_QUOTA)
           return reply.code(507).send({ error: 'quota_trip' });
-        if (userUsed(db, req.user!.userId) + req.body.length > USER_QUOTA)
+        if (userUsed(db, req.user!.userId) + grows > USER_QUOTA)
           return reply.code(507).send({ error: 'quota_user' });
       }
       let name = 'file';
@@ -154,7 +156,8 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
       writeFileSync(join(dir(), id), req.body);
       db.prepare(
         `INSERT INTO attachments (id, trip_id, booking_id, owner_user_id, name, mime, size, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name, mime = excluded.mime, size = excluded.size`,
       ).run(
         id,
         tripId,

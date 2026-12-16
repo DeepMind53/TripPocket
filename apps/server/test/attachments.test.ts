@@ -304,6 +304,34 @@ describe('문서 용량·이름 바꾸기 (2026-11-04)', () => {
     expect(retry.statusCode).toBe(200);
   });
 
+  it('같은 id로 다시 올리면 크기·형식을 새로 적고, 늘어난 만큼 용량을 다시 센다 (2026-12-16 F11)', async () => {
+    const id = '00000000-0000-0000-0000-0000000000bb';
+    const send = (body: Buffer, type: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/trips/t/bookings/b/attachments',
+        headers: headers('A', { 'content-type': type, 'x-attachment-id': id }),
+        payload: body,
+      });
+    expect((await send(Buffer.from('%PDF- small'), 'application/pdf')).statusCode).toBe(200);
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2000)]);
+    const res = await send(jpeg, 'image/jpeg');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ size: jpeg.length });
+    const file = await app.inject({
+      method: 'GET',
+      url: `/api/attachments/${id}`,
+      headers: headers('A'),
+    });
+    expect(file.headers['content-type']).toContain('image/jpeg');
+    // 여행 용량이 거의 찬 상태에서 같은 id를 더 큰 파일로 바꾸면 거절
+    db.prepare(
+      "INSERT INTO attachments (id, trip_id, booking_id, owner_user_id, name, mime, size, created_at) VALUES ('big', 't', 'b', 'u-A', 'x', 'application/pdf', ?, 'x')",
+    ).run(250 * 1024 * 1024 - jpeg.length - 10);
+    const bigger = Buffer.concat([jpeg, Buffer.alloc(100)]);
+    expect((await send(bigger, 'image/jpeg')).json()).toEqual({ error: 'quota_trip' });
+  });
+
   it('파일 형식이어도 올리기 경로가 아니면 기본 본문 상한(1MB)', async () => {
     const res = await app.inject({
       method: 'POST',
