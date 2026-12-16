@@ -12,7 +12,17 @@ export function startSync(): void {
   let debounce: number | undefined;
   const soon = (ms: number) => {
     window.clearTimeout(debounce);
-    debounce = window.setTimeout(() => void syncNow(), ms);
+    debounce = window.setTimeout(() => void run(), ms);
+  };
+  // 오프라인(또는 서버가 꺼진 채)으로 열었으면 로그인 상태부터 다시 확인 — "로그인됨"이 되면 아래 구독이 동기화한다.
+  // 없으면 다시 연결돼도 그 실행 동안 동기화가 돌아오지 않는다 (2026-12-16 점검 F01)
+  let checking: Promise<void> | null = null;
+  const run = (): Promise<void> => {
+    if (useAuth.getState().status !== 'offline') return syncNow();
+    checking ??= refreshMe()
+      .catch(() => undefined)
+      .finally(() => (checking = null));
+    return checking;
   };
 
   // 로그인 상태가 "로그인됨"이 되면: 첫 로그인이면 묻고, 아니면 바로 동기화
@@ -45,7 +55,7 @@ export function startSync(): void {
       resting = true; // 다시 만질 때까지 쉰다
       return;
     }
-    void syncNow().finally(schedule);
+    void run().finally(schedule);
   };
   const wake = () => {
     lastActiveAt = Date.now();
