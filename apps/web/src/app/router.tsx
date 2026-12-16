@@ -6,6 +6,7 @@ import { AdminGate } from './AdminGate';
 import { AuthGate } from './AuthGate';
 import { AppShell } from './layouts/AppShell';
 import { NotFoundPage } from './NotFoundPage';
+import { RouteError } from './RouteError';
 
 // 라우트 표: docs/code-map.md
 const allRoutes: RouteObject[] = [
@@ -318,9 +319,14 @@ function withText(list: RouteObject[]): RouteObject[] {
   });
 }
 
+// 화면이 그리다 깨지거나 화면 조각을 못 받으면 흰 화면 대신 오류 화면 (app/RouteError)
 export const routes: RouteObject[] = withText([
-  { element: <AuthGate />, children: allRoutes.filter((r) => !isPublic(r)) },
-  ...allRoutes.filter(isPublic),
+  {
+    element: <AuthGate />,
+    errorElement: <RouteError />,
+    children: allRoutes.filter((r) => !isPublic(r)),
+  },
+  ...allRoutes.filter(isPublic).map((r) => ({ ...r, errorElement: <RouteError /> })),
 ]);
 
 export function createAppRouter() {
