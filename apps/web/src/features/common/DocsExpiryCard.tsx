@@ -45,7 +45,7 @@ export function DocsExpiryCard({ trip }: { trip: Trip }) {
         onClick={() => {
           setBusy(true);
           void runWithToast(async () => {
-            await attachmentRepo.syncTrip(trip);
+            await attachmentRepo.syncTrip(trip, { force: true });
             setN(await attachmentRepo.missingRemote(trip));
           }, t('offlinePrep.failed')).finally(() => setBusy(false));
         }}

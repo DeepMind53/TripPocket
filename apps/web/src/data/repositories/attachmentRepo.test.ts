@@ -54,7 +54,7 @@ describe('예약 문서 서버와 맞추기', () => {
         });
       return new Response('abc');
     });
-    await attachmentRepo.syncTrip(trip);
+    await attachmentRepo.syncTrip(trip, { force: true });
     expect(deletes).toEqual(['/api/attachments/a']);
     expect(await db.attachments.get('a')).toBeUndefined();
   });
@@ -70,7 +70,7 @@ describe('예약 문서 서버와 맞추기', () => {
       }
       return new Response('abc');
     });
-    await attachmentRepo.syncTrip(trip);
+    await attachmentRepo.syncTrip(trip, { force: true });
     expect(await db.attachments.get('n')).toBeDefined();
   });
 
@@ -103,11 +103,11 @@ describe('예약 문서 서버와 맞추기', () => {
         });
       return new Response('abc');
     });
-    await attachmentRepo.syncTrip(trip);
+    await attachmentRepo.syncTrip(trip, { force: true });
     // 마지막 이름만 한 번
     expect(patches).toEqual(['/api/attachments/a {"name":"1일차 바우처"}']);
     expect((await db.attachments.get('a'))?.name).toBe('1일차 바우처');
-    await attachmentRepo.syncTrip(trip);
+    await attachmentRepo.syncTrip(trip, { force: true });
     expect(patches).toHaveLength(1);
   });
 
@@ -135,7 +135,7 @@ describe('예약 문서 서버와 맞추기', () => {
       return Response.error();
     });
     expect(await attachmentRepo.missingRemote({ id: 't' })).toBe(1);
-    await attachmentRepo.syncTrip(trip);
+    await attachmentRepo.syncTrip(trip, { force: true });
     expect(posts[0]).toBe('{"ids":["a"]}');
   });
 
@@ -146,8 +146,21 @@ describe('예약 문서 서버와 맞추기', () => {
       if (url.endsWith('/attachments')) return Response.json({ attachments: [], purged: ['kept'] });
       return Response.json({});
     });
-    await attachmentRepo.syncTrip(trip);
+    await attachmentRepo.syncTrip(trip, { force: true });
     expect(await db.attachments.get('kept')).toBeDefined();
     expect(await db.attachments.get('gone')).toBeUndefined();
+  });
+  it('탭을 오가며 여러 번 불러도 한 번만 묻고, 30초 안에는 다시 묻지 않는다 (점검 O3)', async () => {
+    let lists = 0;
+    vi.stubGlobal('fetch', async () => {
+      lists++;
+      return Response.json({ attachments: [] });
+    });
+    const t2 = { ...trip, id: 'once' };
+    await Promise.all([attachmentRepo.syncTrip(t2), attachmentRepo.syncTrip(t2)]);
+    await attachmentRepo.syncTrip(t2);
+    expect(lists).toBe(1);
+    await attachmentRepo.syncTrip(t2, { force: true });
+    expect(lists).toBe(2);
   });
 });

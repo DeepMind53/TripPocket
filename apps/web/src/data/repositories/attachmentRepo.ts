@@ -101,6 +101,10 @@ async function renameRemote(id: string, name: string): Promise<boolean> {
  * 예약 문서 (docs/20 G2): 기기에 파일째 저장하고, 여행이 끝나기 전이면 서버에도 올려 동행·다른 기기와 나눈다.
  * 여행이 끝나면 서버는 지우고(services/attachments.ts) 기기에 받아 둔 것만 남는다
  */
+const RESYNC_MS = 30_000;
+const inFlight = new Map<string, Promise<void>>();
+const syncedAt = new Map<string, number>();
+
 export const attachmentRepo = {
   /** 여행의 모든 예약 문서 (빠른 메뉴 바우처 목록) */
   listByTrip(tripId: string): Promise<AttachmentRow[]> {
@@ -162,9 +166,27 @@ export const attachmentRepo = {
 
   /**
    * 서버와 맞추기 (예약 화면을 열 때): 서버에만 있는 것은 받아 두고, 기기에만 있는 것은 올린다.
-   * 여행 중에 서버에서 사라진 것은 동행이 지운 것 → 기기에서도 지운다. 끝난 여행은 서버 목록이 비므로 건드리지 않는다
+   * 여행 중에 서버에서 사라진 것은 동행이 지운 것 → 기기에서도 지운다. 끝난 여행은 서버 목록이 비므로 건드리지 않는다.
+   * 일정·예약 탭을 오갈 때마다 불리므로 같은 여행은 도는 중이면 그것을 기다리고, 30초 안에 또 부르면 건너뛴다
+   * (force: 오프라인 준비·문서 정리처럼 꼭 지금 맞춰야 할 때, 2026-12-16 점검 O3)
    */
-  async syncTrip(trip: Pick<Trip, 'id' | 'endDate' | 'timezone'>): Promise<void> {
+  syncTrip(
+    trip: Pick<Trip, 'id' | 'endDate' | 'timezone'>,
+    { force = false }: { force?: boolean } = {},
+  ): Promise<void> {
+    const running = inFlight.get(trip.id);
+    if (running) return running;
+    if (!force && Date.now() - (syncedAt.get(trip.id) ?? 0) < RESYNC_MS) return Promise.resolve();
+    const job = attachmentRepo.syncTripNow(trip).finally(() => {
+      inFlight.delete(trip.id);
+      syncedAt.set(trip.id, Date.now());
+    });
+    inFlight.set(trip.id, job);
+    return job;
+  },
+
+  /** syncTrip의 실제 작업 (바로 부르지 말 것 — 중복 막기를 건너뛴다) */
+  async syncTripNow(trip: Pick<Trip, 'id' | 'endDate' | 'timezone'>): Promise<void> {
     if (ended(trip)) return;
     // 오프라인에서 지운 것부터 서버에서도 지운다
     const pending = await pendingDeletes();

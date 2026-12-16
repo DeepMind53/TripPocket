@@ -36,7 +36,7 @@ export async function runOfflinePrep(
   onStep(0, steps.length);
   for (const step of steps) {
     try {
-      if (step === 'docs') await attachmentRepo.syncTrip(trip);
+      if (step === 'docs') await attachmentRepo.syncTrip(trip, { force: true });
       if (step === 'audio') {
         const langs = [
           ...new Set(
