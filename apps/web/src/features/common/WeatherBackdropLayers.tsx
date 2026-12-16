@@ -13,13 +13,15 @@ import { WeatherCanvas } from './WeatherCanvas';
 /**
  * 날씨 배경 그림 (실험실 weatherBackdrop, 2026-12-13 사용자 요청): 눈·비·안개·구름·자외선·미세먼지를
  * 앱 맨 뒤에 은은하게 (글자·버튼을 가리지 않게 -z, 누를 수 없음, 화면 읽기에서 빠짐).
- * 어느 화면이든 가장 가까운 여행 여행지의 지금 시각 날씨 (2026-12-15 사용자 요청). 움직임 줄이기를 켠 기기는 멈춘 그림 (index.css .wx)
+ * 앱 화면은 가장 가까운 여행 여행지의 지금 시각 날씨 (2026-12-15 사용자 요청),
+ * 여행 화면은 그 여행 여행지의 날씨·나라·도시 배경 (2026-12-16 사용자 요청). 움직임 줄이기를 켠 기기는 멈춘 그림 (index.css .wx)
  */
-export default function WeatherBackdropLayers() {
+export default function WeatherBackdropLayers({ tripId }: { tripId?: string | undefined }) {
   const trips = useTrips();
   // 분마다 다시 그려 시간이 바뀌면 그 시각 날씨로
   const now = useMinuteClock(true);
-  const trip = nearestTrip(trips ?? [], todayIn());
+  const opened = tripId ? trips?.find((t) => t.id === tripId && !t.deletedAt) : undefined;
+  const trip = opened ?? nearestTrip(trips ?? [], todayIn());
   const date = trip ? todayIn(trip.timezone) : null;
   // 좌표가 없는 여행지(직접 적은 이름 등)는 여행 도시 목록에서 같은 이름의 도시 좌표로
   const own = trip?.destinations.find((d) => d.coords)?.coords;

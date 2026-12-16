@@ -60,7 +60,7 @@ const trip = (title: string, lat: number, lng: number, startDate: string, endDat
   endDate,
 });
 
-it('날씨 배경: 어느 화면이든 가장 가까운 여행지의 지금 날씨를 맨 뒤에', async () => {
+it('날씨 배경: 앱 화면은 가장 가까운 여행지, 여행 화면은 그 여행지의 지금 날씨를 맨 뒤에', async () => {
   await tripRepo.create(trip('삿포로', 43.062, 141.354, '2026-12-20', '2026-12-22'));
   const bkk = await tripRepo.create(trip('방콕', 13.756, 100.502, '2026-12-28', '2026-12-30'));
   renderAt('/');
@@ -76,9 +76,12 @@ it('날씨 배경: 어느 화면이든 가장 가까운 여행지의 지금 날�
   expect(home.className).toContain('pointer-events-none');
   cleanup();
 
-  // 방콕 여행 안에서도 가장 가까운 삿포로의 지금 날씨
+  // 여행 안에서는 그 여행지(방콕)의 지금 날씨 (2026-12-16 사용자 요청)
   renderAt(`/trips/${bkk.id}/plan`);
-  expect(await screen.findByTestId('weather-backdrop')).toHaveAttribute('data-weather', 'snow');
+  expect(await screen.findByTestId('weather-backdrop')).toHaveAttribute(
+    'data-weather',
+    'clear uv dust',
+  );
 });
 
 it('날씨 배경: 여행 중이면 오늘 날씨 — 맑아도 자외선·미세먼지 주의는 그린다', async () => {
