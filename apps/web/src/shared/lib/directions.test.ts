@@ -1,4 +1,4 @@
-import { directionsLink, placeLink } from './directions';
+import { directionsLink, placeLink, regionOf } from './directions';
 
 const ichiran = { name: '이치란 라멘', address: '신주쿠 3-34-11' };
 const withCoords = { name: '센소지', coords: { lat: 35.7148, lng: 139.7967 } };
@@ -67,5 +67,31 @@ describe('길찾기 링크', () => {
       /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
     );
     expect(placeLink('kakao', ichiran, 'x').app).toMatch(/^kakaomap:\/\/search\?q=/);
+  });
+});
+
+describe('국내 지도 검색어: 가게 이름 + 지역 (2026-12-17 "광어다" 제보)', () => {
+  const gwang = { name: '광어다', address: '제주 서귀포시 표선면 민속해안로 73 광해수산' };
+  it('주소에서 시·군·구·읍·면·동만 최대 2개', () => {
+    expect(regionOf(gwang.address)).toBe('서귀포시 표선면');
+    expect(regionOf('제주특별자치도 제주시 구좌읍 해맞이해안로 2196')).toBe('제주시 구좌읍');
+    expect(regionOf('서울특별시 중구 을지로 123')).toBe('중구');
+    expect(regionOf('신주쿠 3-34-11')).toBe('');
+    expect(regionOf(undefined)).toBe('');
+  });
+  it('네이버·카카오는 긴 주소 대신 이름 + 지역으로 찾는다', () => {
+    const q = encodeURIComponent('광어다 서귀포시 표선면');
+    expect(placeLink('naver', gwang, 'x').web).toBe(`https://map.naver.com/p/search/${q}`);
+    expect(placeLink('naver', gwang, 'x').app).toBe(`nmap://search?query=${q}&appname=x`);
+    expect(placeLink('kakao', gwang, 'x').app).toBe(`kakaomap://search?q=${q}`);
+    expect(directionsLink('naver', 'car', gwang, 'x').app).toContain(`query=${q}`);
+  });
+  it('지역을 못 찾으면 이름만, 이름이 없으면 주소', () => {
+    expect(placeLink('naver', { name: '광어다', address: '73' }, 'x').web).toBe(
+      `https://map.naver.com/p/search/${encodeURIComponent('광어다')}`,
+    );
+    expect(placeLink('naver', { name: ' ', address: '제주 서귀포시' }, 'x').web).toBe(
+      `https://map.naver.com/p/search/${encodeURIComponent('제주 서귀포시')}`,
+    );
   });
 });

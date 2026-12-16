@@ -23,9 +23,35 @@ export interface MapLink {
 
 const enc = encodeURIComponent;
 
-/** 검색어: 주소가 있으면 "이름 주소"가 가장 정확하다 */
+/** 검색어: 주소가 있으면 "이름 주소"가 가장 정확하다 (Google) */
 function queryOf(dest: Destination): string {
   return dest.address ? `${dest.name} ${dest.address}` : dest.name;
+}
+
+/**
+ * 주소에서 지역 이름만 (시·군·구·읍·면·동, 최대 2개): "제주 서귀포시 표선면 민속해안로 73" → "서귀포시 표선면".
+ * 도로명·번지가 나오면 멈춘다. 특별시·광역시·도 같은 큰 단위는 뺀다
+ */
+export function regionOf(address: string | undefined): string {
+  const out: string[] = [];
+  for (const w of (address ?? '').split(/[\s,]+/)) {
+    if (/\d/.test(w)) break;
+    if (/(특별시|광역시|특별자치시|도)$/.test(w)) continue;
+    if (/^[가-힣]+(시|군|구|읍|면|동)$/.test(w)) out.push(w);
+    if (out.length === 2) break;
+  }
+  return out.join(' ');
+}
+
+/**
+ * 국내 지도(네이버·카카오) 검색어: 가게 이름 + 지역 이름 (2026-12-17 사용자 제보 — 긴 주소를 붙이면 네이버가 못 찾음).
+ * 이름이 중심이고 지역은 같은 이름의 다른 가게를 거르는 보조. 이름이 없으면 주소
+ */
+function localQueryOf(dest: Destination): string {
+  const name = dest.name.trim();
+  if (!name) return dest.address ?? '';
+  const region = regionOf(dest.address);
+  return region ? `${name} ${region}` : name;
 }
 
 const GOOGLE_MODE: Record<TravelMode, string> = {
@@ -64,11 +90,11 @@ export function directionsLink(
       return c
         ? {
             app: `nmap://route/${NAVER_MODE[mode]}?dlat=${c.lat}&dlng=${c.lng}&dname=${enc(dest.name)}&appname=${enc(appName)}`,
-            web: `https://map.naver.com/p/search/${enc(queryOf(dest))}`,
+            web: `https://map.naver.com/p/search/${enc(localQueryOf(dest))}`,
           }
         : {
-            app: `nmap://search?query=${enc(queryOf(dest))}&appname=${enc(appName)}`,
-            web: `https://map.naver.com/p/search/${enc(queryOf(dest))}`,
+            app: `nmap://search?query=${enc(localQueryOf(dest))}&appname=${enc(appName)}`,
+            web: `https://map.naver.com/p/search/${enc(localQueryOf(dest))}`,
           };
     case 'kakao':
       return c
@@ -77,8 +103,8 @@ export function directionsLink(
             web: `https://map.kakao.com/link/to/${enc(dest.name)},${c.lat},${c.lng}`,
           }
         : {
-            app: `kakaomap://search?q=${enc(queryOf(dest))}`,
-            web: `https://map.kakao.com/link/search/${enc(queryOf(dest))}`,
+            app: `kakaomap://search?q=${enc(localQueryOf(dest))}`,
+            web: `https://map.kakao.com/link/search/${enc(localQueryOf(dest))}`,
           };
   }
 }
@@ -164,13 +190,13 @@ export function placeLink(app: MapApp, dest: Destination, appName: string): MapL
     }
     case 'naver':
       return {
-        app: `nmap://search?query=${enc(q)}&appname=${enc(appName)}`,
-        web: `https://map.naver.com/p/search/${enc(q)}`,
+        app: `nmap://search?query=${enc(localQueryOf(dest))}&appname=${enc(appName)}`,
+        web: `https://map.naver.com/p/search/${enc(localQueryOf(dest))}`,
       };
     case 'kakao':
       return {
-        app: `kakaomap://search?q=${enc(q)}`,
-        web: `https://map.kakao.com/link/search/${enc(q)}`,
+        app: `kakaomap://search?q=${enc(localQueryOf(dest))}`,
+        web: `https://map.kakao.com/link/search/${enc(localQueryOf(dest))}`,
       };
   }
 }
