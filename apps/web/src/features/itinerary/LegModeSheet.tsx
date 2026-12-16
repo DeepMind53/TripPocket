@@ -1,7 +1,8 @@
 import { TRANSIT_LEG_MODES, type ItineraryItem, type LegMode } from '@trippocket/shared';
 import { useState } from 'react';
 import { itemRepo } from '../../data/repositories/itemRepo';
-import { legModesOf, legModesPatch } from '../../domain/legModes';
+import { useTripBookings } from '../../data/hooks';
+import { legModesOf, legModesPatch, rentalCarOn } from '../../domain/legModes';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { runWithToast } from '../../shared/lib/runWithToast';
@@ -18,6 +19,10 @@ const isTransit = (m: LegMode) => (TRANSIT_LEG_MODES as readonly string[]).inclu
 export function LegModeSheet({ item, onClose }: { item: ItineraryItem; onClose: () => void }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<LegMode[]>(() => legModesOf(item));
+  // 그날 렌터카가 있으면 "자동차" 대신 "렌터카 (차종)" (2026-12-16)
+  const rental = rentalCarOn(useTripBookings(item.tripId) ?? [], item.date);
+  const label = (m: LegMode) =>
+    m === 'car' && rental ? t('legMode.rental', { model: rental }) : t(`legMode.${m}`);
   const save = (modes: LegMode[]) =>
     void runWithToast(async () => {
       await itemRepo.update(item.id, legModesPatch(modes));
@@ -55,7 +60,9 @@ export function LegModeSheet({ item, onClose }: { item: ItineraryItem; onClose: 
                   )}
                 >
                   <Icon aria-hidden="true" className="size-6" />
-                  <span className="text-caption font-medium">{t(`legMode.${m}`)}</span>
+                  <span className="max-w-full truncate px-1 text-caption font-medium">
+                    {label(m)}
+                  </span>
                 </button>
               </li>
             );

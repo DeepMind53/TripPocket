@@ -1,6 +1,7 @@
 import {
   bookingsToPlan,
   draftPatch,
+  legacyCarItems,
   pairDrafts,
   planDraftsFromBooking,
   timeSlotIndex,
@@ -21,6 +22,7 @@ export async function placeBookingsInPlan(
   arriveLabel: (airport: string) => string,
   /** 항공 출발 공항 일정 이름 (출발 2시간 전, 2026-12-06) — 없으면 넣지 않는다 */
   checkinLabel?: (airport: string) => string,
+  carLabel?: (step: 'pickup' | 'return') => string,
 ): Promise<number> {
   if (running.has(tripId)) return 0;
   running.add(tripId);
@@ -30,8 +32,17 @@ export async function placeBookingsInPlan(
       itemRepo.listByTrip(tripId),
     ]);
     let added = 0;
-    for (const b of bookingsToPlan(bookings, items)) {
-      for (const d of planDraftsFromBooking(b, arriveLabel, checkinLabel)) {
+    // 예전 렌터카 일정("차종 · 지점 → 지점" 이동 하나)은 지우고 수령·반납 두 일정으로 다시 (2026-12-16 사용자 요청)
+    const legacy = legacyCarItems(bookings, items);
+    for (const it of legacy) await itemRepo.softDelete(it.id);
+    const redo = new Set(legacy.map((i) => i.bookingId));
+    const left = items.filter((i) => !legacy.includes(i));
+    const todo = [
+      ...bookingsToPlan(bookings, left),
+      ...bookings.filter((b) => redo.has(b.id) && !left.some((i) => i.bookingId === b.id)),
+    ].filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i);
+    for (const b of todo) {
+      for (const d of planDraftsFromBooking(b, arriveLabel, checkinLabel, carLabel)) {
         const day = await itemRepo.listByDay(tripId, d.date);
         await itemRepo.create({ tripId, ...d }, timeSlotIndex(day, d.startTime));
         added++;
@@ -53,6 +64,7 @@ export async function syncBookingToPlan(
   bookingId: string,
   arriveLabel: (airport: string) => string,
   checkinLabel?: (airport: string) => string,
+  carLabel?: (step: 'pickup' | 'return') => string,
 ): Promise<number> {
   const booking = await bookingRepo.get(bookingId);
   // 기존 일정에 연결한 투어·티켓은 그 일정을 그대로 둔다 (2026-11-26 사용자 결정)
@@ -60,7 +72,10 @@ export async function syncBookingToPlan(
   const linked = (await itemRepo.listByTrip(booking.tripId)).filter(
     (i) => i.bookingId === bookingId,
   );
-  const pairs = pairDrafts(linked, planDraftsFromBooking(booking, arriveLabel, checkinLabel));
+  const pairs = pairDrafts(
+    linked,
+    planDraftsFromBooking(booking, arriveLabel, checkinLabel, carLabel),
+  );
   for (const { item, draft } of pairs) {
     await itemRepo.update(item.id, draftPatch(item, draft));
     if (item.date !== draft.date) {

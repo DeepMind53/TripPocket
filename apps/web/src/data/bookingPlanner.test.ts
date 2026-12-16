@@ -77,3 +77,40 @@ it('일정표에 넣기 전 예약이나 지운 일정은 건드리지 않는다
   expect(await syncBookingToPlan(b.id, arrive)).toBe(0);
   expect(await itemRepo.listByTrip(trip.id)).toEqual([]);
 });
+
+it('예전 렌터카 일정(이동 하나)은 지우고 수령·반납 두 일정으로 (2026-12-16)', async () => {
+  const trip = await tripRepo.create({
+    title: '제주',
+    destinations: [{ name: '제주', kind: 'city', countryCode: 'KR' }],
+    startDate: '2027-05-07',
+    endDate: '2027-05-15',
+    timezone: 'Asia/Seoul',
+    cover: {},
+  });
+  const b = await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'car',
+    title: 'EV9',
+    start: { date: '2027-05-07', time: '11:00', place: 'SK렌터카 제주지점' },
+    end: { date: '2027-05-15', time: '15:00', place: 'SK렌터카 제주지점' },
+    plannedAt: '2026-12-01T00:00:00.000Z',
+  });
+  await itemRepo.create({
+    tripId: trip.id,
+    date: '2027-05-07',
+    kind: 'transport',
+    title: 'EV9',
+    bookingId: b.id,
+    transport: { mode: 'car', from: 'SK렌터카 제주지점', to: 'SK렌터카 제주지점' },
+  });
+  const label = (s: 'pickup' | 'return') => (s === 'pickup' ? '렌터카 수령' : '렌터카 반납');
+  await placeBookingsInPlan(trip.id, arrive, undefined, label);
+  const items = (await itemRepo.listByTrip(trip.id)).filter((i) => !i.deletedAt);
+  expect(items.map((i) => [i.title, i.date, i.startTime, i.place?.name]).sort()).toEqual([
+    ['렌터카 반납', '2027-05-15', '15:00', 'SK렌터카 제주지점'],
+    ['렌터카 수령', '2027-05-07', '11:00', 'SK렌터카 제주지점'],
+  ]);
+  // 한 번 바꾼 뒤에는 다시 만들지 않는다
+  await placeBookingsInPlan(trip.id, arrive, undefined, label);
+  expect((await itemRepo.listByTrip(trip.id)).filter((i) => !i.deletedAt)).toHaveLength(2);
+});

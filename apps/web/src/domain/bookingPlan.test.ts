@@ -5,6 +5,7 @@ import {
   draftPatch,
   fitPoints,
   isAirportStop,
+  legacyCarItems,
   pairDrafts,
   planDraftsFromBooking,
   timeSlotIndex,
@@ -237,4 +238,46 @@ it('예전 예약(출발 공항 일정 없음)은 도착 공항 일정과 공항
     ['dep', 'KE705'],
     ['arr', '나리타국제공항 도착'],
   ]);
+});
+
+describe('렌터카 (2026-12-16 사용자 요청)', () => {
+  const car: Booking = {
+    ...base,
+    id: 'c',
+    kind: 'car',
+    title: 'EV9',
+    start: { date: '2027-05-07', time: '11:00', place: 'SK렌터카 제주지점' },
+    end: { date: '2027-05-15', time: '15:00', place: 'SK렌터카 제주지점' },
+    details: { carModel: 'EV9' },
+  };
+  const label = (s: 'pickup' | 'return') => (s === 'pickup' ? '렌터카 수령' : '렌터카 반납');
+
+  it('수령·반납 두 일정 — 날짜·시각·지점, 이동(→) 표시 없음', () => {
+    const ds = planDraftsFromBooking(car, arrive, undefined, label);
+    expect(ds.map((d) => [d.title, d.date, d.startTime, d.place?.name, d.transport])).toEqual([
+      ['렌터카 수령', '2027-05-07', '11:00', 'SK렌터카 제주지점', undefined],
+      ['렌터카 반납', '2027-05-15', '15:00', 'SK렌터카 제주지점', undefined],
+    ]);
+  });
+
+  it('지점이 같아도 고치면 수령은 수령 일정, 반납은 반납 일정에', () => {
+    const linked = [
+      { id: 'r', title: '렌터카 반납', place: { name: 'SK렌터카 제주지점' } },
+      { id: 'p', title: '렌터카 수령', place: { name: 'SK렌터카 제주지점' } },
+    ];
+    const pairs = pairDrafts(linked, planDraftsFromBooking(car, arrive, undefined, label));
+    expect(pairs.map((p) => [p.item.id, p.draft.title])).toEqual([
+      ['p', '렌터카 수령'],
+      ['r', '렌터카 반납'],
+    ]);
+  });
+
+  it('예전 렌터카 일정(이동 하나)만 골라 바꾼다', () => {
+    const items = [
+      { id: 'old', bookingId: 'c', transport: { mode: 'car' as const } },
+      { id: 'new', bookingId: 'c' },
+      { id: 'mine', transport: { mode: 'car' as const } },
+    ];
+    expect(legacyCarItems([car], items).map((i) => i.id)).toEqual(['old']);
+  });
 });

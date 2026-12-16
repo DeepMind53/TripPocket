@@ -422,10 +422,50 @@ export function TrainTicket({
   );
 }
 
+/**
+ * 렌터카 (사용자 요청 2026-12-16): "렌터카 EV9" 다음 줄에 수령·반납을 일자·시간·장소 순으로
+ */
+function CarBody({ booking: b }: { booking: Booking }) {
+  const { time } = useTimeText();
+  const { t } = useTranslation();
+  const when = (p: NonNullable<Booking['end']>) =>
+    [formatMonthDay(p.date), time(p.time), p.place].filter(Boolean).join(' ');
+  return (
+    <div className="flex items-start gap-3">
+      <BookingKindIcon booking={b} className="mt-0.5 size-4 shrink-0 text-primary" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-body-1">
+          <span className="mr-1.5 text-body-2 text-fg-muted">{t('bookingKind.car')}</span>
+          {b.title}
+        </span>
+        <span className="tabular truncate text-caption text-fg-sub">
+          {t('bookings.pickupValue', { when: when(b.start) })}
+        </span>
+        {b.end && (
+          <span className="tabular truncate text-caption text-fg-sub">
+            {t('bookings.returnValue', { when: when(b.end) })}
+          </span>
+        )}
+        {b.details?.address && (
+          <span className="truncate text-caption text-fg-muted">{b.details.address}</span>
+        )}
+        {b.details?.insurance && (
+          <span className="truncate text-caption text-fg-sub">
+            <InlineIcon icon={ShieldCheck} />
+            {t('bookings.insuranceValue', { v: b.details.insurance })}
+          </span>
+        )}
+        <BookingExtras booking={b} />
+      </span>
+    </div>
+  );
+}
+
 function BasicBody({ booking: b }: { booking: Booking }) {
   const { time } = useTimeText();
   const { t } = useTranslation();
   if (b.kind === 'train') return <TrainTicket booking={b} />;
+  if (b.kind === 'car') return <CarBody booking={b} />;
   return (
     <div className="flex items-start gap-3">
       <BookingKindIcon booking={b} className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -438,15 +478,6 @@ function BasicBody({ booking: b }: { booking: Booking }) {
             ? ` · ${t('bookings.partySizeValue', { n: b.details.partySize })}`
             : ''}
         </span>
-        {b.kind === 'car' && b.end && (
-          <span className="tabular truncate text-caption text-fg-sub">
-            {t('bookings.returnValue', {
-              when: [formatMonthDay(b.end.date), time(b.end.time), b.end.place]
-                .filter(Boolean)
-                .join(' '),
-            })}
-          </span>
-        )}
         {b.details?.address && (
           <span className="truncate text-caption text-fg-muted">{b.details.address}</span>
         )}

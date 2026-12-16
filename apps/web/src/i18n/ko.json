@@ -259,7 +259,11 @@
     "localHoliday": "현지 공휴일 · {{name}}",
     "lateNight": "{{time}}까지 일정이 있어요\n막차·택시를 미리 확인하세요",
     "attachedBooking": "{{kind}} 예약",
-    "checkinAt": "{{airport}} 체크인"
+    "checkinAt": "{{airport}} 체크인",
+    "car": {
+      "pickup": "렌터카 수령",
+      "return": "렌터카 반납"
+    }
   },
   "places": {
     "saveFailed": "저장하지 못했어요\n잠시 뒤 다시 해 주세요",
@@ -412,6 +416,7 @@
     "returnDate": "반납 날짜",
     "returnTime": "반납 시각",
     "returnValue": "반납 {{when}}",
+    "pickupValue": "수령 {{when}}",
     "trainSeat": "호차·좌석",
     "trainSeatPlaceholder": "예: 5호차 12A",
     "roomType": "객실",
@@ -3697,6 +3702,7 @@
     "subway": "지하철",
     "train": "기차",
     "car": "자동차",
+    "rental": "렌터카 ({{model}})",
     "flight": "비행기",
     "bus": "버스",
     "taxi": "택시",

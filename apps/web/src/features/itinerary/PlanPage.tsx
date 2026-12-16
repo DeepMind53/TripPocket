@@ -36,7 +36,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { placeBookingsInPlan } from '../../data/bookingPlanner';
-import { bookingsToPlan } from '../../domain/bookingPlan';
+import { bookingsToPlan, legacyCarItems } from '../../domain/bookingPlan';
 import { FirstTripGuide } from './FirstTripGuide';
 import { useTranslation } from '../../i18n';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -193,7 +193,10 @@ function PlanView({
   // 보기 전용으로 공유받은 여행이면 추가·편집·삭제를 숨긴다 (data/tripRoles.ts)
   const canEdit = useCanEdit(trip.id);
   // 예약을 일정표에 처음 한 번 시각에 맞춰 넣는다 — 이후에는 다른 일정처럼 옮기거나 지울 수 있다 (사용자 요청 2026-10-26)
-  const unplanned = canEdit ? bookingsToPlan(bookings, allItems).length : 0;
+  // 예전 렌터카 일정(이동 하나)도 수령·반납 두 일정으로 바꾼다 (2026-12-16)
+  const unplanned = canEdit
+    ? bookingsToPlan(bookings, allItems).length + legacyCarItems(bookings, allItems).length
+    : 0;
   useEffect(() => {
     if (unplanned > 0)
       // 실패하면(화면을 벗어나 DB가 닫힘 등) 다음에 일정을 열 때 다시
@@ -201,6 +204,7 @@ function PlanView({
         trip.id,
         (airport) => t('plan.arriveAt', { airport }),
         (airport) => t('plan.checkinAt', { airport }),
+        (step) => t(`plan.car.${step}`),
       ).catch(() => {});
   }, [unplanned, trip.id, t]);
   // 일정 메모에 붙인 사진·문서도 서버와 맞춘다 (2026-12-03, 예약 화면과 같은 방식)

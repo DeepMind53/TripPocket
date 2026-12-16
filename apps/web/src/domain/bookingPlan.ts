@@ -82,9 +82,32 @@ export function planDraftsFromBooking(
   b: Booking,
   arriveLabel: (airport: string) => string,
   checkinLabel?: (airport: string) => string,
+  /** 렌터카 수령·반납 일정 이름 (2026-12-16) — 없으면 예약 이름 */
+  carLabel?: (step: 'pickup' | 'return') => string,
 ): PlanDraft[] {
   const base = { bookingId: b.id };
   const time = (t: LocalTime | undefined) => (t ? { startTime: t } : {});
+  // 렌터카: 수령(시작 날·시각·지점) + 반납(끝 날·시각·지점) 두 일정 (사용자 요청 2026-12-16).
+  // 예전엔 "차종 · 지점 → 지점" 이동 하나라 무엇인지 알기 어려웠다
+  if (b.kind === 'car') {
+    const stop = (p: NonNullable<Booking['end']>, step: 'pickup' | 'return'): PlanDraft => ({
+      ...base,
+      date: p.date,
+      kind: 'place',
+      title: clip(carLabel?.(step) ?? b.title),
+      ...time(p.time),
+      ...(p.place || p.address
+        ? {
+            place: {
+              ...(p.place ? { name: clip(p.place) } : {}),
+              ...(p.address ? { address: p.address } : {}),
+              ...(p.coords ? { coords: p.coords, coordsSource: 'user' as const } : {}),
+            },
+          }
+        : {}),
+    });
+    return [stop(b.start, 'pickup'), ...(b.end ? [stop(b.end, 'return')] : [])];
+  }
   if (b.kind === 'flight') {
     const from = airportPlace(b.start.place);
     const to = airportPlace(b.end?.place);
@@ -186,6 +209,20 @@ export function timeSlotIndex(
   return i === -1 ? dayItems.length : i;
 }
 
+/**
+ * 예전 방식으로 들어간 렌터카 일정 ("차종 · 지점 → 지점" 이동 하나) — 지우고 수령·반납 두 일정으로 바꾼다
+ * (사용자 요청 2026-12-16 "이상하게 생기는 일정은 지워줘")
+ */
+export function legacyCarItems<T extends Pick<ItineraryItem, 'bookingId' | 'transport'>>(
+  bookings: readonly Booking[],
+  items: readonly T[],
+): T[] {
+  const cars = new Set(
+    bookings.filter((b) => b.kind === 'car' && !b.deletedAt && !b.attachedItemId).map((b) => b.id),
+  );
+  return items.filter((i) => i.bookingId && cars.has(i.bookingId) && i.transport);
+}
+
 /** 아직 일정표에 넣지 않은 예약 (지운 예약·이미 연결된 일정이 있는 예약 제외) */
 export function bookingsToPlan(
   bookings: readonly Booking[],
@@ -223,6 +260,7 @@ export function fitPoints<T extends Pick<ItineraryItem, 'kind' | 'bookingId' | '
 export function pairDrafts<
   T extends Pick<ItineraryItem, 'transport'> & {
     place?: { name?: string | undefined } | undefined;
+    title?: string;
   },
 >(linked: readonly T[], drafts: readonly PlanDraft[]): { item: T; draft: PlanDraft }[] {
   const left = [...linked];
@@ -231,9 +269,18 @@ export function pairDrafts<
     out.push({ item: left[i]!, draft });
     left.splice(i, 1);
   };
+  // 렌터카 수령·반납은 지점이 같을 수 있다 → 이름(수령/반납)이 같은 것끼리 먼저
+  const named: PlanDraft[] = [];
+  for (const draft of drafts) {
+    const i = draft.transport
+      ? -1
+      : left.findIndex((it) => !it.transport && it.title === draft.title);
+    if (i >= 0) take(draft, i);
+    else named.push(draft);
+  }
   const rest: PlanDraft[] = [];
   // 공항 일정(출발 공항·도착 공항)은 같은 공항끼리 먼저 — 예전 예약(출발 공항 일정 없음)도 도착 일정과 맞게
-  for (const draft of drafts) {
+  for (const draft of named) {
     const i = left.findIndex(
       (it) =>
         !!it.transport === !!draft.transport &&

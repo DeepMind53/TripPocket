@@ -340,6 +340,7 @@ function BookingForm({
           b.id,
           (airport) => t('plan.arriveAt', { airport }),
           (airport) => t('plan.checkinAt', { airport }),
+          (step) => t(`plan.car.${step}`),
         );
         toast(t('form.saved'));
       } else {
