@@ -145,6 +145,16 @@ describe('예약 문서 (docs/20 G2)', () => {
     ).toBe(1);
     expect(existsSync(join(dataDir, 'attachments', att.id))).toBe(false);
     expect(db.prepare('SELECT COUNT(*) n FROM attachments').get()).toEqual({ n: 0 });
+    // 정리한 id는 목록에 purged로 (날짜를 늘려 다시 열려도 기기가 받아 둔 문서를 지우지 않게, F06)
+    db.prepare("UPDATE records SET data_json = ? WHERE id = 't'").run(
+      JSON.stringify({ endDate: '2099-01-01', timezone: 'Asia/Seoul' }),
+    );
+    const list = await app.inject({
+      method: 'GET',
+      url: '/api/trips/t/attachments',
+      headers: headers('A'),
+    });
+    expect(list.json()).toEqual({ attachments: [], purged: [att.id] });
   });
 });
 

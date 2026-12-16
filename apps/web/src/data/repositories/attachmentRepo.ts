@@ -186,10 +186,12 @@ export const attachmentRepo = {
     const skip = new Set(await pendingDeletes());
     // 서버 목록을 묻기 전의 기기 목록 — 묻는 사이 막 올린 문서를 "동행이 지운 것"으로 잘못 지우지 않게
     const before = await db.attachments.where('tripId').equals(trip.id).toArray();
-    const res = await api<{ attachments: RemoteAttachment[] }>(
+    const res = await api<{ attachments: RemoteAttachment[]; purged?: string[] }>(
       `/api/trips/${encodeURIComponent(trip.id)}/attachments`,
     );
     if (!res.ok) return;
+    // 끝난 여행이라 서버가 정리한 문서 — 받아 둔 것은 이 기기에 남긴다 (2026-12-16 점검 F06)
+    const purged = new Set(Array.isArray(res.data.purged) ? res.data.purged : []);
     // 응답 모양이 다르면(예전 서버 등) 아무것도 지우지 않는다
     if (!Array.isArray(res.data.attachments)) return;
     const local = new Map(before.map((l) => [l.id, l]));
@@ -220,8 +222,9 @@ export const attachmentRepo = {
         body: JSON.stringify({ ids: got }),
       });
     for (const l of before) {
-      if (l.remote && !remoteIds.has(l.id)) await db.attachments.delete(l.id);
-      else if (!l.remote) {
+      if (l.remote && !remoteIds.has(l.id)) {
+        if (!purged.has(l.id)) await db.attachments.delete(l.id);
+      } else if (!l.remote) {
         // 그사이 붙이기(add)가 이미 올렸으면 다시 보내지 않는다
         const cur = await db.attachments.get(l.id);
         if (cur && !cur.remote) await uploadRow(cur).catch(() => false);

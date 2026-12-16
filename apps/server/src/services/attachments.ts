@@ -60,8 +60,16 @@ export function purgeEndedTripFiles(db: Db, dir: string, now = new Date()): numb
   const ids = ended.map((r) => r.id);
   if (ids.length === 0) return 0;
   removeFiles(dir, ids);
+  // 정리한 id를 남긴다 — 여행 날짜를 늘려 다시 "안 끝남"이 돼도 기기에 받아 둔 문서를 지우지 않게 (F06)
+  const keep = db.prepare(
+    'INSERT OR IGNORE INTO purged_attachments (id, trip_id, purged_at) SELECT id, trip_id, ? FROM attachments WHERE id = ?',
+  );
   const del = db.prepare('DELETE FROM attachments WHERE id = ?');
-  for (const id of ids) del.run(id);
+  const at = now.toISOString();
+  for (const id of ids) {
+    keep.run(at, id);
+    del.run(id);
+  }
   return ids.length;
 }
 

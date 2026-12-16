@@ -138,4 +138,16 @@ describe('예약 문서 서버와 맞추기', () => {
     await attachmentRepo.syncTrip(trip);
     expect(posts[0]).toBe('{"ids":["a"]}');
   });
+
+  it('서버가 끝난 여행이라 정리한 문서는 지우지 않고, 동행이 지운 문서는 지운다 (2026-12-16 F06)', async () => {
+    await db.attachments.add(row('kept', 1));
+    await db.attachments.add(row('gone', 1));
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/attachments')) return Response.json({ attachments: [], purged: ['kept'] });
+      return Response.json({});
+    });
+    await attachmentRepo.syncTrip(trip);
+    expect(await db.attachments.get('kept')).toBeDefined();
+    expect(await db.attachments.get('gone')).toBeUndefined();
+  });
 });

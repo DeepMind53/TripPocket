@@ -487,4 +487,13 @@ export const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (date, currency)
   );
   `,
+  // 32: 끝난 여행이라 서버가 정리한 문서 id (2026-12-16 점검 F06) — 기기는 이 문서를 "동행이 지운 것"으로 보지 않고 남긴다
+  `
+  CREATE TABLE purged_attachments (
+    id TEXT PRIMARY KEY,
+    trip_id TEXT NOT NULL,
+    purged_at TEXT NOT NULL
+  );
+  CREATE INDEX purged_attachments_trip ON purged_attachments(trip_id);
+  `,
 ];

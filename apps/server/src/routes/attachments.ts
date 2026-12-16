@@ -92,7 +92,13 @@ export function attachmentRoutes(app: FastifyInstance, config: Config, db: Db): 
       const rows = db
         .prepare('SELECT * FROM attachments WHERE trip_id = ? ORDER BY created_at')
         .all(req.params.tripId) as unknown as Row[];
-      return { attachments: rows.map(view) };
+      // 끝난 여행이라 서버가 정리한 문서 — 기기는 지우지 않는다 (F06)
+      const purged = (
+        db
+          .prepare('SELECT id FROM purged_attachments WHERE trip_id = ?')
+          .all(req.params.tripId) as { id: string }[]
+      ).map((r) => r.id);
+      return { attachments: rows.map(view), purged };
     },
   );
 
