@@ -1,6 +1,6 @@
 import { todayIn, type Booking, type Trip } from '@trippocket/shared';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
-import { Clock, Download, Map, type LucideIcon } from 'lucide-react';
+import { Clock, Download, type LucideIcon } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSettings } from '../../data/settingsStore';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
@@ -14,7 +14,8 @@ import { JetLagPlanBox } from './JetLagPlanBox';
  * 홈 여행 카드 아래 도움 줄:
  * - 출발 전 시차 (설정 "일정" — 2026-10-28 실험실에서 정식, Google 여행 참고)
  * - 실험실 "시차 적응" (2026-12-15): 출발 7일 전부터, 시차 4시간 이상이면 잠자는 시각 계획
- * - 실험실 "오프라인 준비" (2026-11-03): 출발 7일 전부터 — 기기에 안 받은 바우처, 오프라인 지도 받기
+ * - 실험실 "오프라인 준비" (2026-11-03): 출발 7일 전부터 — 기기에 안 받은 바우처
+ *   (오프라인 지도 받기 안내는 뺌, 2026-12-17 사용자 요청)
  */
 export function HomeLabs({
   trip,
@@ -57,7 +58,6 @@ export function HomeLabs({
       new Set(docs.filter((d) => d.blob).map((d) => d.bookingId)),
     );
     if (n > 0) lines.push({ icon: Download, text: t('offlineReady.vouchers', { n }) });
-    lines.push({ icon: Map, text: t('offlineReady.maps') });
   }
   if (!lines.length) return null;
   return (

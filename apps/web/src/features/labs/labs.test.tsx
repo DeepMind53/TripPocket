@@ -667,7 +667,7 @@ describe('실험실', () => {
       expect(await screen.findByText('여행지는 한국과 같은 시간이에요')).toBeInTheDocument();
       // 오프라인 준비: 출발 7일 안
       expect(await screen.findByText(/바우처 1개가 링크로만 있어요/)).toBeInTheDocument();
-      expect(screen.getByText(/오프라인 지도를/)).toBeInTheDocument();
+      expect(screen.queryByText(/오프라인 지도를/)).not.toBeInTheDocument();
       // 예약 탭: 숙소 없는 밤 (5일 밤)
       await act(() => router.navigate(`/trips/${trip.id}/bookings`));
       expect(await screen.findByText(/숙소 예약이 없는 밤이 있어요/)).toBeInTheDocument();
