@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { useAuth } from '../../data/authStore';
+import { db } from '../../data/db';
 import { resetLocalDb, seedSampleTrip } from '../../data/dev';
 import { Toaster } from '../../shared/ui';
 
@@ -283,5 +284,30 @@ describe('초대 승인제', () => {
       }),
     );
     await waitFor(() => expect(within(sheet).queryByText('친구')).not.toBeInTheDocument());
+  });
+  it('일행은 [나가기]로 스스로 나가고, 이 기기에서도 여행이 지워진다 (2026-12-16 점검 Q2)', async () => {
+    asUser();
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url.endsWith('/share')) return Response.json({ share: null });
+      if (url.endsWith('/members'))
+        return Response.json({
+          members: [
+            { userId: 'u0', nickname: '주인', role: 'owner', me: false },
+            { userId: 'u1', nickname: '나', role: 'editor', me: true },
+          ],
+        });
+      if (url.endsWith('/members/u1')) return Response.json({ ok: true });
+      return Response.json({}, { status: 404 });
+    });
+    const { user, sheet, tripId } = await openShare('초대');
+    expect(within(sheet).queryByRole('button', { name: '내보내기' })).not.toBeInTheDocument();
+    await user.click(await within(sheet).findByRole('button', { name: '나가기' }));
+    const ask = await screen.findByRole('dialog', { name: '나가기' });
+    await user.click(within(ask).getByRole('button', { name: '나가기' }));
+    expect(await screen.findByText(/여행에서 나갔어요/)).toBeInTheDocument();
+    expect(calls.some((c) => c.startsWith('DELETE') && c.endsWith('/members/u1'))).toBe(true);
+    await waitFor(async () => expect(await db.trips.get(tripId)).toBeUndefined());
   });
 });

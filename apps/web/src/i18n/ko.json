@@ -952,6 +952,10 @@
   "share": {
     "ownerLeft": "{{name}} 님이 떠나\n이 여행의 주인이 됐어요",
     "removedMe": "{{trip}} 여행에서 빠졌어요\n이 기기에서도 지웠어요",
+    "leave": "나가기",
+    "leaveAsk": "이 여행에서 나갈까요?\n이 기기에서도 지워요",
+    "leaveFailed": "나가지 못했어요\n잠시 뒤 다시 해 주세요",
+    "left": "{{trip}} 여행에서 나갔어요",
     "approveFailed": "허용하지 못했어요\n잠시 뒤 다시 해 주세요",
     "rejectFailed": "거절하지 못했어요\n잠시 뒤 다시 해 주세요",
     "roleFailed": "권한을 바꾸지 못했어요\n잠시 뒤 다시 해 주세요",

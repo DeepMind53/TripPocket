@@ -1,6 +1,7 @@
 import { addDays, shareExpired, todayIn, type ShareExpiry, type Trip } from '@trippocket/shared';
 import { Copy, FileDown, Image, Link2, Link2Off, UserPlus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
   inviteUrl,
   shareApi,
@@ -13,6 +14,7 @@ import { useAuth } from '../../data/authStore';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { backupFileName, createTripBackup } from '../../data/services/backupService';
+import { forgetTrip } from '../../data/services/forgetTrip';
 import { tripToText } from '../common/shareText';
 import { useTripWeather } from '../common/useTripWeather';
 import { useTranslation } from '../../i18n';
@@ -48,6 +50,24 @@ export function ShareSheet({
 }) {
   const { t } = useTranslation();
   const { time } = useTimeText();
+  const navigate = useNavigate();
+
+  /** 일행이 스스로 나간다 — 서버에서 빠진 뒤 이 기기에서도 지운다 (2026-12-16 점검 Q2) */
+  const leave = async (myId: string) => {
+    const sure = await confirmAction({
+      title: t('share.leave'),
+      message: t('share.leaveAsk'),
+      ok: t('share.leave'),
+      danger: true,
+    });
+    if (!sure) return;
+    const r = await runWithToast(() => shareApi.remove(trip.id, myId), t('share.leaveFailed'));
+    if (!r?.ok) return;
+    onOpenChange(false);
+    void navigate('/trips', { replace: true });
+    await forgetTrip(trip.id);
+    toast(t('share.left', { trip: trip.title }));
+  };
   const loggedIn = useAuth((s) => s.status === 'user');
   // 글·이미지의 날짜 옆 날씨 (2026-11-25)
   const weather = useTripWeather(trip);
@@ -381,7 +401,16 @@ export function ShareSheet({
                       </Button>
                     </>
                   ) : (
-                    <span className="text-caption text-fg-muted">{t(`share.role.${m.role}`)}</span>
+                    <>
+                      <span className="text-caption text-fg-muted">
+                        {t(`share.role.${m.role}`)}
+                      </span>
+                      {m.me && m.role !== 'owner' && (
+                        <Button size="sm" variant="ghost" onClick={() => void leave(m.userId)}>
+                          {t('share.leave')}
+                        </Button>
+                      )}
+                    </>
                   )}
                 </li>
               ))}
