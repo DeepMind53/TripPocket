@@ -655,6 +655,7 @@ export const DaySection = memo(function DaySection({
                     return km >= 0.01 ? t('plan.rideLeg', { distance: rideKm(km) }) : undefined;
                   })()}
                   changed={changed.has(item.id)}
+                  onClearChanged={() => clearChanged(item.id)}
                   closed={closedDays.has(item.id)}
                   onOpen={() => {
                     if (changed.has(item.id)) clearChanged(item.id);

@@ -2,7 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
-import { clearChanged, markChanged, useChangedItems } from '../../data/changedItems';
+import {
+  CHANGED_TTL_MS,
+  clearChanged,
+  markChanged,
+  useChangedItems,
+} from '../../data/changedItems';
 import { resetLocalDb } from '../../data/dev';
 import { updateSettings } from '../../data/settingsStore';
 import { itemRepo } from '../../data/repositories/itemRepo';
@@ -77,6 +82,27 @@ it('새로 바뀐 일정: 켰을 때만 남고, 열면 지운다', () => {
   expect([...seen]).toEqual(['b']);
   act(() => clearChanged('b'));
   expect(seen.size).toBe(0);
+});
+
+it('새로 바뀐 일정: 24시간이 지나면 저절로 사라진다 (2026-12-16)', () => {
+  vi.useFakeTimers();
+  try {
+    updateSettings({ groupChanges: true });
+    markChanged(['c']);
+    let seen: ReadonlySet<string> = new Set();
+    function Probe() {
+      seen = useChangedItems(true);
+      return null;
+    }
+    render(<Probe />);
+    expect([...seen]).toEqual(['c']);
+    act(() => vi.advanceTimersByTime(CHANGED_TTL_MS - 60_000));
+    expect([...seen]).toEqual(['c']);
+    act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(seen.size).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('이동 수단 추천·위치 없을 때 바로 고치기: 누르면 넘겨준 일을 한다', async () => {

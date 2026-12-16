@@ -25,6 +25,7 @@ export function ItemRow({
   nearLodging = false,
   rideDistance,
   changed = false,
+  onClearChanged,
   closed = false,
   onOpen,
   onVisit,
@@ -62,6 +63,8 @@ export function ItemRow({
   rideDistance?: string | undefined;
   /** 실험실 "새로 바뀐 일정 표시": 일행·다른 기기에서 바뀐 뒤 아직 안 열어 봄 */
   changed?: boolean;
+  /** "새로 바뀜"을 눌렀을 때 — 표시만 지운다 */
+  onClearChanged?: (() => void) | undefined;
   /** 실험실 "쉬는 날 확인": 이날 쉬는 곳일 수 있음 (OSM 영업시간·현지 공휴일) */
   closed?: boolean;
   onOpen: () => void;
@@ -248,7 +251,17 @@ export function ItemRow({
             >
               {item.title}
               {changed && (
-                <span className="ml-1 inline-flex items-center gap-1 align-middle text-micro font-normal text-primary">
+                // 누르면 표시만 지운다 — 일정은 열지 않는다 (2026-12-16 사용자 요청). 줄 전체가 버튼이라 안에 버튼을 둘 수 없어
+                // 글자에서 누름을 받고 줄로 넘기지 않는다 (키보드는 일정을 열면 같이 지워진다)
+                <span
+                  data-changed-tag=""
+                  onClick={(e) => {
+                    if (!onClearChanged) return;
+                    e.stopPropagation();
+                    onClearChanged();
+                  }}
+                  className="ml-1 inline-flex min-h-6 items-center gap-1 align-middle text-micro font-normal text-primary"
+                >
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
                   {t('idea.changed')}
                 </span>

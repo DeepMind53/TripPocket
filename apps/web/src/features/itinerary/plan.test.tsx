@@ -13,6 +13,7 @@ import { acceptDelete } from '../../test/confirm';
 import { updateSettings } from '../../data/settingsStore';
 import { useLegEtas } from '../../data/api/legEta';
 import { resetPlaceCoordsFill } from '../../data/placeCoordsFill';
+import { markChanged } from '../../data/changedItems';
 import { timeOf, typeTime } from '../../test/time';
 
 let tripId = '';
@@ -58,6 +59,24 @@ describe('일정 화면', () => {
     const wish = await screen.findByRole('region', { name: '가고 싶은 곳' });
     expect(within(wish).getByRole('button', { name: '일정 추가' })).toBeInTheDocument();
     expect(within(wish).queryByText(/날짜를 정하지 않은/)).not.toBeInTheDocument();
+  });
+
+  it('"새로 바뀜"을 누르면 표시만 사라지고 일정은 열리지 않는다 (2026-12-16)', async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem('tp-changed-items');
+    updateSettings({ groupChanges: true });
+    const it1 = await itemRepo.create({
+      tripId,
+      date: '2026-10-24',
+      kind: 'place',
+      title: '센소지',
+    });
+    markChanged([it1.id]);
+    await renderPlan('?day=all');
+    await user.click(await screen.findByText('새로 바뀜'));
+    await waitFor(() => expect(screen.queryByText('새로 바뀜')).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    updateSettings({ groupChanges: false });
   });
 
   it('가고 싶은 곳은 장소만 모아 두는 곳 — 장소 사이 이동 수단 줄이 없다 (2026-12-16)', async () => {
