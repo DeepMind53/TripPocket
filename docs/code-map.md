@@ -27,7 +27,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 |---|---|
 | `packages/shared/src` | 웹·서버 공용 **순수 함수와 Zod 스키마**. 날짜(`date/`), 정렬 키(`order/`), 스키마(`schema/`), 설정·백업·동기화 형식, 장소 데이터·검색(`data/`, `places/`), 환율(`fx/`), 공유용 변환(`share/`), AI 점수(`ai/`), 거리(`geo/`) |
 | `apps/web/src/app` | 라우터(`router.tsx` — 홈과 내 여행 `/trips`만 바로, 나머지 화면은 지연 로딩), 로그인 문(`AuthGate`)·관리자 문(`AdminGate`), 레이아웃(`layouts/AppShell`·`TripLayout` — 하단 탭과 ⚡ 플로팅 버튼), PWA 등록(`pwa.ts`) |
-| `apps/web/src/features/<기능>` | 화면 단위. 둘 이상이 쓰는 것은 `features/common`으로. 다른 기능의 조각을 바로 쓰는 곳은 꼭 필요할 때만 (지금: 기록 → `photos/PhotoViewer`·`itinerary/itemKinds`, 마이 → `legal/content.ko`) |
+| `apps/web/src/features/<기능>` | 화면 단위. 둘 이상이 쓰는 것은 `features/common`으로. 다른 기능의 조각을 바로 쓰는 곳은 꼭 필요할 때만. 지금은 22개 파일이 다른 기능을 쓴다(많은 순: `itinerary`·`bookings`·`labs`·`travel`·`photos`) — 그 파일을 고칠 때 `common`으로 옮긴다 (2026-12-16 점검 D9) |
 | `apps/web/src/data` | **DB 접근은 여기만**: `repositories/`(Dexie), `services/`(여러 저장소를 묶는 일), `sync/`(동기화 엔진), `api/`(서버 호출 — `client.ts`의 `api()`는 오류 대신 결과 종류를 돌려준다), 작은 스토어(`authStore`·`settingsStore`·`labsStore`) |
 | `apps/web/src/domain` | 웹 전용 순수 로직 (숙소 밤 계산·일정 정렬·하늘 장면 등). data·shared·features를 import 하지 않는다 (공유 텍스트는 `features/common/shareText.ts`) |
 | `apps/web/src/shared` | UI 부품(`ui/`), 훅(`hooks/`), 유틸(`lib/`), 지도 SDK 감싸기(`maps/`) |
