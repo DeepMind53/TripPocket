@@ -77,6 +77,11 @@ export interface PullResult {
    * removed: 주인이 나를 여행에서 내보냄 → 기기에서 그 여행을 지운다 (2026-12-16 점검 Q2). 예전 앱은 removed를 모름
    */
   notices?: MemberNotice[];
+  /**
+   * 내가 허용·거절할 요청(내 여행 참여 요청, 관리자면 가입 요청) 중 가장 늦게 온 시각 — 없으면 빠짐.
+   * 바뀌면 앱이 요청 창을 바로 다시 띄운다 (2026-12-16 사용자 요청 "가입하면 소유자에게 팝업 바로")
+   */
+  approvalsAt?: string;
 }
 
 export interface MemberNotice {

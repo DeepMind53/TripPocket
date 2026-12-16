@@ -213,6 +213,9 @@ async function pull(): Promise<Step> {
     if (!res.ok) return fail(res.reason);
     if (res.data.roles) setTripRoles(res.data.roles);
     if (res.data.memberCounts) setMemberCounts(res.data.memberCounts);
+    // 새 참여 요청이 오면 요청 창이 바로 다시 뜬다 (2026-12-16 사용자 요청)
+    if (useSync.getState().approvalsAt !== (res.data.approvalsAt ?? null))
+      useSync.setState({ approvalsAt: res.data.approvalsAt ?? null });
     // 주인이 떠나 내가 새 주인이 됨 (docs/35 A7) — 서버가 한 번만 내려준다
     for (const n of res.data.notices ?? []) {
       if (n.kind === 'ownerLeft') toast(t('share.ownerLeft', { name: n.from }));

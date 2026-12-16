@@ -257,4 +257,21 @@ describe('초대·멤버', () => {
       member: false,
     });
   });
+
+  it('참여 요청이 오면 소유자의 동기화 받기에 요청 시각이 실려 온다 (요청 창을 바로 띄우게)', async () => {
+    const pull = async (who: string) =>
+      (await call(who, 'GET', '/api/sync/pull?since=0')).json().approvalsAt as string | undefined;
+    expect(await pull('A')).toBeUndefined();
+    const { token } = (
+      await call('A', 'POST', `/api/trips/${TRIP}/invites`, { role: 'editor' })
+    ).json();
+    await call('B', 'POST', `/api/invites/${token}/accept`);
+    expect(await pull('A')).toMatch(/^\d{4}-/);
+    // 요청한 사람·다른 사람에게는 오지 않는다
+    expect(await pull('B')).toBeUndefined();
+    expect(await pull('C')).toBeUndefined();
+    // 허용하면 사라진다
+    await call('A', 'POST', `/api/trips/${TRIP}/requests/u-B/approve`);
+    expect(await pull('A')).toBeUndefined();
+  });
 });

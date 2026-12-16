@@ -20,3 +20,24 @@ export function removeMember(db: Db, tripId: string, userId: string): boolean {
       .run(tripId, userId).changes > 0
   );
 }
+
+/**
+ * 내가 허용·거절할 요청 중 가장 늦게 온 시각 (없으면 null) — 동기화 받기 때 함께 내려 앱이 요청 창을 바로 띄우게
+ * (2026-12-16 사용자 요청). 내 여행 참여 요청 + 관리자면 가입 요청. /api/me/pending-approvals와 같은 범위
+ */
+export function latestApprovalAt(db: Db, userId: string): string | null {
+  const trip = db
+    .prepare(
+      `SELECT MAX(r.requested_at) AS at FROM trip_join_requests r
+       JOIN trip_members m ON m.trip_id = r.trip_id AND m.user_id = ? AND m.role = 'owner'`,
+    )
+    .get(userId) as { at: string | null };
+  const admin = db
+    .prepare(
+      `SELECT MAX(j.requested_at) AS at FROM join_requests j
+       WHERE j.status = 'pending' AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin = 1)`,
+    )
+    .get(userId) as { at: string | null };
+  const at = [trip.at, admin.at].filter((v): v is string => !!v).sort();
+  return at.at(-1) ?? null;
+}

@@ -77,6 +77,12 @@ export function startSync(): void {
     soon(500);
     wake();
   });
+  // 푸시 알림이 오면 서비스 워커가 알려 준다 → 바로 한 번 (참여 요청 창, 2026-12-16)
+  navigator.serviceWorker?.addEventListener('message', (e: MessageEvent) => {
+    if (e.data !== 'SYNC_NOW') return;
+    soon(300);
+    wake();
+  });
   document.addEventListener('visibilitychange', () => {
     if (!visible()) return;
     soon(500);

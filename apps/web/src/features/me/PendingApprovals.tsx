@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../data/api/client';
 import { adminApi } from '../../data/api/admin';
 import { shareApi } from '../../data/api/share';
+import { useSync } from '../../data/sync/syncStore';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { isoLocalDate } from '../common/isoDate';
@@ -34,7 +35,20 @@ export function PendingApprovals() {
     const r = await fetchPending();
     if (r.ok) setData(r.data);
   };
-  // 앱을 열 때마다 한 번 확인 (고를 때까지 매번 뜬다)
+  // 앱을 열 때마다 한 번 확인 (고를 때까지 매번 뜬다).
+  // 앱을 쓰는 중에 새 요청이 오면(동기화가 알려 줌) 다시 받아 [나중에]로 닫았어도 바로 띄운다 (2026-12-16 사용자 요청)
+  const approvalsAt = useSync((s) => s.approvalsAt);
+  const [round, setRound] = useState(0);
+  const [askedAt, setAskedAt] = useState<string | null>(null);
+  // 받아 둔 요청보다 늦게 온 요청이 있으면 한 번 다시 받는다
+  const knownAt = data
+    ? [...data.joins, ...data.trips].reduce((m, r) => (r.requestedAt > m ? r.requestedAt : m), '')
+    : null;
+  if (approvalsAt && knownAt !== null && approvalsAt > knownAt && approvalsAt !== askedAt) {
+    setAskedAt(approvalsAt);
+    setLater(false);
+    setRound((n) => n + 1);
+  }
   useEffect(() => {
     let alive = true;
     void fetchPending().then((r) => {
@@ -43,7 +57,7 @@ export function PendingApprovals() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [round]);
 
   const total = (data?.joins.length ?? 0) + (data?.trips.length ?? 0);
   const act = async (key: string, run: () => Promise<{ ok: boolean }>, done: string) => {
