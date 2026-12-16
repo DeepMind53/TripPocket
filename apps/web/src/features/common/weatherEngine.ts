@@ -182,6 +182,9 @@ export function frameGap(now: number, touchedAt: number): number {
   return now - touchedAt > IDLE_AFTER_MS ? IDLE_FRAME_MS : FRAME_MS;
 }
 
+/** 넓게 깔리는 배경 그림의 진하기 (2026-12-16 사용자 요청 "50% 투명") */
+export const SOFT = 0.5;
+
 export function startWeather(
   canvas: HTMLCanvasElement,
   scene: WeatherScene,
@@ -196,6 +199,29 @@ export function startWeather(
   const ctx = canvas.getContext('2d');
   if (!ctx) return none;
   const c = ctx;
+  // 넓게 깔리는 것(도시·랜드마크·구름·안개·비·물·먼지)은 반쯤 투명하게 — 진해서 글이 안 보였다
+  // (2026-12-16 사용자 요청 "전반적으로 연하게, 특징적인 부분만 지금처럼"). 해·달·새·번개·눈사람·꽃잎·작은 것들은 그대로.
+  // 그리기마다 globalAlpha를 정해 쓰므로, 그 값에 SOFT를 곱해 넘긴다
+  let fade = 1;
+  let proto: object | null = Object.getPrototypeOf(c) as object | null;
+  while (proto && !Object.getOwnPropertyDescriptor(proto, 'globalAlpha'))
+    proto = Object.getPrototypeOf(proto) as object | null;
+  const alpha = proto ? Object.getOwnPropertyDescriptor(proto, 'globalAlpha') : undefined;
+  if (alpha?.get && alpha.set) {
+    const { get, set } = alpha;
+    Object.defineProperty(c, 'globalAlpha', {
+      configurable: true,
+      get: () => (get.call(c) as number) / fade,
+      set: (v: number) => set.call(c, v * fade),
+    });
+  }
+  const softly = (draw: () => void) => {
+    fade = SOFT;
+    c.globalAlpha = 1;
+    draw();
+    fade = 1;
+    c.globalAlpha = 1;
+  };
   const sky = scene.sky;
   const snowing = sky === 'snow' || sky === 'sleet';
   const raining = sky === 'drizzle' || sky === 'rain' || sky === 'sleet' || sky === 'storm';
@@ -618,17 +644,23 @@ export function startWeather(
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.restore();
     const t = performance.now() / 1000;
-    for (const l of layers) l.back(t);
-    if (bands.length) drawFog();
+    softly(() => {
+      for (const l of layers) l.back(t);
+      if (bands.length) drawFog();
+    });
     if (showSun) drawSun(t);
     for (const b of birds) drawBirds(b, t);
-    for (const cl of clouds) drawCloud(cl);
+    softly(() => {
+      for (const cl of clouds) drawCloud(cl);
+    });
     if (bolt) drawBolt(bolt);
-    // 물 (물속 생물은 물 뒤에 흐리게 보이도록 먼저)
-    if (memory.water > 0) drawWater(t);
-    drawDrops();
-    drawBits();
-    drawFlakes();
+    softly(() => {
+      // 물 (물속 생물은 물 뒤에 흐리게 보이도록 먼저)
+      if (memory.water > 0) drawWater(t);
+      drawDrops();
+      drawBits();
+      drawFlakes();
+    });
     if (pile) {
       drawPile();
       const m = manPos();
@@ -636,8 +668,10 @@ export function startWeather(
     }
     for (const l of leaves) drawLeaf(l);
     for (const o of things) drawThing(o);
-    if (scene.dust) drawDust();
-    for (const l of layers) l.front(t);
+    softly(() => {
+      if (scene.dust) drawDust();
+      for (const l of layers) l.front(t);
+    });
   }
 
   function drawFog() {
