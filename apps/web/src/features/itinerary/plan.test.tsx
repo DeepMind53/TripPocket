@@ -159,7 +159,7 @@ describe('일정 화면', () => {
     const day2 = day('2일차 · 10.25 (일)');
     // 여행 중 오늘은 지난 일정이 접혀 있다 (사용자 요청 2026-11-10) — 펼치면 끝난 라멘에만 버튼, 아직인 카페에는 없음
     expect(within(day2).queryByText('라멘')).toBeNull();
-    await user.click(within(day2).getByRole('button', { name: '지난 일정 1' }));
+    await user.click(within(day2).getByRole('button', { name: '지난 일정 1개' }));
     expect(within(day2).getAllByRole('button', { name: '미방문' })).toHaveLength(1);
     await user.click(within(day2).getByRole('button', { name: '미방문' }));
     const ramen = await within(day2).findByRole('button', { name: /라멘, 미방문 기록/ });
@@ -868,7 +868,7 @@ describe('3단계 실험실 (docs/35)', () => {
         legMode: 'subway',
       });
       // 고른 뒤 한 번만 잰다 — 시간·정류장·역·거리
-      expect(await within(d1).findByText('32분 · 정류장 5 · 역 7 · 9.4km')).toBeInTheDocument();
+      expect(await within(d1).findByText('32분 · 정류장 5개 · 역 7개 · 9.4km')).toBeInTheDocument();
       expect(legCalls).toHaveLength(1);
       expect(JSON.parse(legCalls[0]!)).toMatchObject({ modes: ['subway', 'bus'], google: false });
       // [다시 재기]로만 다시

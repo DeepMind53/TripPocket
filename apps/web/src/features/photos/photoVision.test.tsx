@@ -59,7 +59,7 @@ it('사진 분류: [분류하기]를 누를 때만 안 나눈 사진을 보내�
     </MemoryRouter>,
   );
   await user.click(await screen.findByRole('button', { name: '사진 2장 분류하기' }));
-  await waitFor(() => expect(screen.getByRole('radio', { name: '음식 2' })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('radio', { name: '음식 2장' })).toBeInTheDocument());
   // 영수증은 보내지 않는다
   expect(sent).toEqual(['/api/vision/labels', '/api/vision/labels']);
   expect(screen.queryByRole('button', { name: /분류하기/ })).toBeNull();
@@ -76,7 +76,7 @@ it('기록 사진 모아보기: 사진·영수증이 보이고, 일정이 지워
       <ConfirmHost />
     </MemoryRouter>,
   );
-  expect(await screen.findByRole('radio', { name: '영수증 1' })).toBeInTheDocument();
+  expect(await screen.findByRole('radio', { name: '영수증 1장' })).toBeInTheDocument();
   // 분류도 늘 보인다 (2026-11-13 정식)
   expect(screen.getByRole('button', { name: /분류하기/ })).toBeInTheDocument();
   await user.click(await screen.findByRole('button', { name: '사진 1 크게 보기, 일정 없음' }));

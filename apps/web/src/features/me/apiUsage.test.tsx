@@ -97,7 +97,7 @@ it('관리자: 마이 → API 사용량, 과금 가능 API는 % 게이지·상�
   ).toHaveAttribute('aria-valuenow', '90');
   expect(screen.getByText('이번 달 30회 · 오늘 3회')).toBeInTheDocument(); // 한도 없는 무료 API
   // 무료 사용량 숫자 한 줄 + 종료 예정 (2026-11-11)
-  expect(screen.getAllByText('무료 월 5,000').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('무료 월 5,000회').length).toBeGreaterThan(0);
   expect(screen.getByText('2028.09.25 서비스 종료 예정')).toBeInTheDocument();
   // 로그인은 멈출 수 없고 기록만
   expect(screen.getByText(/기록만/)).toBeInTheDocument();

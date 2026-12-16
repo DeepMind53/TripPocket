@@ -106,7 +106,7 @@ it('여행 모드: 여행 중이면 한 번 묻고, 시작하면 지금·다음 
   // 지난 일정은 접혀 있고, 펼쳐서 다녀옴·건너뛰기
   const past = screen.getByRole('list', { name: '오늘 일정 2개' });
   expect(within(past).queryByText('도톤보리')).toBeNull();
-  await user.click(screen.getByRole('button', { name: '지난 일정 1' }));
+  await user.click(screen.getByRole('button', { name: '지난 일정 1개' }));
   await user.click(within(past).getByRole('button', { name: '방문' }));
   await waitFor(() =>
     expect(within(past).getByRole('button', { name: '방문' })).toHaveAttribute(
