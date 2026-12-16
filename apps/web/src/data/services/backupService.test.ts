@@ -37,6 +37,19 @@ describe('백업·복원', () => {
     await db.settings.put({ key: 'holidays:KR:2026', value: { fetchedAt: 1, value: [] } });
     await db.settings.put({ key: 'weather3:35.68,139.77', value: { fetchedAt: 1, value: {} } });
     await db.settings.put({ key: 'fxFallbackCache', value: null });
+    // 2026-12-16 F14: 그동안 백업에 섞여 들던 캐시
+    for (const key of [
+      'marine1:1,2',
+      'climate1:1,2:a:b',
+      'fxYear1:TWD:1',
+      'fxTrend2:JPY',
+      'quarantine1:JP',
+      'closedDay:1,2:x',
+      'cityIntro:파리',
+      'missions:JP',
+      'aiLast',
+    ])
+      await db.settings.put({ key, value: { at: 1, value: 1 } });
     const file = await createBackup();
     expect(file.data.settings).toEqual([{ key: 'settings', value: { theme: 'dark' } }]);
     expect(file.data.trips?.[0]).not.toHaveProperty('dirty');

@@ -7,22 +7,11 @@ import {
   type PhotoBackup,
 } from '@trippocket/shared';
 import { db, toDomain, type PhotoRow } from '../db';
-import { LAST_BACKUP_KEY } from '../repositories/backupMeta';
+// 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시와 백업 시각 (data/cacheKeys.ts)
+import { isCacheKey } from '../cacheKeys';
 import { canEditTrip } from '../tripRoles';
 
 /** 백업 만들기·복원 (docs/06 §3). 파일 형식 확인은 shared의 parseBackup */
-
-/**
- * 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시(services/travelInfo.ts·fxService.ts), 백업 시각 자체.
- * 날씨 키는 바뀌어 왔다(weather3:·weather-ly:·weather-past:) — 앞이 weather면 모두 캐시
- */
-const isCacheKey = (key: string) =>
-  key.startsWith('holidays:') ||
-  key.startsWith('weather') ||
-  key.startsWith('air1:') ||
-  key === 'fxCache' ||
-  key === 'fxFallbackCache' ||
-  key === LAST_BACKUP_KEY;
 
 /**
  * 복원한 행의 동기화 표시: 보기 전용으로 공유받은 여행(의 일정·예약)은 이 기기에서 고친 것으로 두지 않는다 —
