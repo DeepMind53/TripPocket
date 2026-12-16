@@ -63,8 +63,9 @@ describe('백업·복원', () => {
     expect(trips.map((t) => t.id)).toEqual([trip.id]);
     // 캐시는 지우지 않는다
     expect(await db.settings.get('holidays:KR:2026')).toBeDefined();
-    // 복원한 행은 동기화 대상
-    expect((await db.trips.get(trip.id))?.dirty).toBe(1);
+    // 복원한 행은 계정 것과 비교 뒤 올린다 (2 = 비교 전, 점검 Q1)
+    expect((await db.trips.get(trip.id))?.dirty).toBe(2);
+    expect(await db.syncState.get('restoreMerge')).toBeDefined();
   });
 
   it('보기 전용으로 받은 여행도 전체 교체로 복원된다 (이 기기에서 고친 것으로 두지 않음)', async () => {

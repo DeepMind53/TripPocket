@@ -10,6 +10,7 @@ import { db, toDomain, type PhotoRow } from '../db';
 // 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시와 백업 시각 (data/cacheKeys.ts)
 import { isCacheKey } from '../cacheKeys';
 import { canEditTrip } from '../tripRoles';
+import { LAST_REV, RESTORE_MERGE } from '../sync/syncKeys';
 
 /** 백업 만들기·복원 (docs/06 §3). 파일 형식 확인은 shared의 parseBackup */
 
@@ -155,7 +156,7 @@ export async function restoreBackup(
     ...p,
     blob: dataUrlToBlob(image),
   }));
-  await db.transaction('rw', [...tables(), db.photos], async () => {
+  await db.transaction('rw', [...tables(), db.photos, db.syncState], async () => {
     if (photos.length > 0) {
       if (mode === 'replace') {
         await db.photos.clear();
@@ -174,9 +175,17 @@ export async function restoreBackup(
         const existing = await table.bulkGet(rows.map((r) => r.id));
         put = rows.filter((r, i) => (r.updatedAt ?? '') > (existing[i]?.updatedAt ?? ''));
       }
-      await table.bulkPut(put.map((r) => ({ ...r, dirty: restoredDirty(t, r) })));
+      // 전체 바꾸기: 계정 것과 비교 전(2) — 다음 동기화가 처음부터 받아 서버 것이 더 새로우면 그것을 쓴다 (점검 Q1)
+      await table.bulkPut(
+        put.map((r) => {
+          const dirty = restoredDirty(t, r);
+          return { ...r, dirty: mode === 'replace' && dirty === 1 ? 2 : dirty };
+        }),
+      );
     }
     if (mode === 'replace') {
+      await db.syncState.delete(LAST_REV);
+      await db.syncState.put({ key: RESTORE_MERGE, value: true });
       const keep = (await db.settings.toArray()).filter((r) => isCacheKey(r.key));
       await db.settings.clear();
       await db.settings.bulkPut(keep);

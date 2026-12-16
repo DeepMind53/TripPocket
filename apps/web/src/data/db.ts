@@ -16,8 +16,11 @@ import type {
   DayNote,
 } from '@trippocket/shared';
 
-/** 서버에 아직 보내지 않은 변경 표시 (로컬 전용, 15단계 동기화에서 사용) */
-export type Dirty = 0 | 1;
+/**
+ * 서버에 아직 보내지 않은 변경 표시 (로컬 전용, 15단계 동기화에서 사용).
+ * 2 = 백업 "전체 바꾸기"로 넣은 행 — 계정 것과 비교 전이라 아직 올리지 않는다 (data/sync/syncEngine pull, 2026-12-16 점검 Q1)
+ */
+export type Dirty = 0 | 1 | 2;
 export type Stored<T> = T & { dirty: Dirty };
 
 /**

@@ -23,8 +23,8 @@ export { useSync, type SyncState } from './syncStore';
 import { useSync } from './syncStore';
 import { markChanged } from '../changedItems';
 import { forgetTrip } from '../services/forgetTrip';
+import { LAST_REV, RESTORE_MERGE } from './syncKeys';
 
-const LAST_REV = 'lastRev';
 const USER_ID = 'userId';
 /**
  * 개인별 준비 목록(Dexie v8) 전에 받은 준비물에는 만든 사람(ownerId)이 없다 → 한 번 처음부터 다시 받아 채우고,
@@ -36,7 +36,7 @@ interface Row {
   id: string;
   updatedAt: string;
   rev?: number;
-  dirty: 0 | 1;
+  dirty: 0 | 1 | 2;
   [k: string]: unknown;
 }
 const table = (t: SyncTable) =>
@@ -44,6 +44,7 @@ const table = (t: SyncTable) =>
     where(i: string): {
       equals(v: number): {
         limit(n: number): { toArray(): Promise<Row[]> };
+        toArray(): Promise<Row[]>;
         count(): Promise<number>;
       };
     };
@@ -204,7 +205,8 @@ async function push(): Promise<Step> {
 
 async function pull(): Promise<Step> {
   const fill = !(await getSyncValue<boolean>(OWNER_FILL));
-  let since = fill ? 0 : ((await getSyncValue<number>(LAST_REV)) ?? 0);
+  const merge = (await getSyncValue<boolean>(RESTORE_MERGE)) === true;
+  let since = fill || merge ? 0 : ((await getSyncValue<number>(LAST_REV)) ?? 0);
   // 처음부터 받는 중이면(새 기기·다시 받기) 바뀐 일정으로 세지 않는다
   const incremental = since > 0;
   for (;;) {
@@ -226,7 +228,13 @@ async function pull(): Promise<Step> {
     await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
       for (const c of res.data.changes) {
         const local = await table(c.table).get(c.record.id);
-        if (local?.dirty) continue; // 기기에서 고친 것이 이긴다 (다음 push)
+        if (local?.dirty === 2) {
+          // 백업에서 넣은 행: 서버 것보다 새로우면 올릴 차례로, 아니면 서버 것을 받는다 (점검 Q1)
+          if (local.updatedAt > ((c.record as Row).updatedAt ?? '') && editable(c.table, local)) {
+            await table(c.table).update(local.id, { dirty: 1 });
+            continue;
+          }
+        } else if (local?.dirty) continue; // 기기에서 고친 것이 이긴다 (다음 push)
         if (
           c.table === 'items' &&
           incremental &&
@@ -247,9 +255,33 @@ async function pull(): Promise<Step> {
     markChanged(changedIds);
     if (!res.data.hasMore) {
       if (fill) await dropUnownedChecklist();
+      if (merge) await finishRestoreMerge();
       return true;
     }
   }
+}
+
+/** 여행 단위 표는 고칠 수 있는 여행일 때만 올린다 — 보기 전용이면 쓰기 확인 훅이 트랜잭션을 막는다 */
+function editable(t: SyncTable, row: Row): boolean {
+  if (t === 'trips') return canEditTrip(row.id);
+  if (t === 'items' || t === 'bookings') return canEditTrip(row.tripId as string | undefined);
+  return true;
+}
+
+/** 계정 것을 다 받은 뒤 남은 백업 행(서버에 없던 것)은 올린다 (점검 Q1) */
+async function finishRestoreMerge(): Promise<void> {
+  let left = 0;
+  await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
+    for (const t of SYNC_TABLES)
+      for (const row of await table(t).where('dirty').equals(2).toArray()) {
+        const up = editable(t, row);
+        if (up) left++;
+        await table(t).update(row.id, { dirty: up ? 1 : 0 });
+      }
+    await db.syncState.delete(RESTORE_MERGE);
+  });
+  // 올릴 것이 생겼으면 이번 동기화를 한 번 더 돈다
+  if (left > 0) again = true;
 }
 
 /** 처음부터 다시 받은 뒤에도 만든 사람이 없는 서버 준비물 = 받을 수 없게 된 일행 것 → 지운다 */
