@@ -67,4 +67,24 @@ describe('동기화 엔진', () => {
     await logout(false);
     expect(tripRole('t1')).toBeUndefined();
   });
+
+  it('서버가 본문이 너무 크다고(413) 하면 묶음을 줄여 끝까지 올린다 (F10)', async () => {
+    for (const title of ['a', 'b', 'c']) await tripRepo.create({ ...tokyo, title });
+    const sizes: number[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (!url.includes('/push')) return Response.json({ changes: [], nextRev: 0, hasMore: false });
+      const { changes } = JSON.parse(String(init?.body)) as {
+        changes: { record: { id: string } }[];
+      };
+      sizes.push(changes.length);
+      if (changes.length > 1) return new Response('{}', { status: 413 });
+      return Response.json({
+        applied: changes.map((c) => ({ table: 'trips', id: c.record.id, rev: 1 })),
+        rejected: [],
+      });
+    });
+    await syncNow();
+    expect(sizes.slice(0, 3)).toEqual([3, 2, 1]);
+    expect(await db.trips.where('dirty').equals(1).count()).toBe(0);
+  });
 });

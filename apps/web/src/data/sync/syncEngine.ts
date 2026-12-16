@@ -141,14 +141,16 @@ function contentOf(row: Row): string {
 }
 
 async function push(): Promise<Step> {
+  // 서버 본문 한도(1MB)를 넘으면(413) 묶음을 반씩 줄인다 — 아니면 같은 묶음을 영영 다시 보낸다 (2026-12-16 점검 F10)
+  let size = SYNC_BATCH;
   for (;;) {
     const batch: { table: SyncTable; row: Row }[] = [];
     for (const t of SYNC_TABLES) {
-      if (batch.length >= SYNC_BATCH) break;
+      if (batch.length >= size) break;
       const rows = await table(t)
         .where('dirty')
         .equals(1)
-        .limit(SYNC_BATCH - batch.length)
+        .limit(size - batch.length)
         .toArray();
       batch.push(...rows.map((row) => ({ table: t, row })));
     }
@@ -163,6 +165,17 @@ async function push(): Promise<Step> {
         })),
       }),
     });
+    if (!res.ok && res.status === 413) {
+      if (batch.length > 1) {
+        size = Math.ceil(batch.length / 2);
+        continue;
+      }
+      // 한 행만으로도 너무 크다 → 서버가 거부한 행처럼 이 기기에만 남긴다
+      const [{ table: t, row }] = batch as [(typeof batch)[number]];
+      await table(t).update(row.id, { dirty: 0 });
+      useSync.setState((s) => ({ rejected: s.rejected + 1 }));
+      continue;
+    }
     if (!res.ok) return fail(res.reason);
     // 서버가 받은 것도 거부한 것도 없다고 하면(예전·고장 난 서버) 같은 묶음을 끝없이 다시 보내지 않는다
     if (res.data.applied.length === 0 && res.data.rejected.length === 0) return 'error';
