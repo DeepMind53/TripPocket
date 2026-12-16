@@ -65,7 +65,7 @@ data ──▶ domain        shared ──▶ domain
 - 기능끼리: 둘 이상이 쓰는 것은 `features/common`으로 내린다. 한 기능이 다른 기능의 화면 조각을 그대로 쓰는 것은 허용하되 꼭 필요할 때만
   (지금 예: 기록 → 사진 창·일정 종류 아이콘, 마이 → 법적 고지 도움말 내용). 셋 이상이 쓰게 되면 common으로 옮긴다
 - DB 접근은 repository만 (웹 `data/repositories`, 서버 `repositories`). 컴포넌트·라우트에서 DB를 직접 부르지 않는다
-  - **옮기는 중 (2026-12-16 점검 Q11, 사용자 결정 "점진적으로")**: 웹은 지켜진다. 서버 라우트 9개 파일에 SQL 80곳이 남아 있다(admin 17·share 16·auth 13·me 10·reviews 9·suggestions 6·attachments 5·ai 2·push 2). 여행 역할 조회는 `repositories/membersRepo.ts` `tripRoleOf` 하나로 모았다. 나머지는 그 라우트를 고칠 때 repository로 옮기고, 새 코드는 처음부터 repository에 둔다
+  - **옮기는 중 (2026-12-16 점검 Q11, 사용자 결정 "점진적으로")**: 웹은 지켜진다. 서버 라우트 9개 파일에 SQL이 약 80곳 남아 있다(admin·share·auth·me·reviews에 많음). 여행 역할 조회(`tripRoleOf`)와 멤버 빼기(`removeMember`)는 `repositories/membersRepo.ts`로 모았다. 나머지는 그 라우트를 고칠 때 repository로 옮기고, 새 코드는 처음부터 repository에 둔다
 
 ## 4. 폴더 (요약 — 상세는 code-map §2)
 
