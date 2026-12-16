@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { shareApi } from '../../data/api/share';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { formatMonthDay, formatPeriod } from '../../shared/lib/dateFormat';
 import { EmptyState, RouteLine, RouteStop, Spinner, TripMark, routeColor } from '../../shared/ui';
 

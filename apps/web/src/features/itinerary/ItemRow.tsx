@@ -1,6 +1,6 @@
-import { useLongPressCopy } from '../../shared/hooks/useLongPressCopy';
+import { useLongPressCopy } from '../common/useLongPressCopy';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { type Booking, type ItineraryItem } from '@trippocket/shared';
 import { CalendarX2, Check, StickyNote } from 'lucide-react';
 import { type Visit } from '../../domain/visit';

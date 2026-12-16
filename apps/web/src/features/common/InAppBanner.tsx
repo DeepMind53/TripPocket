@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { inAppBrowser, platform } from '../../app/pwa';
+import { inAppBrowser, platform } from '../../shared/lib/pwaEnv';
 import { useTranslation } from '../../i18n';
 import { copyText } from '../../shared/lib/clipboard';
 import { Button } from '../../shared/ui';

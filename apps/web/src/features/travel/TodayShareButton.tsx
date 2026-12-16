@@ -3,9 +3,9 @@ import { Send } from 'lucide-react';
 import { useState } from 'react';
 import { shareApi, shareUrl } from '../../data/api/share';
 import { useAuth } from '../../data/authStore';
-import { tripToText } from '../../domain/shareText';
+import { tripToText } from '../common/shareText';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { IconButton } from '../../shared/ui';
 

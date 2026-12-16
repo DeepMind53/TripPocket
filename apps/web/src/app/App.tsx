@@ -8,7 +8,7 @@ import { Toaster, toast } from '../shared/ui';
 import { createAppRouter } from './router';
 import { useAutoReveal } from '../shared/hooks/useAutoReveal';
 import { countUse, screenName } from '../data/usageStats';
-import { useInstall } from './pwa';
+import { useInstall } from '../shared/lib/pwaEnv';
 import { InAppBanner } from '../features/common/InAppBanner';
 import { MovedBanner } from '../features/common/MovedBanner';
 import { OfflineBanner } from '../features/common/OfflineBanner';

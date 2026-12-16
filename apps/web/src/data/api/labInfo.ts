@@ -1,3 +1,4 @@
+import type { NearPick } from '../../domain/nearPicks';
 import { settingsRepo } from '../repositories/settingsRepo';
 import { api } from './client';
 
@@ -11,16 +12,7 @@ export interface ParkingLot {
   used: number;
 }
 
-/** 근처 추천 (실험실 2차 tourNear·wikiNear): 관광공사 관광지·음식점·문화시설 / 위키백과 문서 */
-export interface NearPick {
-  title: string;
-  kind: 'spot' | 'food' | 'culture' | 'wiki' | 'wish';
-  meters: number;
-  lat: number;
-  lng: number;
-  address?: string;
-  url?: string;
-}
+export type { NearPick } from '../../domain/nearPicks';
 
 interface LatLng {
   lat: number;

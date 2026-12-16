@@ -1,4 +1,4 @@
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { haptic } from '../../data/settingsStore';
 import {
   closestCorners,

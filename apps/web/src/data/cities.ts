@@ -1,21 +1,11 @@
+import type { City } from '../domain/city';
 /**
  * 여행 도시 목록 (2026-12-13 사용자 요청): 도시마다 특색 있는 이모지(명소·먹거리·특산품 5~8개, 2026-12-15 늘림)와 위치.
  * 한국 50곳, 일본·중국·대만 각 30곳, 그 밖의 나라는 한국인이 많이 찾는 100곳.
  * 여행 만들기 이모지(도시 줄)와 도시 축제·행사(실험실 cityEvents)가 함께 쓴다.
  * 이모지는 오래된 기기에서도 보이게 Unicode 13 이하만 쓴다
  */
-export interface City {
-  id: string;
-  name: string;
-  /** ISO 3166-1 alpha-2 */
-  cc: string;
-  lat: number;
-  lng: number;
-  /** 도시 특색 이모지 (앞쪽이 대표) */
-  emojis: readonly string[];
-  /** 여행지 이름으로 맞출 때 쓰는 다른 이름 */
-  aliases?: readonly string[];
-}
+export type { City } from '../domain/city';
 
 const c = (
   id: string,

@@ -1,6 +1,5 @@
 import { distanceKm, type Destination } from '@trippocket/shared';
-import type { City } from '../data/cities';
-import type { CityEvent } from '../data/cityEvents.data';
+import type { City, CityEvent } from './city';
 
 /** 여행지와 같은 도시로 보는 거리 (도시 가운데에서) */
 const NEAR_KM = 60;

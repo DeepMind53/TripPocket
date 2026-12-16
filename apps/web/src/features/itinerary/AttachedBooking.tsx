@@ -1,7 +1,7 @@
 import type { Booking } from '@trippocket/shared';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { BookingKindIcon } from '../common/BookingKindIcon';
 
 /**

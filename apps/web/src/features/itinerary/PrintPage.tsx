@@ -5,7 +5,7 @@ import { useParams } from 'react-router';
 import { useTrip, useTripBookings, useTripItems } from '../../data/hooks';
 import { sunTimes } from '../../domain/sun';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { formatMonthDay, formatPeriod } from '../../shared/lib/dateFormat';
 import { Button, SegmentedControl, TopBar } from '../../shared/ui';
 import { useTripWeather } from '../common/useTripWeather';

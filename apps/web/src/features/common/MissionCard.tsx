@@ -1,7 +1,7 @@
 import { telHref, type KoreanMission } from '@trippocket/shared';
 import { Phone } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { useLongPressCopy } from '../../shared/hooks/useLongPressCopy';
+import { useLongPressCopy } from './useLongPressCopy';
 
 /** 공관 하나: 이름·주소(꾹 누르면 복사)·대표 전화·긴급 전화 (docs/34 §4.4 K6) */
 export function MissionCard({ mission: m }: { mission: KoreanMission }) {

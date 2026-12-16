@@ -5,10 +5,10 @@ import {
   type ItineraryItem,
   type Trip,
 } from '@trippocket/shared';
-import { formatMonthDay, formatPeriod } from '../shared/lib/dateFormat';
-import { t } from '../i18n';
-import { bookingRowsForDay } from './lodging';
-import { weatherText, type PrintWeather } from './dayPrint';
+import { formatMonthDay, formatPeriod } from '../../shared/lib/dateFormat';
+import { t } from '../../i18n';
+import { bookingRowsForDay } from '../../domain/lodging';
+import { weatherText, type PrintWeather } from '../../domain/dayPrint';
 
 /**
  * 카톡에 붙여넣기 좋은 일정 요약 (S-25 텍스트로 복사·이미지로 저장). 예약번호·메모는 넣지 않는다 (docs/08 D1).

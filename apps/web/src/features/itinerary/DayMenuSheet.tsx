@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { dayText } from '../../domain/dayTools';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { openMapLink, type MapApp, type MapLink } from '../../shared/lib/directions';
 import { BottomSheet, Chip, toast } from '../../shared/ui';

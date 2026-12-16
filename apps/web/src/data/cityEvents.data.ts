@@ -1,4 +1,5 @@
 import { CITIES, type City } from './cities';
+import type { CityEvent } from '../domain/city';
 
 /**
  * 도시 축제·행사 (실험실 cityEvents, 2026-12-13 사용자 요청):
@@ -11,19 +12,7 @@ import { CITIES, type City } from './cities';
 /** 행사 도시 = 여행 도시 목록 (data/cities.ts) */
 export type EventCity = City;
 
-export interface CityEvent {
-  id: string;
-  /** EventCity id */
-  cities: readonly string[];
-  title: string;
-  /** 한 줄 = 한 문장, 줄 끝 마침표 없음 */
-  desc: string;
-  /** 공식 안내 */
-  url: string;
-  /** YYYY-MM-DD (현지 날짜, 끝 날 포함) */
-  from: string;
-  until: string;
-}
+export type { CityEvent } from '../domain/city';
 
 export const EVENT_CITIES: readonly EventCity[] = CITIES;
 

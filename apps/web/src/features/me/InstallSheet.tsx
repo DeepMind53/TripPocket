@@ -1,5 +1,5 @@
 import { Share, SquarePlus } from 'lucide-react';
-import { inAppBrowser, platform, promptInstall, useInstall } from '../../app/pwa';
+import { inAppBrowser, platform, promptInstall, useInstall } from '../../shared/lib/pwaEnv';
 import { useTranslation } from '../../i18n';
 import { BottomSheet, Button } from '../../shared/ui';
 import { OpenInBrowser } from '../common/InAppBanner';

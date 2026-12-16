@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useInstall } from '../../app/pwa';
+import { useInstall } from '../../shared/lib/pwaEnv';
 import { InstallSheet } from './InstallSheet';
 
 describe('처음 로그인 뒤 홈 화면 추가 안내', () => {

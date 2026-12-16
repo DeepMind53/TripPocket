@@ -23,7 +23,7 @@ import { hourWeather, weatherLook } from '../../domain/weather';
 import { useTranslation } from '../../i18n';
 import { useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { copyText } from '../../shared/lib/clipboard';
 import { cn } from '../../shared/lib/cn';
 import { notifyLocal } from '../../shared/lib/localNotify';

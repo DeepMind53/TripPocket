@@ -1,10 +1,10 @@
-import { useLongPressCopy } from '../../shared/hooks/useLongPressCopy';
+import { useLongPressCopy } from '../common/useLongPressCopy';
 import { NearPicks } from '../labs/NearPicks';
 import { useTrip, useTripItems } from '../../data/hooks';
 import { wishesNear } from '../../domain/nearPicks';
 import { isAttachableStop } from '../../domain/bookingAttach';
 import { ItemBookingLink } from './ItemBookingLink';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import type { Visit } from '../../domain/visit';
 import type { Booking, ItineraryItem } from '@trippocket/shared';
 import {

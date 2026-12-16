@@ -55,6 +55,27 @@ export default tseslint.config(
       ],
     },
   },
+  // 웹 레이어 방향: app → features → shared / data / domain, data·shared → domain (docs/03 §3, 2026-12-16 점검 M3)
+  ...[
+    { dir: 'features', deny: ['app'] },
+    { dir: 'data', deny: ['app', 'features'] },
+    { dir: 'shared', deny: ['app', 'features', 'data'] },
+    { dir: 'domain', deny: ['app', 'features', 'data', 'shared'] },
+  ].map(({ dir, deny }) => ({
+    files: [`apps/web/src/${dir}/**/*.{ts,tsx}`],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: deny.map((d) => ({
+            group: [`../${d}/*`, `../../${d}/*`, `../../../${d}/*`, `../${d}`, `../../${d}`],
+            message: `${dir}는 ${d}를 import 하지 않아요 (레이어 방향, docs/03 §3)`,
+          })),
+        },
+      ],
+    },
+  })),
   {
     // 화면 그리기 전 실행되는 작은 스크립트 (public/boot.js)
     files: ['apps/web/public/*.js'],

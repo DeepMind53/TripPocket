@@ -1,6 +1,16 @@
 import { distanceKm, type Coords, type ItineraryItem } from '@trippocket/shared';
-import type { NearPick } from '../data/api/labInfo';
 import { NEARBY_KM } from './dayExtras';
+
+/** 근처 추천 (실험실 2차 tourNear·wikiNear): 관광공사 관광지·음식점·문화시설 / 위키백과 문서 */
+export interface NearPick {
+  title: string;
+  kind: 'spot' | 'food' | 'culture' | 'wiki' | 'wish';
+  meters: number;
+  lat: number;
+  lng: number;
+  address?: string;
+  url?: string;
+}
 
 /** 그 장소 자신으로 볼 거리 (m) */
 const SELF_M = 30;

@@ -3,7 +3,7 @@ import { TriangleAlert } from 'lucide-react';
 import type { BookingDrift } from '../../domain/bookingDrift';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { runWithToast } from '../../shared/lib/runWithToast';
 import { toast } from '../../shared/ui';

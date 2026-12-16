@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { lastPrepAt, prepSteps, runOfflinePrep } from '../../data/services/offlinePrep';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from './useTimeText';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { Button, toast } from '../../shared/ui';
 

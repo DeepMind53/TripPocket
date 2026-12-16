@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { haptic } from '../../data/settingsStore';
-import { copyText } from '../lib/clipboard';
+import { copyText } from '../../shared/lib/clipboard';
 
 const HOLD_MS = 550;
 const MOVE_PX = 10;

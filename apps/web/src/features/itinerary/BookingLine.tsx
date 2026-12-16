@@ -1,4 +1,4 @@
-import { useTimeText } from '../../shared/hooks/useTimeText';
+import { useTimeText } from '../common/useTimeText';
 import { useTranslation } from '../../i18n';
 import { type BookingRow } from '../../domain/lodging';
 import { cn } from '../../shared/lib/cn';
