@@ -117,3 +117,28 @@ it('그날 행사가 없으면 검색 링크 (국내 네이버)', async () => {
     /^https:\/\/search\.naver\.com/,
   );
 });
+
+it('가고 싶은 곳(날짜 없음): 여행 기간 전체로 찾는다 (2026-12-17 사용자 요청)', async () => {
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    asked.push(String(init?.body ?? url));
+    return Response.json({ festivals: [] });
+  });
+  const trip = {
+    id: 't',
+    title: '진주',
+    destinations: [
+      { name: '진주', kind: 'city', countryCode: 'KR', coords: { lat: 35.18, lng: 128.1 } },
+    ],
+    startDate: '2027-03-05',
+    endDate: '2027-03-08',
+    timezone: 'Asia/Seoul',
+    cover: { emoji: '🏮' },
+  } as unknown as Trip;
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(<FestivalPick trip={trip} date={null} onPick={() => {}} />);
+  await user.click(screen.getByRole('button', { name: '축제·행사' }));
+  expect(await screen.findByText(/여행 기간에 여행지 주변/)).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: '여행 기간 축제·행사' })).toBeInTheDocument();
+  expect(asked.join(' ')).toMatch(/2027-03-05.*2027-03-08|2027-03-08.*2027-03-05/);
+});

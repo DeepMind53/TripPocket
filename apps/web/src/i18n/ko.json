@@ -3577,6 +3577,8 @@
     "button": "축제·행사",
     "title": "{{date}} 축제·행사",
     "none": "이날 여행지 주변 축제·행사가 없어요",
+    "titleTrip": "여행 기간 축제·행사",
+    "noneTrip": "여행 기간에 여행지 주변\n축제·행사가 없어요",
     "searchQuery": "{{city}} 축제 행사",
     "searchNaver": "네이버에서 찾아보기",
     "searchGoogle": "구글에서 찾아보기",

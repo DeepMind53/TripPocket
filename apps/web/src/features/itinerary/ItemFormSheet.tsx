@@ -359,30 +359,29 @@ function ItemForm({
                 )
               }
               festival={
-                date && (
-                  <FestivalPick
-                    trip={trip}
-                    date={date}
-                    onPick={(e) => {
-                      changeKind('activity');
-                      setTitle(e.title);
-                      setAddress(e.address ?? '');
-                      setPicked(
-                        e.address || e.coords
-                          ? {
-                              name: e.title,
-                              ...(e.address ? { address: e.address } : {}),
-                              ...(e.coords
-                                ? { coords: e.coords, coordsSource: 'user' as const }
-                                : {}),
-                            }
-                          : undefined,
-                      );
-                      setMemo((m) => (m ? `${m}\n${e.memo}` : e.memo).slice(0, 2000));
-                      if (e.url) setUrl(e.url);
-                    }}
-                  />
-                )
+                // 가고 싶은 곳(날짜 없음)도 — 여행 기간 전체 행사 (2026-12-17 사용자 요청)
+                <FestivalPick
+                  trip={trip}
+                  date={date}
+                  onPick={(e) => {
+                    changeKind('activity');
+                    setTitle(e.title);
+                    setAddress(e.address ?? '');
+                    setPicked(
+                      e.address || e.coords
+                        ? {
+                            name: e.title,
+                            ...(e.address ? { address: e.address } : {}),
+                            ...(e.coords
+                              ? { coords: e.coords, coordsSource: 'user' as const }
+                              : {}),
+                          }
+                        : undefined,
+                    );
+                    setMemo((m) => (m ? `${m}\n${e.memo}` : e.memo).slice(0, 2000));
+                    if (e.url) setUrl(e.url);
+                  }}
+                />
               }
             />
           )}

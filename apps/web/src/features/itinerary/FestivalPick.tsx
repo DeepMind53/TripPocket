@@ -22,6 +22,7 @@ export interface PickedEvent {
 /**
  * 일정 추가의 [축제·행사] (2026-12-14 사용자 요청): 그날 여행지와 주변 축제·행사를 팝업으로.
  * 국내는 한국관광공사 자료(여행지 30km 안), 해외는 앱 안 도시 행사 자료.
+ * 가고 싶은 곳(날짜 없음)은 여행 기간 전체의 축제·행사 (2026-12-17 사용자 요청).
  * + 를 누르면 이름·주소·좌표·기간·공식 안내를 일정 칸에 채우고, 장소 정보가 없으면 검색 창(국내 네이버·해외 구글)을 연다
  */
 export function FestivalPick({
@@ -30,14 +31,17 @@ export function FestivalPick({
   onPick,
 }: {
   trip: Trip;
-  date: LocalDate;
+  /** 없으면 여행 기간 전체 (가고 싶은 곳) */
+  date: LocalDate | null;
   onPick: (event: PickedEvent) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const domestic = isDomestic(trip.destinations);
   const near = trip.destinations.find((d) => d.coords)?.coords;
-  const festivals = useFestivals(near, date, date, open && domestic);
+  const from = date ?? trip.startDate;
+  const until = date ?? trip.endDate;
+  const festivals = useFestivals(near, from, until, open && domestic);
   const data = useCityEvents(open && !domestic);
   const cities = data ? citiesOfTrip(trip.destinations, data.EVENT_CITIES) : [];
   const cityName = cities[0]?.name ?? trip.destinations[0]?.name ?? '';
@@ -48,8 +52,8 @@ export function FestivalPick({
       ? eventsBetween(
           data.CITY_EVENTS,
           cities.map((c) => c.id),
-          date,
-          date,
+          from,
+          until,
           todayIn(),
         )
       : null;
@@ -90,7 +94,11 @@ export function FestivalPick({
       <BottomSheet
         open={open}
         onOpenChange={setOpen}
-        title={t('festivalPick.title', { date: formatMonthDay(date) })}
+        title={
+          date
+            ? t('festivalPick.title', { date: formatMonthDay(date) })
+            : t('festivalPick.titleTrip')
+        }
       >
         <div className="flex flex-col gap-3 pb-2">
           {events === null ? (
@@ -98,7 +106,7 @@ export function FestivalPick({
           ) : events.length === 0 ? (
             <div className="flex flex-col gap-2 rounded-card bg-bg-subtle p-4">
               <p className="text-body-2 whitespace-pre-line text-fg-sub">
-                {t('festivalPick.none')}
+                {t(date ? 'festivalPick.none' : 'festivalPick.noneTrip')}
               </p>
               <a
                 href={eventSearchUrl(t('festivalPick.searchQuery', { city: cityName }), domestic)}
