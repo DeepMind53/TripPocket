@@ -1,6 +1,8 @@
 import { parseBackup } from '@trippocket/shared';
+import { useAuth } from '../authStore';
 import { db } from '../db';
 import { resetLocalDb } from '../dev';
+import { itemRepo } from '../repositories/itemRepo';
 import { tripRepo, type NewTrip } from '../repositories/tripRepo';
 import { setTripRoles } from '../tripRoles';
 import {
@@ -8,6 +10,7 @@ import {
   base64ToBytes,
   bytesToBase64,
   createBackup,
+  createTripBackup,
   restoreBackup,
 } from './backupService';
 
@@ -252,4 +255,44 @@ it('백업 파일 이름은 기기 날짜 (UTC 앞 10자가 아니라, 2026-12-0
   const at = new Date(2026, 11, 4, 1, 30); // 기기 시각 12-04 01:30
   expect(backupFileNameAt(at.toISOString())).toBe('trippocket-backup-2026-12-04.json');
   expect(backupFileNameAt('x')).toBe('trippocket-backup-x.json');
+});
+
+describe('다른 계정의 여행 파일 (2026-12-16 점검 Q4)', () => {
+  afterEach(() => useAuth.setState({ status: 'unknown', me: null }));
+  const asMe = (id: string) =>
+    useAuth.setState({ status: 'user', me: { id, nickname: 'n', createdAt: '', providers: [] } });
+
+  it('다른 사람이 내보낸 여행은 새 id 사본으로 합치고, 일정도 새 여행을 가리킨다', async () => {
+    asMe('friend');
+    const trip = await tripRepo.create(tokyo);
+    await itemRepo.create({ tripId: trip.id, date: '2026-10-24', kind: 'place', title: '센소지' });
+    const file = await createTripBackup(trip.id);
+    expect(file.exportedBy).toBe('friend');
+    await resetLocalDb();
+
+    asMe('me');
+    await restoreBackup(ok(JSON.stringify(file)), 'merge');
+    const trips = await db.trips.toArray();
+    expect(trips).toHaveLength(1);
+    expect(trips[0]!.id).not.toBe(trip.id);
+    expect(trips[0]!.title).toBe(tokyo.title);
+    const items = await db.items.toArray();
+    expect(items.map((i) => i.tripId)).toEqual([trips[0]!.id]);
+    expect(items[0]!.dirty).toBe(1);
+  });
+
+  it('내가 내보낸 파일·내보낸 사람이 없는 예전 파일은 같은 id로 합친다', async () => {
+    asMe('me');
+    const trip = await tripRepo.create(tokyo);
+    const file = await createTripBackup(trip.id);
+    await resetLocalDb();
+    await restoreBackup(ok(JSON.stringify(file)), 'merge');
+    expect(await db.trips.get(trip.id)).toBeDefined();
+
+    await resetLocalDb();
+    const { exportedBy: _, ...old } = file;
+    asMe('other');
+    await restoreBackup(ok(JSON.stringify(old)), 'merge');
+    expect(await db.trips.get(trip.id)).toBeDefined();
+  });
 });

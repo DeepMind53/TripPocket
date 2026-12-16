@@ -80,6 +80,11 @@ export interface BackupFile {
   format: typeof BACKUP_FORMAT;
   schemaVersion: number;
   exportedAt: string;
+  /**
+   * 내보낸 계정 id (2026-12-16 점검 Q4). 다른 계정이 합치면 새 id로 사본을 만든다.
+   * 선택 칸 — 없는 예전 파일·로그아웃 상태 파일은 예전처럼 그대로 합친다 (schemaVersion 그대로)
+   */
+  exportedBy?: string;
   data: Record<string, unknown[]>;
 }
 
@@ -87,6 +92,8 @@ export type ParsedBackup =
   | {
       ok: true;
       exportedAt: string;
+      /** 내보낸 계정 id (없을 수 있음) */
+      exportedBy?: string;
       data: Record<BackupTable, { id: string; updatedAt?: string; deletedAt?: unknown }[]>;
       settings: KeyValue[];
       /** 사진·영수증 (넣지 않은 파일은 빈 배열) */
@@ -154,6 +161,7 @@ const Head = z.object({
   format: z.literal(BACKUP_FORMAT),
   schemaVersion: z.number(),
   exportedAt: z.string(),
+  exportedBy: z.optional(z.string()),
 });
 const Settings = z.array(z.object({ key: z.string(), value: z.unknown() }));
 
@@ -190,6 +198,7 @@ export function parseBackup(text: string): ParsedBackup {
   return {
     ok: true,
     exportedAt: head.data.exportedAt,
+    ...(head.data.exportedBy ? { exportedBy: head.data.exportedBy } : {}),
     data,
     settings: settings.data,
     photos: photos.data,

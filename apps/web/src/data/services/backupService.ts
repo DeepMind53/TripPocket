@@ -10,7 +10,9 @@ import { db, toDomain, type PhotoRow } from '../db';
 // 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시와 백업 시각 (data/cacheKeys.ts)
 import { isCacheKey } from '../cacheKeys';
 import { canEditTrip } from '../tripRoles';
-import { LAST_REV, RESTORE_MERGE } from '../sync/syncKeys';
+import { useAuth } from '../authStore';
+import { LAST_REV, RESTORE_MERGE, USER_ID } from '../sync/syncKeys';
+import { asCopy } from './backupCopy';
 
 /** 백업 만들기·복원 (docs/06 §3). 파일 형식 확인은 shared의 parseBackup */
 
@@ -93,10 +95,12 @@ export async function createBackup({
     const list = await photosForBackup();
     if (list.length > 0) data.photos = list;
   }
+  const by = await accountId();
   return {
     format: BACKUP_FORMAT,
     schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
+    ...(by ? { exportedBy: by } : {}),
     data,
   };
 }
@@ -133,6 +137,14 @@ export { lastBackupAt, markBackedUp } from '../repositories/backupMeta';
 
 export type RestoreMode = 'merge' | 'replace';
 
+/** 지금 계정 (로그인 중이 아니면 이 기기가 마지막으로 동기화한 계정) */
+async function accountId(): Promise<string | undefined> {
+  const me = useAuth.getState().me?.id;
+  if (me) return me;
+  const last = (await db.syncState.get(USER_ID))?.value;
+  return typeof last === 'string' ? last : undefined;
+}
+
 interface Table {
   clear(): Promise<void>;
   bulkGet(ids: string[]): Promise<({ updatedAt?: string } | undefined)[]>;
@@ -151,6 +163,11 @@ export async function restoreBackup(
   parsed: Extract<ParsedBackup, { ok: true }>,
   mode: RestoreMode,
 ): Promise<void> {
+  // 다른 계정이 내보낸 파일을 합치면 새 id 사본으로 (점검 Q4) — 같은 id는 서버가 남의 것으로 보고 거부
+  if (mode === 'merge' && parsed.exportedBy) {
+    const me = await accountId();
+    if (me && me !== parsed.exportedBy) parsed = asCopy(parsed);
+  }
   // Blob 만들기는 트랜잭션 밖에서 (안에서 기다리면 트랜잭션이 닫힌다)
   const photos: PhotoRow[] = parsed.photos.map(({ image, ...p }) => ({
     ...p,

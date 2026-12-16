@@ -23,9 +23,8 @@ export { useSync, type SyncState } from './syncStore';
 import { useSync } from './syncStore';
 import { markChanged } from '../changedItems';
 import { forgetTrip } from '../services/forgetTrip';
-import { LAST_REV, RESTORE_MERGE } from './syncKeys';
+import { LAST_REV, RESTORE_MERGE, USER_ID } from './syncKeys';
 
-const USER_ID = 'userId';
 /**
  * 개인별 준비 목록(Dexie v8) 전에 받은 준비물에는 만든 사람(ownerId)이 없다 → 한 번 처음부터 다시 받아 채우고,
  * 그래도 비어 있는 서버 행(= 일행이 공유하지 않은 것)은 기기에서 지운다

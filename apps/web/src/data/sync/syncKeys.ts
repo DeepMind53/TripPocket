@@ -8,3 +8,6 @@ export const LAST_REV = 'lastRev';
  * 다음 받기를 처음부터 하고, dirty = 2 행은 서버 것보다 새로울 때만 올린다
  */
 export const RESTORE_MERGE = 'restoreMerge';
+
+/** 이 기기가 마지막으로 동기화한 계정 id */
+export const USER_ID = 'userId';
