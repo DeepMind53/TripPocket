@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useThemeKey } from '../../shared/hooks/useThemeKey';
 import { resolveColors } from './weatherColors';
 import { startWeather, type WeatherScene } from './weatherEngine';
 
@@ -29,7 +30,9 @@ function onBackdrop(target: EventTarget | null): boolean {
 export function WeatherCanvas({ scene }: { scene: WeatherScene }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const floor = useRef<HTMLDivElement>(null);
-  const key = `${scene.sky}|${scene.wind}|${scene.season}|${scene.uv}|${scene.dust}|${scene.rain}|${layerKey(scene)}`;
+  // 테마가 바뀌면 색을 다시 풀어 새로 그린다 (F12)
+  const theme = useThemeKey();
+  const key = `${theme}|${scene.sky}|${scene.wind}|${scene.season}|${scene.uv}|${scene.dust}|${scene.rain}|${layerKey(scene)}`;
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
