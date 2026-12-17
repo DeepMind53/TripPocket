@@ -12,7 +12,7 @@ import {
 import { createCitySky } from './skyCity';
 import { createLandmark } from './skyLandmarks';
 import { createSkyMore } from './skyMore';
-import { createSky, type SkyColors, type SkyLayer } from './skyExtras';
+import { createSky, skyY, type SkyColors, type SkyLayer } from './skyExtras';
 
 /**
  * 날씨 배경 그림판 (실험실 weatherBackdrop, 2026-12-13 사용자 요청) — 라이브러리 없이 canvas 2D만.
@@ -402,7 +402,12 @@ export function startWeather(
     const i = Math.max(0, Math.min(PILE_BINS - 1, Math.floor((x / w) * PILE_BINS)));
     return pile[i] ?? 0;
   };
-  const sunPos = () => ({ x: w * 0.82, y: Math.max(44, h * 0.09), r: scene.uv ? 34 : 20 });
+  // 높이: 한낮이면 맨 위, 해 뜰 때·질 때는 화면 1/3쯤 (2026-12-17 사용자 요청)
+  const sunPos = () => ({
+    x: w * 0.82,
+    y: skyY(scene.layer?.height, h, 44),
+    r: scene.uv ? 34 : 20,
+  });
   const manPos = () => {
     const x = w * 0.17;
     return { x, ground: floor - pileAt(x), k: snowmanScale(memory.manSec) };

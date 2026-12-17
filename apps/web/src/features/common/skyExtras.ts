@@ -12,6 +12,8 @@ import type { Moon, SkyExtras } from '../../domain/skyScene';
  */
 export interface SkyLayer {
   night: boolean;
+  /** 해·달 높이 0~1 (domain/skyScene skyHeight) — 없으면 가장 높이 */
+  height?: number | undefined;
   /** 그릴 달 (낮·비·눈이면 null) */
   moon: Moon | null;
   /** 구름 뒤라 흐리게 */
@@ -102,6 +104,13 @@ const DIPPER: readonly [number, number][] = [
   [0.6, 0.31],
 ];
 
+/** 해·달의 세로 자리: 높이 1 → 위(화면 10%), 0 → 화면 32% (min = 위쪽 최소 px) */
+export function skyY(height: number | undefined, h: number, min: number): number {
+  const top = Math.max(min, h * 0.1);
+  const low = Math.max(top, h * 0.32);
+  return top + (1 - (height ?? 1)) * (low - top);
+}
+
 export function createSky(
   c: CanvasRenderingContext2D,
   layer: SkyLayer,
@@ -112,7 +121,7 @@ export function createSky(
   const big = extras.festival === 'harvestMoon';
   const moonPos = () => ({
     x: dims.w() * 0.8,
-    y: Math.max(48, dims.h() * 0.1),
+    y: skyY(layer.height, dims.h(), 48),
     r: big ? 34 : 24,
   });
 

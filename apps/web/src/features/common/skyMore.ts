@@ -168,16 +168,33 @@ export function createSkyMore(
     );
   }
 
+  /** 저녁별: 반짝이는 네 갈래 별 (2026-12-17 사용자 요청 — 둥근 점은 별로 보이지 않았다) */
   function drawEveningStar(t: number) {
     const px = W() * 0.12;
     const py = F() * 0.62;
-    const g = c.createRadialGradient(px, py, 0, px, py, 14);
-    g.addColorStop(0, colors.star);
-    g.addColorStop(1, 'transparent');
-    c.globalAlpha = 0.7 + Math.sin(t * 1.5) * 0.15;
-    c.fillStyle = g;
-    c.fillRect(px - 14, py - 14, 28, 28);
-    dot(px, py, 2.6, colors.star, 1);
+    const twinkle = 1 + Math.sin(t * 1.5) * 0.12;
+    const long = 11 * twinkle;
+    const short = 5 * twinkle;
+    c.globalAlpha = 0.85;
+    c.fillStyle = colors.star;
+    c.beginPath();
+    // 오목한 네 갈래 별 — 꼭짓점 사이를 가운데 쪽으로 휘게
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 - Math.PI / 2;
+      const tip = [px + Math.cos(a) * long, py + Math.sin(a) * long] as const;
+      if (k === 0) c.moveTo(tip[0], tip[1]);
+      else c.lineTo(tip[0], tip[1]);
+      const mid = a + Math.PI / 4;
+      c.quadraticCurveTo(
+        px + Math.cos(mid) * short * 0.35,
+        py + Math.sin(mid) * short * 0.35,
+        px + Math.cos(a + Math.PI / 2) * long,
+        py + Math.sin(a + Math.PI / 2) * long,
+      );
+    }
+    c.closePath();
+    c.fill();
+    c.globalAlpha = 1;
   }
 
   /** 견우·직녀 별과 그 사이 까치 다리 (누르면 다가감) */

@@ -2,7 +2,7 @@ import { todayIn } from '@trippocket/shared';
 import { CITIES } from '../../data/cities';
 import { useTrips } from '../../data/hooks';
 import { citiesOfTrip } from '../../domain/cityEvents';
-import { isNightAt, moonAt, rainedWithin, skyExtras } from '../../domain/skyScene';
+import { isNightAt, moonAt, rainedWithin, skyExtras, skyHeight } from '../../domain/skyScene';
 import { sunTimes } from '../../domain/sun';
 import { backdropLook, nearestTrip, weatherAt } from '../../domain/weatherBackdrop';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
@@ -51,6 +51,7 @@ export default function WeatherBackdropLayers({ tripId }: { tripId?: string | un
   const moon = moonAt(now.getTime());
   const layer: SkyLayer = {
     night,
+    height: skyHeight(hm, sun),
     // 비·눈 오는 밤도 달은 흐리게 (2026-12-16 "날씨 + 달" 조합), 뇌우만 달 없음
     moon: night && look.sky !== 'storm' ? moon : null,
     moonDim: look.sky === 'cloud' || wet,

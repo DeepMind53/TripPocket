@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  skyHeight,
   blossomOf,
   festivalOf,
   glowOf,
@@ -221,4 +222,15 @@ describe('더한 배경·날씨 조합 (2026-12-16)', () => {
       skyExtras({ ...night, date: '2027-12-31', sky: 'fog', clearSky: false }).festival,
     ).toBeNull();
   });
+});
+
+it('해·달 높이: 해 뜰 때·질 때 0, 한낮·한밤 1 (2026-12-17)', () => {
+  const sun = { rise: '07:00', set: '17:00' };
+  expect(skyHeight('07:00', sun)).toBe(0);
+  expect(skyHeight('12:00', sun)).toBeCloseTo(1);
+  expect(skyHeight('09:30', sun)).toBeCloseTo(Math.SQRT1_2);
+  // 밤 14시간: 17:00 → 07:00, 한밤 = 00:00
+  expect(skyHeight('00:00', sun)).toBeCloseTo(1);
+  expect(skyHeight('17:00', sun)).toBe(0);
+  expect(skyHeight('12:00', null)).toBe(0.8);
 });

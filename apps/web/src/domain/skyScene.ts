@@ -364,6 +364,24 @@ export interface SkyInput {
 const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 
 /** 해 뜰 녘·해 질 녘 (해 시각 앞뒤 40분) */
+/**
+ * 해·달 높이 0~1 (1 = 가장 높이, 2026-12-17 사용자 요청 "시간에 따라 높아지고 낮아지게").
+ * 낮: 해 뜰 때 0 → 한낮 1 → 질 때 0. 밤: 해 진 뒤 0 → 한밤 1 → 해 뜨기 전 0 (달을 밤 동안 같은 꼴로).
+ * 해 시각을 모르면 0.8 (예전 자리와 비슷하게)
+ */
+export function skyHeight(now: string, sun: { rise: string; set: string } | null): number {
+  if (!sun) return 0.8;
+  const n = toMin(now);
+  const rise = toMin(sun.rise);
+  const set = toMin(sun.set);
+  if (set <= rise) return 0.8;
+  const p =
+    n >= rise && n < set
+      ? (n - rise) / (set - rise)
+      : ((n - set + 1440) % 1440) / (1440 - (set - rise));
+  return Math.max(0, Math.min(1, Math.sin(Math.PI * p)));
+}
+
 export function glowOf(now: string, sun: { rise: string; set: string } | null) {
   if (!sun) return null;
   const n = toMin(now);
