@@ -327,7 +327,7 @@ export function createCitySky(
     for (const s of milky) {
       const x = s.f * w;
       const y = h * (0.5 - s.f * 0.42) + s.off * h;
-      dot(x, y, s.r, colors.star, 0.25 + Math.sin(t * 1.5 + s.phase) * 0.15);
+      dot(x, y, s.r, colors.star, 0.4 + Math.sin(t * 1.5 + s.phase) * 0.15);
     }
   }
 
@@ -455,7 +455,7 @@ export function createCitySky(
         const g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, 7);
         g.addColorStop(0, colors.yellow);
         g.addColorStop(1, 'transparent');
-        c.globalAlpha = 0.7 * on;
+        c.globalAlpha = Math.min(1, 0.95 * on);
         c.fillStyle = g;
         c.fillRect(f.x - 7, f.y - 7, 14, 14);
       }
@@ -554,7 +554,7 @@ export function createCitySky(
       const g = c.createRadialGradient(0, 14, 1, 0, 14, 22);
       g.addColorStop(0, col);
       g.addColorStop(1, 'transparent');
-      c.globalAlpha = 0.3;
+      c.globalAlpha = 0.45;
       c.fillStyle = g;
       c.fillRect(-22, -8, 44, 44);
       c.globalAlpha = 0.6;
@@ -600,7 +600,7 @@ export function createCitySky(
       const g = c.createRadialGradient(x, floor - 10, 0, x, floor - 10, 14);
       g.addColorStop(0, colors.lantern);
       g.addColorStop(1, 'transparent');
-      c.globalAlpha = 0.55 * fl;
+      c.globalAlpha = 0.75 * fl;
       c.fillStyle = g;
       c.fillRect(x - 14, floor - 24, 28, 28);
     }

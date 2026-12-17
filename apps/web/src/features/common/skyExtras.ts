@@ -293,8 +293,9 @@ export function createSky(
     if (extras.rainbow) drawRainbow();
     if (extras.aurora) drawAurora(t);
     for (const s of stars) {
-      const tw = 0.45 + Math.sin(t * 2 + s.phase) * 0.3 + (dipper > 0 ? 0.25 : 0);
-      c.globalAlpha = Math.max(0.1, tw);
+      // 밝게 (2026-12-17): 0.45±0.3 → 0.7±0.25
+      const tw = 0.7 + Math.sin(t * 2 + s.phase) * 0.25 + (dipper > 0 ? 0.25 : 0);
+      c.globalAlpha = Math.min(1, Math.max(0.35, tw));
       c.fillStyle = colors.star;
       c.beginPath();
       c.arc(s.x * dims.w(), s.y * dims.h(), s.r, 0, Math.PI * 2);
@@ -314,7 +315,7 @@ export function createSky(
     g.addColorStop(1, 'transparent');
     c.globalAlpha = Math.min(1, m.life * 2);
     c.strokeStyle = g;
-    c.lineWidth = 1.8;
+    c.lineWidth = 2.2;
     c.lineCap = 'round';
     c.beginPath();
     c.moveTo(m.x, m.y);
@@ -366,7 +367,7 @@ export function createSky(
     const m = moon!;
     const p = moonPos();
     const sway = Math.sin(t * 1.6) * (0.05 + rock * 0.18);
-    const alpha = layer.moonDim ? 0.35 : 1;
+    const alpha = layer.moonDim ? 0.5 : 1;
     c.save();
     c.translate(p.x, p.y);
     c.rotate(sway);
@@ -379,7 +380,7 @@ export function createSky(
     c.fillStyle = glow;
     c.fillRect(-glowR, -glowR, glowR * 2, glowR * 2);
     // 어두운 부분은 아주 흐리게 (지구조)
-    c.globalAlpha = alpha * 0.22;
+    c.globalAlpha = alpha * 0.3;
     c.fillStyle = colors.moonShade;
     c.beginPath();
     c.arc(0, 0, p.r, 0, Math.PI * 2);
@@ -528,7 +529,7 @@ export function createSky(
       [0, colors.aurora],
       [1, colors.auroraAlt],
     ] as const) {
-      c.globalAlpha = 0.16 + auroraBoost * 0.2 - k * 0.04;
+      c.globalAlpha = 0.26 + auroraBoost * 0.2 - k * 0.05;
       c.fillStyle = color;
       c.beginPath();
       const base = h * (0.16 + k * 0.07);
@@ -642,7 +643,7 @@ export function createSky(
     const g = c.createRadialGradient(l.x, l.y, 1, l.x, l.y, s * 2.4);
     g.addColorStop(0, colors.lantern);
     g.addColorStop(1, 'transparent');
-    c.globalAlpha = 0.35 * flick;
+    c.globalAlpha = 0.5 * flick;
     c.fillStyle = g;
     c.fillRect(l.x - s * 2.4, l.y - s * 2.4, s * 4.8, s * 4.8);
     c.globalAlpha = 0.8;
@@ -726,7 +727,7 @@ export function createSky(
     for (let x = 14; x < w; x += 34, i++) {
       const y = 56 + Math.sin((x / w) * Math.PI * 3) * 10;
       const on = 0.4 + 0.6 * Math.max(0, Math.sin(t * 2.5 + i * 1.7)) + twinkleBurst;
-      c.globalAlpha = Math.min(0.9, 0.25 + on * 0.5);
+      c.globalAlpha = Math.min(1, 0.45 + on * 0.5);
       c.fillStyle = cols[i % cols.length]!;
       c.beginPath();
       c.ellipse(x, y, 2.6, 3.6, 0, 0, Math.PI * 2);

@@ -154,7 +154,7 @@ export function createSkyMore(
             [1, 2],
             [2, 0],
           ];
-    c.globalAlpha = 0.3 + starBoost * 0.4;
+    c.globalAlpha = 0.45 + starBoost * 0.4;
     c.strokeStyle = colors.star;
     c.lineWidth = 0.8;
     c.beginPath();
@@ -175,7 +175,7 @@ export function createSkyMore(
     const twinkle = 1 + Math.sin(t * 1.5) * 0.12;
     const long = 11 * twinkle;
     const short = 5 * twinkle;
-    c.globalAlpha = 0.85;
+    c.globalAlpha = 1;
     c.fillStyle = colors.star;
     c.beginPath();
     // 오목한 네 갈래 별 — 꼭짓점 사이를 가운데 쪽으로 휘게

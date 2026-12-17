@@ -29,10 +29,12 @@ const TOKENS: Record<keyof WeatherColors, string> = {
 };
 /** 밤하늘·명절·도시 색 (2026-12-15) */
 const SKY: Record<Exclude<keyof SkyColors, 'rainbow'>, string> = {
-  moon: 'color-mix(in srgb, var(--tp-warning) 30%, var(--tp-surface))',
+  // 잘 보이게 진하게 (2026-12-17 사용자 요청, 30% → 60%)
+  moon: 'color-mix(in srgb, var(--tp-warning) 60%, var(--tp-surface))',
   moonShade: 'color-mix(in srgb, var(--tp-fg-muted) 70%, var(--tp-surface))',
   // 밝은 화면에서도 보이게 (2026-12-16): 노랑 + 흐린 글자색
-  star: 'color-mix(in srgb, var(--tp-warning) 60%, var(--tp-fg-muted))',
+  // 빛나는 기믹은 밝게 (2026-12-17 사용자 요청, 노랑 60 → 85%)
+  star: 'color-mix(in srgb, var(--tp-warning) 85%, var(--tp-fg-muted))',
   aurora: 'color-mix(in srgb, var(--tp-success) 70%, var(--tp-mint))',
   auroraAlt: 'color-mix(in srgb, var(--tp-primary) 55%, var(--tp-danger))',
   lantern: 'color-mix(in srgb, var(--tp-warning) 85%, var(--tp-danger))',
