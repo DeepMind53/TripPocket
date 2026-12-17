@@ -111,3 +111,44 @@ it('여행 만들기 이모지: 도시 특색 이모지 줄이 맨 위 (나가�
       .map((b) => b.textContent),
   ).toEqual(['🍜', '🍰', '🌃', '⛪', '⚓', '🏮']);
 });
+
+it('도시 행사 [하트]는 저장 탭, [+]는 여행 고르기 — 그 나라 여행 먼저, 행사와 겹치는 날 (2026-12-17)', async () => {
+  const { itemRepo } = await import('../../data/repositories/itemRepo');
+  const { savedPlaceRepo } = await import('../../data/repositories/savedPlaceRepo');
+  await tripRepo.create(kyoto);
+  const munich = await tripRepo.create({
+    ...kyoto,
+    title: '뮌헨 가을',
+    destinations: [{ name: '뮌헨', kind: 'city' as const, countryCode: 'DE' }],
+    timezone: 'Europe/Berlin',
+    startDate: '2027-09-20',
+    endDate: '2027-09-22',
+  });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  renderAt('/city-events?q=뮌');
+  await screen.findByText('옥토버페스트');
+  await user.click(screen.getByRole('button', { name: '옥토버페스트 저장' }));
+  await vi.waitFor(async () =>
+    expect((await savedPlaceRepo.listActive()).map((p) => p.name)).toContain('옥토버페스트'),
+  );
+  const [saved] = await savedPlaceRepo.listActive();
+  expect(saved).toMatchObject({ kind: 'activity', countryCode: 'DE' });
+  expect(saved!.memo).toContain('https://www.oktoberfest.de/');
+
+  await user.click(screen.getByRole('button', { name: '옥토버페스트 일정에 넣기' }));
+  const sheet = await screen.findByRole('dialog', { name: '어디에 넣을까요' });
+  // 여행 목록은 시트가 열린 뒤 읽힌다
+  const titles = (await within(sheet).findAllByText(/여름|가을/)).map((n) => n.textContent);
+  expect(titles).toEqual(['뮌헨 가을', '교토 여름']);
+  await user.click(within(sheet).getByRole('button', { name: /^1일차 09\.20/ }));
+  await vi.waitFor(async () => {
+    const [item] = await itemRepo.listByTrip(munich.id);
+    expect(item).toMatchObject({
+      date: '2027-09-20',
+      kind: 'activity',
+      title: '옥토버페스트',
+      url: 'https://www.oktoberfest.de/',
+    });
+    expect(item!.memo).toContain('축제 기간');
+  });
+});

@@ -41,7 +41,14 @@ function List({ codes }: { codes: string }) {
     <section aria-label={t('quarantine.title')} className="flex flex-col gap-1.5">
       <h3 className="text-caption font-medium text-fg-muted">
         <InlineIcon icon={ShieldPlus} />
-        {t('quarantine.title')}
+        {t('quarantine.title')} {/* 출처는 제목 오른쪽 괄호 안에 (2026-12-17 사용자 요청) */}
+        <span className="font-normal">
+          (
+          <a href={KDCA_URL} target="_blank" rel="noopener noreferrer" className="underline">
+            {t('quarantine.source')}
+          </a>
+          )
+        </span>
       </h3>
       <ul className="flex flex-col gap-1">
         {rows.map((r) => (
@@ -51,14 +58,6 @@ function List({ codes }: { codes: string }) {
           </li>
         ))}
       </ul>
-      <a
-        href={KDCA_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-micro text-fg-muted underline"
-      >
-        {t('quarantine.source')}
-      </a>
     </section>
   );
 }

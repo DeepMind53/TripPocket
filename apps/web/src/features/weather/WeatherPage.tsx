@@ -1,3 +1,4 @@
+import { HeadingDot } from '../../shared/ui/HeadingDot';
 import {
   addDays,
   alertQuery,
@@ -53,6 +54,8 @@ export function WeatherPage() {
   const [help, setHelp] = useState(false);
   // 날짜를 누르면 그날 시간대별 날씨 (사용자 요청 2026-11-04)
   const [hourDate, setHourDate] = useState<LocalDate | null>(null);
+  // 공항 줄을 눌렀을 때는 그 공항의 시간별 날씨 (2026-12-17 사용자 요청 — 일별 줄과 같은 동작)
+  const [airHours, setAirHours] = useState<TripDayWeather['hours'] | undefined>(undefined);
   const [hourOpen, setHourOpen] = useRouteSheet('weather-hours');
   if (!trip) return null;
 
@@ -87,6 +90,7 @@ export function WeatherPage() {
           className="flex flex-col gap-2"
         >
           <h2 className="text-caption font-medium text-fg-muted">
+            <HeadingDot />
             {t('weatherPage.dest', { place: dest?.name ?? trip.title })}
           </h2>
           {/* 실험실 "먼 날 비 확률": 예보보다 먼 여행 날의 지난 10년 기록 (2026-12-15) */}
@@ -106,6 +110,7 @@ export function WeatherPage() {
                 outside={i === 0 || i === dates.length - 1}
                 onOpen={() => {
                   if (!weather[d]?.hours) return toast(t('weatherPage.noHours'));
+                  setAirHours(undefined);
                   setHourDate(d);
                   setHourOpen(true);
                 }}
@@ -116,10 +121,22 @@ export function WeatherPage() {
 
         {flights.length > 0 && (
           <section aria-label={t('weatherPage.airports')} className="flex flex-col gap-2">
-            <h2 className="text-caption font-medium text-fg-muted">{t('weatherPage.airports')}</h2>
+            <h2 className="text-caption font-medium text-fg-muted">
+              <HeadingDot />
+              {t('weatherPage.airports')}
+            </h2>
             <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
               {flights.map((b) => (
-                <FlightWeather key={b.id} flight={b} />
+                <FlightWeather
+                  key={b.id}
+                  flight={b}
+                  onOpen={(d, hours) => {
+                    if (!hours) return toast(t('weatherPage.noHours'));
+                    setAirHours(hours);
+                    setHourDate(d);
+                    setHourOpen(true);
+                  }}
+                />
               ))}
             </ul>
           </section>
@@ -127,7 +144,7 @@ export function WeatherPage() {
       </div>
       <DayHoursSheet
         date={hourDate}
-        hours={hourDate ? weather[hourDate]?.hours : undefined}
+        hours={airHours ?? (hourDate ? weather[hourDate]?.hours : undefined)}
         open={hourOpen}
         onOpenChange={setHourOpen}
       />
@@ -240,7 +257,9 @@ function DayRow({
  * 항공편마다 출발 공항(출발일)·도착 공항(도착일) 날씨 (2026-10-27 사용자 요청: 편명·공항 코드가 잘리지 않게, 두 공항 모두).
  * 공항 목록에 좌표가 있는 공항만 날씨를 받는다
  */
-function FlightWeather({ flight }: { flight: Booking }) {
+type OpenHours = (date: LocalDate, hours: TripDayWeather['hours'] | undefined) => void;
+
+function FlightWeather({ flight, onOpen }: { flight: Booking; onOpen: OpenHours }) {
   const { t } = useTranslation();
   const from = flight.start.place ? findAirport(flight.start.place) : undefined;
   const to = flight.end?.place ? findAirport(flight.end.place) : undefined;
@@ -266,6 +285,7 @@ function FlightWeather({ flight }: { flight: Booking }) {
         date={flight.start.date}
         time={flight.start.time}
         tz={flight.start.timezone}
+        onOpen={onOpen}
       />
       {flight.end?.place && flight.end.date && (
         <AirportDay
@@ -274,39 +294,51 @@ function FlightWeather({ flight }: { flight: Booking }) {
           date={flight.end.date}
           time={flight.end.time}
           tz={flight.end.timezone}
+          onOpen={onOpen}
         />
       )}
     </li>
   );
 }
 
+/** 공항 하루 날씨 — 글씨 크기·전광판·누르면 시간별 날씨는 일별 줄과 같게 (2026-12-17 사용자 요청) */
 function AirportDay({
   role,
   place,
   date,
   time,
   tz,
+  onOpen,
 }: {
   role: string;
   place: string | undefined;
   date: LocalDate;
   time?: string | undefined;
   tz?: string | undefined;
+  onOpen: OpenHours;
 }) {
   const { t } = useTranslation();
   const airport = place ? findAirport(place) : undefined;
   const weather = useWeatherDays(airport?.coords, tz ?? 'Asia/Seoul', [date])[date];
   const look = weather ? weatherLook(weather.code) : null;
+  const name = airport ? `${airport.name} (${airport.iata})` : place;
   return (
-    <span className="flex items-center gap-3 pl-5.5">
+    <button
+      type="button"
+      onClick={() => onOpen(date, weather?.hours)}
+      aria-label={t('weatherPage.openAirportHours', {
+        place: name ?? '',
+        date: formatMonthDay(date),
+      })}
+      className="flex w-full items-center gap-3 py-1 pl-5.5 text-left tight:gap-2"
+    >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-caption break-words text-fg-sub">
-          <span className="font-semibold">{role}</span>{' '}
-          {airport ? `${airport.name} (${airport.iata})` : place}
+          <span className="font-medium">{role}</span> {name}
         </span>
         {/* 예보인지, 지난 기록인지, 작년 같은 날 기록인지 — 날짜·시각 오른쪽에 (2026-11-03) */}
         <span className="flex flex-wrap items-center gap-x-1.5">
-          <span className="tabular text-micro text-fg-muted">
+          <span className="tabular text-body-2">
             {formatMonthDay(date)}
             {time ? ` ${time}` : ''}
           </span>
@@ -318,13 +350,25 @@ function AirportDay({
         </span>
       </span>
       {weather && look ? (
-        <span className="flex shrink-0 items-center gap-1.5">
-          <WeatherIcon kind={look.kind} className="size-6" />
-          <span className="tabular text-body-2 font-semibold">{formatTemps(weather)}</span>
+        <span className="flex shrink-0 items-center gap-1">
+          <WeatherIcon kind={look.kind} className="size-7 shrink-0 tight:size-6" />
+          <RollingSlot
+            reserve
+            align="start"
+            className="min-w-0 whitespace-nowrap"
+            items={[
+              <span key="look" className="text-body-2 tight:text-caption">
+                {look.label}
+              </span>,
+              <span key="temps" className="tabular text-body-1 font-semibold tight:text-body-2">
+                {formatTemps(weather)}
+              </span>,
+            ]}
+          />
         </span>
       ) : (
         <span className="shrink-0 text-caption text-fg-muted">{t('prep.weatherNone')}</span>
       )}
-    </span>
+    </button>
   );
 }

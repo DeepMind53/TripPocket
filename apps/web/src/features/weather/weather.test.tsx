@@ -68,8 +68,12 @@ it('날씨 정보: 여행 앞뒤 하루까지 목적지 날씨, 항공편 출발
   expect(within(air).getByText(/KE703/)).not.toHaveClass('truncate');
   expect(within(air).getByText(/\(ICN\)/)).toBeInTheDocument();
   expect(within(air).getByText(/\(NRT\)/)).toBeInTheDocument();
-  expect(await within(air).findByText('10°/18°')).toBeInTheDocument();
-  expect(await within(air).findByText('10°/22°')).toBeInTheDocument();
+  // 일별 줄과 같은 전광판(흐림 ↔ 기온, 폭 잡는 복사본 포함) — 누르면 시간대별 날씨 (2026-12-17)
+  expect((await within(air).findAllByText('10°/18°')).length).toBeGreaterThan(0);
+  expect((await within(air).findAllByText('10°/22°')).length).toBeGreaterThan(0);
+  expect(
+    within(air).getByRole('button', { name: /인천.*\(ICN\).*시간대별 날씨 보기/ }),
+  ).toBeInTheDocument();
   // 2주 안이라 예보
   expect(within(air).getAllByText('예보').length).toBeGreaterThan(0);
 });

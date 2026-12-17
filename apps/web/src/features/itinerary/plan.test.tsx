@@ -1156,7 +1156,10 @@ describe('3단계 실험실 (docs/35)', () => {
     expect(await within(d1).findByText('약 30분 · 15.0km')).toBeInTheDocument();
     await user.click(within(d1).getByRole('button', { name: '1→2번 이동 수단: 페리' }));
     const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
-    expect(within(sheet).getByRole('button', { name: '렌터카 (아쿠아)' })).toBeInTheDocument();
+    // 예약은 시트가 열린 뒤 읽힌다 — 나타날 때까지 기다린다
+    expect(
+      await within(sheet).findByRole('button', { name: '렌터카 (아쿠아)' }),
+    ).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: '자차' })).toBeInTheDocument();
   });
 

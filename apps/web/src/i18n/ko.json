@@ -2360,6 +2360,7 @@
     "hoursTitle": "{{date}} 시간대별 날씨",
     "hoursList": "시간대별 날씨",
     "openHours": "{{date}} 시간대별 날씨 보기",
+    "openAirportHours": "{{place}} {{date}} 시간대별 날씨 보기",
     "hour": "{{h}}시"
   },
   "alerts": {
@@ -2407,7 +2408,7 @@
     "sourceOf": "{{title}} 원문 보기",
     "officialTitle": "공식 특보 페이지",
     "mofaLink": "외교부 해외안전여행",
-    "note": "참고용이므로 공식 발표도 한 번 더 확인 해 주세요\n출처 : 각 나라 기상청 및 GDACS, USGS, 외교부"
+    "sources": "(각 나라 기상청·GDACS·USGS·외교부)"
   },
   "flightCheck": {
     "title": "{{title}} 출발 전이에요",
@@ -3813,7 +3814,7 @@
   },
   "quarantine": {
     "title": "검역감염병 지정 나라",
-    "source": "출처: 질병관리청"
+    "source": "질병관리청"
   },
   "airportNow": {
     "desk": "오늘 {{v}}",
@@ -3853,7 +3854,8 @@
     "open": "공식 안내",
     "pageTitle": "도시 축제·행사",
     "savedEntry": "축제·행사",
-    "pageDesc": "해외 도시는 매달 공식 안내로 확인해요\n{{date}} 확인\n국내 도시는 관광공사 자료예요",
+    "updated": "{{date}} 업데이트",
+    "addDay": "{{n}}일차 {{date}}",
     "search": "도시 이름으로 찾기",
     "noCity": "찾는 도시가 없어요",
     "month": "{{y}}년 {{m}}월",

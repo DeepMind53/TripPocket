@@ -32,7 +32,7 @@ it('켜면 여행 나라(한국 빼고)마다 지정 감염병과 출처만, 목
   expect(await screen.findByText('뎅기열, 홍역', { exact: false })).toBeInTheDocument();
   expect(screen.getByText('태국')).toBeInTheDocument();
   expect(screen.queryByText('일본')).toBeNull();
-  expect(screen.getByRole('link', { name: '출처: 질병관리청' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: '질병관리청' })).toHaveAttribute(
     'href',
     'https://www.kdca.go.kr',
   );

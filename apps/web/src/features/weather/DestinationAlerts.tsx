@@ -1,3 +1,4 @@
+import { HeadingDot } from '../../shared/ui/HeadingDot';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 import {
   flagEmoji,
@@ -60,7 +61,11 @@ export function DestinationAlerts({
 
   return (
     <section aria-label={t('alerts.title')} className="flex flex-col gap-2">
-      <h2 className="text-caption font-medium text-fg-muted">{t('alerts.title')}</h2>
+      {/* 출처는 제목 오른쪽 괄호 안에, 참고용 안내는 뺌 (2026-12-17 사용자 요청) */}
+      <h2 className="text-caption font-medium text-fg-muted">
+        <HeadingDot />
+        {t('alerts.title')} <span className="font-normal">{t('alerts.sources')}</span>
+      </h2>
       <div className="flex flex-col gap-2 rounded-card border border-line p-3">
         {!current ? (
           <p className="text-caption text-fg-muted">{t('alerts.loading')}</p>
@@ -110,7 +115,6 @@ export function DestinationAlerts({
           <ExternalLink aria-hidden="true" className="size-3 text-fg-muted" />
         </a>
       </div>
-      <p className="text-micro whitespace-pre-line text-fg-muted">{t('alerts.note')}</p>
     </section>
   );
 }
