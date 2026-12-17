@@ -7,8 +7,7 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
-  // 2026-12-17 AI 추천 정확도 높이기 (사용자 요청, 기본 켜짐 — 결과가 이상하면 끈다. docs/14 §6.1)
-  'aiQuality',
+  // 2026-12-17 정식(사용자 요청 "추천 정확도 높이기 기본 적용", 늘 켜짐): AI 추천 정확도 높이기 (docs/14 §6.1)
   // 2026-12-15 정식(사용자 요청 "2,3,4,5,7,8,9,10 기본 적용", 늘 켜짐): 환율 목표 알림·여행 카드 표지·환율 2주 흐름·
   // 더 한산한 날·온라인 체크인 열림·빠른 시각·초성 검색·도시 소개. 보류: 준비물 담당·컨셉 준비물
   // 2026-12-14 (사용자 요청 "아이디어 10개 모두 실험실에", 계산 domain/labWorld.ts · 서버 routes/labInfo.ts)
@@ -64,7 +63,7 @@ export const LABS = [
 export type LabId = (typeof LABS)[number];
 
 /** 처음부터 켜진 실험 (사용자가 끄면 false로 저장) */
-export const LABS_ON_BY_DEFAULT: readonly LabId[] = ['aiQuality'];
+export const LABS_ON_BY_DEFAULT: readonly LabId[] = [];
 
 const KEY = 'tp-labs';
 /** 한 번 모두 끄기 (사용자 요청 2026-11-03: 샘플 테스트가 전부 켠 것을 모든 기기에서 되돌림) — 값을 바꾸면 다시 한 번 */

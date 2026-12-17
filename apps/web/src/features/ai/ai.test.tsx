@@ -8,7 +8,6 @@ import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
-import { setLab } from '../../data/labsStore';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -75,7 +74,7 @@ it('AI 추천: 직접 입력 → 근거(언급 수·원문 링크·기간)와 �
     anchor: { type: 'text', name: '신주쿠역' },
     categories: ['food'],
     domestic: false,
-    quality: true, // 실험실 "추천 정확도 높이기"는 기본 켜짐
+    quality: true, // 추천 정확도 높이기 (정식, 늘 켜짐)
   });
 
   const results = await screen.findByRole('region', { name: '추천 결과' });
@@ -233,7 +232,7 @@ it('AI 추천: 숙소가 여러 곳이면 하나를 골라 그 숙소 기준으�
   });
 });
 
-it('정확도 높이기: 블로거 수·다른 출처 표시, 실험실에서 끄면 보내지 않는다 (2026-12-17)', async () => {
+it('정확도 높이기: 블로거 수·다른 출처 표시, 늘 켜짐 (2026-12-17)', async () => {
   await resetLocalDb();
   useAuth.setState({
     status: 'user',
@@ -297,11 +296,6 @@ it('정확도 높이기: 블로거 수·다른 출처 표시, 실험실에서 �
   );
   await user.click(within(results).getByRole('button', { name: /근거 글 1개/ }));
   expect(within(results).getByText(/Wikivoyage \(CC BY-SA\)/)).toBeInTheDocument();
+  // 정식 (2026-12-17) — 늘 보낸다
   expect(JSON.parse(bodies[0]!)).toMatchObject({ quality: true });
-
-  setLab('aiQuality', false, { silent: true });
-  await user.click(screen.getByRole('button', { name: /추천 받기/ }));
-  await vi.waitFor(() => expect(bodies).toHaveLength(2));
-  expect(JSON.parse(bodies[1]!)).not.toHaveProperty('quality');
-  setLab('aiQuality', true, { silent: true });
 });

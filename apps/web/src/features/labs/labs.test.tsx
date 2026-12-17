@@ -42,12 +42,9 @@ describe('실험실', () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/me'] })} />);
     await user.click(await screen.findByRole('link', { name: '실험실' }));
     // 2026-12-15 8개 정식·보류 2개 + 3차 7개
-    // 2026-12-17 추천 정확도 높이기 (기본 켜짐)
-    expect(LABS).toHaveLength(3);
-    expect(await screen.findByRole('switch', { name: /추천 정확도 높이기/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    // 2026-12-17 추천 정확도 높이기는 정식으로 (늘 켜짐, 실험실에서 뺌)
+    expect(LABS).toHaveLength(2);
+    expect(screen.queryByRole('switch', { name: /추천 정확도 높이기/ })).toBeNull();
     const sw = await screen.findByRole('switch', { name: /준비물 담당/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);

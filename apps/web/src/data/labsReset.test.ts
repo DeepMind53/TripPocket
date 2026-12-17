@@ -15,15 +15,10 @@ it('처음 읽을 때 예전 실험실 값을 지우고, 그 뒤에는 지금 �
   expect(localStorage.getItem('tp-labs-reset')).not.toBeNull();
 });
 
-it('기본으로 켜진 실험은 끈 값도 기억한다 (aiQuality, 2026-12-17)', async () => {
+it('정식이 된 실험(aiQuality, 2026-12-17)의 옛 값은 버린다', async () => {
   vi.resetModules();
   localStorage.setItem('tp-labs-reset', '2026-11-03');
   localStorage.setItem('tp-labs', JSON.stringify({ aiQuality: false, packAssignee: false }));
   const m = await import('./labsStore');
-  expect(m.useLabs.getState()).toEqual({ aiQuality: false });
-  localStorage.setItem('tp-labs', '{}');
-  vi.resetModules();
-  const fresh = await import('./labsStore');
-  expect(fresh.useLabs.getState()).toEqual({});
-  expect(fresh.LABS_ON_BY_DEFAULT).toContain('aiQuality');
+  expect(m.useLabs.getState()).toEqual({});
 });

@@ -18,7 +18,6 @@ import { useSearchParams } from 'react-router';
 import { api } from '../../data/api/client';
 import { useAuth } from '../../data/authStore';
 import { useSettings } from '../../data/settingsStore';
-import { useLab } from '../../data/labsStore';
 import { countUse } from '../../shared/lib/usageCount';
 import { useTrip, useTripBookings } from '../../data/hooks';
 import { itemRepo } from '../../data/repositories/itemRepo';
@@ -86,7 +85,6 @@ export function AiPage() {
   const [keywordOpen, setKeywordOpen] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [busy, setBusy] = useState(false);
-  const quality = useLab('aiQuality');
   // 한도로 막히면 직접 볼 곳 (네이버 블로그·지도)
   const [limitLinks, setLimitLinks] = useState<FallbackLink[]>([]);
   const [result, setResult] = useState<Result | null>(null);
@@ -148,8 +146,8 @@ export function AiPage() {
         body: JSON.stringify({
           ...where,
           categories: cats,
-          // 실험실 "추천 정확도 높이기" (기본 켜짐)
-          ...(quality ? { quality: true } : {}),
+          // 추천 정확도 높이기 — 정식 (2026-12-17 사용자 요청 "기본 적용")
+          quality: true,
           ...(keywordOpen && keyword.trim() ? { keyword: keyword.trim() } : {}),
         }),
       });
