@@ -19,13 +19,20 @@ export function legModesPatch(
  * 차종 칸이 비었으면 예약 이름
  */
 export function rentalCarOn(bookings: readonly Booking[], date: string | null): string | null {
-  if (!date) return null;
-  const b = bookings.find(
-    (x) =>
-      x.kind === 'car' &&
-      !x.deletedAt &&
-      x.start.date <= date &&
-      date <= (x.end?.date ?? x.start.date),
-  );
+  const b = rentalBookingOn(bookings, date);
   return b ? b.details?.carModel || b.title : null;
+}
+
+/** 그날 빌려 둔 렌터카 예약 (대여 날 ~ 반납 날) */
+export function rentalBookingOn(bookings: readonly Booking[], date: string | null): Booking | null {
+  if (!date) return null;
+  return (
+    bookings.find(
+      (x) =>
+        x.kind === 'car' &&
+        !x.deletedAt &&
+        x.start.date <= date &&
+        date <= (x.end?.date ?? x.start.date),
+    ) ?? null
+  );
 }

@@ -434,15 +434,25 @@ function CarBody({ booking: b }: { booking: Booking }) {
     <div className="flex items-start gap-3">
       <BookingKindIcon booking={b} className="mt-0.5 size-4 shrink-0 text-primary" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body-1">
-          <span className="mr-1.5 text-body-2 text-fg-muted">{t('bookingKind.car')}</span>
-          {b.title}
-        </span>
-        <span className="tabular truncate text-caption text-fg-sub">
+        {b.details?.plate ? (
+          // 차량번호가 있으면 크게 — 주차장에서 내 차 찾기 (2026-12-17 사용자 요청)
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="tabular text-title-2 font-semibold">{b.details.plate}</span>
+            <span className="truncate text-body-2 text-fg-muted">
+              {b.details.carModel ?? t('bookingKind.car')}
+            </span>
+          </span>
+        ) : (
+          <span className="text-body-1">
+            <span className="mr-1.5 text-body-2 text-fg-muted">{t('bookingKind.car')}</span>
+            {b.title}
+          </span>
+        )}
+        <span className="tabular text-caption text-fg-sub">
           {t('bookings.pickupValue', { when: when(b.start) })}
         </span>
         {b.end && (
-          <span className="tabular truncate text-caption text-fg-sub">
+          <span className="tabular text-caption text-fg-sub">
             {t('bookings.returnValue', { when: when(b.end) })}
           </span>
         )}

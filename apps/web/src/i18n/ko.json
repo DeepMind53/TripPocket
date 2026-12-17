@@ -261,7 +261,7 @@
     "attachedBooking": "{{kind}} 예약",
     "checkinAt": "{{airport}} 체크인",
     "car": {
-      "pickup": "렌터카 수령",
+      "pickup": "렌터카 대여",
       "return": "렌터카 반납"
     }
   },
@@ -411,12 +411,14 @@
     "insurance": "보험",
     "insurancePlaceholder": "예: 완전자차",
     "insuranceValue": "{{v}}",
-    "carPickup": "인수 장소",
+    "carPickup": "대여 장소",
+    "carDate": "대여 날짜",
+    "carTime": "대여 시각",
     "carReturn": "반납 장소",
     "returnDate": "반납 날짜",
     "returnTime": "반납 시각",
     "returnValue": "반납 {{when}}",
-    "pickupValue": "수령 {{when}}",
+    "pickupValue": "대여 {{when}}",
     "trainSeat": "호차·좌석",
     "trainSeatPlaceholder": "예: 5호차 12A",
     "roomType": "객실",

@@ -76,7 +76,16 @@ export async function syncBookingToPlan(
     (i) => i.bookingId === bookingId,
   );
   const drafts = planDraftsFromBooking(booking, arriveLabel, checkinLabel, carLabel);
-  const pairs = pairDrafts(linked, drafts);
+  // 렌터카는 날짜·시각 순서로 대여 → 반납 짝 (일정 이름을 "수령"에서 "대여"로 바꿔도 맞게, 2026-12-17)
+  const pairs =
+    booking.kind === 'car'
+      ? [...linked]
+          .sort((a, b) =>
+            `${a.date} ${a.startTime ?? ''}`.localeCompare(`${b.date} ${b.startTime ?? ''}`),
+          )
+          .slice(0, drafts.length)
+          .map((item, i) => ({ item, draft: drafts[i]! }))
+      : pairDrafts(linked, drafts);
   for (const { item, draft } of pairs) {
     await itemRepo.update(item.id, draftPatch(item, draft));
     if (item.date !== draft.date) {

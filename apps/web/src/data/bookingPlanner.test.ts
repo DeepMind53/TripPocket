@@ -147,3 +147,30 @@ it('렌터카 반납을 나중에 넣으면 반납 일정을 새로 만든다 (2
     ['렌터카 수령', '2027-05-07', 'SK렌터카 제주지점', undefined],
   ]);
 });
+
+it('일정 이름이 "수령"에서 "대여"로 바뀌어도 대여·반납이 뒤바뀌지 않는다 (2026-12-17)', async () => {
+  const trip = await tripRepo.create({
+    title: '제주',
+    destinations: [{ name: '제주', kind: 'city', countryCode: 'KR' }],
+    startDate: '2027-05-07',
+    endDate: '2027-05-15',
+    timezone: 'Asia/Seoul',
+    cover: {},
+  });
+  const b = await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'car',
+    title: 'EV9',
+    start: { date: '2027-05-07', time: '11:00', place: 'SK렌터카 제주지점' },
+    end: { date: '2027-05-15', time: '15:00', place: 'SK렌터카 제주지점' },
+  });
+  const old = (s: 'pickup' | 'return') => (s === 'pickup' ? '렌터카 수령' : '렌터카 반납');
+  await placeBookingsInPlan(trip.id, arrive, undefined, old);
+  const now = (s: 'pickup' | 'return') => (s === 'pickup' ? '렌터카 대여' : '렌터카 반납');
+  await syncBookingToPlan(b.id, arrive, undefined, now);
+  const items = (await itemRepo.listByTrip(trip.id)).filter((i) => !i.deletedAt);
+  expect(items.map((i) => [i.date, i.title]).sort()).toEqual([
+    ['2027-05-07', '렌터카 대여'],
+    ['2027-05-15', '렌터카 반납'],
+  ]);
+});

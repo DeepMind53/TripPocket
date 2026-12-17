@@ -7,7 +7,7 @@ import { tripRepo } from '../../data/repositories/tripRepo';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('렌터카 수령·반납 일정 줄에 지점 이름이 보인다 (2026-12-17 사용자 제보)', async () => {
+it('렌터카 대여·반납 일정 줄에 지점 이름이 보인다 (2026-12-17 사용자 제보)', async () => {
   await resetLocalDb();
   vi.stubGlobal('fetch', async () => Response.json({}));
   const trip = await tripRepo.create({
@@ -31,7 +31,7 @@ it('렌터카 수령·반납 일정 줄에 지점 이름이 보인다 (2026-12-1
       router={createMemoryRouter(routes, { initialEntries: [`/trips/${trip.id}/plan?day=all`] })}
     />,
   );
-  expect(await screen.findByText('렌터카 수령')).toBeInTheDocument();
+  expect(await screen.findByText('렌터카 대여')).toBeInTheDocument();
   expect(await screen.findByText(/SK렌터카 제주지점/)).toBeInTheDocument();
   expect(await screen.findByText('렌터카 반납')).toBeInTheDocument();
   expect(await screen.findByText(/제주공항점/)).toBeInTheDocument();

@@ -87,6 +87,9 @@ export interface BookingFormSheetProps {
 }
 
 /** S-17 예약 추가·편집: 종류를 고르면 종류에 맞는 칸만 보인다 */
+/** 렌터카 대여·반납 묶음 상자 */
+const CAR_GROUP = 'flex flex-col gap-5 rounded-card border border-dashed border-line p-3';
+
 export function BookingFormSheet({
   open,
   onOpenChange,
@@ -883,53 +886,56 @@ function BookingForm({
                 </>
               ) : (
                 <>
-                  <DateTimeRow
-                    dateLabel={t('bookings.date')}
-                    timeLabel={t('bookings.time')}
-                    date={f.startDate}
-                    time={f.startTime}
-                    onDate={set('startDate')}
-                    onTime={set('startTime')}
-                    idPrefix="bk-start"
-                  />
-                  <Field label={kind === 'car' ? t('bookings.carPickup') : t('bookings.place')}>
-                    <input
-                      id="bk-place"
-                      value={f.from}
-                      maxLength={100}
-                      onChange={(e) =>
-                        setF((cur) => ({
-                          ...cur,
-                          from: e.target.value,
-                          fromCoords: undefined,
-                          fromAddress: undefined,
-                        }))
-                      }
-                      className={inputClass}
+                  {/* 렌터카: 대여·반납을 점선 상자로 나눈다 (2026-12-17 사용자 요청) */}
+                  <div className={kind === 'car' ? CAR_GROUP : 'contents'}>
+                    <DateTimeRow
+                      dateLabel={t(kind === 'car' ? 'bookings.carDate' : 'bookings.date')}
+                      timeLabel={t(kind === 'car' ? 'bookings.carTime' : 'bookings.time')}
+                      date={f.startDate}
+                      time={f.startTime}
+                      onDate={set('startDate')}
+                      onTime={set('startTime')}
+                      idPrefix="bk-start"
                     />
-                  </Field>
-                  {/* 역·터미널·렌터카 지점: 검색해서 고르면 좌표도 저장 (길찾기, 사용자 요청 2026-11-02) */}
+                    <Field label={kind === 'car' ? t('bookings.carPickup') : t('bookings.place')}>
+                      <input
+                        id="bk-place"
+                        value={f.from}
+                        maxLength={100}
+                        onChange={(e) =>
+                          setF((cur) => ({
+                            ...cur,
+                            from: e.target.value,
+                            fromCoords: undefined,
+                            fromAddress: undefined,
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </Field>
+                    {/* 역·터미널·렌터카 지점: 검색해서 고르면 좌표도 저장 (길찾기, 사용자 요청 2026-11-02) */}
+                    {kind === 'car' && (
+                      <PlaceAutocomplete
+                        query={f.from}
+                        domestic={domestic}
+                        near={near}
+                        onPick={(p) => {
+                          const from = p.name.slice(0, 100);
+                          setF((cur) => ({
+                            ...cur,
+                            from,
+                            fromCoords: p.coords ?? undefined,
+                            fromAddress: p.address || undefined,
+                            // 대여 지점 연락처 (2026-11-24)
+                            phone: p.phone || cur.phone,
+                          }));
+                          void fillGooglePhone(p, (cur) => cur.from === from);
+                        }}
+                      />
+                    )}
+                  </div>
                   {kind === 'car' && (
-                    <PlaceAutocomplete
-                      query={f.from}
-                      domestic={domestic}
-                      near={near}
-                      onPick={(p) => {
-                        const from = p.name.slice(0, 100);
-                        setF((cur) => ({
-                          ...cur,
-                          from,
-                          fromCoords: p.coords ?? undefined,
-                          fromAddress: p.address || undefined,
-                          // 대여 지점 연락처 (2026-11-24)
-                          phone: p.phone || cur.phone,
-                        }));
-                        void fillGooglePhone(p, (cur) => cur.from === from);
-                      }}
-                    />
-                  )}
-                  {kind === 'car' && (
-                    <>
+                    <div className={CAR_GROUP}>
                       <DateTimeRow
                         dateLabel={t('bookings.returnDate')}
                         timeLabel={t('bookings.returnTime')}
@@ -968,7 +974,7 @@ function BookingForm({
                           }))
                         }
                       />
-                    </>
+                    </div>
                   )}
                 </>
               )}

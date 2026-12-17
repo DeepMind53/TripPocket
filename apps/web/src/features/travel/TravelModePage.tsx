@@ -1,6 +1,7 @@
 import { addDays, dayNumberOf, todayIn, type ItineraryItem, type Trip } from '@trippocket/shared';
 import {
   Bed,
+  Car,
   Bell,
   BellOff,
   CloudSun,
@@ -24,6 +25,7 @@ import { TodayShareButton } from './TodayShareButton';
 import { TaxiPickButton } from './TaxiPickButton';
 import { setTravelMode, setTravelPrefs, useTravelMode } from '../../data/travelModeStore';
 import { airWarnings } from '../../domain/air';
+import { rentalBookingOn } from '../../domain/legModes';
 import { lodgingForNight } from '../../domain/lodging';
 import { dayPhase, rainFrom, type DayPhase } from '../../domain/travelDay';
 import { travelLegsAhead } from '../../domain/travelLeg';
@@ -161,6 +163,12 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
       leg.booking.start.date < today ||
       mins(leg.booking.start.time) - mins(now) <= 180);
 
+  // 렌터카를 빌린 날에는 차량번호를 늘 위에 (주차장에서 내 차 찾기, 2026-12-17 사용자 요청).
+  // 렌터카 이동 카드가 이미 크게 보이면 겹치지 않게 뺀다
+  const rental = rentalBookingOn(bookings, today);
+  const plateChip =
+    rental?.details?.plate && !(legSoon && leg?.booking.id === rental.id) ? rental : null;
+
   const tomorrowItems = items
     .filter((i) => i.date === tomorrow && i.kind !== 'note')
     .sort((a, b) => (a.startTime ?? '99').localeCompare(b.startTime ?? '99'));
@@ -257,6 +265,23 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
                 {t('travel.sunOn')}
               </Button>
             </div>
+          )}
+
+          {plateChip && (
+            <button
+              type="button"
+              onClick={() => void navigate(`/trips/${trip.id}/bookings?focus=${plateChip.id}`)}
+              className="flex items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 text-left"
+            >
+              <Car aria-hidden="true" className="size-5 shrink-0 text-primary" />
+              <span className="text-caption text-fg-muted">{t('quickMenu.leg.car')}</span>
+              <span className="tabular text-title-2 font-semibold">{plateChip.details?.plate}</span>
+              {plateChip.details?.carModel && (
+                <span className="truncate text-caption text-fg-sub">
+                  {plateChip.details.carModel}
+                </span>
+              )}
+            </button>
           )}
 
           {legSoon && leg && (

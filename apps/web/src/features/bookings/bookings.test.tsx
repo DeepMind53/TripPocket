@@ -74,7 +74,7 @@ describe('예약', () => {
     expect(within(sheet).queryByLabelText('이름')).toBeNull();
     await user.type(within(sheet).getByLabelText('차종'), '아쿠아');
     await user.type(within(sheet).getByLabelText('차량번호'), '12가3456');
-    await user.type(within(sheet).getByLabelText('인수 장소'), '김해공항');
+    await user.type(within(sheet).getByLabelText('대여 장소'), '김해공항');
     fireEvent.change(within(sheet).getByLabelText('반납 날짜'), {
       target: { value: '2026-10-27' },
     });
@@ -88,6 +88,9 @@ describe('예약', () => {
 
     const card = await screen.findByRole('button', { name: '아쿠아 12가3456 편집' });
     expect(card).toHaveTextContent(/반납 10\.27.*부산역/);
+    // 차량번호를 크게, 대여·반납 줄 (2026-12-17)
+    expect(within(card).getByText('12가3456')).toHaveClass('text-title-2');
+    expect(card).toHaveTextContent(/대여 /);
     expect(card).toHaveTextContent('완전자차');
     expect(card).toHaveTextContent('현장 결제');
     // 마감(10.23)이 지났다 (오늘 10.25)
