@@ -184,7 +184,7 @@ export function restaurantClosed(
       'cond[ROAD_NM_ADDR::LIKE]': road,
     });
     const rows = okItems(
-      await getDataGoKr('mois_restaurants', `${DATA_GO_KR}/1741000/${path}?${q}`),
+      await getDataGoKr('mois_restaurants', `${DATA_GO_KR}/1741000/${path}/info?${q}`),
     ).filter((r) => {
       const n = field(r, /BPLC_NM$/i);
       return !!n && same(n, name);

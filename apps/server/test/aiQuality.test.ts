@@ -390,7 +390,7 @@ describe('정확도 높이기 라우트', () => {
     );
     // 카페는 휴게음식점, 도로명주소로 찾는다
     const q = urls.find((u) => u.includes('/1741000/'))!;
-    expect(q).toContain('/1741000/rest_cafes?');
+    expect(q).toContain('/1741000/rest_cafes/info?');
     expect(new URL(q).searchParams.get('cond[ROAD_NM_ADDR::LIKE]')).toBe('아차산로9길 8');
   });
 
