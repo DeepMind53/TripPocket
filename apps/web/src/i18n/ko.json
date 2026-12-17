@@ -1946,13 +1946,16 @@
     "fx": "환율",
     "fxValue": "{{unit}} {{code}} = {{won}}원",
     "fxOpen": "환율 계산기 열기",
-    "fxTwoWeeksMax": "(2주) 최고 {{v}}원",
-    "fxTwoWeeksMin": "최저 {{v}}원",
+    "fxTwoWeeksMax": "2주 최고대비",
+    "fxTwoWeeksMin": "2주 최저대비",
+    "fxWon": "{{v}}원",
     "fxYear": {
-      "low": "1년 중 낮은편 하위 {{pct}}%",
-      "mid": "1년 중 평균 하위 {{pct}}%",
-      "high": "1년 중 높은편 상위 {{pct}}%"
+      "low": "지난 1년 중 하위 {{pct}}%",
+      "mid": "지난 1년 중 하위 {{pct}}%",
+      "high": "지난 1년 중 상위 {{pct}}%"
     },
+    "fxBarMin": "최저",
+    "fxBarMax": "최대",
     "ai": "{{place}}에서 뭐 하지? AI 추천 받기",
     "needsAttention": "확인이 필요해요",
     "attnLodging": "숙소 없음",

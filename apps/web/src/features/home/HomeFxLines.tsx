@@ -36,19 +36,36 @@ export function HomeFxLines({ currency }: { currency: string }) {
   const y = got.year ? fxYearRange(got.year) : null;
   if (!s && !y) return null;
   return (
-    <span className="tabular flex flex-col text-caption text-fg-sub">
+    <span className="tabular flex flex-col gap-1 text-caption text-fg-sub">
       {s && (
-        // 반쪽 칸이라 휴대폰에서는 한 줄에 다 들어가지 않는다 → 최고·최저 두 줄 ("|" 없이)
-        <span className="flex flex-col">
-          <span className="whitespace-nowrap">
-            {t('prep.fxTwoWeeksMax', { v: one(s.fromMax) })}
+        // "2주 최고대비  -3.0원" — 값은 오른쪽 정렬 (2026-12-17 사용자 요청)
+        <span className="grid w-fit grid-cols-[auto_auto] gap-x-2">
+          <span className="whitespace-nowrap">{t('prep.fxTwoWeeksMax')}</span>
+          <span className="whitespace-nowrap text-right">
+            {t('prep.fxWon', { v: one(s.fromMax) })}
           </span>
-          <span className="whitespace-nowrap">
-            {t('prep.fxTwoWeeksMin', { v: one(s.fromMin) })}
+          <span className="whitespace-nowrap">{t('prep.fxTwoWeeksMin')}</span>
+          <span className="whitespace-nowrap text-right">
+            {t('prep.fxWon', { v: one(s.fromMin) })}
           </span>
         </span>
       )}
-      {y && <span className="text-fg">{t(`prep.fxYear.${y.level}`, { pct: y.pct })}</span>}
+      {y && (
+        <>
+          <span className="text-fg">{t(`prep.fxYear.${y.level}`, { pct: y.pct })}</span>
+          {/* 최저 ─●── 최대: 환율 화면 막대(FxYearRangeView)를 작게 */}
+          <span className="flex items-center gap-1.5 text-micro text-fg-muted">
+            <span>{t('prep.fxBarMin')}</span>
+            <span aria-hidden="true" className="relative h-1 flex-1 rounded-full bg-line">
+              <span
+                className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg bg-primary"
+                style={{ left: `${Math.round(y.pos * 100)}%` }}
+              />
+            </span>
+            <span>{t('prep.fxBarMax')}</span>
+          </span>
+        </>
+      )}
     </span>
   );
 }

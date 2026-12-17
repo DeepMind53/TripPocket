@@ -73,8 +73,8 @@ it('홈 예약은 종류마다 개수, 환율은 기준 날짜·2주 최고·최
   const fx = within(prep).getByRole('link', { name: /^환율/ });
   await waitFor(() => expect(fx).toHaveTextContent('(26.12.10)'));
   expect(fx).toHaveTextContent('100 JPY = 940원');
-  await waitFor(() => expect(fx).toHaveTextContent('(2주) 최고 -10원'));
-  expect(fx).toHaveTextContent('최저 +10원');
+  await waitFor(() => expect(fx).toHaveTextContent('2주 최고대비-10원'));
+  expect(fx).toHaveTextContent('2주 최저대비+10원');
   vi.unstubAllGlobals();
 });
 

@@ -240,6 +240,10 @@ export function PrepCards({
               to={`${base}/weather`}
               icon={CloudSun}
               label={t('prep.weather')}
+              // 예보 날짜는 제목 오른쪽, 환율 카드와 같게 (2026-12-17 사용자 요청)
+              note={
+                weather && !weather.year ? `(${formatForecastDate(trip.startDate)})` : undefined
+              }
               alert={alertLevel ?? false}
               alertLabel={alertLevel ? t('alerts.homeDot', { n: alerts.length }) : undefined}
             >
@@ -251,12 +255,6 @@ export function PrepCards({
                       {weatherLook(weather.code).label}
                     </span>
                     <span className="tabular text-body-2">{formatTemps(weather)}</span>
-                    {/* 날짜는 날씨 옆에, 아래 줄은 무슨 정보인지 (2026-12-17 사용자 요청) */}
-                    {!weather.year && (
-                      <span className="tabular text-micro text-fg-muted">
-                        ({formatForecastDate(trip.startDate)})
-                      </span>
-                    )}
                   </span>
                   {weather.year ? (
                     <span className="text-micro text-fg-muted">
