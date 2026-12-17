@@ -65,6 +65,9 @@ export async function syncBookingToPlan(
   arriveLabel: (airport: string) => string,
   checkinLabel?: (airport: string) => string,
   carLabel?: (step: 'pickup' | 'return') => string,
+  /** 렌터카 반납을 이번에 처음 넣음 → 반납 일정을 새로 만든다 (2026-12-17 사용자 제보).
+   *  그 밖에는 짝 없는 일정을 만들지 않는다 (사용자가 지운 일정은 다시 만들지 않게) */
+  addReturn = false,
 ): Promise<number> {
   const booking = await bookingRepo.get(bookingId);
   // 기존 일정에 연결한 투어·티켓은 그 일정을 그대로 둔다 (2026-11-26 사용자 결정)
@@ -72,10 +75,8 @@ export async function syncBookingToPlan(
   const linked = (await itemRepo.listByTrip(booking.tripId)).filter(
     (i) => i.bookingId === bookingId,
   );
-  const pairs = pairDrafts(
-    linked,
-    planDraftsFromBooking(booking, arriveLabel, checkinLabel, carLabel),
-  );
+  const drafts = planDraftsFromBooking(booking, arriveLabel, checkinLabel, carLabel);
+  const pairs = pairDrafts(linked, drafts);
   for (const { item, draft } of pairs) {
     await itemRepo.update(item.id, draftPatch(item, draft));
     if (item.date !== draft.date) {
@@ -85,5 +86,14 @@ export async function syncBookingToPlan(
       await itemRepo.move(item.id, draft.date, timeSlotIndex(day, draft.startTime));
     }
   }
-  return pairs.length;
+  let added = 0;
+  if (addReturn && booking.kind === 'car' && booking.end) {
+    const ret = drafts[1];
+    if (ret && !pairs.some((p) => p.draft === ret)) {
+      const day = await itemRepo.listByDay(booking.tripId, ret.date);
+      await itemRepo.create({ tripId: booking.tripId, ...ret }, timeSlotIndex(day, ret.startTime));
+      added = 1;
+    }
+  }
+  return pairs.length + added;
 }

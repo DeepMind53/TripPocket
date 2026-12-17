@@ -30,6 +30,22 @@ describe('bookingForm', () => {
     expect(morningsOf('2026-12-01', '2026-12-03')).toEqual(['2026-12-02', '2026-12-03']);
   });
 
+  it('렌터카: 고른 대여·반납 지점의 주소도 저장한다 (2026-12-17)', () => {
+    const f = {
+      ...initialBookingForm(trip, undefined, 'car'),
+      carModel: 'EV9',
+      from: '제주공항점',
+      fromAddress: '제주시 공항로 2',
+      to: '서귀포점',
+      toAddress: '서귀포시 중앙로 1',
+      endDate: '2026-12-04',
+    };
+    const out = buildBooking('car', f, trip);
+    if (typeof out === 'string') throw new Error(out);
+    expect(out.start).toMatchObject({ place: '제주공항점', address: '제주시 공항로 2' });
+    expect(out.end).toMatchObject({ place: '서귀포점', address: '서귀포시 중앙로 1' });
+  });
+
   it('항공: 이름이 비면 편명·공항으로 제목, 대문자로', () => {
     const f = {
       ...initialBookingForm(trip, undefined, 'flight'),

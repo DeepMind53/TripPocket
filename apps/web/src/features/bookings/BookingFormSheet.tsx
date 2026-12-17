@@ -341,6 +341,8 @@ function BookingForm({
           (airport) => t('plan.arriveAt', { airport }),
           (airport) => t('plan.checkinAt', { airport }),
           (step) => t(`plan.car.${step}`),
+          // 렌터카 반납을 이번에 처음 넣었으면 반납 일정도 만든다
+          input.kind === 'car' && !!input.end && !(b.kind === 'car' && b.end),
         );
         toast(t('form.saved'));
       } else {
@@ -896,7 +898,12 @@ function BookingForm({
                       value={f.from}
                       maxLength={100}
                       onChange={(e) =>
-                        setF((cur) => ({ ...cur, from: e.target.value, fromCoords: undefined }))
+                        setF((cur) => ({
+                          ...cur,
+                          from: e.target.value,
+                          fromCoords: undefined,
+                          fromAddress: undefined,
+                        }))
                       }
                       className={inputClass}
                     />
@@ -913,6 +920,7 @@ function BookingForm({
                           ...cur,
                           from,
                           fromCoords: p.coords ?? undefined,
+                          fromAddress: p.address || undefined,
                           // 대여 지점 연락처 (2026-11-24)
                           phone: p.phone || cur.phone,
                         }));
@@ -937,7 +945,12 @@ function BookingForm({
                           value={f.to}
                           maxLength={100}
                           onChange={(e) =>
-                            setF((cur) => ({ ...cur, to: e.target.value, toCoords: undefined }))
+                            setF((cur) => ({
+                              ...cur,
+                              to: e.target.value,
+                              toCoords: undefined,
+                              toAddress: undefined,
+                            }))
                           }
                           className={inputClass}
                         />
@@ -951,6 +964,7 @@ function BookingForm({
                             ...cur,
                             to: p.name.slice(0, 100),
                             toCoords: p.coords ?? undefined,
+                            toAddress: p.address || undefined,
                           }))
                         }
                       />

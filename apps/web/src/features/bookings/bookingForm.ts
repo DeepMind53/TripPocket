@@ -277,6 +277,8 @@ export function buildBooking(
           time: v(f.endTime),
           place: v(f.to),
           coords: v(f.to) ? f.toCoords : undefined,
+          // 지점 주소 (2026-12-17) — 일정 상세·길찾기
+          address: v(f.to) ? f.toAddress : undefined,
         })
       : undefined;
   return clean({
@@ -295,7 +297,7 @@ export function buildBooking(
           : placed && v(f.from)
             ? f.fromCoords
             : undefined,
-      address: kind === 'train' && v(f.from) ? f.fromAddress : undefined,
+      address: placed && v(f.from) ? f.fromAddress : undefined,
     }),
     end: carReturn ?? trainArrive,
     details: cleanOrUndefined({

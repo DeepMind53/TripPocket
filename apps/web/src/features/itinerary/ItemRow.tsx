@@ -321,6 +321,12 @@ export function ItemRow({
               {' · '}
               {item.transport.from ?? ''} → {item.transport.to ?? ''}
             </span>
+          ) : booking?.kind === 'car' && item.place?.name ? (
+            // 렌터카 수령·반납: 제목이 "렌터카 수령"이라 지점 이름을 보여 준다 (2026-12-17 사용자 제보)
+            <span className="truncate">
+              {' · '}
+              {item.place.name}
+            </span>
           ) : (
             item.kind !== 'note' &&
             item.place?.address && (
