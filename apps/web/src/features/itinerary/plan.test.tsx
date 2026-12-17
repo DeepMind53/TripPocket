@@ -1075,6 +1075,49 @@ describe('3단계 실험실 (docs/35)', () => {
     expect(within(d1).queryByRole('button', { name: /^3→4번 이동 수단/ })).toBeNull();
   });
 
+  it('공항 도착 → 공항 픽업 사이엔 이동 수단 줄이 없고, 픽업 → 숙소는 있다 (2026-12-17)', async () => {
+    const at = (title: string, lat: number) => ({
+      tripId,
+      date: '2026-10-24' as const,
+      kind: 'place' as const,
+      title,
+      place: { name: title, coords: { lat, lng: 139.79 } },
+    });
+    await itemRepo.create(at('하네다 공항', 35.55));
+    const b = await bookingRepo.create({
+      tripId,
+      kind: 'transfer',
+      title: '공항 픽업',
+      start: { date: '2026-10-24', time: '18:00', place: '하네다 공항' },
+      end: { date: '2026-10-24', place: '호텔' },
+      details: { direction: 'pickup' },
+    });
+    await itemRepo.create({
+      tripId,
+      date: '2026-10-24',
+      startTime: '18:00',
+      kind: 'transport',
+      title: '공항 픽업',
+      bookingId: b.id,
+    });
+    await itemRepo.create({ ...at('호텔', 35.69), startTime: '19:00' });
+    await renderPlan('?day=all');
+    const d1 = day('1일차 · 10.24 (토)');
+    await within(d1).findByRole('button', { name: /^2→3번 이동 수단/ });
+    expect(within(d1).queryByRole('button', { name: /^1→2번 이동 수단/ })).toBeNull();
+  });
+
+  it('날짜·지도 줄을 접어도 노선도를 누르면 여행 전체 노선도가 열린다 (2026-12-17)', async () => {
+    await itemRepo.create({ tripId, date: '2026-10-24', kind: 'place', title: '센소지' });
+    const user = userEvent.setup();
+    await renderPlan('?day=all');
+    await user.click(await screen.findByRole('button', { name: '날짜·지도 줄 접기' }));
+    await user.click((await screen.findAllByRole('button', { name: '여행 전체 노선도 보기' }))[0]!);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    // 접힘은 이 기기에 남는다 — 다음 시험에 새지 않게
+    localStorage.removeItem('tp-plan-tools-folded');
+  });
+
   it('잴 수 있는 수단을 골랐는데 앞 일정에 위치가 없으면 "위치가 없어 못 재요" (2026-12-10)', async () => {
     useLegEtas.setState({ results: {}, busy: {} });
     const legCalls: string[] = [];

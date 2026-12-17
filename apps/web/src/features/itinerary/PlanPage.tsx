@@ -692,6 +692,25 @@ function PlanView({
         )}
         <OfflinePrepCard trip={trip} />
       </div>
+      {/* 노선도는 도구 줄을 접어도 열린다 — 접힌 줄 안에 두면 그려지지 않았다 (2026-12-17 사용자 신고) */}
+      {routeOpen && (
+        <Suspense fallback={null}>
+          <TripRouteSheet
+            open={routeOpen}
+            onOpenChange={setRouteOpen}
+            days={days.map((d, index) => ({
+              index,
+              date: formatMonthDay(d),
+              // 번호는 목록과 같게 — 메모도 세고 노선도에서는 빼기만 (2026-11-25)
+              stops: items
+                .filter((i) => i.date === d)
+                .map((i, n) => ({ i, n: n + 1 }))
+                .filter(({ i }) => i.kind !== 'note')
+                .map(({ i, n }) => ({ name: i.title, n })),
+            }))}
+          />
+        </Suspense>
+      )}
       {/* 날짜 칩·지도·편집은 스크롤해도 늘 보이게, 켜 둔 지도도 함께 고정 (사용자 요청 2026-10-26).
           전체 화면 지도는 이 상자 안에서 fixed라 위 머리(z-20)보다 위로 올라오게 상자를 올린다 */}
       <div
@@ -815,24 +834,6 @@ function PlanView({
                 >
                   {t('map.toggle')}
                 </Chip>
-              )}
-              {routeOpen && (
-                <Suspense fallback={null}>
-                  <TripRouteSheet
-                    open={routeOpen}
-                    onOpenChange={setRouteOpen}
-                    days={days.map((d, index) => ({
-                      index,
-                      date: formatMonthDay(d),
-                      // 번호는 목록과 같게 — 메모도 세고 노선도에서는 빼기만 (2026-11-25)
-                      stops: items
-                        .filter((i) => i.date === d)
-                        .map((i, n) => ({ i, n: n + 1 }))
-                        .filter(({ i }) => i.kind !== 'note')
-                        .map(({ i, n }) => ({ name: i.title, n })),
-                    }))}
-                  />
-                </Suspense>
               )}
               {/* 여행 당일: 지금 위치에서 다음 일정까지 (사용자 요청 2026-10-27) */}
               {!editing && nextStopItem && nowTime && (

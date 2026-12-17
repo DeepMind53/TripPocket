@@ -42,7 +42,7 @@ import { type Visit } from '../../domain/visit';
 import { flightSignature, flightsToReconfirm } from '../../domain/flightCheck';
 import { confirmFlight, useFlightChecks } from '../../data/flightCheckStore';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
-import { memo, useEffect, useState, Fragment, useRef } from 'react';
+import { memo, useEffect, useMemo, useState, Fragment, useRef } from 'react';
 import { bookingDrift } from '../../domain/bookingDrift';
 import { DriftNote } from './DriftNote';
 import { DayDistanceLine } from './DayDistanceLine';
@@ -83,7 +83,7 @@ import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
-import { legModesOf, legModesPatch } from '../../domain/legModes';
+import { legModesOf, legModesPatch, withTransferTaxi } from '../../domain/legModes';
 import { legKey, useLegEtas } from '../../data/api/legEta';
 import { suggestLegMode } from '../../domain/labIdeas';
 import { shownLegMin } from '../../domain/driveTraffic';
@@ -108,7 +108,7 @@ const rideKm = (km: number) => (km >= 10 ? `${Math.round(km)}km` : formatDistanc
 export const DaySection = memo(function DaySection({
   date,
   index,
-  items,
+  items: dayItems,
   isToday,
   isPast,
   canEdit,
@@ -201,13 +201,26 @@ export const DaySection = memo(function DaySection({
   hideWhenEmpty: boolean;
 }) {
   const { t } = useTranslation();
+  // 픽업·드랍 다음 구간은 고른 수단이 없으면 택시, 거리는 타는 곳부터 (2026-12-17 사용자 요청)
+  const items = useMemo(
+    () =>
+      withTransferTaxi(dayItems, (i) => {
+        const b = i.bookingId ? bookingById.get(i.bookingId) : undefined;
+        return i.kind === 'transport' && b?.kind === 'transfer';
+      }),
+    [dayItems, bookingById],
+  );
   const myNotes = useTripDayNotes(noteTrip && date ? noteTrip.id : undefined);
   const savedNote = myNotes?.find((n) => n.date === date)?.text ?? '';
   // 사이에 낀 예약·이동은 건너뛰고 앞 장소 기준으로 (2026-11-26)
   // 역·터미널 예약은 이전 장소 → 출발역, 도착역 → 다음 장소 (2026-12-03)
   const rideOf = (i: ItineraryItem) => (i.bookingId ? bookingById.get(i.bookingId) : undefined);
-  const endsOf = (i: ItineraryItem) =>
-    stationEnds(i, i.bookingId ? bookingById.get(i.bookingId) : undefined);
+  const endsOf = (i: ItineraryItem) => {
+    const b = i.bookingId ? bookingById.get(i.bookingId) : undefined;
+    const e = stationEnds(i, b);
+    // 픽업·드랍은 다음 구간이 그 차를 탄 길 → 타는 곳(숙소·공항)부터 잰다 (2026-12-17)
+    return e && b?.kind === 'transfer' ? { enter: e.enter, exit: e.enter ?? e.exit } : e;
+  };
   // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 다음 장소까지 거리도 늘 켜짐 (2026-12-14 사용자 요청)
   const allLegs = dayLegs(items, endsOf);
   const legTo = allLegs;
@@ -723,25 +736,20 @@ export const DaySection = memo(function DaySection({
                       : undefined;
                   })()}
                 />
-                {/* 픽업·드랍은 표 모양이 아니라 카드 밑 한 줄로 (기차는 표 점선 위) */}
-                {legTo &&
-                  rideOf(item)?.kind === 'transfer' &&
-                  (() => {
-                    const ends = endsOf(item);
-                    return ends?.enter && ends.exit ? (
-                      <LegLine leg={{ from: ends.enter, to: ends.exit }} ride />
-                    ) : null;
-                  })()}
+                {/* 픽업·드랍 차를 탄 길은 다음 구간 줄에 (타는 곳 → 다음 장소, 2026-12-17) */}
                 {/* 일정 사이 이동 수단 [?] — 고른 값은 다음 일정에 (사용자 요청 2026-12-06), 거리는 설정 "다음 장소까지 거리" */}
                 {/* 메모는 위치가 없어 앞뒤에 이동 수단 줄을 두지 않는다 (사용자 요청 2026-12-11).
                     장소 → 메모 → 장소면 그 사이 구간 한 줄만 다음 장소 바로 위에 */}
                 {/* 비행·공항 도착끼리는 이동 수단이 필요 없다 (일행이 다른 비행기, 사용자 요청 2026-12-13) */}
+                {/* 공항 도착 → 공항 픽업, 숙소 → 공항 드랍 사이도 없음 (2026-12-17) */}
                 {/* 가고 싶은 곳(날짜 없음)은 장소만 모아 두는 곳 — 이동 수단 줄 없음 (사용자 요청 2026-12-16) */}
                 {date &&
                   items[i + 1] &&
                   items[i + 1]!.kind !== 'note' &&
                   items.slice(0, i + 1).some((x) => x.kind !== 'note') &&
-                  !(isAirItem(items[prevStop(i)]!) && isAirItem(items[i + 1]!)) && (
+                  !(isAirItem(items[prevStop(i)]!) && isAirItem(items[i + 1]!)) &&
+                  // 픽업·드랍 예약 바로 앞은 차를 기다리는 자리 — 이동 수단 줄 없음 (사용자 요청 2026-12-17)
+                  rideOf(items[i + 1]!)?.kind !== 'transfer' && (
                     <LegLine
                       leg={allLegs.get(items[i + 1]!.id)}
                       modes={legModesOf(items[i + 1]!)}
