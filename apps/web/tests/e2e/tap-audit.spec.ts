@@ -6,6 +6,8 @@ import { openSampleTrip } from './helpers';
  * (한쪽이라도 넉넉하면 됨 — 글자 링크 등). 주요 화면을 돌며 확인
  */
 test('주요 화면의 버튼·링크는 누르기 충분히 크다', async ({ page }) => {
+  // 화면 10개를 차례로 연다 — 혼자서도 25초쯤, 함께 돌면 30초를 넘겼다 (CI 392, 2026-12-17)
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 360, height: 740 });
   const trip = await openSampleTrip(page);
   const small: string[] = [];
