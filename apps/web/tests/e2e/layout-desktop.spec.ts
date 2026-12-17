@@ -40,12 +40,12 @@ test('PC 화면: 내용 길이가 달라도(스크롤바 생김) 화면이 옆�
   await page.goto(tripUrl.replace(/\/plan.*$/, '/checklist'));
   await page.getByRole('button', { name: '템플릿 불러오기·관리' }).click();
   await page.getByRole('button', { name: '해외 기본 불러오기' }).click();
-  await expect(page.getByText(/개를 넣었어요/)).toBeVisible();
-  await page
-    .getByRole('region', { name: '저장하지 않은 변경' })
-    .getByRole('button', { name: '저장' })
-    .click();
-  await expect(page.getByText('저장했어요')).toBeVisible();
+  // 알림(2초)이 아니라 화면 상태를 기다린다: 템플릿 창이 다 닫혀야 [저장]을 누를 수 있다
+  // (느린 CI에서 알림을 놓치거나, 닫히는 창이 [저장]을 가린 채 눌러 멈췄다 — 실행 378·381)
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const unsaved = page.getByRole('region', { name: '저장하지 않은 변경' });
+  await unsaved.getByRole('button', { name: '저장' }).click();
+  await expect(unsaved).toBeHidden();
   await page.goto('/me');
   const quickMe = await box(page.getByRole('button', { name: '빠른 메뉴' }));
   expect(quickMe).toEqual(quickShort);
