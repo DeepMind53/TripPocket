@@ -5,6 +5,7 @@ import {
   HUNDRED_UNIT,
   todayIn,
   topAlertLevel,
+  type Booking,
   type FxSnapshot,
   type Trip,
 } from '@trippocket/shared';
@@ -22,6 +23,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useChecklist, useTripBookings } from '../../data/hooks';
 import { cachedFx } from '../../data/services/fxService';
+import { HomeFxLines } from './HomeFxLines';
 import {
   countWeatherKinds,
   formatForecastDate,
@@ -53,6 +55,19 @@ function closedTrips(): string[] {
  * 출발 30일 전부터. 모두 기기에 있는 값(준비물·예약·저장해 둔 환율)과 날씨 예보(3시간 저장)만 — 새 외부 호출은 날씨뿐.
  * 할 일 표시(주황 글자, 첫 이유 하나): 숙소 예약 없음 / 준비물 없음 / 출발 3일 전인데 준비물이 남음 / 필수 서류
  */
+/** 홈 예약 개수 순서 */
+const BOOKING_ORDER = [
+  'flight',
+  'lodging',
+  'car',
+  'train',
+  'transfer',
+  'restaurant',
+  'tour',
+  'ticket',
+  'other',
+] as const satisfies readonly Booking['kind'][];
+
 export function PrepCards({
   trip,
   collapsed = false,
@@ -90,13 +105,22 @@ export function PrepCards({
   }, []);
 
   const live = bookings.filter((b) => !b.deletedAt);
-  const flights = live.filter((b) => b.kind === 'flight').length;
   const lodgings = live.filter((b) => b.kind === 'lodging').length;
+  // 예약 종류마다 개수 — 항공·숙소는 늘, 나머지는 있을 때만 (2026-12-17 사용자 요청)
+  const bookingText = BOOKING_ORDER.map((kind) => ({
+    kind,
+    n: live.filter((b) => b.kind === kind).length,
+  }))
+    .filter(({ kind, n }) => n > 0 || kind === 'flight' || kind === 'lodging')
+    .map(({ kind, n }) => `${t(`bookingKind.${kind}`)} ${n}`)
+    .join(' · ');
   const packed = (packing ?? []).filter((p) => p.checked).length;
   const total = packing?.length ?? 0;
   const base = `/trips/${trip.id}`;
-  const rate = currency ? fx?.rates[currency] : undefined;
-  const unit = currency && HUNDRED_UNIT.has(currency) ? 100 : 1;
+  // 국내 여행은 미국 달러 (2026-12-17 사용자 요청)
+  const fxCode = currency ?? 'USD';
+  const rate = fx?.rates[fxCode];
+  const unit = HUNDRED_UNIT.has(fxCode) ? 100 : 1;
   // 이번에 직접 펼치거나 접은 값 (없으면 아래 규칙)
   const [choice, setChoice] = useState<boolean | null>(null);
   const [remembered] = useState(() => {
@@ -158,7 +182,7 @@ export function PrepCards({
             </>
           )}
           <InlineIcon icon={Ticket} />
-          {t('prep.bookingCounts', { flights, lodgings })}
+          {bookingText}
           {essentials && essentials.total > 0 && (
             <>
               {' · '}
@@ -185,7 +209,7 @@ export function PrepCards({
               label={t('prep.bookings')}
               alert={lodgings === 0}
             >
-              <span className="text-body-2">{t('prep.bookingCounts', { flights, lodgings })}</span>
+              <span className="text-body-2">{bookingText}</span>
               {lodgings === 0 && (
                 <span className="text-caption text-warning">{t('prep.noLodging')}</span>
               )}
@@ -268,15 +292,26 @@ export function PrepCards({
                 </span>
               )}
             </Card>
-            <Card to={`/fx?trip=${trip.id}`} icon={Wallet} label={t('prep.fx')}>
-              {currency && rate ? (
-                <span className="tabular text-body-2">
-                  {t('prep.fxValue', {
-                    unit,
-                    code: currency,
-                    won: (rate * unit).toLocaleString('ko-KR', { maximumFractionDigits: 2 }),
-                  })}
-                </span>
+            <Card
+              to={`/fx?trip=${trip.id}`}
+              icon={Wallet}
+              label={t('prep.fx')}
+              // 기준 날짜 "(26.12.10)" — 제목 오른쪽 (2026-12-17 사용자 요청)
+              note={rate && fx?.date ? `(${fx.date.slice(2, 10).replace(/-/g, '.')})` : undefined}
+            >
+              {rate ? (
+                <>
+                  <span className="tabular text-body-2">
+                    <span className="whitespace-nowrap">
+                      {t('prep.fxValue', {
+                        unit,
+                        code: fxCode,
+                        won: (rate * unit).toLocaleString('ko-KR', { maximumFractionDigits: 2 }),
+                      })}
+                    </span>
+                  </span>
+                  <HomeFxLines currency={fxCode} />
+                </>
               ) : (
                 <span className="text-caption text-fg-muted">{t('prep.fxOpen')}</span>
               )}
@@ -334,11 +369,14 @@ function Card({
   label,
   alert = false,
   alertLabel,
+  note,
   children,
 }: {
   to: string;
   icon: LucideIcon;
   label: string;
+  /** 제목 오른쪽 작은 글자 (환율 기준 날짜) */
+  note?: string | undefined;
   /** true = 할 일(주황 점), 'red'·'orange' = 여행지 특보 등급 점 */
   alert?: boolean | 'red' | 'orange';
   alertLabel?: string | undefined;
@@ -353,6 +391,7 @@ function Card({
       <span className="flex items-center gap-1.5 text-caption font-medium text-fg-sub">
         <Icon aria-hidden="true" className="size-4 text-primary" />
         {label}
+        {note && <span className="tabular font-normal text-fg-muted">{note}</span>}
       </span>
       {children}
       {alert && (

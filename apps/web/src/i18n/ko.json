@@ -1935,7 +1935,6 @@
     "packing": "준비물",
     "packingEmpty": "아직 준비물이 없어요",
     "bookings": "예약",
-    "bookingCounts": "항공 {{flights}} · 숙소 {{lodgings}}",
     "noLodging": "숙소 예약이 없어요",
     "weather": "날씨 정보",
     "weatherLater": "예보는 출발 2주 전부터 보여요",
@@ -1947,6 +1946,13 @@
     "fx": "환율",
     "fxValue": "{{unit}} {{code}} = {{won}}원",
     "fxOpen": "환율 계산기 열기",
+    "fxTwoWeeksMax": "(2주) 최고 {{v}}원",
+    "fxTwoWeeksMin": "최저 {{v}}원",
+    "fxYear": {
+      "low": "1년 중 낮은편 하위 {{pct}}%",
+      "mid": "1년 중 평균 하위 {{pct}}%",
+      "high": "1년 중 높은편 상위 {{pct}}%"
+    },
     "ai": "{{place}}에서 뭐 하지? AI 추천 받기",
     "needsAttention": "확인이 필요해요",
     "attnLodging": "숙소 없음",

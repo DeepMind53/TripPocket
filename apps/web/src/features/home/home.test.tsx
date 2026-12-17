@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb, seedSampleTrip } from '../../data/dev';
+import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
+import { settingsRepo } from '../../data/repositories/settingsRepo';
 
 beforeEach(async () => {
   await resetLocalDb();
@@ -39,6 +41,41 @@ it('여행 전 홈: 준비 현황 4장(준비물·예약·날씨 정보·환율)
   fireEvent.click(summary);
   expect(summary).toHaveAttribute('aria-expanded', 'false');
   expect(localStorage.getItem('tp-prep-closed')).toContain(tripId);
+});
+
+it('홈 예약은 종류마다 개수, 환율은 기준 날짜·2주 최고·최저 (2026-12-17 사용자 요청)', async () => {
+  const tripId = await seedSampleTrip(); // 도쿄, 3일 뒤 출발
+  const start = { date: '2099-01-01' };
+  await bookingRepo.create({ tripId, kind: 'car', title: '아쿠아', start });
+  await bookingRepo.create({ tripId, kind: 'ticket', title: '팀랩', start });
+  await bookingRepo.create({ tripId, kind: 'ticket', title: '디즈니', start });
+  await settingsRepo.set('fxCache', {
+    source: 'currency-api',
+    date: '2026-12-10',
+    fetchedAt: new Date().toISOString(),
+    rates: { JPY: 9.4 },
+  });
+  vi.stubGlobal('fetch', async (url: string) =>
+    String(url).includes('/api/labs/fx-trend/JPY')
+      ? Response.json({
+          days: [
+            { date: '2026-12-08', rate: 9.5 },
+            { date: '2026-12-09', rate: 9.3 },
+            { date: '2026-12-10', rate: 9.4 },
+          ],
+        })
+      : Response.json({}),
+  );
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />);
+  const prep = await screen.findByRole('region', { name: '준비 현황' });
+  const bookings = await within(prep).findByRole('link', { name: /^예약/ });
+  await waitFor(() => expect(bookings).toHaveTextContent('항공 0 · 숙소 0 · 렌터카 1 · 티켓 2'));
+  const fx = within(prep).getByRole('link', { name: /^환율/ });
+  await waitFor(() => expect(fx).toHaveTextContent('(26.12.10)'));
+  expect(fx).toHaveTextContent('100 JPY = 940원');
+  await waitFor(() => expect(fx).toHaveTextContent('(2주) 최고 -10원'));
+  expect(fx).toHaveTextContent('최저 +10원');
+  vi.unstubAllGlobals();
 });
 
 it('여행 중 홈: 다음 일정 카드도 여행 모드처럼 [도보|대중교통|자동차]·[새로고침 n회 남음]·출발까지, [길찾기]·[일정 보기]는 그대로', async () => {
