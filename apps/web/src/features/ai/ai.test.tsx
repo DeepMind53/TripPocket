@@ -259,7 +259,9 @@ it('정확도 높이기: 블로거 수·다른 출처 표시, 실험실에서 �
               lastMentioned: '20261214',
               score: 3,
               adSuspect: false,
-              summary: '',
+              summary: '빵이 맛있어요',
+              cons: '웨이팅이 길어요',
+              rising: true,
               sources: [
                 {
                   id: 'p0',
@@ -283,8 +285,16 @@ it('정확도 높이기: 블로거 수·다른 출처 표시, 실험실에서 �
   await user.click(screen.getByRole('button', { name: /추천 받기/ }));
   const results = await screen.findByRole('region', { name: '추천 결과' });
   expect(
-    within(results).getByText(/블로거 3명 · 최근 12.14 · 카페 글에도 나옴 · 관광공사 소개/),
+    within(results).getByText(
+      /블로거 3명 · 최근 12.14 · 요즘 뜨는 곳 · 카페 글에도 나옴 · 관광공사 소개/,
+    ),
   ).toBeInTheDocument();
+  expect(within(results).getByText('좋은 점').parentElement).toHaveTextContent(
+    '좋은 점 빵이 맛있어요',
+  );
+  expect(within(results).getByText('아쉬운 점').parentElement).toHaveTextContent(
+    '아쉬운 점 웨이팅이 길어요',
+  );
   await user.click(within(results).getByRole('button', { name: /근거 글 1개/ }));
   expect(within(results).getByText(/Wikivoyage \(CC BY-SA\)/)).toBeInTheDocument();
   expect(JSON.parse(bodies[0]!)).toMatchObject({ quality: true });

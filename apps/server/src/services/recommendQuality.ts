@@ -26,6 +26,11 @@ const SPONSORED =
   /원고료|협찬|체험단|제공\s?받|지원\s?받|업체로부터|소정의|광고\s?포함|유료\s?광고|#\s?광고|\[광고\]|파트너스\s?활동|수수료를\s?제공/;
 const SELF_PAID = /내돈내산|내\s?돈으로|직접\s?결제/;
 
+/** 내돈내산·영수증 인증 글 — 협찬이 아니고 직접 냈다고 밝힌 글 (점수 1.2) */
+export function isSelfPaid(text: string): boolean {
+  return SELF_PAID.test(text) || (/영수증\s?(인증|리뷰)/.test(text) && !SPONSORED.test(text));
+}
+
 export function isSponsored(text: string): boolean {
   return SPONSORED.test(text) && !SELF_PAID.test(text);
 }
@@ -62,6 +67,7 @@ export function tagPosts<T extends TaggedPost>(posts: readonly T[]): T[] {
         ...p,
         ...(blogger ? { blogger } : {}),
         ...(isSponsored(`${p.title} ${p.description ?? ''}`) ? { sponsored: true } : {}),
+        ...(isSelfPaid(`${p.title} ${p.description ?? ''}`) ? { selfPaid: true } : {}),
       };
     });
 }

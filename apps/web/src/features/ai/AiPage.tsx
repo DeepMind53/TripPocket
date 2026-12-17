@@ -411,9 +411,23 @@ function RecCard({
               : t(rec.origin === 'map' ? 'ai.fromMap' : 'ai.fromGoogle')}
             {rec.origin === 'both' && ` · ${t('ai.alsoGoogle')}`}
             {!place && ` · ${t('ai.unverified')}`}
+            {rec.rising && ` · ${t('ai.rising')}`}
             {rec.also?.map((a) => ` · ${t(`ai.also.${a}`)}`)}
           </span>
-          {rec.summary && <span className="text-body-2 text-fg-sub">{rec.summary}</span>}
+          {rec.cons ? (
+            <>
+              {rec.summary && (
+                <span className="text-body-2 text-fg-sub">
+                  <span className="font-medium text-fg">{t('ai.pros')}</span> {rec.summary}
+                </span>
+              )}
+              <span className="text-body-2 text-fg-sub">
+                <span className="font-medium text-fg">{t('ai.cons')}</span> {rec.cons}
+              </span>
+            </>
+          ) : (
+            rec.summary && <span className="text-body-2 text-fg-sub">{rec.summary}</span>
+          )}
         </div>
       </div>
       <div className="flex items-center gap-1">

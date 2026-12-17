@@ -410,8 +410,10 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
     case 'aiQuality':
       return info(
         t('ai.qualitySample'),
-        `${t('ai.mentionsBloggers', { n: 3, date: '12.14' })}
-${t('ai.also.cafe')} · ${t('ai.also.tour')}`,
+        `${t('ai.mentionsBloggers', { n: 3, date: '12.14' })} · ${t('ai.rising')}
+${t('ai.also.cafe')} · ${t('ai.also.tour')}
+${t('ai.pros')} ${t('ai.prosSample')}
+${t('ai.cons')} ${t('ai.consSample')}`,
       );
     case 'packAssignee':
       return info(t('labx.assignButton'), t('labx.assignSample'));

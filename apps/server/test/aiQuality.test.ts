@@ -8,6 +8,7 @@ import { resetLlmCooldown } from '../src/services/llm';
 import {
   bloggerOf,
   isAiWritten,
+  isSelfPaid,
   isSponsored,
   keepNamed,
   mentionedIn,
@@ -36,6 +37,10 @@ describe('글 꼬리표', () => {
     expect(isSponsored('[체험단] 성수 카페')).toBe(true);
     expect(isSponsored('내돈내산 후기 협찬 아님')).toBe(false);
     expect(isSponsored('어니언 빵 후기')).toBe(false);
+    expect(isSelfPaid('내돈내산 성수 카페')).toBe(true);
+    expect(isSelfPaid('영수증 인증 후기')).toBe(true);
+    expect(isSelfPaid('영수증 리뷰 이벤트 체험단')).toBe(false);
+    expect(isSelfPaid('어니언 빵 후기')).toBe(false);
   });
 
   it('AI가 쓴 것 같은 말투가 두 가지 이상이면 AI 글로 본다 (하나만이면 사람 글로)', () => {
@@ -191,6 +196,7 @@ beforeEach(async () => {
       category: 'cafe',
       sourceIds: ['p0', 'p1', 'p2', 'p3', 'p4'],
       summary: '빵',
+      cons: '웨이팅',
     },
     // 지도에서 못 찾는 곳 → 빠짐
     { name: '대림창고', category: 'cafe', sourceIds: ['p5'], summary: '' },
@@ -305,6 +311,7 @@ describe('정확도 높이기 라우트', () => {
       'https://blog.naver.com/c/1',
     );
     expect(top.also).toEqual(['cafe', 'tour']);
+    expect(top.cons).toBe('웨이팅');
     // (1 + 0.3) × (1 + 0.3 × 2)
     expect(top.score).toBe(2.08);
     // 관광공사는 사용자 위치가 아니라 가게 좌표로

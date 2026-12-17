@@ -19,6 +19,7 @@ const Output = z.object({
       adSuspect: z._default(z.boolean(), false),
       summary: z._default(z.string().check(z.maxLength(120)), ''),
       localName: z.optional(z.string().check(z.maxLength(60))),
+      cons: z.optional(z.string().check(z.maxLength(120))),
     }),
   ),
   // 장소 이름이 아닌 인기 키워드 (예: 규카츠) — 근거 글 id와 함께
@@ -55,12 +56,13 @@ const SYSTEM = `너는 여행 블로그 글 목록에서 장소 이름을 뽑는
 - places는 언급이 많은 순서로 최대 25곳까지만.
 - 협찬·광고·체험단으로 보이는 글만 근거라면 adSuspect=true.
 - summary: 글들에서 공통으로 말하는 특징을 한국어 40자 이내로.
+- cons: 글들에서 아쉽다고 말한 점(웨이팅, 가격, 좁음 등)을 한국어 30자 이내로. 글에 없으면 빈 문자열.
 - category는 food(식당)·cafe(카페·디저트·바·핫플)·play(관광지·체험·쇼핑) 중 하나.
 - localName: 그 장소의 현지어 또는 영어 공식 이름을 확실히 알 때만 (예: "一蘭 新宿中央東口店"). 모르면 빼라.
 - keywords: 글에서 자주 나온 음식·체험 키워드를 많이 나온 순서로 최대 3개 (예: "규카츠", "야시장"). 장소 이름·지역명은 빼고, 그 키워드가 나온 글 id를 sourceIds에.
 - aiLikeIds: 직접 다녀온 후기가 아니라 여러 정보를 짜깁기한 것 같은 글(AI가 쓴 듯한 말투, 가게 목록 나열)의 id. 확실할 때만.
 - 사용자 메시지에 keyword가 있으면 그 키워드에 맞는 곳만 뽑고 category는 모두 "custom".
-- 출력은 JSON 하나: {"places":[{"name":"","localName":"","category":"food","sourceIds":["p1"],"adSuspect":false,"summary":""}],"keywords":[{"word":"","sourceIds":["p1"]}],"aiLikeIds":[]}`;
+- 출력은 JSON 하나: {"places":[{"name":"","localName":"","category":"food","sourceIds":["p1"],"adSuspect":false,"summary":"","cons":""}],"keywords":[{"word":"","sourceIds":["p1"]}],"aiLikeIds":[]}`;
 
 export type LlmEngine = 'gemini' | 'workers-ai' | 'groq';
 

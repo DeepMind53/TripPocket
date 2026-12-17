@@ -44,12 +44,25 @@ export interface SourcePost {
   blogger?: string | undefined;
   /** 협찬·체험단 글 — 점수를 낮춘다 */
   sponsored?: boolean | undefined;
+  /** 내돈내산·영수증 인증 글 — 점수를 조금 올린다 (2026-12-17) */
+  selfPaid?: boolean | undefined;
 }
 
 /** 다른 출처에서도 확인됨: 네이버 카페 글, 한국관광공사 소개, Wikivoyage(여행 백과) */
 export type AlsoSource = 'cafe' | 'tour' | 'wikivoyage';
 /** 협찬 글의 점수 비율 (docs/14 §6) */
 export const SPONSORED_WEIGHT = 0.3;
+/** 내돈내산·영수증 글의 점수 비율 */
+export const SELF_PAID_WEIGHT = 1.2;
+/** 협찬 글이 이 비율 이상인 블로거(글 3개 이상)는 다른 글도 협찬처럼 센다 (블로거 신뢰도) */
+export const LOW_TRUST_RATIO = 0.5;
+/** 몰아쓰기: 글 4개 이상이 7일 안에 80% 넘게 몰리면 홍보로 보고 점수 × 0.5 */
+export const BURST_MIN = 4;
+export const BURST_DAYS = 7;
+export const BURST_SHARE = 0.8;
+export const BURST_WEIGHT = 0.5;
+/** 요즘 뜨는 곳: 최근 1개월 블로거 3명 이상이고, 그 전 3개월의 한 달 평균보다 2배 이상 */
+export const RISING_MIN = 3;
 
 /** AI 출력 (검증 전) */
 export interface ExtractedPlace {
@@ -60,6 +73,8 @@ export interface ExtractedPlace {
   summary: string;
   /** 현지어·영어 이름 (AI가 알 때만) — 지도 검색 결과와 맞추는 데 쓴다 */
   localName?: string | undefined;
+  /** 아쉬운 점 (정확도 높이기에서만 보여 준다) */
+  cons?: string | undefined;
 }
 
 export interface Recommendation {
@@ -74,6 +89,10 @@ export interface Recommendation {
   localName?: string | undefined;
   /** 다른 출처에서도 확인된 곳 (정확도 높이기) */
   also?: AlsoSource[] | undefined;
+  /** 아쉬운 점 — 있으면 summary를 "좋은 점"으로 보여 준다 */
+  cons?: string | undefined;
+  /** 요즘 뜨는 곳 (최근 1개월 블로거가 크게 늘어남) */
+  rising?: boolean | undefined;
 }
 
 export interface CategoryResult {
@@ -107,6 +126,9 @@ export function buildRecommendations(
   opts: { byBlogger?: boolean } = {},
 ): Record<AiCategory, CategoryResult> {
   const byId = new Map(posts.map((p) => [p.id, p]));
+  const lowTrust = opts.byBlogger ? lowTrustBloggers(posts) : new Set<string>();
+  const value = (s: SourcePost) =>
+    weight(s.postdate, now) * (opts.byBlogger ? trust(s, lowTrust) : 1);
   const out = {} as Record<AiCategory, CategoryResult>;
   for (const category of AI_CATEGORIES) {
     // 같은 이름은 합친다
@@ -136,17 +158,14 @@ export function buildRecommendations(
     const places = withSources
       .map(({ e, sources }) => {
         const inPeriod = sources.filter((s) => withinMonths(s.postdate, months, now));
-        const counted = opts.byBlogger ? onePerBlogger(inPeriod, now) : inPeriod;
+        const counted = opts.byBlogger ? onePerBlogger(inPeriod, value) : inPeriod;
         const anySponsored = opts.byBlogger && counted.some((s) => s.sponsored);
         const score =
-          counted.reduce(
-            (sum, s) =>
-              sum +
-              weight(s.postdate, now) * (opts.byBlogger && s.sponsored ? SPONSORED_WEIGHT : 1),
-            0,
-          ) *
+          counted.reduce((sum, s) => sum + value(s), 0) *
           // 글마다 협찬을 따졌으면 AI의 장소 단위 광고 의심으로 또 깎지 않는다
-          (e.adSuspect && !anySponsored ? 0.5 : 1);
+          (e.adSuspect && !anySponsored ? 0.5 : 1) *
+          (opts.byBlogger && isBurst(counted) ? BURST_WEIGHT : 1);
+        const rising = opts.byBlogger && isRising(onePerBlogger(sources, value), now);
         const allSponsored =
           opts.byBlogger && counted.length > 0 && counted.every((s) => s.sponsored);
         return {
@@ -160,6 +179,8 @@ export function buildRecommendations(
           summary: e.summary.slice(0, 80),
           sources: inPeriod.sort((a, b) => b.postdate.localeCompare(a.postdate)).slice(0, 5),
           ...(e.localName?.trim() ? { localName: e.localName.trim().slice(0, 60) } : {}),
+          ...(opts.byBlogger && e.cons?.trim() ? { cons: e.cons.trim().slice(0, 60) } : {}),
+          ...(rising ? { rising: true } : {}),
         };
       })
       .filter((r) => r.mentions > 0)
@@ -170,10 +191,60 @@ export function buildRecommendations(
   return out;
 }
 
-/** 블로거마다 글 하나: 협찬이 아닌 글 → 최근 글 순으로 고른다 (블로거를 모르면 글마다 따로) */
-function onePerBlogger(posts: readonly SourcePost[], now: Date): SourcePost[] {
+/** 글 하나의 신뢰 비율: 협찬·신뢰 낮은 블로거 0.3, 내돈내산 1.2, 나머지 1 */
+function trust(s: SourcePost, lowTrust: ReadonlySet<string>): number {
+  if (s.sponsored || (s.blogger && lowTrust.has(s.blogger))) return SPONSORED_WEIGHT;
+  return s.selfPaid ? SELF_PAID_WEIGHT : 1;
+}
+
+/** 모은 글 전체에서 협찬 글 비율이 높은 블로거 (글 3개 이상일 때만 판단) */
+export function lowTrustBloggers(posts: readonly SourcePost[]): Set<string> {
+  const count = new Map<string, { all: number; ad: number }>();
+  for (const p of posts) {
+    if (!p.blogger) continue;
+    const c = count.get(p.blogger) ?? { all: 0, ad: 0 };
+    c.all += 1;
+    if (p.sponsored) c.ad += 1;
+    count.set(p.blogger, c);
+  }
+  return new Set(
+    [...count].filter(([, c]) => c.all >= 3 && c.ad / c.all >= LOW_TRUST_RATIO).map(([b]) => b),
+  );
+}
+
+/** 글 날짜(YYYYMMDD 또는 YYYY-MM-DD) → 일 수 */
+const dayOf = (postdate: string) => {
+  const d = postdate.replace(/-/g, '');
+  return Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)) / 86_400_000;
+};
+
+/** 몰아쓰기: 글 BURST_MIN개 이상 중 BURST_SHARE 넘게 BURST_DAYS일 안에 몰림 (체험단·홍보 의심) */
+export function isBurst(posts: readonly SourcePost[]): boolean {
+  if (posts.length < BURST_MIN) return false;
+  const days = posts.map((p) => dayOf(p.postdate)).sort((a, b) => a - b);
+  let most = 0;
+  for (let i = 0, j = 0; j < days.length; j++) {
+    while (days[j]! - days[i]! >= BURST_DAYS) i++;
+    most = Math.max(most, j - i + 1);
+  }
+  return most / days.length > BURST_SHARE;
+}
+
+/** 요즘 뜨는 곳: 최근 1개월 블로거 수가 RISING_MIN 이상이고, 그 전 3개월 한 달 평균의 2배 이상 */
+export function isRising(posts: readonly SourcePost[], now: Date): boolean {
+  const recent = posts.filter((p) => withinMonths(p.postdate, 1, now)).length;
+  const before = posts.filter(
+    (p) => !withinMonths(p.postdate, 1, now) && withinMonths(p.postdate, 4, now),
+  ).length;
+  return recent >= RISING_MIN && recent >= (2 * before) / 3;
+}
+
+/** 블로거마다 글 하나: 점수가 가장 높은 글 → 최근 글 순으로 고른다 (블로거를 모르면 글마다 따로) */
+function onePerBlogger(
+  posts: readonly SourcePost[],
+  value: (s: SourcePost) => number,
+): SourcePost[] {
   const best = new Map<string, SourcePost>();
-  const value = (s: SourcePost) => weight(s.postdate, now) * (s.sponsored ? SPONSORED_WEIGHT : 1);
   for (const s of posts) {
     const key = s.blogger ? `b:${s.blogger}` : `p:${s.id}`;
     const prev = best.get(key);
