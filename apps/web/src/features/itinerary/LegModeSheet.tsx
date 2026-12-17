@@ -19,10 +19,11 @@ const isTransit = (m: LegMode) => (TRANSIT_LEG_MODES as readonly string[]).inclu
 export function LegModeSheet({ item, onClose }: { item: ItineraryItem; onClose: () => void }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<LegMode[]>(() => legModesOf(item));
-  // 그날 렌터카가 있으면 "자동차" 대신 "렌터카 (차종)" (2026-12-16)
+  // 자차는 늘, 렌터카는 그날 렌터카 예약이 있을 때만 "렌터카 (차종)"으로 (2026-12-17 사용자 요청)
   const rental = rentalCarOn(useTripBookings(item.tripId) ?? [], item.date);
+  const shown = LEG_MODES.filter((m) => m !== 'rental' || rental || picked.includes(m));
   const label = (m: LegMode) =>
-    m === 'car' && rental ? t('legMode.rental', { model: rental }) : t(`legMode.${m}`);
+    m === 'rental' && rental ? t('legMode.rentalModel', { model: rental }) : t(`legMode.${m}`);
   const save = (modes: LegMode[]) =>
     void runWithToast(async () => {
       await itemRepo.update(item.id, legModesPatch(modes));
@@ -45,7 +46,7 @@ export function LegModeSheet({ item, onClose }: { item: ItineraryItem; onClose: 
     >
       <div className="flex flex-col gap-3 pb-2">
         <ul className="grid grid-cols-3 gap-2">
-          {LEG_MODES.map((m) => {
+          {shown.map((m) => {
             const Icon = LEG_MODE_ICON[m];
             const on = picked.includes(m);
             return (

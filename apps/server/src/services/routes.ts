@@ -202,10 +202,12 @@ export async function geoapifyDrive(
 // Pro 조건이 아니다 (Google SKU 문서의 Pro·Enterprise 조건 목록에 없음, 2026-12-07 확인)
 
 /** 고른 대중교통 → Google allowedTravelModes */
-const TRANSIT_GOOGLE: Record<'bus' | 'subway' | 'train', string[]> = {
+const TRANSIT_GOOGLE: Record<'bus' | 'subway' | 'train' | 'tram', string[]> = {
   bus: ['BUS'],
   subway: ['SUBWAY', 'LIGHT_RAIL'],
   train: ['TRAIN', 'RAIL'],
+  // 트램은 Google에서 경전철(LIGHT_RAIL)로 고른다 (2026-12-17)
+  tram: ['LIGHT_RAIL'],
 };
 /** 정류장으로 세는 탈것 (나머지는 역) */
 const BUS_TYPES = new Set(['BUS', 'INTERCITY_BUS', 'TROLLEYBUS', 'SHARE_TAXI']);
@@ -250,11 +252,13 @@ export function legParts(
         ? 'walk'
         : BUS_TYPES.has(type)
           ? 'bus'
-          : SUBWAY_TYPES.has(type)
-            ? 'subway'
-            : RAIL_TYPES.has(type) || type === 'TRAIN'
-              ? 'train'
-              : (via[0] ?? 'bus');
+          : type === 'TRAM' && via.includes('tram')
+            ? 'tram'
+            : SUBWAY_TYPES.has(type)
+              ? 'subway'
+              : RAIL_TYPES.has(type) || type === 'TRAIN'
+                ? 'train'
+                : (via[0] ?? 'bus');
     const cur = sum.get(mode) ?? { m: 0, s: 0 };
     cur.m += st.distanceMeters ?? 0;
     cur.s += st.staticDuration ? Number.parseFloat(st.staticDuration) : 0;

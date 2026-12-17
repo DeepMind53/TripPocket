@@ -37,3 +37,16 @@ describe('대중교통 조합 길 → 수단별 몫 (2026-12-12)', () => {
     expect(legParts([], 10, ['bus'])).toEqual([]);
   });
 });
+
+it('트램을 골랐으면 TRAM 단계는 트램으로, 아니면 지하철로 (2026-12-17)', () => {
+  const steps = [
+    {
+      travelMode: 'TRANSIT',
+      distanceMeters: 2000,
+      staticDuration: '600s',
+      transitDetails: { transitLine: { vehicle: { type: 'TRAM' } } },
+    },
+  ];
+  expect(legParts(steps, 10, ['tram']).map((p) => p.mode)).toEqual(['tram']);
+  expect(legParts(steps, 10, ['subway']).map((p) => p.mode)).toEqual(['subway']);
+});

@@ -178,3 +178,11 @@ it('이동 수단 → 재는 방법: 대중교통끼리는 조합, 나머지는 
   expect(legMeasure(['bus', 'taxi'])).toBeNull();
   expect(legMeasure([])).toBeNull();
 });
+
+it('렌터카·셔틀·오토바이는 차 길, 트램은 대중교통, 페리·케이블카는 재지 않음 (2026-12-17)', () => {
+  for (const m of ['rental', 'shuttle', 'moto'] as const)
+    expect(legMeasure([m])).toEqual({ kind: 'drive' });
+  expect(legMeasure(['tram', 'bus'])).toEqual({ kind: 'transit', via: ['tram', 'bus'] });
+  expect(legMeasure(['ferry'])).toBeNull();
+  expect(legMeasure(['cablecar'])).toBeNull();
+});

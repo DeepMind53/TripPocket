@@ -842,18 +842,31 @@ describe('3단계 실험실 (docs/35)', () => {
       await user.click(chip);
       const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
       for (const n of [
-        '도보',
-        '지하철',
-        '기차',
-        '자동차',
         '비행기',
-        '버스',
+        '기차',
+        '자차',
         '택시',
+        '셔틀(무료)',
+        '오토바이',
+        '지하철',
+        '트램',
+        '버스',
+        '페리',
+        '케이블카',
         '자전거',
+        '도보',
         '기타',
         '없음',
       ])
         expect(within(sheet).getByRole('button', { name: n })).toBeInTheDocument();
+      // 빠른 수단 먼저, 렌터카는 그날 렌터카 예약이 있을 때만 (2026-12-17)
+      expect(
+        within(sheet)
+          .getAllByRole('button')
+          .slice(0, 3)
+          .map((b) => b.textContent),
+      ).toEqual(['비행기', '기차', '자차']);
+      expect(within(sheet).queryByRole('button', { name: /렌터카/ })).toBeNull();
       // 버스·지하철은 함께 고르고 [확인] (2026-12-07)
       await user.click(within(sheet).getByRole('button', { name: '지하철' }));
       await user.click(within(sheet).getByRole('button', { name: '버스' }));
@@ -1118,6 +1131,35 @@ describe('3단계 실험실 (docs/35)', () => {
     localStorage.removeItem('tp-plan-tools-folded');
   });
 
+  it('렌터카 예약이 있는 날만 [렌터카 (차종)], 페리는 거리로 어림 시간 (2026-12-17)', async () => {
+    await bookingRepo.create({
+      tripId,
+      kind: 'car',
+      title: '렌터카',
+      start: { date: '2026-10-24' },
+      end: { date: '2026-10-25' },
+      details: { carModel: '아쿠아' },
+    });
+    const at = (title: string, lat: number) => ({
+      tripId,
+      date: '2026-10-24' as const,
+      kind: 'place' as const,
+      title,
+      place: { name: title, coords: { lat, lng: 139.79 } },
+    });
+    await itemRepo.create(at('항구', 35.0));
+    await itemRepo.create({ ...at('섬', 35.135), legModes: ['ferry'], legMode: 'ferry' });
+    const user = userEvent.setup();
+    await renderPlan('?day=all');
+    const d1 = day('1일차 · 10.24 (토)');
+    // 15km ÷ 시속 30km = 약 30분
+    expect(await within(d1).findByText('약 30분 · 15.0km')).toBeInTheDocument();
+    await user.click(within(d1).getByRole('button', { name: '1→2번 이동 수단: 페리' }));
+    const sheet = await screen.findByRole('dialog', { name: '이동 수단' });
+    expect(within(sheet).getByRole('button', { name: '렌터카 (아쿠아)' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: '자차' })).toBeInTheDocument();
+  });
+
   it('잴 수 있는 수단을 골랐는데 앞 일정에 위치가 없으면 "위치가 없어 못 재요" (2026-12-10)', async () => {
     useLegEtas.setState({ results: {}, busy: {} });
     const legCalls: string[] = [];
@@ -1138,7 +1180,7 @@ describe('3단계 실험실 (docs/35)', () => {
       });
       await renderPlan('?day=all');
       const d1 = day('1일차 · 10.24 (토)');
-      await within(d1).findByRole('button', { name: '1→2번 이동 수단: 자동차' });
+      await within(d1).findByRole('button', { name: '1→2번 이동 수단: 자차' });
       expect(within(d1).getByText('위치가 없어 못 재요')).toBeInTheDocument();
       expect(within(d1).queryByRole('button', { name: '다시 재기' })).toBeNull();
       expect(legCalls).toHaveLength(0);

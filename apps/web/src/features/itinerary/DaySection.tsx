@@ -84,6 +84,7 @@ import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
 import { LegModeSheet } from './LegModeSheet';
 import { legModesOf, legModesPatch, withTransferTaxi } from '../../domain/legModes';
+import { roughLegMin } from '../../domain/legRough';
 import { legKey, useLegEtas } from '../../data/api/legEta';
 import { suggestLegMode } from '../../domain/labIdeas';
 import { shownLegMin } from '../../domain/driveTraffic';
@@ -289,7 +290,14 @@ export const DaySection = memo(function DaySection({
     ? dayModeMinutes(
         items,
         endsOf,
-        (it, leg) => shownLegMin(etaOf(it, leg), legModesOf(it), date, departOf(it))?.min,
+        (it, leg) =>
+          shownLegMin(etaOf(it, leg), legModesOf(it), date, departOf(it))?.min ??
+          // 페리·케이블카 어림 (2026-12-17)
+          roughLegMin(legModesOf(it), distanceKm(leg.from, leg.to), [
+            it.title,
+            it.place?.name ?? '',
+          ]) ??
+          undefined,
         partsOf,
       )
     : {};
@@ -759,6 +767,10 @@ export const DaySection = memo(function DaySection({
                       showKm
                       between={{ from: prevStop(i) + 1, to: i + 2 }}
                       onPick={canEdit ? () => setLegFor(items[i + 1]!) : undefined}
+                      names={[items[prevStop(i)]!, items[i + 1]!].flatMap((x) => [
+                        x.title,
+                        x.place?.name ?? '',
+                      ])}
                       suggest={(() => {
                         const next = items[i + 1]!;
                         const leg = allLegs.get(next.id);

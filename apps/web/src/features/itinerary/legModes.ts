@@ -1,15 +1,21 @@
-import { LEG_MODES, type LegMode } from '@trippocket/shared';
+import type { LegMode } from '@trippocket/shared';
 import {
   Bike,
   Bus,
+  BusFront,
+  CableCar,
   Car,
+  CarFront,
   CarTaxiFront,
   Ellipsis,
   Footprints,
   Minus,
+  Motorbike,
   Plane,
+  Ship,
   TrainFront,
   TrainFrontTunnel,
+  TramFront,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -24,7 +30,31 @@ export const LEG_MODE_ICON: Record<LegMode, LucideIcon> = {
   taxi: CarTaxiFront,
   bike: Bike,
   other: Ellipsis,
+  rental: CarFront,
+  shuttle: BusFront,
+  moto: Motorbike,
+  tram: TramFront,
+  ferry: Ship,
+  cablecar: CableCar,
   none: Minus,
 };
 
-export { LEG_MODES };
+/** 고르기 칸 순서: 빠른 수단 먼저 (2026-12-17 사용자 요청) — 기타·없음은 맨 뒤 */
+export const LEG_MODES: readonly LegMode[] = [
+  'flight',
+  'train',
+  'car',
+  'rental',
+  'taxi',
+  'shuttle',
+  'moto',
+  'subway',
+  'tram',
+  'bus',
+  'ferry',
+  'cablecar',
+  'bike',
+  'walk',
+  'other',
+  'none',
+];

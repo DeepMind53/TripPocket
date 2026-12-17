@@ -1,8 +1,8 @@
-import { formatDistance, LEG_MODES, walkMinutes } from '@trippocket/shared';
+import { formatDistance, walkMinutes } from '@trippocket/shared';
 import { Footprints, TrainFrontTunnel } from 'lucide-react';
 import { HEAVY_WALK_KM, type LegBucket } from '../../domain/dayTools';
 import { useTranslation } from '../../i18n';
-import { LEG_MODE_ICON } from './legModes';
+import { LEG_MODE_ICON, LEG_MODES } from './legModes';
 
 /**
  * 날짜 아래 하루 이동 거리 한 줄 (설정 "하루 이동 거리", docs/35 B6), 가운데 정렬:

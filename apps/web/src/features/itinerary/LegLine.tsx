@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { legKey, measureLeg, useLegEtas } from '../../data/api/legEta';
 import { FAR_LEG_KM, type Leg } from '../../domain/dayTools';
 import { departEpoch, isDriveLeg, shownLegMin } from '../../domain/driveTraffic';
+import { roughLegMin } from '../../domain/legRough';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 import { LEG_MODE_ICON } from './legModes';
@@ -33,6 +34,7 @@ export function LegLine({
   between,
   suggest,
   onFixPlace,
+  names,
 }: {
   leg?: Leg | undefined;
   ride?: boolean;
@@ -53,6 +55,8 @@ export function LegLine({
   suggest?: { mode: LegMode; onApply: () => void } | undefined;
   /** 실험실 "위치 없을 때 바로 고치기": "위치가 없어 못 재요"를 누르면 위치 없는 일정 열기 */
   onFixPlace?: (() => void) | undefined;
+  /** 앞뒤 일정 이름 — 케이블카 노선 시간 찾기 (2026-12-17) */
+  names?: readonly string[] | undefined;
 }) {
   const { t } = useTranslation();
   const km = leg ? distanceKm(leg.from, leg.to) : null;
@@ -131,6 +135,7 @@ export function LegLine({
       ? t('tool.timerHM', { h: Math.floor(min / 60), m: min % 60 })
       : t('tool.timerM', { m: min });
   const eta = result?.eta;
+  const rough = leg ? roughLegMin(modes, km, names) : null;
   const legMin = shownLegMin(eta, modes, depart?.date, depart?.time);
   const walkPart = eta?.parts?.find((p) => p.mode === 'walk' && p.min > 0);
   const walking = modes.length === 0 || (modes.length === 1 && modes[0] === 'walk');
@@ -155,14 +160,19 @@ export function LegLine({
         ]
           .filter(Boolean)
           .join(' · ')
-      : result
-        ? // 길이 없었음 (일본 대중교통 등) — 직선거리
-          [t('legMode.noRoute'), km !== null ? formatDistance(km) : null]
+      : rough !== null
+        ? // 페리·케이블카: 길찾기 대신 어림 (2026-12-17 사용자 요청)
+          [t('legMode.rough', { time: duration(rough) }), km !== null ? formatDistance(km) : null]
             .filter(Boolean)
             .join(' · ')
-        : showKm
-          ? straight
-          : null;
+        : result
+          ? // 길이 없었음 (일본 대중교통 등) — 직선거리
+            [t('legMode.noRoute'), km !== null ? formatDistance(km) : null]
+              .filter(Boolean)
+              .join(' · ')
+          : showKm
+            ? straight
+            : null;
   // 잴 수 있는 수단을 골랐는데 앞뒤 일정 중 위치를 모르는 쪽이 있음 (2026-12-10 사용자 요청)
   const noPlace = !leg && !!legMeasure(modes);
   const shown = noPlace ? t('legMode.noPlace') : text;

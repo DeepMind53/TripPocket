@@ -31,7 +31,7 @@ export const RouteEtaBody = z.object({
 });
 
 /** 함께 고를 수 있는 대중교통 (사용자 결정 2026-12-07 "대중교통끼리만 조합") — 나머지는 하나만 */
-export const TRANSIT_LEG_MODES = ['bus', 'subway', 'train'] as const;
+export const TRANSIT_LEG_MODES = ['bus', 'subway', 'train', 'tram'] as const;
 
 /**
  * 일정 사이 이동 수단으로 재는 시간 (사용자 요청 2026-12-07): 고른 뒤 한 번, [다시 재기]로 다시.
@@ -87,6 +87,8 @@ export function legMeasure(modes: readonly LegMode[]): LegMeasure {
   const m = modes[0];
   if (m === 'walk') return { kind: 'walk' };
   if (m === 'bike') return { kind: 'bike' };
-  if (m === 'car' || m === 'taxi') return { kind: 'drive' };
+  // 렌터카·셔틀·오토바이도 차 길로 (2026-12-17). 페리·케이블카는 길찾기가 없어 웹이 거리로 어림
+  if (m === 'car' || m === 'taxi' || m === 'rental' || m === 'shuttle' || m === 'moto')
+    return { kind: 'drive' };
   return null;
 }

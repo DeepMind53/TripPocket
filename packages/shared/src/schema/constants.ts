@@ -45,6 +45,13 @@ export const LEG_MODES = [
   'taxi',
   'bike',
   'other',
+  // 렌터카·셔틀(무료)·오토바이·트램·페리·케이블카 (2026-12-17 사용자 요청). 'car'는 자차
+  'rental',
+  'shuttle',
+  'moto',
+  'tram',
+  'ferry',
+  'cablecar',
   // 이동 없음 (같은 건물 안 등, 2026-12-06 사용자 요청) — 거리에 넣지 않는다
   'none',
 ] as const;
