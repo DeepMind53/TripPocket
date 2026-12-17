@@ -56,7 +56,8 @@ describe('삭제 기록 복원', () => {
 
     await user.click(within(trips).getByRole('button', { name: '지운 여행 복원' }));
     await waitFor(async () => expect((await tripRepo.get(gone.id))?.deletedAt).toBeUndefined());
-    expect((await itemRepo.get(a.id))?.title).toBe('센소지');
+    // 여행이 먼저 되살아나고 일정은 그 뒤 — 느린 CI에서 바로 읽으면 아직 없다 (실행 388)
+    await waitFor(async () => expect((await itemRepo.get(a.id))?.title).toBe('센소지'));
 
     await user.click(within(inTrip).getByRole('button', { name: '라멘 복원' }));
     await waitFor(async () => expect((await itemRepo.get(b.id))?.title).toBe('라멘'));
