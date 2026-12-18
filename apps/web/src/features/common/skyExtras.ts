@@ -104,10 +104,19 @@ const DIPPER: readonly [number, number][] = [
   [0.6, 0.31],
 ];
 
-/** 해·달의 세로 자리: 높이 1 → 위(화면 10%), 0 → 화면 32% (min = 위쪽 최소 px) */
-export function skyY(height: number | undefined, h: number, min: number): number {
+/**
+ * 해·달의 세로 자리: 높이 1 → 위(화면 10%), 0 → 바닥 선 바로 위 (2026-12-17 사용자 요청 — 해 뜰 때·질 때는
+ * 가장 아래, 한낮에 가장 높이. 해가 지면 해는 사라지고 달이 바닥에서 떠오른다). min = 위쪽 최소 px, r = 반지름
+ */
+export function skyY(
+  height: number | undefined,
+  h: number,
+  min: number,
+  floor: number,
+  r: number,
+): number {
   const top = Math.max(min, h * 0.1);
-  const low = Math.max(top, h * 0.32);
+  const low = Math.max(top, floor - r - 6);
   return top + (1 - (height ?? 1)) * (low - top);
 }
 
@@ -121,7 +130,7 @@ export function createSky(
   const big = extras.festival === 'harvestMoon';
   const moonPos = () => ({
     x: dims.w() * 0.8,
-    y: skyY(layer.height, dims.h(), 48),
+    y: skyY(layer.height, dims.h(), 48, dims.floor(), big ? 34 : 24),
     r: big ? 34 : 24,
   });
 
@@ -385,6 +394,11 @@ export function createSky(
     c.beginPath();
     c.arc(0, 0, p.r, 0, Math.PI * 2);
     c.fill();
+    // 테두리 — 그믐·초승에도 달 자리가 보이게 (2026-12-17 사용자 요청 "달이 보이도록")
+    c.globalAlpha = alpha * 0.7;
+    c.strokeStyle = colors.moon;
+    c.lineWidth = 1.5;
+    c.stroke();
     if (m.phase !== 'new') {
       c.globalAlpha = alpha * (extras.eclipse ? 0.5 : 0.9);
       // 개기월식 밤은 붉은 달

@@ -402,12 +402,11 @@ export function startWeather(
     const i = Math.max(0, Math.min(PILE_BINS - 1, Math.floor((x / w) * PILE_BINS)));
     return pile[i] ?? 0;
   };
-  // 높이: 한낮이면 맨 위, 해 뜰 때·질 때는 화면 1/3쯤 (2026-12-17 사용자 요청)
-  const sunPos = () => ({
-    x: w * 0.82,
-    y: skyY(scene.layer?.height, h, 44),
-    r: scene.uv ? 34 : 20,
-  });
+  // 높이: 한낮이면 맨 위, 해 뜰 때·질 때는 바닥 선 바로 위 (2026-12-17 사용자 요청). 해가 지면 그리지 않는다(밤)
+  const sunPos = () => {
+    const r = scene.uv ? 34 : 20;
+    return { x: w * 0.82, y: skyY(scene.layer?.height, h, 44, floor, r), r };
+  };
   const manPos = () => {
     const x = w * 0.17;
     return { x, ground: floor - pileAt(x), k: snowmanScale(memory.manSec) };

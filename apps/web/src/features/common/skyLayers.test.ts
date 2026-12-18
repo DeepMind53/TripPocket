@@ -138,3 +138,10 @@ describe('도시 실루엣 (2026-12-16)', () => {
     }
   });
 });
+
+it('해·달 자리: 높이 1이면 위 10%, 0이면 바닥 선 바로 위 (2026-12-17)', async () => {
+  const { skyY } = await import('./skyExtras');
+  expect(skyY(1, 800, 44, 700, 20)).toBe(80);
+  expect(skyY(0, 800, 44, 700, 20)).toBe(674);
+  expect(skyY(0.5, 800, 44, 700, 20)).toBe(377);
+});
