@@ -1192,3 +1192,56 @@ describe('3단계 실험실 (docs/35)', () => {
     }
   });
 });
+
+describe('가고 싶은 곳 메뉴 (2026-12-17)', () => {
+  it('날짜 메뉴 4개 대신 나눠 넣기·저장 탭 가져오기·지도·저장 탭에 담기', async () => {
+    const at = (lat: number) => ({ coords: { lat, lng: 139.7 } });
+    await itemRepo.create({
+      tripId,
+      date: '2026-10-24',
+      kind: 'place',
+      title: '센소지',
+      place: { name: '센소지', ...at(35.71) },
+    });
+    await itemRepo.create({
+      tripId,
+      date: '2026-10-25',
+      kind: 'place',
+      title: '시부야',
+      place: { name: '시부야', ...at(35.66) },
+    });
+    const wish = await itemRepo.create({
+      tripId,
+      date: null,
+      kind: 'place',
+      title: '우에노',
+      place: { name: '우에노', ...at(35.71) },
+    });
+    await savedPlaceRepo.create({ name: '긴자', kind: 'place', countryCode: 'JP' });
+    await renderPlan('?day=wish');
+    await userEvent.click(await screen.findByRole('button', { name: '가고 싶은 곳 메뉴' }));
+    const menu = await screen.findByRole('dialog', { name: '가고 싶은 곳 메뉴' });
+    expect(within(menu).queryByText('일정 글로 복사')).toBeNull();
+    expect(within(menu).queryByText('시간순 정렬')).toBeNull();
+    expect(within(menu).getByText('지도에서 모두 보기')).toBeInTheDocument();
+    expect(within(menu).getByText('저장 탭에 모두 담기')).toBeInTheDocument();
+
+    // 저장 탭에서 가져오기: 이 나라 저장 장소를 골라 넣는다
+    await userEvent.click(within(menu).getByText('저장 탭에서 가져오기'));
+    const saved = await screen.findByRole('dialog', { name: '저장 탭에서 가져오기' });
+    await userEvent.click(await within(saved).findByRole('checkbox', { name: /긴자/ }));
+    await userEvent.click(within(saved).getByRole('button', { name: '1곳 넣기' }));
+    await waitFor(async () =>
+      expect((await itemRepo.listByDay(tripId, null)).map((i) => i.title)).toContain('긴자'),
+    );
+
+    // 가까운 날에 나눠 넣기: 우에노 → 센소지 있는 1일차 (긴자는 위치가 없어 그대로)
+    await userEvent.click(await screen.findByRole('button', { name: '가고 싶은 곳 메뉴' }));
+    await userEvent.click(await screen.findByText('가까운 날에 나눠 넣기'));
+    const spread = await screen.findByRole('dialog', { name: '가까운 날에 나눠 넣기' });
+    expect(within(spread).getByText(/1일차 · 센소지에서/)).toBeInTheDocument();
+    expect(within(spread).getByText('위치 없는 1곳은 그대로 둬요')).toBeInTheDocument();
+    await userEvent.click(within(spread).getByRole('button', { name: '1곳 옮기기' }));
+    await waitFor(async () => expect((await itemRepo.get(wish.id))?.date).toBe('2026-10-24'));
+  });
+});

@@ -3679,6 +3679,26 @@
     "noteRow": "{{n}}일차 · {{text}}",
     "notesMore": "{{n}}개 더 있어요"
   },
+  "wishMenu": {
+    "spread": "가까운 날에 나눠 넣기",
+    "spreadDesc": "일정 장소와 가장 가까운 날로 옮겨요",
+    "spreadRow": "{{day}} · {{near}}에서 {{km}}",
+    "spreadSkip": "위치 없는 {{n}}곳은 그대로 둬요",
+    "spreadNone": "옮길 곳이 없어요\n날짜 일정에 위치 있는 장소가 필요해요",
+    "spreadApply": "{{n}}곳 옮기기",
+    "spreadDone": "{{n}}곳을 옮겼어요",
+    "fromSaved": "저장 탭에서 가져오기",
+    "fromSavedDesc": "이 나라에 저장한 장소를 넣어요",
+    "savedNone": "가져올 저장 장소가 없어요",
+    "savedApply": "{{n}}곳 넣기",
+    "savedDone": "{{n}}곳을 넣었어요",
+    "map": "지도에서 모두 보기",
+    "mapDesc": "가고 싶은 곳만 지도에 보여요",
+    "toSaved": "저장 탭에 모두 담기",
+    "toSavedDesc": "다음 여행에도 쓸 수 있어요",
+    "toSavedDone": "{{n}}곳을 저장 탭에 담았어요",
+    "toSavedNone": "이미 모두 저장돼 있어요"
+  },
   "savedToPlan": {
     "button": "일정에 넣기",
     "title": "어디에 넣을까요",

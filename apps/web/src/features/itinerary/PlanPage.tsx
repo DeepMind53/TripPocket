@@ -25,6 +25,8 @@ import { earlierVisits, type Visit } from '../../domain/visit';
 import { applyVisit } from '../../data/skippedToSaved';
 import { timeIn, useMinuteClock } from '../../shared/hooks/useMinuteClock';
 import { BulkAddSheet } from './BulkAddSheet';
+import { WishSavedSheet } from './WishSavedSheet';
+import { WishSpreadSheet } from './WishSpreadSheet';
 import {
   lazy,
   Suspense,
@@ -391,6 +393,9 @@ function PlanView({
   // 날짜 메뉴와 거기서 넘어가는 시트(복제·붙여 넣기·시간 밀기)는 같은 날을 대상으로
   const menuDate = useSheetArg<LocalDate | null>(['day-menu', 'dup-day', 'bulk-add']) ?? null;
   const [bulkOpen, setBulkOpen] = useRouteSheet('bulk-add');
+  // 가고 싶은 곳 메뉴 (2026-12-17)
+  const [wishSpreadOpen, setWishSpreadOpen] = useRouteSheet('wish-spread');
+  const [wishSavedOpen, setWishSavedOpen] = useRouteSheet('wish-saved');
   // [숙소 일정 추가] (2026-11-25): 그날 숙소 출발·도착을 일정 두 줄로
   const [lodgingStopsOpen, setLodgingStopsOpen] = useRouteSheet('lodging-stops');
   const dirDest = useSheetArg<Destination>(['directions']) ?? null;
@@ -1025,7 +1030,30 @@ function PlanView({
         onSwitch={switchDayMenuTo}
         onSort={() => void sortDay(menuDate)}
         onShorten={() => void shortenDay(menuDate)}
+        wish={{
+          country: trip.destinations.find((d) => d.countryCode)?.countryCode,
+          onMap: () => {
+            setFilter('wish');
+            setMapBase('small');
+          },
+        }}
       />
+      {wishSpreadOpen && (
+        <WishSpreadSheet
+          open={wishSpreadOpen}
+          onOpenChange={setWishSpreadOpen}
+          trip={trip}
+          items={items}
+        />
+      )}
+      {wishSavedOpen && (
+        <WishSavedSheet
+          open={wishSavedOpen}
+          onOpenChange={setWishSavedOpen}
+          trip={trip}
+          items={items}
+        />
+      )}
 
       {lodgingStopsOpen && menuDate && (
         <LodgingStopsSheet

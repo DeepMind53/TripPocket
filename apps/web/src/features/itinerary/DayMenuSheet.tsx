@@ -21,12 +21,13 @@ import { useSettings } from '../../data/settingsStore';
 import { legModesPatch } from '../../domain/legModes';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { LEG_MODE_ICON } from './legModes';
+import { WishMenu } from './WishMenu';
 
 /** 실험실 "이동 수단 한 번에" 고를 수 있는 수단 */
 const DAY_MODES: readonly LegMode[] = ['walk', 'subway', 'bus', 'train', 'car', 'taxi', 'bike'];
 
 /** 날짜 메뉴에서 넘어가는 시트 */
-export type DayMenuNext = 'dup-day' | 'lodging-stops' | 'bulk-add';
+export type DayMenuNext = 'dup-day' | 'lodging-stops' | 'bulk-add' | 'wish-spread' | 'wish-saved';
 
 /**
  * 날짜 ⋯ 메뉴 (PlanPage에서 뺌, docs/35 A3): 글로 복사·하루 동선·복제·숙소 일정·붙여 넣기·시간순·동선 짧게
@@ -43,6 +44,7 @@ export function DayMenuSheet({
   onSwitch,
   onSort,
   onShorten,
+  wish,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -59,6 +61,8 @@ export function DayMenuSheet({
   onSwitch: (next: DayMenuNext) => void;
   onSort: () => void;
   onShorten: () => void;
+  /** 가고 싶은 곳 메뉴 (2026-12-17 사용자 요청): 여행 나라(저장 탭 칸)·지도에서 모두 보기 */
+  wish?: { country: string | undefined; onMap: () => void } | undefined;
 }) {
   const { t } = useTranslation();
   const { time: timeText } = useTimeText();
@@ -68,6 +72,20 @@ export function DayMenuSheet({
   const dayLegOn = useSettings((st) => st.dayLegMode) && canEdit && !!date;
   const legTargets = dayItems.slice(1).filter((i) => i.kind !== 'note');
   const [legOpen, setLegOpen] = useState(false);
+  // 가고 싶은 곳은 날짜 메뉴와 다른 4가지 (2026-12-17 사용자 요청)
+  if (date === null && wish)
+    return (
+      <WishMenu
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t('plan.dayMenu', { day: dayLabel })}
+        items={dayItems}
+        canEdit={canEdit}
+        country={wish.country}
+        onMap={wish.onMap}
+        onSwitch={onSwitch}
+      />
+    );
   return (
     <BottomSheet
       open={open}
