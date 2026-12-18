@@ -2,13 +2,14 @@ import type { ItineraryItem } from '@trippocket/shared';
 import { TriangleAlert } from 'lucide-react';
 import type { BookingDrift } from '../../domain/bookingDrift';
 import { itemRepo } from '../../data/repositories/itemRepo';
+import { useTripRole } from '../../data/tripRoles';
 import { useTranslation } from '../../i18n';
 import { useTimeText } from '../common/useTimeText';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { runWithToast } from '../../shared/lib/runWithToast';
 import { toast } from '../../shared/ui';
 
-/** 연결한 예약과 일정 시각이 다를 때 일정 줄 밑 한 줄 (실험실 "예약 시각 맞추기", docs/35 B5) */
+/** 연결한 예약과 일정 시각이 다를 때 일정 줄 밑 한 줄 (실험실 "예약 시각 맞추기", docs/35 B5). 버튼은 소유자만 */
 export function DriftNote({
   item,
   drift,
@@ -20,6 +21,9 @@ export function DriftNote({
 }) {
   const { t } = useTranslation();
   const { time } = useTimeText();
+  // [맞추기]·[그대로 두기]는 여행 소유자만 (2026-12-18 사용자 요청) — 공유받지 않은 내 여행은 역할이 없음 = 소유자
+  const role = useTripRole(item.tripId);
+  const owner = canEdit && (role === undefined || role === 'owner');
   const at = drift.time ? (time(drift.time) ?? drift.time) : '';
   const text = drift.dateDiffers
     ? at
@@ -44,7 +48,7 @@ export function DriftNote({
         <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
         {text}
       </span>
-      {canEdit && (
+      {owner && (
         <>
           <button type="button" onClick={fix} className="min-h-8 font-semibold text-primary">
             {t('drift.fix')}

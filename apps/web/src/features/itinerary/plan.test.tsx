@@ -783,6 +783,33 @@ describe('3단계 실험실 (docs/35)', () => {
     await waitFor(() => expect(screen.queryByText('예약은 14:00이에요')).not.toBeInTheDocument());
   });
 
+  it('예약 시각 맞추기: [맞추기]·[그대로 두기]는 소유자만, 함께 고치는 사람은 안내만 (2026-12-18)', async () => {
+    updateSettings({ bookingDrift: true });
+    setTripRoles({ [tripId]: 'editor' });
+    const item = await itemRepo.create({
+      tripId,
+      date: '2026-10-24',
+      kind: 'activity',
+      title: '인력거 투어',
+      startTime: '10:00',
+    });
+    const b = await bookingRepo.create({
+      tripId,
+      kind: 'tour',
+      title: '인력거 투어',
+      start: { date: '2026-10-24', time: '14:00' },
+      attachedItemId: item.id,
+    });
+    await itemRepo.update(item.id, { bookingId: b.id });
+    await renderPlan('?day=all');
+    expect(await screen.findByText('예약은 14:00이에요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '맞추기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '그대로 두기' })).toBeNull();
+    act(() => setTripRoles({ [tripId]: 'owner' }));
+    expect(await screen.findByRole('button', { name: '맞추기' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '그대로 두기' })).toBeInTheDocument();
+  });
+
   it('하루 이동 거리 (B6): 날짜 아래 걷는 거리 한 줄', async () => {
     updateSettings({ dayDistance: true });
     for (const [title, lat] of [
