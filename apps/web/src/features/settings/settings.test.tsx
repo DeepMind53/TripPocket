@@ -169,12 +169,33 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     expect(useSettings.getState().flightDelay).toBe(false);
     await user.click(within(prep).getByRole('button', { name: '기본값으로 되돌리기' }));
     expect(useSettings.getState().flightDelay).toBe(true);
-    // 저장한 기본값을 지우면 처음 기본값(끔)으로
-    await back();
-    await user.click(await screen.findByRole('button', { name: '내 기본 지우기' }));
-    prep = await openPrep();
-    await user.click(within(prep).getByRole('button', { name: '기본값으로 되돌리기' }));
+    // 저장 시각과 [되돌리기]: 설정 전체를 저장한 값으로 (2026-12-19, [내 기본 지우기]는 없어짐)
+    await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
     expect(useSettings.getState().flightDelay).toBe(false);
+    await back();
+    expect(await screen.findByText(/^\d\d\.\d\d\.\d\d .+ 저장$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '내 기본 지우기' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(useSettings.getState().flightDelay).toBe(true);
+  });
+
+  it('내 기본 되돌리기: 저장 뒤 새로 생긴 설정은 그대로, 없어진 설정은 무시 (2026-12-19)', async () => {
+    const { saveUserDefaults, restoreUserDefaults } = await import('../../data/settingsStore');
+    updateSettings({ flightDelay: true, haptics: true });
+    saveUserDefaults();
+    // 저장 때는 없던 설정(haptics)과, 지금은 없어진 설정(oldThing)을 흉내
+    const raw = JSON.parse(localStorage.getItem('tp-settings-defaults')!) as Record<
+      string,
+      unknown
+    >;
+    delete raw.haptics;
+    raw.oldThing = true;
+    localStorage.setItem('tp-settings-defaults', JSON.stringify(raw));
+    updateSettings({ flightDelay: false, haptics: false });
+    expect(restoreUserDefaults()).toBe(1);
+    expect(useSettings.getState().flightDelay).toBe(true);
+    expect(useSettings.getState().haptics).toBe(false);
+    expect('oldThing' in useSettings.getState()).toBe(false);
   });
 });
 

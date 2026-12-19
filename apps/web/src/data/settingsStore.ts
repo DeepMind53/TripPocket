@@ -208,6 +208,8 @@ export async function applyRemoteSettings(
  * 이 기기에만 (localStorage). 물어본 기록(planPrompt*)은 저장하지 않는다
  */
 const USER_DEFAULTS_KEY = 'tp-settings-defaults';
+/** 저장한 시각 (epoch ms, 2026-12-19 추가 — 그 전에 저장한 것은 없음) */
+const USER_DEFAULTS_AT_KEY = 'tp-settings-defaults-at';
 const NOT_DEFAULTS: readonly (keyof Settings)[] = ['planPromptSeen', 'planPromptV'];
 
 export function userDefaults(): Partial<Settings> | null {
@@ -233,17 +235,36 @@ export function saveUserDefaults(): void {
       USER_DEFAULTS_KEY,
       JSON.stringify(Object.fromEntries(keep.map((k) => [k, cur[k]]))),
     );
+    localStorage.setItem(USER_DEFAULTS_AT_KEY, String(Date.now()));
   } catch {
     // 저장 못 하면 처음 기본값 그대로
   }
 }
 
-export function clearUserDefaults(): void {
+/** 내 기본을 저장한 시각 (모르면 null) */
+export function userDefaultsSavedAt(): number | null {
   try {
-    localStorage.removeItem(USER_DEFAULTS_KEY);
+    const at = Number(localStorage.getItem(USER_DEFAULTS_AT_KEY));
+    return Number.isFinite(at) && at > 0 ? at : null;
   } catch {
-    // 지울 수 없으면 그대로
+    return null;
   }
+}
+
+/**
+ * 설정 전체를 저장한 내 기본으로 되돌리기 (사용자 요청 2026-12-19): 저장할 때도 있었고 지금도 있는 설정만
+ * 그때 값으로 — 그 뒤 새로 생긴 설정은 그대로 두고, 없어진 설정은 무시. 바꾼 개수를 돌려준다
+ */
+export function restoreUserDefaults(): number {
+  const mine = userDefaults();
+  if (!mine) return 0;
+  const cur = currentSettings();
+  const keys = (Object.keys(mine) as (keyof Settings)[]).filter(
+    (k) => k in SETTINGS_DEFAULTS && !NOT_DEFAULTS.includes(k),
+  );
+  const changed = keys.filter((k) => JSON.stringify(cur[k]) !== JSON.stringify(mine[k]));
+  if (changed.length) updateSettings(Object.fromEntries(changed.map((k) => [k, mine[k]])));
+  return changed.length;
 }
 
 /** 섹션별 "기본값으로 되돌리기" — 저장한 기본값이 있으면 그 값, 없으면 처음 기본값 */

@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../data/authStore';
 import {
-  clearUserDefaults,
+  restoreUserDefaults,
   saveUserDefaults,
+  userDefaultsSavedAt,
   userDefaults,
   useSettings,
 } from '../../data/settingsStore';
+import { useTimeText } from '../common/useTimeText';
 import { useTranslation } from '../../i18n';
 import { isChosungQuery, matchesChosung } from '../../domain/chosung';
 import { Button, toast, TopBar } from '../../shared/ui';
@@ -123,7 +125,15 @@ export function SettingsPage() {
 /** 지금 설정을 내 기본으로 저장 → 섹션별 [기본값으로 되돌리기]가 이 값으로 (사용자 요청 2026-11-03) */
 function DefaultsBox() {
   const { t } = useTranslation();
+  const { time } = useTimeText();
   const [saved, setSaved] = useState(() => userDefaults() !== null);
+  const [at, setAt] = useState(userDefaultsSavedAt);
+  // 저장 시각 "26.12.19 14:30" (설정의 12/24시간 따름)
+  const atText = (ms: number) => {
+    const d = new Date(ms);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${two(d.getFullYear() % 100)}.${two(d.getMonth() + 1)}.${two(d.getDate())} ${time(`${two(d.getHours())}:${two(d.getMinutes())}`) ?? ''}`;
+  };
   return (
     <section
       aria-label={t('settings.saveDefaults')}
@@ -135,6 +145,7 @@ function DefaultsBox() {
         onClick={() => {
           saveUserDefaults();
           setSaved(true);
+          setAt(userDefaultsSavedAt());
           toast(t('settings.savedDefaults'));
         }}
       >
@@ -143,18 +154,23 @@ function DefaultsBox() {
       <p className="text-caption whitespace-pre-line text-fg-muted">
         {t('settings.saveDefaultsDesc')}
       </p>
+      {/* 저장 시점과 [되돌리기] — 설정 전체를 그때 값으로 (2026-12-19 사용자 요청, [내 기본 지우기] 대신) */}
       {saved && (
-        <button
-          type="button"
-          onClick={() => {
-            clearUserDefaults();
-            setSaved(false);
-            toast(t('settings.clearedDefaults'));
-          }}
-          className="self-end px-1 py-1 text-caption font-medium text-fg-sub"
-        >
-          {t('settings.clearDefaults')}
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <span className="tabular text-caption text-fg-sub">
+            {at ? t('settings.defaultsSavedAt', { at: atText(at) }) : ''}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const n = restoreUserDefaults();
+              toast(n ? t('settings.restoredDefaults', { n }) : t('settings.restoredNone'));
+            }}
+            className="min-h-11 px-2 text-body-2 font-medium text-primary"
+          >
+            {t('settings.restoreDefaults')}
+          </button>
+        </div>
       )}
     </section>
   );
