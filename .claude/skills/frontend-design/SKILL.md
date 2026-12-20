@@ -4,6 +4,8 @@ description: Guidance for distinctive, intentional visual design when building n
 license: Complete terms in LICENSE.txt
 ---
 
+> 트립포켓: 이 프로젝트의 디자인 기준은 `docs/11-design-system.md` §13(unslop)과 `docs/29-design-renewal.md`다. 이 스킬은 참고로만 쓰고, 다르면 그 문서를 따른다. 디자인을 바꾸면서 기능을 빼거나 바꾸지 않는다.
+
 # Frontend Design
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.

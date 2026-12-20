@@ -3,6 +3,8 @@ name: ui-ux-pro-max
 description: "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 192 product palettes and reasoning profiles, 74 font pairings, 120 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and 22 stacks."
 ---
 
+> 트립포켓: 이 프로젝트의 디자인 기준은 `docs/11-design-system.md` §13(unslop)과 `docs/29-design-renewal.md`다. 이 스킬은 참고로만 쓰고, 다르면 그 문서를 따른다. 디자인을 바꾸면서 기능을 빼거나 바꾸지 않는다.
+
 # UI/UX Pro Max - Design Intelligence
 
 Searchable local UI/UX guidance: 80 searchable styles (51 active), 192 product palettes and exact reasoning profiles, 74 font pairings, 120 UX guidelines, 105 curated icons, 17 GSAP presets, 25 chart types, and 22 technology stacks.

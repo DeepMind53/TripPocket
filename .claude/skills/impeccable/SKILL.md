@@ -7,6 +7,8 @@ argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layo
 license: Apache 2.0
 ---
 
+> 트립포켓: 이 폴더에는 `scripts/`가 없다. `scripts/impeccable` 명령(context·pin·hooks·live·doctor)은 실행하거나 내려받지 않고, `reference/`의 기준만 읽는다. 우선순위와 이유는 같은 폴더의 `TRIPPOCKET-NOTE.md`.
+
 This skill gives you the tools and permission to make design that earns the name out-of-distribution craft. Work as an award-winning design director would: production-grade code, a clear POV, a deep grasp of what the client and its users need, and exceptional craft.
 
 Core principles:
