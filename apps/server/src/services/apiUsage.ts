@@ -217,8 +217,9 @@ export const APIS: readonly ApiDef[] = [
   { id: 'geoapify', group: 'free', freeDaily: 3000, tz: 'UTC' },
   // OpenFreeMap 지도 타일 (키·한도 없음, 기부 운영) — Google·네이버 지도를 못 쓸 때 MapLibre로. 기록만
   { id: 'openfreemap', group: 'free', tz: 'UTC', browser: true },
-  // OpenStreetMap Overpass: 공용 서버 정책 "하루 1만 회 미만, 꾸준히 쓰면 그 1/100" → 100
-  { id: 'overpass', group: 'free', freeDaily: 100, tz: 'UTC' },
+  // OpenStreetMap Overpass: 정해진 하루 횟수 없음 — 권장 "하루 약 1만 회 미만", 넘치면 IP별 429 (2026-12-20 다시 확인).
+  // 역 찾기·쉬는 날 확인이 함께 쓴다. 권장치의 1/10로 (사용자 결정 2026-12-20, 그전 100은 쉬는 날 확인으로 하루 95회까지 참)
+  { id: 'overpass', group: 'free', freeDaily: 1000, tz: 'UTC' },
   // 브라우저: Open-Meteo 날씨(비상업 무료, IP당 하루 1만), Nager.Date 공휴일(제한 없음), jsDelivr(대만 공휴일·환율 보조)
   { id: 'open_meteo', group: 'free', freeDaily: 10000, tz: 'UTC', browser: true },
   { id: 'nager_date', group: 'free', tz: 'UTC', browser: true },

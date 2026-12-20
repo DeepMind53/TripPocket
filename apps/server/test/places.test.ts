@@ -380,7 +380,7 @@ describe('영업시간 OSM 백업 (실험실)', () => {
     const body = { coords: { lat: 36, lng: 136 }, name: 'x' };
     expect((await ask(body, { [PROXY_HEADER]: SECRET, origin: ORIGIN })).statusCode).toBe(401);
     expect((await ask({ coords: { lat: 999, lng: 0 }, name: 'x' })).statusCode).toBe(400);
-    used('overpass', 100, 'UTC');
+    used('overpass', 1000, 'UTC');
     expect((await ask(body)).statusCode).toBe(503);
     expect(calls).toHaveLength(0);
   });

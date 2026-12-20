@@ -266,7 +266,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | groq | 무료 | 하루 1,000 | 카드 없음 |
 | exim | 무료 | 하루 1,000 | |
 | aviationstack | 무료 | 월 100 (하루 제한 없음) | 편명으로 항공편 불러오기 — 최근 운항(실시간)만, 미래 시간표는 유료. 같은 편명 7일 저장. 무료는 HTTPS 막힘 → 서버에서 HTTP로 |
-| overpass | 무료 | 하루 100 | 공용 서버 정책(1만 미만, 꾸준한 사용은 1/100). User-Agent 필수 |
+| overpass | 무료 | 하루 1000 | 정해진 횟수 없음 — 권장 하루 약 1만 미만, 넘치면 IP별 429. 역 찾기·쉬는 날 확인이 함께 씀 (2026-12-20). User-Agent 필수 |
 | open_meteo | 무료 | 하루 10,000 | 비상업, IP당. 브라우저 |
 | nager_date · jsdelivr · frankfurter | 무료 | 없음 | 공휴일 · 대만 공휴일·환율 보조 · 환율 보조 2번째(유럽중앙은행, docs/26 C1). 브라우저 |
 | icn_flights · kac_flights | 무료 | 하루 500 · 5,000 | 국내 공항 정보: 인천공항 · 한국공항공사 (공공데이터포털 `DATA_GO_KR_KEY`) |
