@@ -46,18 +46,47 @@ export async function proxy(request: Request, env: ProxyEnv): Promise<Response> 
   const ip = request.headers.get('cf-connecting-ip');
   if (ip) headers.set('x-forwarded-for', ip);
 
-  const init: RequestInit = { method: request.method, headers, redirect: 'manual' };
-  if (!['GET', 'HEAD'].includes(request.method)) init.body = await request.arrayBuffer();
-
-  try {
-    const res = await fetch(target, init);
-    // OAuth 리다이렉트·Set-Cookie 그대로 전달
-    return new Response(res.body, { status: res.status, headers: res.headers });
-  } catch {
-    // 홈 PC가 꺼져 있음 → 앱은 "동기화 대기 중"으로 보여 준다
-    return Response.json({ error: 'server_unreachable' }, { status: 502 });
+  const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer();
+  // 터널 중계 주소 중 하나가 접속을 받지 않으면 요청이 응답 없이 멈춘다 (2026-12-20, 절반이 100초까지 대기).
+  // 홈 서버는 밀리초 안에 답하므로 헤더가 늦으면 끊고 다시 — 큰 본문(문서 올리기)은 겹쳐 올라가지 않게 한 번만 길게
+  const small = (body?.byteLength ?? 0) <= RETRY_MAX_BODY;
+  const tries = small ? TRIES : 1;
+  const wait = small ? HEADER_TIMEOUT_MS : LONG_TIMEOUT_MS;
+  let timedOut = false;
+  for (let i = 0; i < tries; i++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), wait);
+    try {
+      const init: RequestInit = {
+        method: request.method,
+        headers,
+        redirect: 'manual',
+        signal: ctrl.signal,
+      };
+      if (body) init.body = body;
+      const res = await fetch(target, init);
+      // 헤더가 왔으면 본문은 끝까지 받는다 (시간 제한은 헤더까지만)
+      clearTimeout(timer);
+      // OAuth 리다이렉트·Set-Cookie 그대로 전달
+      return new Response(res.body, { status: res.status, headers: res.headers });
+    } catch {
+      clearTimeout(timer);
+      if (!ctrl.signal.aborted) break; // 바로 실패 = 홈 PC 꺼짐
+      timedOut = true;
+    }
   }
+  // 홈 PC가 꺼져 있음(502) 또는 터널이 답하지 않음(504) → 앱은 "동기화 대기 중"으로 보여 준다
+  return timedOut
+    ? Response.json({ error: 'server_timeout' }, { status: 504 })
+    : Response.json({ error: 'server_unreachable' }, { status: 502 });
 }
+
+/** 홈 서버 응답 헤더를 기다리는 시간과 횟수 */
+const HEADER_TIMEOUT_MS = 8_000;
+const TRIES = 3;
+/** 이보다 큰 본문은 다시 보내지 않는다 (서버 JSON 본문 한도 1MB) */
+const RETRY_MAX_BODY = 1024 * 1024;
+const LONG_TIMEOUT_MS = 90_000;
 
 export const onRequest = (ctx: { request: Request; env: ProxyEnv }): Promise<Response> =>
   proxy(ctx.request, ctx.env);

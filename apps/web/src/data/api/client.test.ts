@@ -23,6 +23,26 @@ describe('api', () => {
     await expect(api('/api/x')).resolves.toMatchObject({ ok: false, reason: 'offline' });
   });
 
+  it('응답이 오지 않으면 시간 제한 신호로 끊겨 offline (멈춤 방지, 2026-12-20)', async () => {
+    const fetchMock = vi.fn(
+      (_p: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init.signal!.addEventListener('abort', () =>
+            reject(new DOMException('t', 'TimeoutError')),
+          ),
+        ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const ctrl = new AbortController();
+    const pending = api('/api/x', { signal: ctrl.signal });
+    // 기본 시간 제한 신호가 붙고, 부르는 쪽 신호가 있으면 그것을 쓴다
+    expect(fetchMock.mock.calls[0]![1].signal).toBe(ctrl.signal);
+    ctrl.abort();
+    await expect(pending).resolves.toMatchObject({ ok: false, reason: 'offline' });
+    void api('/api/y');
+    expect(fetchMock.mock.calls[1]![1].signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('정상 JSON', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ a: 1 })));
     await expect(api<{ a: number }>('/api/x')).resolves.toEqual({ ok: true, data: { a: 1 } });

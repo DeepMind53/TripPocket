@@ -42,6 +42,48 @@ describe('Cloudflare Pages 프록시 (ADR-0006)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('터널이 답하지 않으면 8초 뒤 끊고 다시 보낸다 — 세 번 모두 멈추면 504 (2026-12-20)', async () => {
+    vi.useFakeTimers();
+    // 신호가 끊길 때까지 응답하지 않는 터널
+    const hang = (_url: URL, init: RequestInit) =>
+      new Promise<Response>((_, reject) =>
+        init.signal!.addEventListener('abort', () => reject(new Error('aborted'))),
+      );
+    const fetchMock = vi
+      .fn(hang)
+      .mockImplementationOnce(hang)
+      .mockImplementationOnce(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const ok = proxy(new Request('https://a.dev/api/sync/pull'), env);
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect((await ok).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockReset().mockImplementation(hang);
+    const stuck = proxy(
+      new Request('https://a.dev/api/sync/push', { method: 'POST', body: '{}' }),
+      env,
+    );
+    await vi.advanceTimersByTimeAsync(24_000);
+    expect((await stuck).status).toBe(504);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    // 큰 본문(문서 올리기)은 겹쳐 올라가지 않게 한 번만
+    fetchMock.mockClear();
+    const big = proxy(
+      new Request('https://a.dev/api/attachments', {
+        method: 'POST',
+        body: new Uint8Array(2 * 1024 * 1024),
+      }),
+      env,
+    );
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect((await big).status).toBe(504);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
   it('쓰지 않는 방식·너무 큰 본문은 홈 서버로 보내지 않는다 (2026-12-12 보안 점검)', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

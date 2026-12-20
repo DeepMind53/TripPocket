@@ -13,10 +13,14 @@ export type ApiResult<T> =
       code?: string;
     };
 
+const API_TIMEOUT_MS = 30_000;
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiResult<T>> {
   let res: Response;
   try {
     res = await fetch(path, {
+      // 응답이 오지 않으면 "동기화하는 중"에 멈춰 있지 않게 끊는다 (2026-12-20 터널 멈춤) — 프록시가 8초×3번 다시 시도하므로 그보다 길게
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
       ...init,
       credentials: 'same-origin',
       headers: {
