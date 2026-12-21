@@ -5,12 +5,13 @@ import { Link, useNavigate } from 'react-router';
 import { useTripBookings, useTrips } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
-import { Button, EmptyState, toast } from '../../shared/ui';
+import { Button, EmptyState } from '../../shared/ui';
 import { AutoTripBackup } from '../backup/AutoTripBackup';
 import { recapTrip } from '../records/recapTrip';
 import { BackupReminder } from '../backup/BackupReminder';
 import { TravelModeButton } from '../travel/TravelModeButton';
 import { TripList } from '../trips/TripList';
+import { startSample } from '../common/startSample';
 import { OngoingTrip } from './OngoingTrip';
 import { FeaturedTrip } from './FeaturedTrip';
 import { Wordmark } from './Wordmark';
@@ -112,22 +113,8 @@ export function HomePage() {
               <Button size="lg" onClick={() => void navigate('/trips/new')}>
                 {t('home.emptyCta')}
               </Button>
-              {/* 처음 쓰는 사람: 샘플로 둘러보기 (docs/16 G1, 사용자 결정 2026-10-24) — 지우면 그만 */}
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  void import('../../data/dev')
-                    .then((m) => m.seedSampleTrip())
-                    .then(
-                      (id) => {
-                        toast(t('home.sampleCreated'));
-                        void navigate(`/trips/${id}/plan`);
-                      },
-                      // 오프라인에서 코드를 못 받았거나 저장에 실패하면 알린다
-                      () => toast(t('common.failed')),
-                    )
-                }
-              >
+              {/* 처음 쓰는 사람: 샘플로 둘러보기 (docs/16 G1, 사용자 결정 2026-10-24) — 실험실 샘플과 같게, 1시간 뒤 자동 삭제 (2026-12-21) */}
+              <Button variant="ghost" onClick={() => void startSample(navigate)}>
                 {t('home.sampleCta')}
               </Button>
             </div>

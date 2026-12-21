@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
@@ -9,14 +9,20 @@ beforeEach(async () => {
   await resetLocalDb();
 });
 
-it('처음 쓰는 사람: 샘플 여행으로 둘러보기 → 샘플 여행 일정으로', async () => {
+it('처음 쓰는 사람: 샘플 여행으로 둘러보기 → 실험실과 같은 샘플 4개, 1시간 뒤 삭제 알림', async () => {
   const user = userEvent.setup();
   const router = createMemoryRouter(routes, { initialEntries: ['/'] });
   render(<RouterProvider router={router} />);
   await user.click(await screen.findByRole('button', { name: '샘플 여행으로 둘러보기' }));
-  await screen.findByRole('toolbar', { name: '날짜 선택' });
-  expect(router.state.location.pathname).toMatch(/^\/trips\/.+\/plan$/);
-  expect(await tripRepo.listActive()).toHaveLength(1);
+  expect(
+    await screen.findByText('샘플 여행 4개를 만들었어요\n1시간 뒤 4개 모두 자동으로 지워져요', {
+      normalizer: (s) => s,
+    }),
+  ).toBeInTheDocument();
+  await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/trips\/.+\/plan$/));
+  const trips = await tripRepo.listActive();
+  expect(trips).toHaveLength(4);
+  expect(trips.every((t) => t.sample)).toBe(true);
 });
 
 it('⚡ 버튼 말풍선은 처음 한 번만', async () => {

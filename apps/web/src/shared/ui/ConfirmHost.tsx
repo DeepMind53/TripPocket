@@ -16,11 +16,13 @@ export function ConfirmHost() {
     >
       <div className="flex flex-col gap-4 pb-2">
         <p className="text-body-2 whitespace-pre-line text-fg-sub">{open?.message}</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={open?.notice ? 'grid gap-2' : 'grid grid-cols-2 gap-2'}>
           {/* 취소 = 회색, 확인(삭제) = 파랑 — 앱 전체 같은 규칙 (2026-11-03). 입력 버리기만 빨강 (docs/31 A1) */}
-          <Button variant="cancel" onClick={() => closeConfirm(false)}>
-            {open?.cancel ?? t('common.cancel')}
-          </Button>
+          {!open?.notice && (
+            <Button variant="cancel" onClick={() => closeConfirm(false)}>
+              {open?.cancel ?? t('common.cancel')}
+            </Button>
+          )}
           <Button variant={open?.danger ? 'danger' : 'primary'} onClick={() => closeConfirm(true)}>
             {open?.ok ?? t('confirm.delete')}
           </Button>

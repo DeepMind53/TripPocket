@@ -11,6 +11,8 @@ export interface ConfirmOptions {
   cancel?: string;
   /** 확인 버튼을 빨강으로 (입력 버리기처럼 되돌릴 수 없는 일) */
   danger?: boolean;
+  /** 알림만 (취소 버튼 없이 확인 하나) */
+  notice?: boolean;
 }
 
 interface ConfirmState {
@@ -33,6 +35,11 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
  */
 export function confirmDelete(message: string): Promise<boolean> {
   return confirmAction({ message });
+}
+
+/** 알림 창 (확인 버튼 하나) — 닫히면 끝난다 */
+export function showNotice(options: Omit<ConfirmOptions, 'notice' | 'danger'>): Promise<void> {
+  return confirmAction({ ...options, notice: true }).then(() => undefined);
 }
 
 export function closeConfirm(ok: boolean): void {

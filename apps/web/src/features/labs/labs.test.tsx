@@ -935,7 +935,7 @@ describe('실험실', () => {
     expect(screen.getByText(/숙소 · 신주쿠 호텔 · 신주쿠 1-1 · 체크인 15:00/)).toBeInTheDocument();
   });
 
-  it('샘플 테스트: 모든 사용자, 누르면 일본·한국·대만·지난 한국 샘플을 만들어 오사카(여행 중)를 열고 지울 수 있다 · 24시간 지나면 자동 삭제', async () => {
+  it('샘플 테스트: 모든 사용자, 누르면 일본·한국·대만·지난 한국 샘플을 만들어 오사카(여행 중)를 열고 지울 수 있다 · 1시간 지나면 자동 삭제', async () => {
     const user = userEvent.setup();
     const me = { id: 'u', nickname: '사용자', createdAt: '', providers: [] };
     useAuth.setState({ status: 'user', me: { ...me, isAdmin: false } });
@@ -943,6 +943,9 @@ describe('실험실', () => {
     render(<RouterProvider router={admin} />);
     await user.click(await screen.findByRole('button', { name: '샘플 테스트' }));
     await waitFor(() => expect(admin.state.location.pathname).toMatch(/^\/trips\/.+\/plan$/));
+    // 만들면 1시간 뒤 자동 삭제를 알림 창으로 (2026-12-21)
+    expect(await screen.findByText(/샘플 여행 4개를 만들었어요/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '알겠어요' }));
     const trips = await tripRepo.listActive();
     // 일본(여행 중)·대만(다가오는 여행)·한국(지난 여행) 하나씩 (사용자 요청 2026-11-23)
     expect(trips.map((t) => t.title).sort()).toEqual([
@@ -984,14 +987,25 @@ describe('실험실', () => {
     await act(() => admin.navigate('/labs'));
     await user.click(await screen.findByRole('button', { name: '샘플 지우기' }));
     await waitFor(async () => expect(await tripRepo.listActive()).toEqual([]));
-    // 24시간: 만든 지 하루가 안 된 샘플은 남기고, 지난 것만 지운다
+    // 1시간: 만든 지 1시간이 안 된 샘플은 남기고, 지난 것만 지운다 (2026-12-21)
+    // 사용자가 만든 여행은 제목에 [샘플]을 써도 남긴다
     const { createLabSample, removeLabSample } = await import('../../data/labSample');
+    const mine = await tripRepo.create({
+      title: '[샘플] 내 여행',
+      destinations: [{ name: '도쿄', kind: 'city', countryCode: 'JP' }],
+      startDate: '2027-01-10',
+      endDate: '2027-01-12',
+      timezone: 'Asia/Tokyo',
+      cover: { emoji: '🗼', color: '#2F6BFF' },
+    });
     await createLabSample();
-    expect(await removeLabSample({ expiredOnly: true })).toBe(0);
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(Date.now() + 25 * 3_600_000);
+    vi.setSystemTime(Date.now() + 59 * 60_000);
+    expect(await removeLabSample({ expiredOnly: true })).toBe(0);
+    vi.setSystemTime(Date.now() + 2 * 60_000);
     expect(await removeLabSample({ expiredOnly: true })).toBe(4);
     vi.useRealTimers();
+    expect((await tripRepo.listActive()).map((t) => t.id)).toEqual([mine.id]);
     useAuth.setState({ status: 'unknown', me: null });
   });
 });

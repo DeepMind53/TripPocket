@@ -15,7 +15,7 @@ import { savedPlaceRepo, SavedLimitError } from './repositories/savedPlaceRepo';
 import { tripRepo } from './repositories/tripRepo';
 
 /**
- * 실험실 "샘플 테스트" (2026-11-03 모든 사용자, 24시간 뒤 자동 삭제). 당장 볼 수 없는 화면을 한 번에 보려고.
+ * 실험실 "샘플 테스트"·홈 "샘플 여행으로 둘러보기" (2026-11-03 모든 사용자, 2026-12-21부터 1시간 뒤 자동 삭제). 당장 볼 수 없는 화면을 한 번에 보려고.
  * 2026-12-13 새로 구성 (사용자 요청 "모든 기능이 한 번씩 써지게, 실제 장소로, 비행기·숙소·교통수단 모두, 실험실 것도"):
  * - 🇯🇵 오사카·교토 5일 (오늘 출발 = 여행 중): 인천 출발 날 공항(airportNow)·지연·수하물, 픽업·기차·숙소·식당·입장권·투어,
  *   지금 기준 지난/진행 중/다음 일정, 이동 수단(지하철·버스+지하철·기차·걷기), 모이는 곳, 늦은 밤, Plan B 2개,
@@ -90,6 +90,9 @@ async function addPrep(
     if (checked) await checklistRepo.setChecked(it.id, true);
   }
 }
+
+/** 한 번에 만드는 샘플 여행 수 (오사카·제주·타이베이·부산) — 만든 뒤 알림에 쓴다 */
+export const SAMPLE_TRIPS = 4;
 
 export async function createLabSample(): Promise<string> {
   const id = await createJapan();
@@ -857,16 +860,17 @@ async function createSavedPlaces(): Promise<void> {
   }
 }
 
-/** 샘플은 만든 지 24시간이 지나면 앱을 열 때 지운다 (사용자 요청 2026-11-03) */
-export const SAMPLE_TTL_MS = 24 * 3_600_000;
+/** 샘플은 만든 지 1시간이 지나면 지운다 (사용자 요청 2026-11-03 24시간 → 2026-12-21 1시간) */
+export const SAMPLE_TTL_MS = 3_600_000;
 
-/** [샘플]로 만든 여행·저장 장소 지우기 (expiredOnly = 24시간 지난 것만). 지운 여행 수 */
+/**
+ * 앱이 샘플로 만든 여행·저장 장소 지우기 (expiredOnly = 1시간 지난 것만). 지운 여행 수.
+ * 사용자가 만든 여행은 제목에 [샘플]을 써도 지우지 않게 sample 표시로만 고른다 (2026-12-21)
+ */
 export async function removeLabSample(opts: { expiredOnly?: boolean } = {}): Promise<number> {
   const cutoff = Date.now() - SAMPLE_TTL_MS;
   const due = (x: { createdAt: string }) => !opts.expiredOnly || Date.parse(x.createdAt) < cutoff;
-  const trips = (await tripRepo.listActive()).filter(
-    (t) => t.title.startsWith(SAMPLE_MARK) && due(t),
-  );
+  const trips = (await tripRepo.listActive()).filter((t) => t.sample === true && due(t));
   for (const t of trips) {
     // 안의 일정·예약·준비 목록까지 (여행만 지우면 방문 기록 등이 남는다)
     for (const i of await itemRepo.listByTrip(t.id)) await itemRepo.softDelete(i.id);
@@ -878,6 +882,6 @@ export async function removeLabSample(opts: { expiredOnly?: boolean } = {}): Pro
     await tripRepo.softDelete(t.id);
   }
   for (const p of await savedPlaceRepo.listActive())
-    if (p.memo === SAMPLE_MARK && due(p)) await savedPlaceRepo.softDelete(p.id);
+    if (p.sample === true && due(p)) await savedPlaceRepo.softDelete(p.id);
   return trips.length;
 }

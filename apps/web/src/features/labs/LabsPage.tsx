@@ -6,6 +6,7 @@ import { useTranslation } from '../../i18n';
 import { BottomSheet, Button, Switch, toast, TopBar } from '../../shared/ui';
 import { FeaturePreview } from '../common/FeaturePreview';
 import { hasPreview } from '../common/previewIds';
+import { startSample } from '../common/startSample';
 
 /** 마이 → 실험실: 정식 기능 전에 시험해 보는 기능 켜기/끄기 (이 기기에만 저장) */
 export function LabsPage() {
@@ -87,7 +88,7 @@ function LabRow({ id, n }: { id: LabId; n: number }) {
 
 /**
  * 샘플 테스트: 오사카·교토(오늘)·제주(오늘)·타이베이(6일 뒤)·지난 부산 샘플과 저장 장소를 만든다 (data/labSample.ts)
- * (사용자 요청 2026-10-26, 2026-11-03 모든 사용자 · 24시간 뒤 자동 삭제). 샘플 코드는 누를 때만 불러온다
+ * (사용자 요청 2026-10-26, 2026-11-03 모든 사용자 · 2026-12-21부터 1시간 뒤 자동 삭제). 홈 샘플도 같은 것
  */
 function SampleTest() {
   const { t } = useTranslation();
@@ -103,15 +104,7 @@ function SampleTest() {
         leading={<TestTube2 aria-hidden="true" className="size-[18px]" />}
         onClick={() => {
           setBusy(true);
-          void import('../../data/labSample')
-            .then((m) => m.createLabSample())
-            .then((id) => {
-              toast(t('labs.sample.created'));
-              void navigate(`/trips/${id}/plan`);
-            })
-            // 오프라인에서 코드를 못 받았거나 저장에 실패하면 알린다
-            .catch(() => toast(t('common.failed')))
-            .finally(() => setBusy(false));
+          void startSample(navigate).finally(() => setBusy(false));
         }}
       >
         {t('labs.sample.create')}

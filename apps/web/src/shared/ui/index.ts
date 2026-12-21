@@ -16,7 +16,7 @@ export { Switch } from './Switch';
 export { TabBar, type TabItem } from './TabBar';
 export { Toaster } from './Toaster';
 export { snackbar, toast } from './toastStore';
-export { confirmAction, confirmDelete } from './confirmStore';
+export { confirmAction, confirmDelete, showNotice } from './confirmStore';
 export { useSheetDirty } from './sheetGuard';
 export { ConfirmHost } from './ConfirmHost';
 export { TopBar } from './TopBar';

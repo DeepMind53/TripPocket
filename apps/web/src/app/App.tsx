@@ -122,10 +122,13 @@ export function App() {
     idle(() => void trashRepo.purge());
     // 60일 넘게 안 쓴 캐시(지난 여행 날씨·장소별 값)는 지운다 (2026-12-16 점검 Q5)
     idle(() => void import('../data/cacheKeys').then((m) => m.pruneOldCaches()));
-    // 만든 지 24시간 지난 샘플 여행은 지운다 (실험실 샘플 테스트, 2026-11-03)
-    idle(
-      () => void import('../data/labSample').then((m) => m.removeLabSample({ expiredOnly: true })),
-    );
+    // 만든 지 1시간 지난 샘플 여행은 지운다 (샘플 테스트 2026-11-03, 1시간 2026-12-21)
+    const dropSamples = () =>
+      void import('../data/labSample').then((m) => m.removeLabSample({ expiredOnly: true }));
+    idle(dropSamples);
+    // 앱을 켜 둔 채로도 1시간이 지나면 지워지게 5분마다 (샘플이 없으면 여행 목록만 읽고 끝)
+    const timer = window.setInterval(dropSamples, 5 * 60_000);
+    return () => window.clearInterval(timer);
   }, []);
   // 보기 전용 여행을 고치려 하면 저장소(db.ts)가 막는다 → 안내만 (화면 버튼은 미리 숨김)
   useEffect(() => {
