@@ -250,6 +250,12 @@ export function ItemRow({
               )}
             >
               {item.title}
+              {/* 예약 완료 체크한 일정 (2026-12-21) — inline-flex라 지운 줄(line-through)이 번지지 않는다 */}
+              {item.reserved && (
+                <span className="ml-1.5 inline-flex items-center rounded-[4px] border border-primary px-1 align-middle text-micro whitespace-nowrap text-primary">
+                  {t('plan.reserved')}
+                </span>
+              )}
               {changed && (
                 // 누르면 표시만 지운다 — 일정은 열지 않는다 (2026-12-16 사용자 요청). 줄 전체가 버튼이라 안에 버튼을 둘 수 없어
                 // 글자에서 누름을 받고 줄로 넘기지 않는다 (키보드는 일정을 열면 같이 지워진다)

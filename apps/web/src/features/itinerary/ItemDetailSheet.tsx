@@ -1,5 +1,6 @@
 import { useLongPressCopy } from '../common/useLongPressCopy';
 import { NearPicks } from './NearPicks';
+import { ReservedCheck } from './ReservedCheck';
 import { useTrip, useTripItems } from '../../data/hooks';
 import { wishesNear } from '../../domain/nearPicks';
 import { isAttachableStop } from '../../domain/bookingAttach';
@@ -209,6 +210,9 @@ export function ItemDetailSheet({
           {/* 근처 추천 (설정, 2026-12-15 합침): 가고 싶은 곳·관광공사·위키백과 */}
           {item && placeLike && (
             <NearPicks
+              aside={
+                readOnly ? undefined : <ReservedCheck itemId={item.id} checked={!!item.reserved} />
+              }
               countryCode={countryCode}
               coords={item.place?.coords}
               placeName={item.place?.name ?? item.title}

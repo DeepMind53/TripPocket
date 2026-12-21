@@ -1,5 +1,5 @@
 import { ExternalLink, MapPinned } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { labInfoApi, type NearPick } from '../../data/api/labInfo';
 import { withoutSelf } from '../../domain/nearPicks';
 import { useSettings } from '../../data/settingsStore';
@@ -19,6 +19,7 @@ export function NearPicks({
   placeName,
   wishes = [],
   onOpen,
+  aside,
 }: {
   countryCode: string | undefined;
   coords: { lat: number; lng: number } | undefined;
@@ -27,12 +28,14 @@ export function NearPicks({
   wishes?: readonly NearPick[];
   /** 가고 싶은 곳·관광공사 장소를 지도에서 열기 */
   onOpen: (pick: NearPick) => void;
+  /** [근처 추천 보기] 오른쪽에 둘 것 (예약 완료 체크, 2026-12-21) — 근처 추천이 꺼져 있어도 보인다 */
+  aside?: ReactNode;
 }) {
   const { t } = useTranslation();
   const domestic = countryCode === 'KR';
   const on = useSettings((s) => s.nearbyWish) && !!countryCode;
   const [state, setState] = useState<NearPick[] | 'busy' | 'failed' | undefined>(undefined);
-  if (!on || !coords) return null;
+  if (!on || !coords) return aside ? <div className="flex">{aside}</div> : null;
   const wishList = wishes.length ? (
     <div className="flex flex-col gap-0.5 rounded-btn bg-primary-weak px-3 py-2 text-caption">
       <span className="font-semibold text-primary">{t('labNear.kind.wish')}</span>
@@ -64,20 +67,23 @@ export function NearPicks({
     return (
       <>
         {wishList}
-        <Button
-          variant="secondary"
-          className="self-start"
-          loading={state === 'busy'}
-          leading={<MapPinned aria-hidden="true" className="size-4" />}
-          onClick={load}
-        >
-          {t('labNear.button')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            loading={state === 'busy'}
+            leading={<MapPinned aria-hidden="true" className="size-4" />}
+            onClick={load}
+          >
+            {t('labNear.button')}
+          </Button>
+          {aside}
+        </div>
       </>
     );
   return (
     <>
       {wishList}
+      {aside && <div className="flex">{aside}</div>}
       <section
         aria-label={t('labNear.title')}
         className="flex flex-col gap-2 rounded-btn bg-bg-subtle px-3 py-2 text-caption"

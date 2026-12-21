@@ -160,6 +160,8 @@ export const ItineraryItemSchema = z.object({
   meetup: z.optional(z.boolean()),
   /** 맛집 일정: 음식점 예약 앱 링크 (2026-12-04) */
   reserveLinks: z.optional(ReserveLinksSchema),
+  /** 예약 완료 체크 (2026-12-21) — 일정 목록 장소명 옆에 [예약완료] */
+  reserved: z.optional(z.boolean()),
   /** 연결한 예약과 날짜·시각이 달라도 그대로 두기로 한 예약 시각 "YYYY-MM-DD HH:mm" (docs/35 B5) */
   bookingDriftOk: z.optional(z.string().check(z.maxLength(40))),
   /** 앞 일정에서 이 일정까지 이동 수단 (2026-12-06) — 없으면 아직 안 고름. 2026-12-07부터 legModes[0]과 같게 (예전 앱용) */

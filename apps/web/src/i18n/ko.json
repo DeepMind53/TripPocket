@@ -256,6 +256,7 @@
     "arriveAt": "{{airport}} 도착",
     "nearLodging": "(숙소 근처)",
     "localHoliday": "현지 공휴일 · {{name}}",
+    "reserved": "예약완료",
     "lateNight": "{{time}}까지 일정이 있어요\n막차·택시를 미리 확인하세요",
     "attachedBooking": "{{kind}} 예약",
     "checkinAt": "{{airport}} 체크인",
@@ -702,6 +703,7 @@
     "needMemo": "메모 내용을 적어 주세요"
   },
   "detail": {
+    "reserved": "예약 완료",
     "linkBooking": "예약 연결",
     "linkNone": "연결 안 함",
     "directions": "길찾기",
