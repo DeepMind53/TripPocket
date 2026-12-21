@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from './client';
+import { api, setApiObserver, type ApiTiming } from './client';
 
 /** api()는 예외를 던지지 않는다 — 부르는 화면이 try/finally 없이도 로딩 표시를 끝낼 수 있게 */
 describe('api', () => {
@@ -41,6 +41,32 @@ describe('api', () => {
     await expect(pending).resolves.toMatchObject({ ok: false, reason: 'offline' });
     void api('/api/y');
     expect(fetchMock.mock.calls[1]![1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('진단 관찰자: 걸린 시간·서버 처리 시간·프록시 시도를 알려 준다 (2026-12-21)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json(
+            { a: 1 },
+            { headers: { 'server-timing': 'app;dur=12', 'x-tp-hop': 'tries=2;ms=2600' } },
+          ),
+        ),
+    );
+    const seen: ApiTiming[] = [];
+    setApiObserver((t) => seen.push(t));
+    await api('/api/sync/pull?since=3');
+    setApiObserver(null);
+    await api('/api/x');
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      path: '/api/sync/pull?since=3',
+      status: 200,
+      serverMs: 12,
+      hop: 'tries=2;ms=2600',
+    });
   });
 
   it('정상 JSON', async () => {

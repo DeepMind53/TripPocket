@@ -47,15 +47,16 @@ export async function proxy(request: Request, env: ProxyEnv): Promise<Response> 
   if (ip) headers.set('x-forwarded-for', ip);
 
   const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer();
-  // 터널 중계 주소 중 하나가 접속을 받지 않으면 요청이 응답 없이 멈춘다 (2026-12-20, 절반이 100초까지 대기).
-  // 홈 서버는 밀리초 안에 답하므로 헤더가 늦으면 끊고 다시 — 큰 본문(문서 올리기)은 겹쳐 올라가지 않게 한 번만 길게
-  const small = (body?.byteLength ?? 0) <= RETRY_MAX_BODY;
-  const tries = small ? TRIES : 1;
-  const wait = small ? HEADER_TIMEOUT_MS : LONG_TIMEOUT_MS;
+  // 터널 중계 주소 중 하나가 접속을 받지 않으면 요청이 응답 없이 멈춘다 (2026-12-20·21, 절반 넘게).
+  // 서버 DB만 쓰는 빠른 경로는 헤더가 늦으면 짧게 끊고 다시 (서버는 98%가 0.1초 안에 답함).
+  // AI·장소·사진처럼 원래 오래 걸리는 경로·큰 본문은 두 번 실행되지 않게 한 번만 길게
+  const fast = FAST_PATH.test(url.pathname) && (body?.byteLength ?? 0) <= RETRY_MAX_BODY;
+  const waits = fast ? FAST_WAITS_MS : [LONG_TIMEOUT_MS];
+  const started = Date.now();
   let timedOut = false;
-  for (let i = 0; i < tries; i++) {
+  for (let i = 0; i < waits.length; i++) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), wait);
+    const timer = setTimeout(() => ctrl.abort(), waits[i]);
     try {
       const init: RequestInit = {
         method: request.method,
@@ -67,23 +68,33 @@ export async function proxy(request: Request, env: ProxyEnv): Promise<Response> 
       const res = await fetch(target, init);
       // 헤더가 왔으면 본문은 끝까지 받는다 (시간 제한은 헤더까지만)
       clearTimeout(timer);
-      // OAuth 리다이렉트·Set-Cookie 그대로 전달
-      return new Response(res.body, { status: res.status, headers: res.headers });
+      // OAuth 리다이렉트·Set-Cookie 그대로 전달 + 진단용: 몇 번째 시도에 몇 ms 걸렸는지 (앱 동기화 진단이 읽음)
+      const out = new Headers(res.headers);
+      out.set(HOP_HEADER, `tries=${i + 1};ms=${Date.now() - started}`);
+      return new Response(res.body, { status: res.status, headers: out });
     } catch {
       clearTimeout(timer);
       if (!ctrl.signal.aborted) break; // 바로 실패 = 홈 PC 꺼짐
       timedOut = true;
     }
   }
+  const hop = { [HOP_HEADER]: `tries=${waits.length};ms=${Date.now() - started}` };
   // 홈 PC가 꺼져 있음(502) 또는 터널이 답하지 않음(504) → 앱은 "동기화 대기 중"으로 보여 준다
   return timedOut
-    ? Response.json({ error: 'server_timeout' }, { status: 504 })
-    : Response.json({ error: 'server_unreachable' }, { status: 502 });
+    ? Response.json({ error: 'server_timeout' }, { status: 504, headers: hop })
+    : Response.json({ error: 'server_unreachable' }, { status: 502, headers: hop });
 }
 
-/** 홈 서버 응답 헤더를 기다리는 시간과 횟수 */
-const HEADER_TIMEOUT_MS = 8_000;
-const TRIES = 3;
+/** 진단 헤더 (비밀 아님): tries=시도 횟수;ms=프록시에서 걸린 시간 */
+export const HOP_HEADER = 'x-tp-hop';
+/**
+ * 서버 DB만 쓰는 빠른 경로 — 외부 API를 기다리지 않으므로 늦으면 터널 문제로 본다.
+ * 알림 보내기(sendPush)는 기다리지 않고 보내므로 공유·제안도 빠르다
+ */
+const FAST_PATH =
+  /^\/(api\/(sync|me|trips|usage|reviews|push|invites|public|admin|suggestions)|auth\/(providers|logout))(\/|$)/;
+/** 빠른 경로가 헤더를 기다리는 시간 — 마지막은 조금 길게 (합계 15.5초, 앱 시간 제한 30초 안) */
+const FAST_WAITS_MS = [2_500, 2_500, 2_500, 8_000];
 /** 이보다 큰 본문은 다시 보내지 않는다 (서버 JSON 본문 한도 1MB) */
 const RETRY_MAX_BODY = 1024 * 1024;
 const LONG_TIMEOUT_MS = 90_000;

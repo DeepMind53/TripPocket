@@ -24,6 +24,10 @@ import { useSync } from './syncStore';
 import { markChanged } from '../changedItems';
 import { forgetTrip } from '../services/forgetTrip';
 import { LAST_REV, RESTORE_MERGE, USER_ID } from './syncKeys';
+import { startDiag } from './syncDiag';
+
+/** 이번 동기화의 진단 기록 (syncDiag.ts) — 도는 동안만 있다 */
+let diag: ReturnType<typeof startDiag> | null = null;
 
 /**
  * 개인별 준비 목록(Dexie v8) 전에 받은 준비물에는 만든 사람(ownerId)이 없다 → 한 번 처음부터 다시 받아 채우고,
@@ -98,19 +102,25 @@ export function syncNow(): Promise<void> {
 async function run(): Promise<void> {
   if (useAuth.getState().status !== 'user' || useSync.getState().choiceFor) return;
   useSync.setState({ state: 'syncing' });
+  const d = (diag = startDiag());
   let ok: Step;
   try {
-    ok = (await push()) && (await pull());
+    ok = await d.step('push', push, String);
+    if (ok === true) ok = await d.step('pull', pull, String);
     // 설정도 계정과 맞춘다 (일정 동기화와 따로 — 실패해도 다음에 다시)
-    if (ok === true) await (await import('../settingsSync')).syncSettings();
+    if (ok === true)
+      await d.step('settings', async () => (await import('../settingsSync')).syncSettings());
     // 오프라인에서 쓴 후기 — 일정이 서버에 올라간 뒤에 (docs/17 §6)
-    if (ok === true) await (await import('../reviewQueue')).flushReviewQueue();
+    if (ok === true)
+      await d.step('reviews', async () => (await import('../reviewQueue')).flushReviewQueue());
     // 기능 사용 횟수 (ADR-0009) — 실패해도 동기화 결과와 상관없음
-    if (ok === true) await sendUsage().catch(() => {});
+    if (ok === true) await d.step('usage', () => sendUsage().catch(() => {}));
   } catch {
     // 기기 DB 오류·불러오기 실패 등: "동기화 중"에 멈춰 있지 않게 오류로 두고 다음 기회에 다시
     ok = 'error';
   }
+  d.end(String(ok));
+  diag = null;
   useSync.setState(
     ok === true
       ? { state: 'idle', lastSyncedAt: new Date().toISOString() }
@@ -159,6 +169,7 @@ async function push(): Promise<Step> {
       batch.push(...rows.map((row) => ({ table: t, row })));
     }
     if (batch.length === 0) return true;
+    diag?.count('올린 행', batch.length);
     const res = await api<PushResult>('/api/sync/push', {
       method: 'POST',
       body: JSON.stringify({
@@ -214,6 +225,8 @@ async function pull(): Promise<Step> {
   for (;;) {
     const res = await api<PullResult>(`/api/sync/pull?since=${since}&limit=${SYNC_BATCH}`);
     if (!res.ok) return fail(res.reason);
+    diag?.count('받은 행', res.data.changes.length);
+    if (since === 0) diag?.count('처음부터 받기');
     if (res.data.roles) setTripRoles(res.data.roles);
     if (res.data.memberCounts) setMemberCounts(res.data.memberCounts);
     // 새 참여 요청이 오면 요청 창이 바로 다시 뜬다 (2026-12-16 사용자 요청)

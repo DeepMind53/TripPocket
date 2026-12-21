@@ -55,6 +55,8 @@ describe('서버 기본', () => {
     expect(res.headers['content-security-policy']).toContain("default-src 'none'");
     expect(res.headers['strict-transport-security']).toContain('max-age=31536000');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+    // 동기화 진단: 서버 처리 시간 (2026-12-21)
+    expect(res.headers['server-timing']).toMatch(/^app;dur=\d+$/);
   });
 
   it('프록시 비밀 헤더 없이 직접 들어오면 404 (있는지도 알려 주지 않음)', async () => {

@@ -39,6 +39,8 @@ import { statsRepo } from './repositories/statsRepo';
 import { latestFx } from './services/fx';
 
 export const PROXY_HEADER = 'x-tp-proxy';
+/** 이보다 오래 걸린 요청은 경고 로그로 (동기화 진단, 2026-12-21) */
+const SLOW_MS = 1_500;
 
 /**
  * Fastify 앱 조립 (테스트에서는 inject로 바로 부른다).
@@ -96,9 +98,20 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
   // 사용 통계 (ADR-0009): 경로 패턴(값 없음)·결과·걸린 시간, 오늘 처음 쓴 사람 수. 누가 했는지는 남기지 않는다
   const stats = statsRepo(db);
   const observe = observeRepo(db);
+  // 동기화 진단 (2026-12-21): 서버 처리 시간을 응답에 — 앱이 전체 시간과 비교해 터널·서버 중 어디가 느린지 본다
+  app.addHook('onSend', async (_req, reply, payload) => {
+    reply.header('server-timing', `app;dur=${Math.round(reply.elapsedTime)}`);
+    return payload;
+  });
   app.addHook('onResponse', async (req, reply) => {
     const route = req.routeOptions.url;
     if (!route || route === '/healthz') return;
+    // 느린 요청은 경로 패턴(값·주소 없음)과 시간만 경고로 남긴다
+    if (reply.elapsedTime > SLOW_MS)
+      req.log.warn(
+        { route: `${req.method} ${route}`, ms: Math.round(reply.elapsedTime) },
+        'slow request',
+      );
     try {
       stats.request(`${req.method} ${route}`, reply.statusCode, reply.elapsedTime, !!req.user);
       if (req.user) stats.markActive(req.user.userId);

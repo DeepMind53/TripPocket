@@ -42,7 +42,7 @@ describe('Cloudflare Pages 프록시 (ADR-0006)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('터널이 답하지 않으면 8초 뒤 끊고 다시 보낸다 — 세 번 모두 멈추면 504 (2026-12-20)', async () => {
+  it('빠른 경로는 2.5초 안에 답이 없으면 다시 보내고, 느린 경로·큰 본문은 한 번만 (2026-12-21)', async () => {
     vi.useFakeTimers();
     // 신호가 끊길 때까지 응답하지 않는 터널
     const hang = (_url: URL, init: RequestInit) =>
@@ -55,23 +55,39 @@ describe('Cloudflare Pages 프록시 (ADR-0006)', () => {
       .mockImplementationOnce(async () => new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     const ok = proxy(new Request('https://a.dev/api/sync/pull'), env);
-    await vi.advanceTimersByTimeAsync(8_000);
-    expect((await ok).status).toBe(200);
+    await vi.advanceTimersByTimeAsync(2_500);
+    const res = await ok;
+    expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    // 진단 헤더: 두 번째 시도에 성공
+    expect(res.headers.get('x-tp-hop')).toMatch(/^tries=2;ms=\d+$/);
 
+    // 빠른 경로가 네 번 모두 멈추면 504 (2.5+2.5+2.5+8초)
     fetchMock.mockReset().mockImplementation(hang);
     const stuck = proxy(
       new Request('https://a.dev/api/sync/push', { method: 'POST', body: '{}' }),
       env,
     );
-    await vi.advanceTimersByTimeAsync(24_000);
+    await vi.advanceTimersByTimeAsync(15_500);
     expect((await stuck).status).toBe(504);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
 
-    // 큰 본문(문서 올리기)은 겹쳐 올라가지 않게 한 번만
+    // 원래 오래 걸리는 경로(AI)는 두 번 실행되지 않게 한 번만, 90초까지
+    fetchMock.mockClear();
+    const ai = proxy(
+      new Request('https://a.dev/api/v1/ai/recommend', { method: 'POST', body: '{}' }),
+      env,
+    );
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect((await ai).status).toBe(504);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // 큰 본문은 빠른 경로여도 한 번만
     fetchMock.mockClear();
     const big = proxy(
-      new Request('https://a.dev/api/attachments', {
+      new Request('https://a.dev/api/trips/t1/x', {
         method: 'POST',
         body: new Uint8Array(2 * 1024 * 1024),
       }),
