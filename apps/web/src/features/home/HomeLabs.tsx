@@ -43,7 +43,10 @@ export function HomeLabs({
 
   const lines: { icon: LucideIcon; text: string }[] = [];
   const ahead = !ongoing ? hoursAhead(trip.timezone) : null;
-  if (ahead !== null)
+  // 국내 여행은 시차 줄이 필요 없다 — "한국과 같은 시간이에요" 숨김 (2026-12-22 사용자 요청)
+  const domestic =
+    trip.destinations.length > 0 && trip.destinations.every((d) => d.countryCode === 'KR');
+  if (ahead !== null && !(domestic && ahead === 0))
     lines.push({
       icon: Clock,
       text:

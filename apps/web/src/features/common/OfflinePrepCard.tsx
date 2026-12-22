@@ -5,33 +5,21 @@ import { useState } from 'react';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
 import { lastPrepAt, prepSteps, runOfflinePrep } from '../../data/services/offlinePrep';
 import { useTranslation } from '../../i18n';
-import { useTimeText } from './useTimeText';
-import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { Button, toast } from '../../shared/ui';
 
 /**
  * 출발 전 오프라인 준비 카드 (실험실 "오프라인 준비", docs/35 B1): 출발 2일 전부터 여행이 끝날 때까지 홈·여행 일정 위에.
- * [한 번에 받기] → 예약 문서·회화 소리·날씨·환율, 다 받으면 "준비 끝 · 시각" 한 줄로 접힌다
+ * [한 번에 받기] → 예약 문서·회화 소리·날씨·환율, 다 받으면 카드를 감춘다 (2026-12-22, 예전엔 "준비 끝 · 시각" 한 줄)
  */
 export function OfflinePrepCard({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
-  const { time } = useTimeText();
   const today = todayIn(trip.timezone);
   const docs = useLiveQuery(() => attachmentRepo.listByTrip(trip.id), [trip.id]);
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [doneAt, setDoneAt] = useState(() => lastPrepAt(trip.id));
   if (today < addDays(trip.startDate, -2) || today > trip.endDate) return null;
-  if (doneAt && !progress) {
-    const at = new Date(doneAt);
-    const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-    const local = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
-    return (
-      <p className="flex items-center gap-1.5 text-caption text-fg-muted">
-        <CloudDownload aria-hidden="true" className="size-3.5" />
-        {t('offlinePrep.done', { time: `${formatMonthDay(local)} ${time(hhmm) ?? hhmm}` })}
-      </p>
-    );
-  }
+  // 다 받았으면 카드를 감춘다 — "준비 끝 · 시각" 줄도 지움 (2026-12-22 사용자 요청)
+  if (doneAt && !progress) return null;
   const steps = prepSteps(trip);
   const run = async () => {
     const r = await runOfflinePrep(trip, (done, total) => setProgress([done, total]));
