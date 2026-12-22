@@ -171,6 +171,30 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     expect(m.has('b')).toBe(false);
   });
 
+  it('공항 드랍: 타는 곳(숙소) 좌표가 없으면 앞 장소 → 출발 공항으로 잰다 (2026-12-22 사용자 신고)', () => {
+    const HOTEL = { lat: 25.07, lng: 121.49 };
+    const TPE = { lat: 25.08, lng: 121.23 };
+    const drop: It = { id: 'drop', kind: 'transport', bookingId: 'drop', place: { name: '숙소' } };
+    const flight: It = {
+      id: 'fl',
+      kind: 'transport',
+      transport: { mode: 'flight' },
+      place: { name: 'TPE', coords: TPE },
+    };
+    const dropBooking = {
+      kind: 'transfer' as const,
+      start: { date: '2027-01-04', place: '숙소' },
+      end: { date: '2027-01-04', place: '타오위안 공항', coords: TPE },
+    };
+    // DaySection과 같게: 픽업·드랍은 타는 곳부터, 모르면 앞에서 온 곳 그대로
+    const ends = (i: It) => {
+      const e = stationEnds(i, i.bookingId === 'drop' ? dropBooking : undefined);
+      return e && i.bookingId === 'drop' ? { enter: e.enter, exit: e.enter, keepPrev: true } : e;
+    };
+    const m = dayLegs([place('hotel', HOTEL), drop, flight], ends);
+    expect(m.get('fl')).toEqual({ from: HOTEL, to: TPE });
+  });
+
   it('항공·예약 없는 이동은 예전처럼 건너뛴다', () => {
     const flight: It = { ...train, transport: { mode: 'flight' } };
     expect(stationEnds(flight, booking)).toBeNull();

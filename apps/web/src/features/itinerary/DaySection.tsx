@@ -219,8 +219,9 @@ export const DaySection = memo(function DaySection({
   const endsOf = (i: ItineraryItem) => {
     const b = i.bookingId ? bookingById.get(i.bookingId) : undefined;
     const e = stationEnds(i, b);
-    // 픽업·드랍은 다음 구간이 그 차를 탄 길 → 타는 곳(숙소·공항)부터 잰다 (2026-12-17)
-    return e && b?.kind === 'transfer' ? { enter: e.enter, exit: e.enter ?? e.exit } : e;
+    // 픽업·드랍은 다음 구간이 그 차를 탄 길 → 타는 곳(숙소·공항)부터 잰다 (2026-12-17).
+    // 타는 곳 좌표가 없으면 앞 장소(숙소 일정 등)부터 — 내리는 곳(공항)부터 재면 공항 → 공항 0km라 칸이 비었다 (2026-12-22 사용자 신고)
+    return e && b?.kind === 'transfer' ? { enter: e.enter, exit: e.enter, keepPrev: true } : e;
   };
   // 일정 사이 구간은 늘 (이동 수단으로 재기, 2026-12-07). 다음 장소까지 거리도 늘 켜짐 (2026-12-14 사용자 요청)
   const allLegs = dayLegs(items, endsOf);

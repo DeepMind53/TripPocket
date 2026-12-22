@@ -16,6 +16,8 @@ export const FAR_LEG_KM = 200;
 export interface StationEnds {
   enter?: Coords | undefined;
   exit?: Coords | undefined;
+  /** 나온 곳(exit)을 모르면 앞에서 온 곳 그대로 — 픽업·드랍 차는 지금 있는 곳에서 탄다 (2026-12-22) */
+  keepPrev?: boolean;
 }
 
 /**
@@ -70,7 +72,7 @@ export function dayLegs<
     const ends = endsOf(i);
     if (ends) {
       if (prev && ends.enter) out.set(i.id, { from: prev, to: ends.enter });
-      prev = ends.exit ?? null;
+      prev = ends.exit ?? (ends.keepPrev ? prev : null);
       prevAir = false;
       continue;
     }
