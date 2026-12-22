@@ -40,7 +40,7 @@ import { WeatherPackingTips } from './WeatherPackingTips';
 import { SharePackingSheet } from './SharePackingSheet';
 import { SharedPacking } from './SharedPacking';
 import { AssigneeSheet } from './AssigneeSheet';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { parseConcepts } from '../../domain/tripCover';
 import { conceptPacking } from '../../domain/conceptPacking';
 
@@ -63,14 +63,14 @@ export function ChecklistPage() {
   const [saving, setSaving] = useState(false);
   const unpacked = draft?.packing.filter((i) => !i.checked) ?? [];
   const [checkItems, setCheckItems] = useState<DraftItem[] | null>(null);
-  // 실험실 "짐 무게 어림"·"준비물 담당" (2026-12-14): 저장한 준비물에만 (저장 전 바뀐 내용이 있으면 숨김)
-  const assignOn = useLab('packAssignee');
+  // "준비물 담당" (2026-12-14 실험실 → 2026-12-22 설정 "여행 준비"): 저장한 준비물에만 (저장 전 바뀐 내용이 있으면 숨김)
+  const assignOn = useSettings((s) => s.packAssignee);
   const [assignOpen, setAssignOpen] = useRouteSheet('checklist-assign');
   // 해외 여행이면 맨 위에 나라별 필수 항목 바로가기 (docs/19)
   const trip = useTrip(tripId) ?? undefined;
   const essentials = useEssentials(trip);
-  // 실험실 "컨셉 맞춤 준비물" (2026-12-14): 여행 표지 컨셉이 있으면 후보를 한 번에 (저장 전 초안에)
-  const conceptOn = useLab('conceptPacking');
+  // "컨셉 맞춤 준비물" (2026-12-14 실험실 → 2026-12-22 설정 "여행 준비"): 여행 표지 컨셉이 있으면 후보를 한 번에 (저장 전 초안에)
+  const conceptOn = useSettings((s) => s.conceptPacking);
   // 컨셉 여러 개 (2026-12-15): 한 버튼으로 모두, 겹치는 준비물은 한 번
   const concepts = conceptOn ? parseConcepts(trip?.cover.mark) : [];
 
@@ -286,6 +286,8 @@ export function ChecklistPage() {
         list={list}
         current={items.map((i) => ({ text: i.text, category: i.category }))}
         onApply={applyTemplate}
+        tripId={tripId}
+        onApplyEntries={(entries) => applyTemplate({ items: entries } as ChecklistTemplate)}
       />
 
       <BottomSheet

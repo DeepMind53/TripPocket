@@ -15,7 +15,7 @@ it('처음 읽을 때 예전 실험실 값을 지우고, 그 뒤에는 지금 �
   expect(localStorage.getItem('tp-labs-reset')).not.toBeNull();
 });
 
-it('정식이 된 실험(aiQuality, 2026-12-17)의 옛 값은 버린다', async () => {
+it('정식이 된 실험(aiQuality 2026-12-17, packAssignee 2026-12-22)의 옛 값은 버린다', async () => {
   vi.resetModules();
   localStorage.setItem('tp-labs-reset', '2026-11-03');
   localStorage.setItem('tp-labs', JSON.stringify({ aiQuality: false, packAssignee: false }));

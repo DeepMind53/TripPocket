@@ -4,13 +4,13 @@ import type { Booking } from '@trippocket/shared';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
+import { updateSettings } from '../../data/settingsStore';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
 import { CheckinOpenLine } from '../bookings/CheckinOpenLine';
 
-/** 실험실 2차: 컨셉 맞춤 준비물·온라인 체크인 열림·빠른 시각·초성으로 찾기 (2026-12-14) */
+/** 실험실 2차: 컨셉 맞춤 준비물(2026-12-22 설정 "여행 준비")·온라인 체크인 열림·빠른 시각·초성으로 찾기 (2026-12-14) */
 const renderAt = (path: string) =>
   render(
     <>
@@ -25,7 +25,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  for (const id of ['conceptPacking'] as const) setLab(id, false, { silent: true });
+  updateSettings({ conceptPacking: false });
   vi.useRealTimers();
 });
 
@@ -44,7 +44,7 @@ it('컨셉 맞춤 준비물: 켜고 컨셉이 있으면 버튼, 이미 있는 �
   await screen.findByLabelText('준비물 추가');
   expect(screen.queryByRole('button', { name: /휴양 준비물 넣기/ })).toBeNull();
   cleanup();
-  setLab('conceptPacking', true, { silent: true });
+  updateSettings({ conceptPacking: true });
   renderAt(`/trips/${trip.id}/checklist`);
   await user.click(await screen.findByRole('button', { name: /휴양 준비물 넣기/ }));
   expect(await screen.findByText(/준비물 5개를 넣었어요/)).toBeInTheDocument();

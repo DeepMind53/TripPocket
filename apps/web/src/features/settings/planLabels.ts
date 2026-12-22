@@ -34,4 +34,7 @@ export const PLAN_LABELS = {
   dayLegMode: 'labs.item.dayLegMode.name',
   // 2026-12-15 실험실에서 정식
   jetLagPlan: 'labs.item.jetLagPlan.name',
+  // 2026-12-22 실험실에서 정식
+  packAssignee: 'labs.item.packAssignee.name',
+  conceptPacking: 'labs.item.conceptPacking.name',
 } as const satisfies Record<PlanFeature, string>;

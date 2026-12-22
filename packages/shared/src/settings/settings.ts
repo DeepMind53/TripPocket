@@ -132,6 +132,9 @@ export interface Settings {
   dayLegMode: boolean;
   // 2026-12-15 실험실 9번 정식 (사용자 요청): 출발 전 시차 적응 계획
   jetLagPlan: boolean;
+  // 2026-12-22 실험실 마지막 2개 정식 (사용자 요청 "남은 2개 적용, 설정으로 켜고 끄기"): 준비물 담당·컨셉 맞춤 준비물
+  packAssignee: boolean;
+  conceptPacking: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
   /** AI 추천을 열 때 처음 골라 둘 카테고리 */
@@ -180,6 +183,8 @@ export const PLAN_FEATURES = [
   'airportBus',
   'dayLegMode',
   'jetLagPlan',
+  'packAssignee',
+  'conceptPacking',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
@@ -196,7 +201,14 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   },
   {
     id: 'prep',
-    keys: ['flightDelay', 'airportNow', 'airportBus', 'jetLagPlan'],
+    keys: [
+      'flightDelay',
+      'airportNow',
+      'airportBus',
+      'jetLagPlan',
+      'packAssignee',
+      'conceptPacking',
+    ],
   },
   {
     id: 'trip',
@@ -315,6 +327,8 @@ export const SETTINGS_DEFAULTS: Settings = {
   cityEvents: false,
   dayLegMode: false,
   jetLagPlan: false,
+  packAssignee: false,
+  conceptPacking: false,
   quickButton: true,
   aiCats: ['food', 'cafe'],
   aiAnchor: 'text',
@@ -412,6 +426,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   cityEvents: (v): v is boolean => typeof v === 'boolean',
   dayLegMode: (v): v is boolean => typeof v === 'boolean',
   jetLagPlan: (v): v is boolean => typeof v === 'boolean',
+  packAssignee: (v): v is boolean => typeof v === 'boolean',
+  conceptPacking: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>
     Array.isArray(v) &&

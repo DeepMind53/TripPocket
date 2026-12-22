@@ -117,6 +117,9 @@ const GRADUATED_LABS = {
   wikiNear: 'nearbyWish',
   // 2026-12-15 실험실 9번 정식 (사용자 요청)
   jetLagPlan: 'jetLagPlan',
+  // 2026-12-22 실험실 마지막 2개 정식 (사용자 요청)
+  packAssignee: 'packAssignee',
+  conceptPacking: 'conceptPacking',
 } as const;
 
 function migrateGraduatedLabs(): void {
