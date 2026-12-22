@@ -1038,13 +1038,12 @@ export const CITY_LOCAL_2: readonly CityLocal[] = [
     card: '앱 표 (SBB·ZVV) · 스위스 트래블 패스',
     pay: '카드 대부분 · 현금은 프랑',
     modes: [
-      { kind: 'tram', name: '트램·버스·S반', fare: '110존 CHF 4.70' },
+      { kind: 'tram', name: '트램·버스·S반', fare: '110존 CHF 4.80' },
       { kind: 'rail', name: 'SBB (공항 10분)' },
     ],
     transfer: '존 표 하나로 시간 안 모두 갈아타기',
     apps: ['SBB Mobile', 'ZVV', 'Google 지도'],
     url: 'https://www.zvv.ch',
-    note: '2026-12-13에 요금이 올라요',
   },
   {
     id: 'interlaken',
@@ -1281,6 +1280,6 @@ export const CITY_LOCAL_2: readonly CityLocal[] = [
     transfer: '2시간 요금 · 도심 무료 트램은 찍지 않아요',
     apps: ['PTV', 'Google 지도', 'Uber'],
     url: 'https://www.ptv.vic.gov.au',
-    note: '마이키 요금이 2027-01-01까지 반값이에요',
+    note: '마이키 반값 요금은 2027-01-01에 끝나요',
   },
 ];
