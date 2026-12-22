@@ -33,8 +33,9 @@ export function AttachedBooking({
       <button
         type="button"
         onClick={onOpen}
+        // 반투명 유리 — 배경 그림이 흐리게 비친다 (2026-12-23 사용자 선택 6-A)
         aria-label={t('plan.openBooking', { title: title || stopTitle })}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-btn border border-dashed border-primary/40 bg-primary-weak px-3 py-2 text-left active:opacity-80"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-btn border border-dashed border-primary/40 bg-primary-weak/65 px-3 py-2 text-left backdrop-blur-md active:opacity-80"
       >
         <span
           aria-hidden="true"

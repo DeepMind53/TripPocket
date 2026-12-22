@@ -81,6 +81,7 @@ import { DayRoll } from './DayRoll';
 import { type TripDayWeather } from '../common/useTripWeather';
 import { RollingSlot } from '../../shared/ui';
 import { useLab } from '../../data/labsStore';
+import { useStuck } from '../../shared/hooks/useStuck';
 import { starNightOf } from '../../domain/starNight';
 import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
@@ -363,6 +364,8 @@ export const DaySection = memo(function DaySection({
   useRouteLine(routeRef);
   // 쉬는 날 확인 (2026-12-15 정식, 늘 켜짐): 오늘 이후 날, 그날 칸이 보일 때만 OSM 영업시간을 묻는다
   const sectionRef = useRef<HTMLElement | null>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  useStuck(headRef);
   // 실험실 "별 보기 좋은 밤" (2026-12-22): 예보가 있는 날 밤 맑고 달이 어두우면 한 줄
   const starOn = useLab('starNight');
   const closedDays = useClosedDays(
@@ -444,7 +447,9 @@ export const DaySection = memo(function DaySection({
     >
       {/* 날짜 머리글: "1일차" 알약(일정 번호 색과 같음) + 날짜, 아래 선 (unslop 2026-11-09 카드 상자 → 평평한 목록).
           그날 일정이 보이는 동안 화면 위(고정 영역 아래)에 붙어 있고, 다음 날로 넘어가면 다음 날 머리로 바뀐다 (2026-10-27) */}
-      <div className="sticky top-[var(--day-top,0px)] z-[5] -mx-5 bg-bg/95 px-5 backdrop-blur">
+      {/* 평소엔 투명, 위에 붙었을 때만 반투명 유리 (2026-12-23 사용자 요청 "흰 띠가 어색") — 앞의 빈 표지로 붙었는지 본다 */}
+      <div aria-hidden="true" className="h-0" />
+      <div ref={headRef} className="tp-stick sticky top-[var(--day-top,0px)] z-[5] -mx-5 px-5">
         <div
           className={cn(
             'flex min-h-12 items-center gap-1',
@@ -891,7 +896,8 @@ export const DaySection = memo(function DaySection({
             title: lodging.booking.title,
             night: lodging.night,
           })}
-          className="mb-2 -mt-1 flex items-center gap-2 rounded-btn bg-bg-subtle px-3 py-2.5 text-left"
+          // 배경 그림 위에서 따로 놀지 않게 반투명 유리 (2026-12-23 사용자 선택 6-A)
+          className="mb-2 -mt-1 flex items-center gap-2 rounded-btn bg-surface/60 px-3 py-2.5 text-left backdrop-blur-md"
         >
           <BedDouble aria-hidden="true" className="size-4 shrink-0 text-day-4" />
           <span className="text-caption font-medium text-fg-sub">{t('plan.lodging')}</span>

@@ -1,4 +1,5 @@
 import { LodgingStopsSheet } from './LodgingStopsSheet';
+import { useStuck } from '../../shared/hooks/useStuck';
 import { usePlanGestures } from './usePlanGestures';
 import { DayMenuSheet } from './DayMenuSheet';
 import { useLab } from '../../data/labsStore';
@@ -492,6 +493,7 @@ function PlanView({
   // 전체 보기: 지금 화면 위쪽에 있는 날의 칩을 테두리로 표시하고 칩 줄을 그 칩으로 (docs/16 C2)
   const chipsRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
+  useStuck(stickyRef);
   // 날짜 칩 줄·지도/편집 줄 접기 (사용자 요청 2026-11-17) — 이 기기에 기억. 편집 중에는 늘 펼침([완료] 버튼)
   const [toolsFolded, setToolsFolded] = useStoredFlag('tp-plan-tools-folded', false);
   const folded = toolsFolded && !editing;
@@ -757,12 +759,16 @@ function PlanView({
       )}
       {/* 날짜 칩·지도·편집은 스크롤해도 늘 보이게, 켜 둔 지도도 함께 고정 (사용자 요청 2026-10-26).
           전체 화면 지도는 이 상자 안에서 fixed라 위 머리(z-20)보다 위로 올라오게 상자를 올린다 */}
+      <div aria-hidden="true" className="h-0" />
       <div
         ref={stickyRef}
         data-plan-sticky=""
         className={cn(
-          'sticky top-[var(--topbar-h,calc(var(--safe-top)+56px))] bg-bg',
-          mapView === 'full' ? 'z-50' : 'z-10',
+          // 평소엔 투명, 붙었을 때만 유리. 전체 화면 지도는 이 상자 안에서 fixed라
+          // 유리(backdrop-filter)가 그 기준을 바꾸지 않게 그동안은 꽉 찬 바탕 (2026-12-23)
+          mapView === 'full'
+            ? 'sticky top-[var(--topbar-h,calc(var(--safe-top)+56px))] z-50 bg-bg'
+            : 'tp-stick sticky top-[var(--topbar-h,calc(var(--safe-top)+56px))] z-10',
         )}
       >
         {/* 접으면 이 줄은 높이 0 — 펴기 버튼은 날짜 머리 오른쪽에 (빈 공간 최소화, 사용자 요청 2026-11-17) */}

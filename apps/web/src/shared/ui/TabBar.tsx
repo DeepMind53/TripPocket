@@ -24,7 +24,7 @@ export function TabBar({
   return (
     <nav
       aria-label={label}
-      className="tp-tabbar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="tp-tabbar fixed inset-x-0 bottom-0 z-30 tp-glass border-t border-line/60 pb-[env(safe-area-inset-bottom)]"
     >
       <ul
         className="mx-auto grid h-14 max-w-[560px]"

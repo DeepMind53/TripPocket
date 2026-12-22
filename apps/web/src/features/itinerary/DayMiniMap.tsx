@@ -49,7 +49,8 @@ export function DayMiniMap({
     <svg
       aria-hidden="true"
       viewBox={`0 0 ${W} ${H}`}
-      className="h-7 w-14 shrink-0 rounded-chip bg-bg-subtle"
+      // 회색 상자가 배경 위에서 얼룩처럼 보여 반투명 흰 바탕 + 얇은 테두리로 (2026-12-23)
+      className="h-7 w-14 shrink-0 rounded-chip border border-line/70 bg-surface/50"
     >
       <polyline
         points={xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}

@@ -444,3 +444,48 @@ textarea {
     background 0.6s,
     box-shadow 0.6s;
 }
+
+/* 위에 붙는 줄(날짜 머리·일정 도구 줄): 평소엔 투명해 배경 그림과 하나로 보이고,
+   붙어서 아래 글이 지나갈 때만 반투명 유리 + 아래로 짧게 흐려지는 끝 (2026-12-23 사용자 요청 "흰 띠가 어색").
+   data-stuck은 shared/hooks/useStuck.ts가 단다 */
+.tp-stick {
+  transition: background-color 0.2s ease;
+}
+.tp-stick[data-stuck] {
+  background-color: color-mix(in srgb, var(--tp-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.tp-stick[data-stuck]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 8px;
+  background: linear-gradient(color-mix(in srgb, var(--tp-bg) 72%, transparent), transparent);
+  pointer-events: none;
+}
+/* 아래 탭 바도 같은 유리 — 배경 그림이 잘려 보이지 않게 */
+.tp-glass {
+  background-color: color-mix(in srgb, var(--tp-surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+/* 투명도를 줄여 달라는 기기 설정이면 유리 대신 꽉 찬 바탕 */
+@media (prefers-reduced-transparency: reduce) {
+  .tp-stick[data-stuck] {
+    background-color: var(--tp-bg);
+  }
+  .tp-glass {
+    background-color: var(--tp-surface);
+  }
+}
+
+/* 배경 그림이 일정 글자·아이콘 뒤에서 어지럽지 않게 평소엔 70%로 (2026-12-23 사용자 요청).
+   '배경만 보기'에서는 원래 진하기 */
+[data-weather] {
+  opacity: 0.7;
+}
+html[data-backdrop-only] [data-weather] {
+  opacity: 1;
+}
