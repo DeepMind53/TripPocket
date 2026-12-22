@@ -2,6 +2,7 @@ import { uuidv7, type Trip } from '@trippocket/shared';
 import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
+import { parseKeeping } from './parseKeeping';
 
 export type NewTrip = Omit<
   Trip,
@@ -39,7 +40,7 @@ export const tripRepo = {
     return db.transaction('rw', db.trips, async () => {
       const row = await db.trips.get(id);
       if (!row || row.deletedAt) throw new Error(`여행을 찾을 수 없어요: ${id}`);
-      const trip = TripSchema.parse({ ...toDomain(row), ...patch, updatedAt: nowIso() });
+      const trip = parseKeeping(TripSchema, { ...toDomain(row), ...patch, updatedAt: nowIso() });
       await db.trips.put({ ...trip, dirty: 1 });
       return trip;
     });

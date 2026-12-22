@@ -3,6 +3,7 @@ import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 import { DAY_NOTE_MAX } from '../../domain/dayNotes';
+import { parseKeeping } from './parseKeeping';
 
 /**
  * 내 하루 한 줄 기록 (2026-11-25 사용자 요청 — 계정마다 따로): 여행·날짜마다 한 줄.
@@ -44,7 +45,7 @@ export const dayNoteRepo = {
         if (keep) await db.dayNotes.put({ ...keep, deletedAt: now, updatedAt: now, dirty: 1 });
         return;
       }
-      const note = DayNoteSchema.parse({
+      const note = parseKeeping(DayNoteSchema, {
         ...(keep ? toDomain(keep) : { id: uuidv7(), createdAt: now }),
         tripId,
         date,

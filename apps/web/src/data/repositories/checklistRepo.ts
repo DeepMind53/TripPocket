@@ -9,6 +9,7 @@ import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { myUserId } from '../authStore';
 import { db, toDomain } from '../db';
+import { parseKeeping } from './parseKeeping';
 
 export type ListKind = ChecklistItem['list'];
 /** 준비 탭 목록 (준비물·할 일) — essentials(나라별 필수 항목)는 따로 화면 */
@@ -177,7 +178,7 @@ export const checklistRepo = {
         if (prev) kept.add(prev.id);
         const { category: _c, ...base } = prev ? toDomain(prev) : ({} as Partial<ChecklistItem>);
         return {
-          ...ChecklistItemSchema.parse({
+          ...parseKeeping(ChecklistItemSchema, {
             ...base,
             id: prev?.id ?? uuidv7(),
             tripId,

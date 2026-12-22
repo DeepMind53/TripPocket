@@ -2,6 +2,7 @@ import { compareKeys, uuidv7, type Booking } from '@trippocket/shared';
 import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
+import { parseKeeping } from './parseKeeping';
 
 export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'rev'>;
 type Editable = Omit<NewBooking, 'tripId'>;
@@ -57,7 +58,7 @@ export const bookingRepo = {
       if (!row || row.deletedAt) throw new Error(`예약을 찾을 수 없어요: ${id}`);
       const merged: Record<string, unknown> = { ...toDomain(row), ...patch, updatedAt: nowIso() };
       for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
-      const booking = BookingSchema.parse(merged);
+      const booking = parseKeeping(BookingSchema, merged);
       await db.bookings.put({ ...booking, dirty: 1 });
       return booking;
     });

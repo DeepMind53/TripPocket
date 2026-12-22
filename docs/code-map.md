@@ -312,3 +312,5 @@ pnpm format:check
 
 - 실제 키로 외부 API를 시험할 때는 `apps/server/test/`에 임시 테스트를 만들어 `node --env-file=.env ./node_modules/vitest/vitest.mjs run <파일>`로 돌리고 지운다 (키는 출력하지 않는다)
 - 서버 반영: `pnpm --filter @trippocket/server build` → `ops/restart-server.ps1` (작업 스케줄러 TripPocket Server를 끄고 3초 뒤 다시 켬)
+  - main에 push할 때 `packages/shared`·서버 코드가 바뀌었으면 `.husky/pre-push`가 이 두 단계를 먼저 한다 (홈 서버 PC에서만, 2026-12-22). 서버 번들에 shared 스키마가 들어가서, 재시작을 빼먹으면 새 칸이 동기화 때 지워진다. 건너뛰기 `TP_SKIP_SERVER_RESTART=1`
+  - 웹 저장소는 있는 행을 고칠 때 `repositories/parseKeeping.ts`로 검사한다 — 옛 앱이 모르는 칸(새 버전 칸)을 지우지 않게

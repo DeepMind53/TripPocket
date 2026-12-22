@@ -10,6 +10,7 @@ import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
 import { settingsRepo } from './settingsRepo';
 import type { ListKind, NewChecklistEntry } from './checklistRepo';
+import { parseKeeping } from './parseKeeping';
 
 export interface TemplateSeed {
   list: ListKind;
@@ -90,7 +91,11 @@ export const templateRepo = {
     await db.transaction('rw', db.checklistTemplates, async () => {
       const row = await db.checklistTemplates.get(id);
       if (!row || row.deletedAt) throw new Error('템플릿을 찾을 수 없어요');
-      const tpl = ChecklistTemplateSchema.parse({ ...toDomain(row), name, updatedAt: nowIso() });
+      const tpl = parseKeeping(ChecklistTemplateSchema, {
+        ...toDomain(row),
+        name,
+        updatedAt: nowIso(),
+      });
       await db.checklistTemplates.put({ ...tpl, dirty: 1 });
     });
   },

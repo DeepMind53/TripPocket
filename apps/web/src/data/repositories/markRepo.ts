@@ -2,6 +2,7 @@ import { uuidv7, type ItemMark, type ItineraryItem } from '@trippocket/shared';
 import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
+import { parseKeeping } from './parseKeeping';
 
 /**
  * 내 일정 표시 (2026-11-25 사용자 요청): 방문·미방문·다녀옴은 계정마다 따로 — 공유 여행이어도 나만 보고 나만 동기화.
@@ -57,7 +58,7 @@ export const markRepo = {
         updatedAt: now,
       };
       for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
-      await db.itemMarks.put({ ...ItemMarkSchema.parse(merged), dirty: 1 });
+      await db.itemMarks.put({ ...parseKeeping(ItemMarkSchema, merged), dirty: 1 });
     });
   },
 

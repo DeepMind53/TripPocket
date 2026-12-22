@@ -11,6 +11,7 @@ import { nowIso } from '../clock';
 import { db, toDomain, type Stored } from '../db';
 import { visitPatch, type Visit } from '../../domain/visit';
 import { markRepo, marksOf, withMark } from './markRepo';
+import { parseKeeping } from './parseKeeping';
 
 /** 읽은 일정에 내 방문·다녀옴 표시를 덮어 쓴다 (2026-11-25 — 계정마다 따로, markRepo) */
 async function withMarks(rows: readonly Row[]): Promise<ItineraryItem[]> {
@@ -155,7 +156,7 @@ export const itemRepo = {
         updatedAt: nowIso(),
       };
       for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
-      const item = ItineraryItemSchema.parse(merged);
+      const item = parseKeeping(ItineraryItemSchema, merged);
       await db.items.put({ ...item, dirty: 1 });
     });
     return (await this.get(id))!;
