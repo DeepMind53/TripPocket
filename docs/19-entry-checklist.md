@@ -57,7 +57,7 @@
 |---|---|---|---|
 | 일본 | 무비자 90일 | Visit Japan Web(온라인) 또는 종이 | Suica·PASMO·ICOCA, 100V A형 |
 | 베트남 | 무비자 45일 | 없음 | 그랩(Grab), 여권 6개월 이상 권장 |
-| 중국 | **무비자 30일 (2026-12-31까지)** | 온라인 입국카드 또는 종이 | 알리페이·위챗페이, 카카오·구글 차단(VPN·로밍) |
+| 중국 | **무비자 30일 (2028-12-31까지)** | 온라인 입국카드 또는 종이 | 알리페이·위챗페이, 카카오·구글 차단(VPN·로밍) |
 | 태국 | 무비자 (기간 변경 논의 — 확인 필요) | **TDAC 필수, 입국 3일 전부터** (무료, tdac.immigration.go.th) | 래빗카드, 그랩 |
 | 필리핀 | 무비자 30일 | **eTravel 필수**(72시간 전) | 그랩 |
 | 대만 | 무비자 90일 | 온라인 입국카드(Online Arrival Card) — 의무 여부 확인 필요 | 이지카드(EasyCard) |
@@ -122,12 +122,12 @@
 
 ## 출처 (2026-10-25 확인)
 
-- 중국 무비자 2026-12-31까지 연장: https://www.travie.com/news/articleView.html?idxno=54953
+- 중국 무비자 2028-12-31까지 연장 (중국 외교부 2026-12-01): https://www.mfa.gov.cn/wjbzwfwpt/kzx/tzgg/202612/t20261201_12070696.html
 - 태국 TDAC (주태국 대사관): https://www.mofa.go.kr/th-ko/brd/m_25795/view.do?seq=1347228
 - 말레이시아 MDAC: https://kr.trip.com/guide/info/malaysia-entry-declaration-form.html
 - 인도네시아 All Indonesia: https://airtravelinfo.kr/air_tip/1731441
 - 괌·사이판 G-CNMI ETA (외교부): https://overseas.mofa.go.kr/us-ko/brd/m_27214/view.do?seq=1343922
-- 몽골 무비자 2026-12-31까지 (주몽골대사관): https://mn.mofa.go.kr/mn-ko/brd/m_373/view.do?seq=1339476
+- 몽골 무비자 2026-12-31까지, 2027년 연장은 2026-12-22 현재 발표 전 (주몽골대사관): https://mn.mofa.go.kr/mn-ko/brd/m_373/view.do?seq=1339476
 - EES 2026-04-10 전면 시행 (프랑스 외교부): https://www.diplomatie.gouv.fr/en/services-to-foreigners/visiting-france/ees-the-new-european-border-entryexit-system-goes-live-on-10-april-2026
 - ETIAS 시작일 미정: https://www.fragomen.com/insights/european-union-european-travel-information-and-authorisation-system-etias-launch-delayed.html
 - 한국인 해외여행지 순위 2025: https://www.traveltimes.co.kr/news/articleView.html?idxno=415287
