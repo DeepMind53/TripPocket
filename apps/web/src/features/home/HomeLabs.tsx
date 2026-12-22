@@ -9,6 +9,10 @@ import { jetLagPlan } from '../../domain/jetLagPlan';
 import { hoursAhead } from '../../domain/travelExtras';
 import { useTranslation } from '../../i18n';
 import { JetLagPlanBox } from './JetLagPlanBox';
+import { useLab } from '../../data/labsStore';
+import { customsPhase, entryRegions } from '../../domain/customsRules';
+import { ENTRY_CUSTOMS, RETURN_CUSTOMS } from '../../data/customs.data';
+import { CustomsCard } from './CustomsCard';
 
 /**
  * 홈 여행 카드 아래 도움 줄:
@@ -36,6 +40,17 @@ export function HomeLabs({
   const offlineOn = soon;
   // 시차 적응 계획 (2026-12-15 실험실 → 설정 "준비")
   const jetLagOn = useSettings((s) => s.jetLagPlan);
+  // 실험실 "면세·검역 주의" (2026-12-22): 출발 3일 전~첫날 여행지, 마지막 날 전날~마지막 날 한국 귀국
+  const phase = useLab('customsCheck') ? customsPhase(trip, today) : null;
+  const customs =
+    phase === 'return'
+      ? [{ key: 'KR', region: RETURN_CUSTOMS }]
+      : phase === 'entry'
+        ? entryRegions(trip, new Set(Object.keys(ENTRY_CUSTOMS))).map((key) => ({
+            key,
+            region: ENTRY_CUSTOMS[key]!,
+          }))
+        : [];
   const docs = useLiveQuery(
     () => (offlineOn ? attachmentRepo.listByTrip(trip.id) : []),
     [offlineOn, trip.id],
@@ -62,7 +77,7 @@ export function HomeLabs({
     );
     if (n > 0) lines.push({ icon: Download, text: t('offlineReady.vouchers', { n }) });
   }
-  if (!lines.length) return null;
+  if (!lines.length && customs.length === 0) return null;
   return (
     <ul aria-label={t('labs.homeLabel')} className="flex flex-col gap-1">
       {lines.map((l, i) => (
@@ -79,6 +94,11 @@ export function HomeLabs({
           <JetLagPlanBox plan={plan} today={today} />
         </li>
       )}
+      {customs.map((c) => (
+        <li key={c.key}>
+          <CustomsCard region={c.region} entry={phase === 'entry'} />
+        </li>
+      ))}
     </ul>
   );
 }

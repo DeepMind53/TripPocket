@@ -7,6 +7,7 @@ import { EmptyState, TopBar } from '../../shared/ui';
 import { CountryGrid } from './CountryGrid';
 import { TripList } from '../trips/TripList';
 import { TravelReview } from './TravelReview';
+import { RouteReplay } from './RouteReplay';
 import { VisitSummary } from './VisitSummary';
 import { DayNoteLog } from './DayNoteLog';
 import { TripCardSave } from './TripCardSave';
@@ -64,6 +65,8 @@ export function RecordsPage() {
         <VisitSummary trips={trips ?? []} hideEmpty={none} />
         <DayNoteLog trips={trips ?? []} />
         <TripCardSave pastTrips={past} />
+        {/* 실험실 "여행 경로 다시 보기" (2026-12-22) */}
+        <RouteReplay pastTrips={past} />
         <PhotoAlbum />
 
         <section aria-label={t('records.pastTitle')} className="flex flex-col gap-2">

@@ -1655,6 +1655,62 @@
     "leg": "{{distance}} · 걸어서 약 {{min}}분 (직선거리 기준)",
     "none": "지금 시험 중인 기능이 없어요\n새 기능이 생기면 여기에 먼저 보여요",
     "item": {
+      "checkSaveNow": {
+        "name": "체크 바로 저장",
+        "desc": "준비물 체크는 저장 없이 바로\n고치던 내용이 있으면 함께 저장"
+      },
+      "detailStep": {
+        "name": "상세 이전·다음",
+        "desc": "일정 상세를 닫지 않고\n그날 앞뒤 일정으로 넘겨 봐요"
+      },
+      "customsCheck": {
+        "name": "면세·검역 주의",
+        "desc": "출발 전엔 여행지 면세·검역\n귀국 전엔 한국 면세 한도"
+      },
+      "flightStats": {
+        "name": "비행 기록",
+        "desc": "기록 탭에 비행 거리·시간\n다녀온 공항 수"
+      },
+      "layoverCheck": {
+        "name": "환승 시간 점검",
+        "desc": "연결 항공편 사이가 짧으면\n항공 예약 카드에 알려요"
+      },
+      "altitudeNote": {
+        "name": "높은 곳 주의",
+        "desc": "해발 2,500m 넘는 장소에\n고산병 주의 한 줄"
+      },
+      "moreUndo": {
+        "name": "실행 취소 넓히기",
+        "desc": "다른 날로 옮기기·정렬·복제\n방문 표시도 되돌릴 수 있어요"
+      },
+      "swapDays": {
+        "name": "다른 날과 바꾸기",
+        "desc": "날짜 메뉴에서 두 날 일정을\n통째로 맞바꿔요"
+      },
+      "pastTripPacking": {
+        "name": "지난 여행 준비물",
+        "desc": "템플릿에서 다른 여행 준비물을\n그대로 불러와요"
+      },
+      "multiPick": {
+        "name": "여러 개 골라 옮기기",
+        "desc": "편집에서 여러 일정을 골라\n다른 날로 한 번에"
+      },
+      "sunSideSeat": {
+        "name": "해 드는 창가",
+        "desc": "항공 예약 카드에서\n해가 드는 쪽 창가를 알려요"
+      },
+      "starNight": {
+        "name": "별 보기 좋은 밤",
+        "desc": "밤이 맑고 달이 어두운 날\n일정 날짜 아래 한 줄"
+      },
+      "bestMonths": {
+        "name": "가기 좋은 달",
+        "desc": "새 여행에서 고른 도시의\n12달 기온·비 온 날"
+      },
+      "routeReplay": {
+        "name": "여행 경로 다시 보기",
+        "desc": "기록 탭에서 다녀온 동선을\n그려 보고 그림으로 저장"
+      },
       "flightDelay": {
         "name": "항공편 지연"
       },
@@ -1719,12 +1775,10 @@
         "name": "공항 버스"
       },
       "packAssignee": {
-        "name": "준비물 담당",
-        "desc": "준비물마다 챙길 사람을 정해요\n사람마다 몇 개인지 보여 줘요"
+        "name": "준비물 담당"
       },
       "conceptPacking": {
-        "name": "컨셉 맞춤 준비물",
-        "desc": "여행 표지 컨셉에 맞는\n준비물 후보를 한 번에 넣어요"
+        "name": "컨셉 맞춤 준비물"
       },
       "jetLagPlan": {
         "name": "시차 적응"
@@ -3992,6 +4046,7 @@
     "parking": "주차",
     "baggage": "수하물",
     "bus": "공항버스",
+    "sun": "창가",
     "empty": "지금은 볼 정보가 없어요"
   },
   "cityIntro": {
@@ -4044,5 +4099,91 @@
       "note": "몸 상태에 맞게 편하게 조절해요",
       "sampleNote": "출발 7일 전부터 홈 시차 줄 아래에\n시차가 4시간 이상일 때 보여 줘요"
     }
+  },
+  "multiPick": {
+    "pick": "{{title}} 고르기",
+    "moved": "일정 {{n}}개를 옮겼어요",
+    "bar": "고른 일정",
+    "clear": "고르기 취소",
+    "move": "{{n}}개 다른 날로"
+  },
+  "swapDays": {
+    "title": "다른 날과 바꾸기",
+    "desc": "두 날 일정을 통째로 맞바꿔요",
+    "pick": "{{day}}과 바꿀 날",
+    "done": "두 날 일정을 바꿨어요",
+    "doneKept": "두 날 일정을 바꿨어요\n예약 일정은 그대로예요"
+  },
+  "moreUndo": {
+    "visit": "방문 기록을 바꿨어요"
+  },
+  "detailStep": {
+    "prev": "이전",
+    "next": "다음"
+  },
+  "altitude": {
+    "head": "해발 {{m}}m 높은 곳이에요",
+    "tip": "천천히 걷고 물을 자주 마셔요"
+  },
+  "sunSide": {
+    "left": "해는 주로 왼쪽 창가에 들어요",
+    "right": "해는 주로 오른쪽 창가에 들어요",
+    "night": "밤 비행이라 해가 없어요",
+    "sunrise": "가는 길에 해돋이가 있어요",
+    "sunset": "가는 길에 노을이 있어요",
+    "note": "진행 방향 기준 · 항로 어림"
+  },
+  "layover": {
+    "hm": "{{h}}시간 {{m}}분",
+    "m": "{{m}}분",
+    "gap": "{{airport}} 환승 {{gap}}",
+    "overlap": "{{airport}} 도착이 다음 출발보다 늦어요",
+    "other": "{{to}} 공항으로 옮겨 타야 해요",
+    "short": "{{min}}분 넘게 두면 덜 빠듯해요"
+  },
+  "customs": {
+    "entry": "{{name}} 입국 면세·검역",
+    "return": "한국 귀국 면세·반입",
+    "watch": "자주 걸리는 것",
+    "source": "{{date}} 기준 · 바뀔 수 있어요",
+    "link": "공식 안내"
+  },
+  "flightStats": {
+    "km": "비행 거리",
+    "longest": "가장 긴 비행 {{from}}→{{to}}",
+    "hours": "{{n}}시간",
+    "air": "하늘에 있던 시간",
+    "airports": "다녀온 공항 {{n}}곳"
+  },
+  "pastPacking": {
+    "title": "지난 여행에서 불러오기",
+    "apply": "{{name}} 준비물 넣기"
+  },
+  "starNight": {
+    "line": "별 보기 좋은 밤 · 달 밝기 {{moon}}%"
+  },
+  "bestMonths": {
+    "title": "가기 좋은 달",
+    "loading": "지난 3년 날씨를 받는 중",
+    "none": "날씨 기록을 못 받았어요",
+    "best": "가기 좋은 달 {{months}}",
+    "m": "{{m}}월",
+    "aria": "{{m}}월 낮 {{max}}도 비 온 날 {{rain}}%",
+    "legend": "위 막대 낮 기온 · 아래 비 온 날\n지난 3년 기록 (Open-Meteo)"
+  },
+  "routeReplay": {
+    "title": "여행 경로 다시 보기",
+    "trip": "여행 고르기",
+    "none": "좌표가 있는 일정이 두 곳 넘어야 그려요",
+    "saved": "그림을 저장했어요",
+    "aria": "{{title}} 동선 {{n}}곳",
+    "replay": "다시 그리기",
+    "save": "이미지 저장"
+  },
+  "lab4Sample": {
+    "passport": "여권",
+    "charger": "충전기",
+    "osaka": "🍜 오사카",
+    "jeju": "🍊 제주"
   }
 }

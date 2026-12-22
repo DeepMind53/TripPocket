@@ -16,6 +16,7 @@ import { tripRepo } from '../../data/repositories/tripRepo';
 import { COVER_COLORS, DEFAULT_EMOJIS } from '../../shared/lib/coverColors';
 import { EmojiPicker } from './EmojiPicker';
 import { CityWiki } from './CityWiki';
+import { BestMonths } from './BestMonths';
 import { focusField } from '../../shared/lib/reveal';
 import { formatMonthDay, formatTripLength } from '../../shared/lib/dateFormat';
 import type { DateRange } from '../../shared/lib/dateRange';
@@ -388,6 +389,11 @@ function WhereStep({
           <CityWiki
             key={selected[selected.length - 1]!.name}
             name={selected[selected.length - 1]!.name}
+          />
+          {/* 실험실 "가기 좋은 달" (2026-12-22) */}
+          <BestMonths
+            key={`bm-${selected[selected.length - 1]!.name}`}
+            coords={selected[selected.length - 1]!.coords}
           />
         </div>
       )}

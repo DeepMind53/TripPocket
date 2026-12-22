@@ -13,6 +13,7 @@ import {
 } from '@trippocket/shared';
 import {
   BedDouble,
+  Sparkles,
   ChevronDown,
   GitFork,
   ChevronRight,
@@ -79,6 +80,8 @@ import { DayWeatherBadge } from '../common/DayWeatherBadge';
 import { DayRoll } from './DayRoll';
 import { type TripDayWeather } from '../common/useTripWeather';
 import { RollingSlot } from '../../shared/ui';
+import { useLab } from '../../data/labsStore';
+import { starNightOf } from '../../domain/starNight';
 import { AttachedBooking } from './AttachedBooking';
 import { BookingLine } from './BookingLine';
 import { LegLine } from './LegLine';
@@ -360,6 +363,8 @@ export const DaySection = memo(function DaySection({
   useRouteLine(routeRef);
   // 쉬는 날 확인 (2026-12-15 정식, 늘 켜짐): 오늘 이후 날, 그날 칸이 보일 때만 OSM 영업시간을 묻는다
   const sectionRef = useRef<HTMLElement | null>(null);
+  // 실험실 "별 보기 좋은 밤" (2026-12-22): 예보가 있는 날 밤 맑고 달이 어두우면 한 줄
+  const starOn = useLab('starNight');
   const closedDays = useClosedDays(
     items,
     date && date >= today ? date : null,
@@ -376,6 +381,10 @@ export const DaySection = memo(function DaySection({
   const recap = recapOn && date && date <= today ? dayRecap(items) : null;
   // 날씨 주의: 예보(작년 기록 아님)가 있는 날만, 일정 시각마다 시간별 예보로 (2026-10-28)
   const forecast = date && weather && !weather.year ? weather : null;
+  const star =
+    starOn && date && forecast && !forecast.past
+      ? starNightOf(date, timezone, forecast.hours?.code)
+      : null;
   const lateAt = lateOn && date ? lateNightAt(items) : null;
   // 그날 마지막 장소 → 숙소 (직선거리)
   // 기차로 끝나면 도착역에서 (2026-12-03)
@@ -564,6 +573,12 @@ export const DaySection = memo(function DaySection({
         <p className="mx-4 mt-2 flex items-center gap-1.5 text-caption text-danger">
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-danger" />
           <span className="truncate">{t('plan.localHoliday', { name: holiday })}</span>
+        </p>
+      )}
+      {star && (
+        <p className="mx-4 mt-2 flex items-center gap-1.5 text-caption text-fg-sub">
+          <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+          <span className="truncate">{t('starNight.line', { moon: star.moon })}</span>
         </p>
       )}
       {/* 실험실: 오늘 체크아웃 */}

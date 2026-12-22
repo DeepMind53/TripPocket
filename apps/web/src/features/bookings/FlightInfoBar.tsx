@@ -1,5 +1,16 @@
 import type { Booking } from '@trippocket/shared';
-import { Bus, Clock, Luggage, MapPin, ParkingSquare, Ticket, type LucideIcon } from 'lucide-react';
+import {
+  Bus,
+  Clock,
+  Luggage,
+  MapPin,
+  ParkingSquare,
+  Sun,
+  Ticket,
+  type LucideIcon,
+} from 'lucide-react';
+import { useLab } from '../../data/labsStore';
+import { SunSideLine } from './SunSideLine';
 import { useState } from 'react';
 import { useSettings } from '../../data/settingsStore';
 import { flightInfoIds, type FlightInfoId } from '../../domain/flightInfo';
@@ -20,6 +31,7 @@ const ICON: Record<FlightInfoId, LucideIcon> = {
   parking: ParkingSquare,
   baggage: Luggage,
   bus: Bus,
+  sun: Sun,
 };
 
 /**
@@ -30,9 +42,14 @@ export function FlightInfoBar({ booking: b }: { booking: Booking }) {
   const { t } = useTranslation();
   const flightDelay = useSettings((s) => s.flightDelay);
   const airportBus = useSettings((s) => s.airportBus);
+  const sunSide = useLab('sunSideSeat');
   const now = useMinuteClock(b.kind === 'flight');
   const [open, setOpen] = useState<FlightInfoId | null>(null);
-  const ids = flightInfoIds(b, { flightDelay, airportBus, checkinLab: true }, now.getTime());
+  const ids = flightInfoIds(
+    b,
+    { flightDelay, airportBus, checkinLab: true, sunSide },
+    now.getTime(),
+  );
   if (ids.length === 0) return null;
   const body = (id: FlightInfoId) => {
     switch (id) {
@@ -48,6 +65,8 @@ export function FlightInfoBar({ booking: b }: { booking: Booking }) {
         return <BaggageInfo booking={b} expanded />;
       case 'bus':
         return <AirportBus booking={b} />;
+      case 'sun':
+        return <SunSideLine booking={b} />;
     }
   };
   const shown = open && ids.includes(open) ? open : null;

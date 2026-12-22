@@ -6,6 +6,8 @@ import {
   Globe,
   MapPin,
   Plane,
+  PlaneTakeoff,
+  Timer,
   Repeat,
   Route,
   Sunrise,
@@ -16,6 +18,8 @@ import {
 import { flagEmoji, todayIn, type Trip } from '@trippocket/shared';
 import { useTripsData } from '../../data/hooks';
 import { travelStats } from '../../domain/tripStats';
+import { flightLog } from '../../domain/flightLog';
+import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 
 /** 재미있는 비교 기준 (km) */
@@ -37,6 +41,8 @@ function countryName(code: string): string {
 export function TravelReview({ pastTrips }: { pastTrips: readonly Trip[] }) {
   const { t } = useTranslation();
   const data = useTripsData(pastTrips.map((tr) => tr.id));
+  // 실험실 "비행 기록" (2026-12-22): 비행 거리·하늘에 있던 시간·다녀온 공항
+  const flightOn = useLab('flightStats');
   if (!data || pastTrips.length === 0) return null;
   const s = travelStats(pastTrips, data.items, data.bookings, todayIn('Asia/Seoul'));
   const km = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -74,6 +80,7 @@ export function TravelReview({ pastTrips }: { pastTrips: readonly Trip[] }) {
       label: t('travelReview.flights'),
       zero: s.flights === 0,
     },
+    ...(flightOn ? flightCards(flightLog(data.bookings)) : []),
     {
       icon: MapPin,
       value: t('travelReview.count', { n: s.places }),
@@ -164,6 +171,25 @@ export function TravelReview({ pastTrips }: { pastTrips: readonly Trip[] }) {
         ]
       : []),
   ];
+  function flightCards(f: ReturnType<typeof flightLog>) {
+    if (f.km <= 0) return [];
+    return [
+      {
+        icon: PlaneTakeoff,
+        value: t('travelReview.km', { n: km(f.km) }),
+        label: t('flightStats.km'),
+        fun: f.longest
+          ? t('flightStats.longest', { from: f.longest.from, to: f.longest.to })
+          : undefined,
+      },
+      {
+        icon: Timer,
+        value: t('flightStats.hours', { n: f.hours }),
+        label: t('flightStats.air'),
+        fun: t('flightStats.airports', { n: f.airports }),
+      },
+    ];
+  }
   const shown = cards.filter((c) => !c.zero);
   if (shown.length === 0) return null;
 

@@ -35,6 +35,9 @@ A3. 전자여행허가 (ETIAS 시행일·ETA-IL·JESTA·새 나라) — health.t
 A4. 긴급 연락처 (경찰·구급·영사콜센터, 빠진 나라 추가) — emergency.ts
 A5. 여행지 특보: 나라별 링크, 일본 JMA_CODE 새 코드, 홍콩 천문대 코드표,
     MeteoAlarm 피드 이름·이용 조건 — alerts.ts, 서버 services/nationalAlerts.ts
+A6. 나라·지역별 입국 면세 한도·검역·한국인이 자주 걸리는 것, 한국 귀국 면세·과태료
+    (일본·중국·홍콩·마카오·대만·태국·베트남·싱가포르·인도네시아·발리·미국·하와이·괌·호주·EU·영국,
+    빠진 필리핀·말레이시아·사이판·스위스는 공식 근거를 찾으면 더하기) — apps/web/src/data/customs.data.ts
 
 [B. 이동·현지]
 B1. 공항 목록·터미널 — airports.ts

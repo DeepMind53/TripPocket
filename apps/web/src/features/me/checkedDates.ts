@@ -6,6 +6,7 @@ import {
   TRANSIT_CHECKED_AT,
 } from '@trippocket/shared';
 import { CITY_EVENTS_CHECKED_AT } from '../../data/cityEvents';
+import { CUSTOMS_CHECKED_AT } from '../../data/customs.data';
 import { CITY_LOCAL_CHECKED_AT } from '../../data/cityLocal';
 import { KR_STATIONS_CHECKED_AT } from '../../data/krStations';
 import { TRANSIT_CARDS_CHECKED_AT } from '../../data/transitCards';
@@ -58,6 +59,13 @@ export const CHECKED_DATES: readonly CheckedDate[] = [
     file: 'packages/shared/src/data/emergency.ts',
     what: 'A4 긴급 연락처',
     shown: '빠른 메뉴 → 긴급 연락처 아래',
+  },
+  {
+    name: 'CUSTOMS_CHECKED_AT',
+    date: CUSTOMS_CHECKED_AT,
+    file: 'apps/web/src/data/customs.data.ts',
+    what: 'A6 나라·지역별 면세·검역',
+    shown: '실험실 면세·검역 주의 카드 아래',
   },
   {
     name: 'BAGGAGE_CHECKED_AT',

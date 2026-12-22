@@ -10,6 +10,7 @@ import { templateRepo } from '../../data/repositories/templateRepo';
 import { useTranslation } from '../../i18n';
 import { BottomSheet, Button, confirmDelete, IconButton, snackbar, toast } from '../../shared/ui';
 import { TEMPLATE_SEEDS } from './templates';
+import { PastTripPacking } from './PastTripPacking';
 
 export interface TemplateSheetProps {
   open: boolean;
@@ -18,6 +19,9 @@ export interface TemplateSheetProps {
   /** 지금 화면의 목록 (새 템플릿으로 저장할 때) */
   current: readonly NewChecklistEntry[];
   onApply: (template: ChecklistTemplate) => void;
+  /** 실험실 "지난 여행 준비물" (2026-12-22): 이 여행 id와, 다른 여행 준비물을 넣는 곳 */
+  tripId?: string;
+  onApplyEntries?: (entries: NewChecklistEntry[]) => void;
 }
 
 const inputClass =
@@ -27,7 +31,15 @@ const inputClass =
  * 템플릿 불러오기 + 관리 (이름 수정·추가·삭제). 템플릿 변경은 여행 목록과 별개라 바로 저장된다.
  * 기본 템플릿은 처음 열 때 한 번 복사된다.
  */
-export function TemplateSheet({ open, onOpenChange, list, current, onApply }: TemplateSheetProps) {
+export function TemplateSheet({
+  open,
+  onOpenChange,
+  list,
+  current,
+  onApply,
+  tripId,
+  onApplyEntries,
+}: TemplateSheetProps) {
   const { t } = useTranslation();
   const templates = useTemplates(list);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -73,6 +85,9 @@ export function TemplateSheet({ open, onOpenChange, list, current, onApply }: Te
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title={t('checklist.templateTitle')}>
       <div className="flex flex-col gap-4">
+        {list === 'packing' && tripId && onApplyEntries && (
+          <PastTripPacking tripId={tripId} onApply={onApplyEntries} />
+        )}
         {templates?.length === 0 && (
           <p className="py-2 text-body-2 text-fg-muted">{t('checklist.templateEmpty')}</p>
         )}

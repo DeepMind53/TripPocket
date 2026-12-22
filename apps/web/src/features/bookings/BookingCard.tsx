@@ -21,6 +21,7 @@ import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BookingKindIcon } from '../common/BookingKindIcon';
 import { membershipFor, useTravelProfile } from '../../data/travelProfile';
 import { FlightInfoBar } from './FlightInfoBar';
+import { LayoverLine } from './LayoverLine';
 import { TransportStatusLine } from './TransportStatusLine';
 import { bookingTransport } from '../../domain/transportStatus';
 import { useTripBookings } from '../../data/hooks';
@@ -155,6 +156,8 @@ export function BookingCard({
         </div>
       )}
       {/* 공항·지연·체크인·주차·수하물·공항버스는 버튼으로, 누르면 아래 작은 칸 (2026-12-15 사용자 요청) */}
+      {/* 실험실 "환승 시간 점검" (2026-12-22): 갈아타는 항공편 카드 위에 */}
+      {b.kind === 'flight' && <LayoverLine booking={b} />}
       {b.kind === 'flight' && <FlightInfoBar booking={b} />}
       {/* 실험실 "열차 운행 정보"·"여객선 운항 상태" (2026-12-12) */}
       <TransportStatusLine target={bookingTransport(b)} />

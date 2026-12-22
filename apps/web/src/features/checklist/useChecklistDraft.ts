@@ -6,6 +6,8 @@ import type {
   NewChecklistEntry,
 } from '../../data/repositories/checklistRepo';
 import { categoriesKey, saveChecklistDraft } from '../../data/services/checklistService';
+import { checklistRepo } from '../../data/repositories/checklistRepo';
+import { useLab } from '../../data/labsStore';
 import { CATEGORIES } from './templates';
 
 /** 화면에서 고치는 한 줄. key는 화면용(새 항목도 있음), id는 저장소 id */
@@ -60,6 +62,8 @@ export function useChecklistDraft(tripId: string) {
     [packing, todo, savedCategories],
   );
   const [edited, setEdited] = useState<Draft | null>(null);
+  // 실험실 "체크 바로 저장" (checkSaveNow, 2026-12-22): 고치던 내용이 없으면 저장된 항목 체크는 [저장] 없이 바로
+  const instant = useLab('checkSaveNow');
   const draft = edited ?? base;
   const dirty = edited !== null;
 
@@ -89,6 +93,11 @@ export function useChecklistDraft(tripId: string) {
       return key;
     },
     toggle(list: ListKind, key: string) {
+      const saved = !edited && instant ? base?.[list].find((i) => i.key === key) : undefined;
+      if (saved?.id) {
+        void checklistRepo.setChecked(saved.id, !saved.checked);
+        return;
+      }
       update((d) => ({
         ...d,
         [list]: d[list].map((i) => (i.key === key ? { ...i, checked: !i.checked } : i)),

@@ -21,13 +21,15 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { ItineraryItem, LocalDate } from '@trippocket/shared';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, Square, SquareCheck } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { cn } from '../../shared/lib/cn';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { KIND_ICON } from './itemKinds';
+import { useLab } from '../../data/labsStore';
+import { MultiPickBar } from './MultiPickBar';
 
 /** 컨테이너 id: 날짜 또는 'wish' */
 const WISH = 'wish';
@@ -40,6 +42,8 @@ export interface EditModeListProps {
   /** 보여줄 날 (null = 가고 싶은 곳) — 현재 Day 칩 필터를 따른다 */
   sections: Array<{ date: LocalDate | null; index: number; color: string }>;
   items: ItineraryItem[];
+  /** 여행의 모든 날 (여러 개 골라 옮길 곳) */
+  days?: LocalDate[];
 }
 
 function buildColumns(sections: EditModeListProps['sections'], items: ItineraryItem[]): Columns {
@@ -54,11 +58,20 @@ function buildColumns(sections: EditModeListProps['sections'], items: ItineraryI
  * 이 화면은 편집 모드에 들어갈 때만 불러온다 (번들 크기).
  * 놓는 순간 옮긴 일정 하나만 저장한다 (itemRepo.move).
  */
-export default function EditModeList({ sections, items }: EditModeListProps) {
+export default function EditModeList({ sections, items, days }: EditModeListProps) {
   const { t } = useTranslation();
   const [columns, setColumns] = useState<Columns>(() => buildColumns(sections, items));
   const dragging = useRef(false);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  // 실험실 "여러 개 골라 옮기기" (multiPick, 2026-12-22): 줄 끝 체크 칸, 아래 줄에서 다른 날로 한 번에
+  const pickOn = useLab('multiPick');
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const togglePick = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   // 드래그 중이 아닐 때만 저장소 변경을 반영한다 (끄는 도중 목록이 튀지 않게).
   // 부모가 다시 그릴 때마다 sections 배열이 새로 와서, 실제 날·순서가 바뀔 때만 맞춘다
@@ -156,7 +169,14 @@ export default function EditModeList({ sections, items }: EditModeListProps) {
                 {(columns[id] ?? []).map((itemId, i) => {
                   const item = byId.get(itemId);
                   return item ? (
-                    <SortableRow key={itemId} item={item} n={i + 1} color={s.color} />
+                    <SortableRow
+                      key={itemId}
+                      item={item}
+                      n={i + 1}
+                      color={s.color}
+                      picked={pickOn ? picked.has(itemId) : undefined}
+                      onPick={() => togglePick(itemId)}
+                    />
                   ) : null;
                 })}
               </SortableContext>
@@ -164,6 +184,14 @@ export default function EditModeList({ sections, items }: EditModeListProps) {
           );
         })}
       </div>
+      {pickOn && picked.size > 0 && (
+        <MultiPickBar
+          ids={[...picked]}
+          items={items}
+          days={days ?? sections.flatMap((x) => (x.date ? [x.date] : []))}
+          onDone={() => setPicked(new Set())}
+        />
+      )}
     </DndContext>
   );
 }
@@ -203,7 +231,20 @@ function DayColumn({
   );
 }
 
-function SortableRow({ item, n, color }: { item: ItineraryItem; n: number; color: string }) {
+function SortableRow({
+  item,
+  n,
+  color,
+  picked,
+  onPick,
+}: {
+  item: ItineraryItem;
+  n: number;
+  color: string;
+  /** 여러 개 고르기를 켰을 때만 (undefined면 체크 칸 없음) */
+  picked?: boolean | undefined;
+  onPick: () => void;
+}) {
   const { time, wide } = useTimeText();
   const { t } = useTranslation();
   const {
@@ -251,6 +292,22 @@ function SortableRow({ item, n, color }: { item: ItineraryItem; n: number; color
       </span>
       <span className="min-w-0 flex-1 truncate text-body-2 font-medium">{item.title}</span>
       <Icon aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+      {picked !== undefined && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={picked}
+          aria-label={t('multiPick.pick', { title: item.title })}
+          onClick={onPick}
+          className="-my-1.5 -mr-3 grid size-11 shrink-0 place-items-center"
+        >
+          {picked ? (
+            <SquareCheck aria-hidden="true" className="size-5 text-primary" />
+          ) : (
+            <Square aria-hidden="true" className="size-5 text-fg-muted" />
+          )}
+        </button>
+      )}
     </li>
   );
 }

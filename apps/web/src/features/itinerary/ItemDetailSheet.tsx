@@ -14,6 +14,8 @@ import {
   CalendarArrowUp,
   CalendarCheck,
   CarTaxiFront,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   ExternalLink,
   MapPinned,
@@ -46,6 +48,7 @@ import { ItemPhotos } from '../photos/ItemPhotos';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { ReserveSheet } from './ReserveSheet';
+import { AltitudeNote } from './AltitudeNote';
 
 export interface ItemDetailSheetProps {
   open: boolean;
@@ -70,6 +73,8 @@ export interface ItemDetailSheetProps {
   total: number;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  /** 실험실 "상세 이전·다음" (2026-12-22): 시트를 닫지 않고 같은 날 앞뒤 일정으로 */
+  onStep?: ((dir: -1 | 1) => void) | undefined;
   /** 보기 전용 여행: 편집·순서·다녀왔어요·옮기기·삭제를 숨김 */
   readOnly?: boolean;
   /** 이 일정과 연결된 예약 (항공·숙소·음식점 등, domain/lodging bookingForItem) */
@@ -104,6 +109,7 @@ export function ItemDetailSheet({
   total,
   onMoveUp,
   onMoveDown,
+  onStep,
   readOnly = false,
   booking,
   onOpenBooking,
@@ -204,8 +210,36 @@ export function ItemDetailSheet({
             )}
           </div>
 
+          {/* 실험실 "상세 이전·다음" (2026-12-22) */}
+          {onStep && total > 1 && (
+            <div className="-mt-2 flex items-center justify-between">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={position <= 1}
+                leading={<ChevronLeft aria-hidden="true" className="size-4" />}
+                onClick={() => onStep(-1)}
+              >
+                {t('detailStep.prev')}
+              </Button>
+              <span className="tabular text-caption text-fg-muted">
+                {position} / {total}
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={position >= total}
+                onClick={() => onStep(1)}
+              >
+                {t('detailStep.next')}
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          )}
           {/* 실험실 "쉬는 날 확인": 일정 칸에서 확인한 결과 */}
           <ClosedDayNote item={item} />
+          {/* 실험실 "높은 곳 주의" (2026-12-22) */}
+          {placeLike && item.place?.coords && <AltitudeNote coords={item.place.coords} />}
           {booking && <BookingSummary booking={booking} onOpen={onOpenBooking} />}
           {/* 근처 추천 (설정, 2026-12-15 합침): 가고 싶은 곳·관광공사·위키백과 */}
           {item && placeLike && (

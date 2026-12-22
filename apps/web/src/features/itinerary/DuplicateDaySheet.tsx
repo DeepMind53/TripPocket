@@ -5,7 +5,7 @@ import { itemRepo } from '../../data/repositories/itemRepo';
 import { canEditTrip } from '../../data/tripRoles';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
-import { BottomSheet, toast } from '../../shared/ui';
+import { BottomSheet, snackbar, toast } from '../../shared/ui';
 import { dayColor } from './itemKinds';
 
 /**
@@ -18,6 +18,7 @@ export function DuplicateDaySheet({
   trip,
   from,
   items,
+  undo = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +26,8 @@ export function DuplicateDaySheet({
   /** 복제할 날 (가고 싶은 곳이면 null) */
   from: LocalDate | null;
   items: readonly ItineraryItem[];
+  /** 실험실 "실행 취소 넓히기": 알림에서 복제한 일정을 지운다 */
+  undo?: boolean;
 }) {
   const { t } = useTranslation();
   const trips = (useTrips() ?? []).filter((tr) => canEditTrip(tr.id));
@@ -33,9 +36,18 @@ export function DuplicateDaySheet({
   const days = getTripDays(target.startDate, target.endDate);
 
   async function pick(date: LocalDate) {
+    const before = new Set((await itemRepo.listByDay(target.id, date)).map((i) => i.id));
     const n = await itemRepo.duplicate(items, target.id, date);
     onOpenChange(false);
-    toast(t('duplicate.done', { n }));
+    if (!undo) {
+      toast(t('duplicate.done', { n }));
+      return;
+    }
+    const added = (await itemRepo.listByDay(target.id, date)).filter((i) => !before.has(i.id));
+    snackbar(t('duplicate.done', { n }), {
+      label: t('common.undo'),
+      onAction: () => void Promise.all(added.map((i) => itemRepo.softDelete(i.id))),
+    });
   }
 
   return (

@@ -1,6 +1,8 @@
 import { LodgingStopsSheet } from './LodgingStopsSheet';
 import { usePlanGestures } from './usePlanGestures';
 import { DayMenuSheet } from './DayMenuSheet';
+import { useLab } from '../../data/labsStore';
+import { swapMoves } from '../../domain/swapDays';
 import { PassportBanner } from '../common/PassportBanner';
 import { OfflinePrepCard } from '../common/OfflinePrepCard';
 import { luggageGap } from '../../domain/luggage';
@@ -385,13 +387,24 @@ function PlanView({
     [visitedAll, allTrips],
   );
   async function markVisit(item: ItineraryItem, visit: Visit | null) {
+    const prev = item.visit ?? null;
     const r = await applyVisit(item, visit, trip);
     if (r === 'saved') toast(t('visit.savedToSaved'));
     else if (r === 'limit') toast(t('saved.limit', { max: SAVED_PLACES_MAX }));
+    else if (undoOn && prev !== visit)
+      snackbar(t('moreUndo.visit'), {
+        label: t('common.undo'),
+        onAction: () => void itemRepo.setVisit(item.id, prev),
+      });
   }
   const [dupOpen, setDupOpen] = useRouteSheet('dup-day');
   // 날짜 메뉴와 거기서 넘어가는 시트(복제·붙여 넣기·시간 밀기)는 같은 날을 대상으로
-  const menuDate = useSheetArg<LocalDate | null>(['day-menu', 'dup-day', 'bulk-add']) ?? null;
+  const menuDate =
+    useSheetArg<LocalDate | null>(['day-menu', 'dup-day', 'bulk-add', 'swap-day']) ?? null;
+  // 실험실 "다른 날과 바꾸기"·"실행 취소 넓히기"·"상세 이전·다음" (2026-12-22)
+  const [swapOpen, setSwapOpen] = useRouteSheet('swap-day');
+  const undoOn = useLab('moreUndo');
+  const stepOn = useLab('detailStep');
   const [bulkOpen, setBulkOpen] = useRouteSheet('bulk-add');
   // 가고 싶은 곳 메뉴 (2026-12-17)
   const [wishSpreadOpen, setWishSpreadOpen] = useRouteSheet('wish-spread');
@@ -567,8 +580,14 @@ function PlanView({
       toast(t('plan.sortNeedsTime'));
       return;
     }
+    const before = dayItems.map((i) => i.id);
     await itemRepo.reorderDay(trip.id, date, sortByTimeKeepingUntimed(dayItems));
-    toast(t('plan.sorted'));
+    if (undoOn)
+      snackbar(t('plan.sorted'), {
+        label: t('common.undo'),
+        onAction: () => void itemRepo.reorderDay(trip.id, date, before),
+      });
+    else toast(t('plan.sorted'));
   }
 
   // 동선 짧게 (docs/20 G6): 시간 없는 장소 순서만 바꿈, 되돌리기 가능
@@ -660,10 +679,30 @@ function PlanView({
   async function moveTo(date: LocalDate | null) {
     if (!selected) return;
     const count = items.filter((i) => i.date === date).length;
+    const from = { id: selected.id, date: selected.date, index: position - 1 };
     await itemRepo.move(selected.id, date, count);
     // 이동 시트와 상세 시트를 함께 닫는다
     void navigate(-2);
-    toast(t('move.moved'));
+    if (undoOn)
+      snackbar(t('move.moved'), {
+        label: t('common.undo'),
+        onAction: () => void itemRepo.move(from.id, from.date, from.index),
+      });
+    else toast(t('move.moved'));
+  }
+
+  // 실험실 "다른 날과 바꾸기": 예약 일정은 제자리, 알림에서 되돌리기
+  async function swapWith(other: LocalDate | null) {
+    const a = menuDate;
+    setSwapOpen(false);
+    if (!a || !other || a === other) return;
+    const { moves, kept } = swapMoves(items, a, other);
+    const back = moves.map((m) => ({ id: m.id, to: m.to === a ? other : a }));
+    await itemRepo.setDates(trip.id, moves);
+    snackbar(t(kept > 0 ? 'swapDays.doneKept' : 'swapDays.done'), {
+      label: t('common.undo'),
+      onAction: () => void itemRepo.setDates(trip.id, back),
+    });
   }
 
   return (
@@ -935,6 +974,7 @@ function PlanView({
                 color: s.date ? dayColor(s.index) : 'var(--tp-fg-muted)',
               }))}
               items={items}
+              days={days}
             />
           </Suspense>
         ) : (
@@ -1076,6 +1116,19 @@ function PlanView({
           trip={trip}
           from={menuDate}
           items={items.filter((i) => i.date === menuDate)}
+          undo={undoOn}
+        />
+      )}
+      {swapOpen && menuDate && (
+        <MoveDaySheet
+          open={swapOpen}
+          onOpenChange={setSwapOpen}
+          days={days}
+          items={items}
+          current={menuDate}
+          onPick={(d) => void swapWith(d)}
+          title={t('swapDays.pick', { day: dayTitle(menuDate) })}
+          noWish
         />
       )}
 
@@ -1145,6 +1198,14 @@ function PlanView({
         // 같은 날 안에서 한 칸씩 (시트는 열어 둔 채 바로 반영)
         onMoveUp={() => selected && void itemRepo.move(selected.id, selected.date, position - 2)}
         onMoveDown={() => selected && void itemRepo.move(selected.id, selected.date, position)}
+        onStep={
+          stepOn
+            ? (dir) => {
+                const next = sameDay[position - 1 + dir];
+                if (next) setSelectedId(next.id);
+              }
+            : undefined
+        }
         readOnly={!canEdit}
         booking={selected ? bookingForItem(selected, bookings) : undefined}
         onOpenBooking={() => void navigate(`/trips/${trip.id}/bookings`)}

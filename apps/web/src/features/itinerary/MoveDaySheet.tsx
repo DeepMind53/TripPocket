@@ -12,6 +12,10 @@ export interface MoveDaySheetProps {
   items: ItineraryItem[];
   current: LocalDate | null | undefined;
   onPick: (date: LocalDate | null) => void;
+  /** 다른 제목 (실험실 "다른 날과 바꾸기") */
+  title?: string;
+  /** 가고 싶은 곳은 고를 수 없게 */
+  noWish?: boolean;
 }
 
 /** S-31 다른 날로 이동 — 고른 날의 맨 뒤로 옮긴다 (드래그 정렬의 대체 수단, docs/05 §7) */
@@ -22,6 +26,8 @@ export function MoveDaySheet({
   items,
   current,
   onPick,
+  title,
+  noWish = false,
 }: MoveDaySheetProps) {
   const { t } = useTranslation();
   const count = (d: LocalDate | null) => items.filter((i) => i.date === d).length;
@@ -31,11 +37,11 @@ export function MoveDaySheet({
       label: t('plan.dayHeader', { n: i + 1, date: formatMonthDay(d) }),
       color: dayColor(i),
     })),
-    { date: null, label: t('plan.wishlist'), color: 'var(--tp-fg-muted)' },
+    ...(noWish ? [] : [{ date: null, label: t('plan.wishlist'), color: 'var(--tp-fg-muted)' }]),
   ];
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={t('move.title')}>
+    <BottomSheet open={open} onOpenChange={onOpenChange} title={title ?? t('move.title')}>
       <ul className="flex flex-col divide-y divide-line">
         {options.map((o) => {
           const isCurrent = o.date === current;

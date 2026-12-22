@@ -18,6 +18,7 @@
 | A3 | **전자여행허가** — ETIAS 시행일, ETA-IL, JESTA, 새로 생긴 나라 | `packages/shared/src/data/health.ts` `ENTRY_PERMITS`·`PERMIT_FOR_COUNTRY`, `essentials.ts` | 각국 공식 신청 사이트 |
 | A4 | **긴급 연락처** — 나라별 경찰·구급, 영사안전콜센터 (`EMERGENCY_CHECKED_AT`), 빠진 6곳 | `packages/shared/src/data/emergency.ts` | 각국 정부·공관 공식 안내 |
 | A5 | **여행지 특보** — 나라별 특보 링크, 새로 약관이 허락된 나라, 일본 기상청 새 코드표, 홍콩 천문대 코드표, MeteoAlarm 피드 이름·이용 조건 | `packages/shared/src/alerts/alerts.ts`, 서버 `services/nationalAlerts.ts`, docs/24 §7 | 각 나라 기상청 |
+| A6 | **나라·지역별 면세·검역** (2026-12-22 사용자 요청) — 입국 면세 한도·술·담배·현금 신고, 검역 금지, 한국인이 자주 걸리는 것(고기 가공품·전자담배·감기약 성분 등), 한국 귀국 면세·과태료. 지역 구분: 미국 본토·하와이·괌, 중국 본토·홍콩·마카오, 인도네시아·발리, EU 공통·영국. 공식 근거가 없어 빠진 곳(필리핀·말레이시아·사이판·스위스, 중국 비거주자 면세액·괌 면세액·홍콩 고기·태국 전자담배 벌금)은 확인되면 더한다 | `apps/web/src/data/customs.data.ts` (`CUSTOMS_CHECKED_AT`) | 각국 세관·검역 공식 사이트, 관세청·농림축산식품부, 외교부 해외안전여행 |
 
 ## B. 이동·현지 정보
 
