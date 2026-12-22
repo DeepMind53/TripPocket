@@ -274,7 +274,7 @@ export const TRANSIT_GUIDE: Record<string, CountryTransit> = {
   },
   CH: {
     modes: [
-      { kind: 'tram', name: '취리히 트램·버스·S반', fare: '110존 CHF 4.70' },
+      { kind: 'tram', name: '취리히 트램·버스·S반', fare: '110존 CHF 4.80' },
       { kind: 'rail', name: 'SBB·빙하특급·산악열차' },
       { kind: 'bus', name: '포스트버스' },
       { kind: 'ferry', name: '호수 유람선' },
@@ -282,7 +282,6 @@ export const TRANSIT_GUIDE: Record<string, CountryTransit> = {
     transfer: '존 표 하나로 시간 안에 트램·버스·기차를\n모두 갈아탈 수 있어요',
     apps: ['SBB Mobile', 'Google 지도'],
     url: 'https://www.sbb.ch',
-    note: '취리히 요금이 2026-12-13에 올라요',
   },
   AU: {
     modes: [
@@ -296,7 +295,7 @@ export const TRANSIT_GUIDE: Record<string, CountryTransit> = {
     transfer: '시드니는 주말 하루 상한 $9.65\n멜버른 도심은 트램이 무료 (안에서만 탈 때)',
     apps: ['Opal Travel', 'PTV', 'Google 지도', 'Uber'],
     url: 'https://transportnsw.info',
-    note: '멜버른 마이키는 2027-01-01까지 반값이에요',
+    note: '멜버른 마이키 반값은 2027-01-01에 끝나요',
   },
   NZ: {
     modes: [

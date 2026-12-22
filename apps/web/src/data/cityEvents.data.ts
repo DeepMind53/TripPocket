@@ -540,7 +540,7 @@ export const CITY_EVENTS: readonly CityEvent[] = [
     'bali-nyepi-2027',
     ['bali'],
     '녜피 (침묵의 날)',
-    '하루 동안 섬 전체가 멈춰요\n공항도 닫혀요\n날짜는 3/8 예상이에요',
+    '하루 동안 섬 전체가 멈춰요\n공항도 닫혀요\n3/8 아침 6시부터 24시간이에요',
     'https://www.indonesia.travel/',
     '2027-03-08',
     '2027-03-09',

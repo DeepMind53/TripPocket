@@ -4,7 +4,7 @@
  * (2026-10-24 사용자 요청: 공개할 연락처를 정할 때까지 비활성화).
  */
 export const OPERATOR_CONTACT: string = '';
-export const UPDATED = '2026-12-16';
+export const UPDATED = '2026-12-22';
 
 export interface Section {
   title: string;
@@ -74,6 +74,7 @@ export const PRIVACY: Section[] = [
       '여행지 특이사항: 여행 나라 코드를 보냅니다.\n일본·미국·캐나다는 도시 좌표를 약 10km 단위로 줄여 함께 보냅니다.\nGDACS·USGS·외교부·각 나라 기상청에서 받은 값은 저장하지 않습니다.',
       '여행지 특보 알림(켰을 때만): 출발 7일 전부터 귀국일까지 확인합니다.\n빨강 특보가 새로 생기면 알림을 보냅니다.',
       'AI 추천: 기준점 이름과 숙소가 있는 도시 이름으로 네이버 블로그를 찾습니다.\n숙소 위치를 찾으려고 숙소 이름·주소를 장소 검색에 씁니다.\n현재 위치는 약 100m 단위로 줄여 가까운 역 찾기에만 쓰고 버립니다.',
+      'AI 추천 확인: 해외는 기준점 좌표(약 100m로 줄임)만 서버가 Wikivoyage로 보내 근처 가게와 맞춰 봅니다.\n국내는 추천 가게의 도로명주소만 서버가 행정안전부(공공데이터포털)로 보내 폐업인지 봅니다.\n받은 값은 서버에 하루만 둡니다.',
       'AI 정리: 기준점 이름과 블로그 글의 제목·요약 앞부분만 보냅니다.\nGoogle Gemini → Cloudflare Workers AI → Groq 순서로 씁니다.\n내 이름·계정·위치·일정·숙소 주소는 보내지 않습니다.\nGemini 무료 등급은 받은 내용을 Google 서비스 개선에 쓸 수 있습니다.',
       '건강 카드 번역(누를 때만): 직접 적은 음식·복용약 이름만 같은 무료 AI로 보내 번역합니다.\n이름·계정·위치는 보내지 않고, 번역 결과는 이 기기에만 저장합니다.',
       '푸시 알림(켰을 때만): 여행·일정 이름과 시간이 브라우저 회사의 푸시 서버를 거칩니다.\n내용은 암호화돼 그 회사가 읽을 수 없습니다.',
@@ -257,6 +258,18 @@ export const DATA_SOURCES: { name: string; use: string; license: string; url: st
     use: '해외 장소 근처 명소, 도시 소개',
     license: 'CC BY-SA 4.0',
     url: 'https://ko.wikipedia.org',
+  },
+  {
+    name: 'Wikivoyage',
+    use: 'AI 추천 해외 가게 확인',
+    license: 'CC BY-SA 4.0',
+    url: 'https://en.wikivoyage.org',
+  },
+  {
+    name: '행정안전부 식품 인허가 (공공데이터포털)',
+    use: 'AI 추천 국내 폐업 확인',
+    license: '공공누리',
+    url: 'https://www.data.go.kr',
   },
   {
     name: 'Frankfurter (유럽중앙은행)',

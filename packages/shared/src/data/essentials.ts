@@ -5,7 +5,7 @@
  * 고칠 때: 이 파일만 고치고 CHECKED_AT·sources를 갱신한다
  */
 
-export const ESSENTIALS_CHECKED_AT = '2026-11-13';
+export const ESSENTIALS_CHECKED_AT = '2026-12-22';
 
 export type EssentialLevel = 'must' | 'recommend' | 'tip';
 
@@ -192,7 +192,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
     passportMonths: 6,
     items: [
       passportItem('6개월 이상 남아 있는 것이 안전해요'),
-      visaFreeItem(30, '2026.12.31까지 한시 무비자예요\n그 뒤는 다시 확인하세요'),
+      visaFreeItem(30, '2028.12.31까지 한시 무비자예요\n그 뒤는 다시 확인하세요'),
       {
         id: 'arrival',
         level: 'must',
@@ -222,6 +222,10 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
     ],
     sources: [
       { label: '중국 국가이민관리국 입국카드', url: 'https://s.nia.gov.cn/ArrivalCardFillingPC/' },
+      {
+        label: '중국 외교부 무비자 연장 공지',
+        url: 'https://www.mfa.gov.cn/wjbzwfwpt/kzx/tzgg/202612/t20261201_12070696.html',
+      },
       { label: '주한 중국대사관', url: 'http://kr.china-embassy.gov.cn/kor/' },
       MOFA,
     ],
@@ -539,7 +543,7 @@ export const COUNTRY_ESSENTIALS: readonly CountryEssentials[] = [
     passportMonths: 6,
     items: [
       passportItem('6개월 이상 남아 있는 것이 안전해요'),
-      visaFreeItem(90, '2026.12.31까지 관광 무비자예요'),
+      visaFreeItem(90, '2026.12.31까지 관광 무비자예요\n2027년 연장은 발표 전이에요'),
       { id: 'cash', level: 'tip', title: '현금', desc: '지방은 카드가 안 되는 곳이 많아요' },
       plug('220V, 한국 플러그 그대로 써요'),
     ],
@@ -734,7 +738,7 @@ export const TRAVEL_EVENTS: readonly TravelEvent[] = [
     url: 'https://5000.taiwan.net.tw/campaign_rules_kr.html',
     from: '2026-10-01',
     until: '2027-03-24',
-    checkedAt: '2026-11-13',
+    checkedAt: '2026-12-22',
   },
   {
     id: 'mo-free-coach-2026',
@@ -744,7 +748,7 @@ export const TRAVEL_EVENTS: readonly TravelEvent[] = [
     url: 'https://www.macauhkairportbus.com/news/79',
     from: '2026-01-20',
     until: '2026-12-31',
-    checkedAt: '2026-11-13',
+    checkedAt: '2026-12-22',
   },
 ];
 
