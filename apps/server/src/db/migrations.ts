@@ -500,4 +500,16 @@ export const MIGRATIONS: readonly string[] = [
   `
   CREATE INDEX records_owner ON records(table_name, owner_user_id);
   `,
+  // 34: 멤버와 공유한 사진 (2026-12-23 사용자 요청, ADR-0016) — 고른 사진만, 줄인 크기, 여행 끝나고 30일 뒤 지움
+  `
+  CREATE TABLE trip_photos (
+    id TEXT PRIMARY KEY,
+    trip_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    owner_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    size INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX trip_photos_trip ON trip_photos(trip_id);
+  `,
 ];

@@ -16,6 +16,7 @@ import { reviewRoutes } from './routes/reviews';
 import { lodgingRoutes } from './routes/lodging';
 import { pushRoutes } from './routes/push';
 import { attachmentRoutes } from './routes/attachments';
+import { tripPhotoRoutes } from './routes/tripPhotos';
 import { alertRoutes } from './routes/alerts';
 import { suggestionRoutes } from './routes/suggestions';
 import { ApiPaused, initApiUsage, trackApi } from './services/apiUsage';
@@ -167,6 +168,7 @@ export async function buildApp(config: Config, db: Db): Promise<FastifyInstance>
   lodgingRoutes(app, db, config);
   pushRoutes(app, config, db);
   attachmentRoutes(app, config, db);
+  tripPhotoRoutes(app, config, db);
   suggestionRoutes(app, config, db);
   alertRoutes(app, config, db);
 
