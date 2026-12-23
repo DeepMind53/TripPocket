@@ -19,7 +19,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - 옛 주소 `trippocket.pages.dev`의 화면 이동은 `functions/_middleware.ts`가 새 주소로 301. 앱 파일·API·로그인은 그대로 통과
   (설치된 앱은 `MovedBanner`로 안내). 서버 `WEB_ORIGIN`은 두 주소를 모두 허용
 - 결정 근거: ADR-0001(로컬 우선)·0002(PWA)·0003(홈 PC 서버)·0004(지도)·0005(스택)·0006(Pages 프록시)·0007(무료 백업)·0008(여행지 특보)
-  ·0009(사용 통계)·0010(숙소 최저가)·0011(디자인 개편 "여행 노선")·0012(영수증 글자 인식·기기 사진)·0013(나갈 시각 알림)·0014(내 기록 계정마다)
+  ·0009(사용 통계)·0010(숙소 최저가)·0011(디자인 개편 "여행 노선")·0012(영수증 글자 인식·기기 사진)·0013(나갈 시각 알림)·0014(내 기록 계정마다)·0016(사진 멤버 공유)
 
 ## 2. 폴더
 
@@ -35,7 +35,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 | `apps/web/public` | `_headers`(CSP·캐시), `_routes.json`(함수가 도는 경로 — 앱 파일 제외), 아이콘·매니페스트 |
 | `apps/server/src/routes` | API. `auth`(소셜 로그인·가입 요청), `me`, `admin`(사용자 관리·API 사용량), `sync`, `share`, `places`, `ai`, `usage`(지도 로드 기록), `routes`(이동 시간), `flights`, `reviews`, `push`, `attachments`(예약 문서·일정 메모 사진·문서), `suggestions`(개선 제안), `alerts`(여행지 특보), `info`(여행지 소개·축제·입국 정보 점검), `krInfo`(국내 공공 정보), `labInfo`(공개 정보: 공항 주차·근처 관광공사·근처 위키·환율 2주), `transport`(열차·여객선 운행), `messages`(관리자 메시지), `observe`(관찰 기록), `lodging`(숙소 최저가: 가격 기록·아고다 찾기·참고 가격), `ocr`(영수증 글자 인식), `vision`(사진 번역·장소·분류), `translate`(개인정보 카드 번역), `stats`(사용 통계) |
 | `apps/server/src/services` | 외부 API 호출. **모든 외부 호출은 `apiUsage.ts`의 `guardApi`/`trackApi`를 거친다** |
-| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 33번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 22번) |
+| `apps/server/src/db` | `migrations.ts` — 이미 배포된 항목은 고치지 말고 뒤에 추가 (지금 34번까지). 웹 기기 DB는 `apps/web/src/data/db.ts` (지금 Dexie 23번) |
 | `functions/` | Cloudflare Pages Functions: `_proxy.ts`(→ 홈 서버), `_middleware.ts`(옛 주소 이동) |
 | `ops/` | 홈 PC 설치(`install.ps1`, 작업 스케줄러 S4U)·Funnel·운영 문서·`restart-server.ps1`(바탕화면 "TripPocket 서버 재시작.bat") |
 | `apps/server/.env` | 비밀값·키. 기능별로 묶고 키마다 [유효기간] 안내 (`.env.example`이 같은 틀, 값 비움). 값은 절대 출력·커밋하지 않는다 |
@@ -140,6 +140,7 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **여행 중 오늘 화면 (홈·여행 모드 공통, 2026-11-13)**: `home/OngoingTrip.tsx`(다음 일정 카드·오늘 일정표+시각별 날씨, `travel`이면 특보·숙소 카드 빼고 [일정 보기]는 여행 모드를 끄고 그날로, 나갈 시각 알림) + `home/TripStrip.tsx`(여행 카드·일정 막대). 여행 모드(`travel/TravelModePage.tsx`)는 머리·주의 줄·아침/저녁 칸·엄지 버튼만 따로. 다음 일정 아래 한 줄은 고른 이동 수단 하나만 (`travel/useNextLeg.ts`)
 - **다음 일정까지 이동 (여행 모드·여행 중 홈 공통, 2026-11-13)**: `features/travel/useNextLeg.ts`(자동 조회·[새로고침]·[자동차] 조회) + `LegControls.tsx`([도보|대중교통|자동차] + [새로고침 n회 남음]) + `DepartCountdown.tsx`. 서버 `POST /api/routes/eta` `drive: true` → `services/routes.ts` `googleDrive`/`geoapifyDrive`
 - **노선도 (설정 "일정·화면" `routeMap`, 2026-11-10 실험실에서 정식)**: 일차 미니맵 `itinerary/DayMiniMap.tsx` → 누르면 여행 전체 노선도 `TripRouteView.tsx`·`TripRouteSheet.tsx`
+- **사진 멤버 공유·모아보기 (2026-12-23, ADR-0016)**: 서버 `routes/tripPhotos.ts`·`services/tripPhotos.ts`(30일 정리), 웹 `data/api/tripPhotos.ts`·`data/services/photoShare.ts`(공유·옮기기·지우기)·`photoDownload.ts`(모두 받기)·`data/photoSaved.ts`(받음·안내 단계), 목록 훅 `photos/useRemotePhotos.ts`(일정 화면이 미리 받음). 사진 창 `photos/PhotoViewer.tsx`(위 사진·좌우 넘기기) + 아래 칸 `LocalPhotoPanel`·`MemberPhotoPanel`·`ReceiptPanel`, 작은 칸 `PhotoThumb`. 모아보기 `records/PhotoAlbum.tsx`(여행별 `PhotoAlbumTrips` ← `domain/photoGroups.ts`, 여러 장 `PhotoSelectBar`), 받기 안내 `photos/PhotoKeepReminder.tsx`(App, 단계 `domain/photoKeep.ts`)
 - **사진·영수증 (늘 켜짐, ADR-0012, 2026-11-11 실험실에서 정식)**: 기기 전용 `photos` 표·`data/repositories/photoRepo.ts`, 찍기 `features/photos/PhotoCaptureButtons.tsx`,
   상세 `ItemPhotos.tsx`·`PhotoViewer.tsx`([다시 분석] 포함), 기록 탭 모아보기 `records/PhotoAlbum.tsx`(사진·영수증 전부, 지운 일정 사진은 "일정 없음", 눌러서 지우기·옮기기·[분류하기]),
   사진 위에 번역 덮기(2026-11-25) `photos/TranslatedPhoto.tsx`(자리 계산 `domain/photoText.ts`, 서버 줄 자리 `ocrRows.ts` `rowBoxes`, 영수증 줄 번역 `POST /api/vision/translate-text` → 기기 `photos.rows`, Dexie v16) — 메뉴판 번역 `phrases/PhotoTranslate.tsx`·영수증 `photos/PhotoViewer.tsx`,

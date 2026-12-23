@@ -72,6 +72,8 @@ export interface PhotoRow {
   tag?: 'food' | 'scenery' | 'building' | 'people' | 'other' | undefined;
   /** 영수증 줄마다 사진 속 자리와 한국어 (사진 위에 번역 덮기, 2026-11-25). 분석 전·예전 영수증은 없음 */
   rows?: PhotoTextRow[] | undefined;
+  /** 멤버와 공유함 — 홈 서버에 올린 시각 (2026-12-23, ADR-0016). 서버 사진 id = 이 사진 id. 영수증은 공유하지 않는다 */
+  sharedAt?: string | undefined;
 }
 
 export interface KeyValueRow {
@@ -161,6 +163,8 @@ export class TripPocketDB extends Dexie {
     this.version(21).stores({}).upgrade(upgradeToV21);
     // v22 (2026-12-14): 준비물 무게(checklistItems.weightG)·담당(assignee) — 실험실. 인덱스 없음, 예전 행은 그대로
     this.version(22).stores({});
+    // v23 (2026-12-23): 사진 멤버 공유(photos.sharedAt, ADR-0016). 인덱스 없음, 예전 사진은 공유 안 함
+    this.version(23).stores({});
   }
 }
 

@@ -102,6 +102,7 @@ import { DayPlanSheet } from './DayPlanSheet';
 import { usePlanView } from './usePlanView';
 import { distanceKm, formatDistance, inKorea, isReviewKind } from '@trippocket/shared';
 import { prefetchItemReviews } from '../reviews/useItemReviews';
+import { useRemotePhotos } from '../photos/useRemotePhotos';
 import { useTripWeather } from '../common/useTripWeather';
 import { confirmDelete } from '../../shared/ui';
 import { DaySection } from './DaySection';
@@ -406,6 +407,8 @@ function PlanView({
   // 실험실 "다른 날과 바꾸기"·"실행 취소 넓히기"·"상세 이전·다음" (2026-12-22)
   const [swapOpen, setSwapOpen] = useRouteSheet('swap-day');
   const undoOn = useLab('moreUndo');
+  // 멤버 공유 사진 목록을 미리 받아 둔다 — 일정 상세의 사진 칸이 늦게 생기지 않게 (2026-12-23)
+  useRemotePhotos([trip.id]);
   const stepOn = useLab('detailStep');
   const [bulkOpen, setBulkOpen] = useRouteSheet('bulk-add');
   // 가고 싶은 곳 메뉴 (2026-12-17)

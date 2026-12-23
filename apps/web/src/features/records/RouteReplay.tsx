@@ -3,6 +3,7 @@ import { Clapperboard, ImageDown, Play } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTripItems } from '../../data/hooks';
 import { useLab } from '../../data/labsStore';
+import { markTripSaved } from '../../data/photoSaved';
 import { replayStops } from '../../domain/routeReplay';
 import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
@@ -68,7 +69,12 @@ function ReplayStage({ trip }: { trip: Trip }) {
   const save = (blob: Blob, name: string, mime: string, done: string) =>
     void import('../backup/backupUtils')
       .then((m) => m.saveFile(name, blob, trip.title, mime))
-      .then((ok) => ok && toast(done))
+      .then((ok) => {
+        if (!ok) return;
+        // 사진 받기 안내에서 뺀다 (2026-12-23)
+        markTripSaved(trip.id);
+        toast(done);
+      })
       .catch(() => toast(t('common.failed')));
 
   const saveImage = () => {

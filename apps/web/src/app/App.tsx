@@ -35,6 +35,10 @@ const NicknameSheet = lazy(async () => ({
 const AccountChoiceSheet = lazy(async () => ({
   default: (await import('../features/me/AccountChoiceSheet')).AccountChoiceSheet,
 }));
+// 공유 사진 받기 안내 (2026-12-23) — 로그인했을 때만 불러온다
+const PhotoKeepReminder = lazy(async () => ({
+  default: (await import('../features/photos/PhotoKeepReminder')).PhotoKeepReminder,
+}));
 const PendingApprovals = lazy(async () => ({
   default: (await import('../features/me/PendingApprovals')).PendingApprovals,
 }));
@@ -203,6 +207,12 @@ export function App() {
       {hasMessages && !needChoice && (
         <Suspense fallback={null}>
           <InboxMessageSheet />
+        </Suspense>
+      )}
+      {/* 다른 창(계정 고르기·닉네임·메시지)이 없을 때만 */}
+      {signedIn && !needChoice && !hasMessages && (!needNickname || nicknameDismissed) && (
+        <Suspense fallback={null}>
+          <PhotoKeepReminder onGoRecords={() => void router.navigate('/records')} />
         </Suspense>
       )}
       <Toaster />

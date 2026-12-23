@@ -4,7 +4,8 @@ import { db, type PhotoRow } from '../db';
 import { makeThumb } from '../../shared/lib/imageThumb';
 
 /**
- * 일정 사진·영수증 저장소 (ADR-0012): 이 기기에만. 동기화(dirty)·서버 업로드가 없다 — 일부러. 백업 파일에는 [사진도 넣기]를 켰을 때만 (2026-11-13)
+ * 일정 사진·영수증 저장소 (ADR-0012): 이 기기에만. 동기화(dirty)는 없다 — 일부러.
+ * 멤버와 공유를 켠 사진만 홈 서버에 올린다 (ADR-0016, data/services/photoShare.ts). 백업 파일에는 [사진도 넣기]를 켰을 때만 (2026-11-13)
  * 아예 지운 일정의 사진은 휴지통 정리(trashRepo.purge) 때 함께 지운다
  */
 export const photoRepo = {
@@ -70,6 +71,16 @@ export const photoRepo = {
   /** 영수증 줄 자리·번역 (사진 위에 번역 덮기) */
   async setRows(id: string, rows: PhotoRow['rows']): Promise<void> {
     await db.photos.update(id, { rows });
+  },
+
+  /** 멤버 공유 표시 (ADR-0016) — 서버에 올렸으면 시각, 껐으면 undefined */
+  async setShared(id: string, at: string | undefined): Promise<void> {
+    await db.photos.update(id, { sharedAt: at });
+  },
+
+  /** 사진 ↔ 영수증 (기록 탭에서 바꾸기, 2026-12-23) */
+  async setKind(id: string, kind: PhotoRow['kind']): Promise<void> {
+    await db.photos.update(id, { kind });
   },
 
   /** 사진 분류 묶음 */
