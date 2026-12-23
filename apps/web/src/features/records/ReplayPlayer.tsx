@@ -50,6 +50,7 @@ export function ReplayPlayer({
   onFail,
   recorder,
   onReady,
+  samplePhotos,
 }: {
   trip: Trip;
   stops: readonly ReplayStop[];
@@ -59,9 +60,13 @@ export function ReplayPlayer({
   recorder?: ReplayRecorder | null;
   /** 지도 그림판 (이미지 저장) */
   onReady?: (canvas: HTMLCanvasElement | null) => void;
+  /** 실험실 샘플: 기기 사진 대신 보여 줄 사진 (일정 id → 주소) */
+  samplePhotos?: ReadonlyMap<string, string[]>;
 }) {
   const { t } = useTranslation();
-  const { photos, noteByDate, codes } = useReplayData(trip, dates);
+  const data = useReplayData(trip, dates);
+  const { noteByDate, codes } = data;
+  const photos = samplePhotos ?? data.photos;
   const { steps, total } = useMemo(() => replayTimeline(stops), [stops]);
   const sum = useMemo(() => replaySummary(stops), [stops]);
   const photoCount = useMemo(
@@ -275,6 +280,20 @@ export function ReplayPlayer({
           </span>
         )}
       </div>
+      {/* 지도 출처 — 지도 위 대신 아래에 (2026-12-23 사용자 요청) */}
+      <p className="-mt-2 text-right text-micro text-fg-muted">
+        <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
+          OpenFreeMap
+        </a>
+        {' © '}
+        <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
+          OpenMapTiles
+        </a>
+        {' © '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          OpenStreetMap
+        </a>
+      </p>
       {createPortal(
         <span
           className="grid size-8 place-items-center rounded-full border-2 bg-surface shadow-md"

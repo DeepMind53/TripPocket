@@ -33,6 +33,26 @@ const items = [
 ];
 
 describe('경로 다시 보기 (지도 재생)', () => {
+  it('장소 종류·메모 첫 줄, 요약에 종류별 곳 수 (많은 것 먼저)', () => {
+    const s = replayStops(
+      [
+        item('f', '2026-10-24', 'a', 37.5665, 126.978, {
+          kind: 'food',
+          memo: '\n  줄 서서 먹음 \n둘째 줄',
+        }),
+        item('g', '2026-10-24', 'b', 37.5705, 126.982),
+        item('h', '2026-10-24', 'c', 37.571, 126.983, { kind: 'food' }),
+      ],
+      days,
+    );
+    expect(s.map((x) => x.kind)).toEqual(['food', 'place', 'food']);
+    expect(s[0]!.memo).toBe('줄 서서 먹음');
+    expect(s[1]!.memo).toBeUndefined();
+    expect(replaySummary(s).kinds).toEqual([
+      { kind: 'food', n: 2 },
+      { kind: 'place', n: 1 },
+    ]);
+  });
   it('장소 순서·이동수단·거리', () => {
     const s = replayStops(items, days);
     expect(s.map((x) => x.id)).toEqual(['a', 'b', 'c', 'd']);

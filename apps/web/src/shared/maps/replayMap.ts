@@ -43,7 +43,8 @@ export async function mountReplayMap(
     center: [start.lng, start.lat],
     zoom: 13,
     interactive: false,
-    attributionControl: { compact: true },
+    // 출처는 지도 아래 글자로 (재생 카드를 가리지 않게, 2026-12-23)
+    attributionControl: false,
     canvasContextAttributes: { preserveDrawingBuffer: true },
   });
   try {

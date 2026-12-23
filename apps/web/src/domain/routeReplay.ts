@@ -1,4 +1,4 @@
-import type { ItineraryItem } from '@trippocket/shared';
+import type { ItemKind, ItineraryItem } from '@trippocket/shared';
 
 /**
  * 실험실 "여행 경로 다시 보기" (routeReplay, 2026-12-22): 여행 일정 좌표를 날짜·순서대로 그림 좌표로.
@@ -59,6 +59,10 @@ export interface ReplayStop {
   mode: ReplayMode;
   /** 앞 장소에서 여기까지 직선 km */
   km: number;
+  /** 일정 종류 (맛집·관광 등) — 추억 카드에 (2026-12-23) */
+  kind: ItemKind;
+  /** 내가 적은 메모 첫 줄 */
+  memo?: string | undefined;
 }
 
 /** 직선 거리로 고른 이동수단 — 1.5km 안 걷기, 40km 안 차, 400km 안 기차, 그 너머 비행기 */
@@ -103,6 +107,11 @@ export function replayStops(
       time: i.startTime,
       mode: prev ? modeFor(km) : 'walk',
       km,
+      kind: i.kind,
+      memo: i.memo
+        ?.split('\n')
+        .find((l) => l.trim())
+        ?.trim(),
     });
   }
   return out;
@@ -114,6 +123,8 @@ export interface ReplaySummary {
   days: { day: number; km: number; places: number }[];
   /** 걸은 거리가 가장 긴 날 (걸은 구간이 없으면 없음) */
   walkiestDay?: number | undefined;
+  /** 종류별 곳 수, 많은 것 먼저 (맛집 4·관광 6) */
+  kinds: { kind: ItemKind; n: number }[];
 }
 
 export function replaySummary(stops: readonly ReplayStop[]): ReplaySummary {
@@ -131,7 +142,10 @@ export function replaySummary(stops: readonly ReplayStop[]): ReplaySummary {
     (best, d) => (d.walk > 0 && (!best || d.walk > best.walk) ? d : best),
     undefined,
   );
+  const kinds = new Map<ItemKind, number>();
+  for (const s of stops) kinds.set(s.kind, (kinds.get(s.kind) ?? 0) + 1);
   return {
+    kinds: [...kinds].map(([kind, n]) => ({ kind, n })).sort((a, z) => z.n - a.n),
     km: stops.reduce((a, s) => a + s.km, 0),
     places: stops.length,
     days: days.map(({ day, km, places }) => ({ day, km, places })),
@@ -139,10 +153,10 @@ export function replaySummary(stops: readonly ReplayStop[]): ReplaySummary {
   };
 }
 
-/** 재생 시간표 (ms, 1배속): 장소마다 이동 → 머무름, 날이 바뀌면 자막 */
-export const REPLAY_STAY = 1600;
-export const REPLAY_CAPTION = 1400;
-const MOVE: Record<ReplayMode, number> = { walk: 1200, car: 1500, train: 2000, plane: 3200 };
+/** 재생 시간표 (ms, 1배속): 장소마다 이동 → 머무름, 날이 바뀌면 자막. 2026-12-23 절반 속도로 (사용자 요청) */
+export const REPLAY_STAY = 3200;
+export const REPLAY_CAPTION = 2800;
+const MOVE: Record<ReplayMode, number> = { walk: 2400, car: 3000, train: 4000, plane: 6400 };
 
 export interface ReplayStep {
   i: number;
