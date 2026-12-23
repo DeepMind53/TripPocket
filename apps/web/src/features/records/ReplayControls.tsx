@@ -2,9 +2,10 @@ import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { Ref } from 'react';
 import { useTranslation } from '../../i18n';
 import { DAY_COLORS, DAY_LINE_HEX } from '../../shared/ui/routeColor';
+import type { ReplaySpeed } from '../../domain/routeReplay';
 
 /**
- * 경로 다시 보기 조작 (2026-12-23): 재생·일시정지, 1배·2배, 이전 날·다음 날,
+ * 경로 다시 보기 조작 (2026-12-23): 재생·일시정지, 0.5배·1배·2배, 이전 날·다음 날,
  * 일차 색으로 나눈 진행 막대 (일차 칸을 누르면 그날부터). 채움 폭은 재생 중 직접 바꾼다 (fillRef)
  */
 export function ReplayControls({
@@ -18,7 +19,7 @@ export function ReplayControls({
   onStep,
 }: {
   playing: boolean;
-  speed: 1 | 2;
+  speed: ReplaySpeed;
   /** 일차마다 막대에서 차지할 비율 (합 1) */
   days: readonly { day: number; share: number }[];
   fillRef: Ref<HTMLSpanElement>;

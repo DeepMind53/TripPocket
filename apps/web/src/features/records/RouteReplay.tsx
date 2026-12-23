@@ -9,36 +9,20 @@ import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
 import { ReplayPlayer, type ReplayRecorder } from './ReplayPlayer';
 import { RouteReplayCanvas } from './RouteReplayCanvas';
+import { framedCanvas, framedStream } from './replayFrame';
 
 /**
  * 실험실 "여행 경로 다시 보기" (routeReplay, 2026-12-22 → 2026-12-23 지도 위 재생):
- * 기록 탭에서 다녀온 여행을 골라 [재생]하면 도시 지도 위에서 동선·사진·그때 날씨를 순서대로.
+ * 기록 탭 다녀온 여행 카드를 펼쳐 [재생]하면 (2026-12-23 여행 카드 안으로) 도시 지도 위에서 동선·사진·그때 날씨를 순서대로.
  * 지도는 누를 때만 불러오고, 못 불러오면 지도 없는 그림으로. 이미지·동영상(되는 브라우저만) 저장
  */
-export function RouteReplay({ pastTrips }: { pastTrips: readonly Trip[] }) {
+export function RouteReplay({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
   const on = useLab('routeReplay');
-  const recent = [...pastTrips].sort((a, b) => b.startDate.localeCompare(a.startDate));
-  const [tripId, setTripId] = useState<string | undefined>(undefined);
-  const trip = recent.find((tr) => tr.id === tripId) ?? recent[0];
-  if (!on || !trip) return null;
+  if (!on) return null;
   return (
-    <section aria-label={t('routeReplay.title')} className="flex flex-col gap-2">
-      <h2 className="text-body-1 font-semibold">{t('routeReplay.title')}</h2>
-      {recent.length > 1 && (
-        <select
-          aria-label={t('routeReplay.trip')}
-          value={trip.id}
-          onChange={(e) => setTripId(e.target.value)}
-          className="h-11 rounded-btn border border-line bg-surface px-3 text-body-2"
-        >
-          {recent.map((tr) => (
-            <option key={tr.id} value={tr.id}>
-              {`${tr.cover.emoji ?? ''} ${tr.title}`.trim()}
-            </option>
-          ))}
-        </select>
-      )}
+    <section aria-label={t('routeReplay.title')} className="flex flex-col gap-1.5">
+      <h3 className="text-body-2 font-semibold">{t('routeReplay.title')}</h3>
       <ReplayStage key={trip.id} trip={trip} />
     </section>
   );
@@ -82,7 +66,9 @@ function ReplayStage({ trip }: { trip: Trip }) {
       mode === 'map'
         ? canvasRef.current
         : document.querySelector<HTMLCanvasElement>('[data-replay-canvas] canvas');
-    canvas?.toBlob(
+    // 지도 그림은 아래에 여행 이름·지도 출처 띠를 붙인다
+    const out = mode === 'map' && canvas ? framedCanvas(canvas, trip.title) : canvas;
+    out?.toBlob(
       (b) => b && save(b, 'trippocket-route.png', 'image/png', t('routeReplay.saved')),
       'image/png',
     );
@@ -94,12 +80,17 @@ function ReplayStage({ trip }: { trip: Trip }) {
     );
     if (!mime) return toast(t('routeReplay.noVideo'));
     let rec: MediaRecorder | null = null;
+    let frame: { stop: () => void } | null = null;
     const chunks: Blob[] = [];
     setRecorder({
       start: (canvas) => {
-        rec = new MediaRecorder(canvas.captureStream(30), { mimeType: mime });
+        // 지도 위에 여행 이름·지도 출처 띠를 얹어 녹화 (2026-12-23)
+        const f = framedStream(canvas, trip.title);
+        frame = f;
+        rec = new MediaRecorder(f.canvas.captureStream(30), { mimeType: mime });
         rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         rec.onstop = () => {
+          frame?.stop();
           const type = mime.split(';')[0]!;
           save(
             new Blob(chunks, { type }),

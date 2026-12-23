@@ -58,7 +58,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('경로 다시 보기: [재생]하면 지도 위에서 첫날 자막·조작, 다음 날로 건너뛰기 (2026-12-23)', async () => {
   const user = userEvent.setup();
-  render(<RouteReplay pastTrips={[trip]} />);
+  render(<RouteReplay trip={trip} />);
   const section = await screen.findByRole('region', { name: '여행 경로 다시 보기' });
   // 재생 전에는 지도 없이 다 그린 그림
   expect(
@@ -78,7 +78,7 @@ it('경로 다시 보기: 지도를 못 불러오면 지도 없는 그림으로'
   const user = userEvent.setup();
   render(
     <>
-      <RouteReplay pastTrips={[trip]} />
+      <RouteReplay trip={trip} />
       <Toaster />
     </>,
   );

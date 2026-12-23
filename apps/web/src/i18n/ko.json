@@ -4279,10 +4279,18 @@
     "noVideo": "이 브라우저는\n동영상 저장을 못 해요",
     "recording": "녹화 중",
     "kindN": "{{kind}} {{n}}곳",
+    "openPhotos": "{{title}} 사진 크게 보기",
     "samplePlay": "샘플 재생",
     "sampleNote": "사진은 그려 넣은 예시예요",
     "sampleMemo1": "아침 일찍 가서 한적했어요",
     "sampleMemo2": "줄 서서 먹은 참치덮밥"
+  },
+  "pastTrip": {
+    "facts": "{{days}}일 · {{places}}곳 · {{km}}km",
+    "plan": "일정 보기",
+    "photos": "이 여행 사진",
+    "photosN": "사진 {{n}}장",
+    "more": "{{n}}개 더 보기"
   },
   "lab4Sample": {
     "passport": "여권",

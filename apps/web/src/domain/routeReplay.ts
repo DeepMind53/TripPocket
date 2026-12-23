@@ -215,3 +215,7 @@ export function replaySky(code: number | undefined): 'rain' | 'snow' | null {
   if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'rain';
   return null;
 }
+
+/** 재생 속도 — 누를 때마다 1 → 2 → 0.5 → 1 (0.5배 2026-12-23) */
+export type ReplaySpeed = 0.5 | 1 | 2;
+export const nextSpeed = (s: ReplaySpeed): ReplaySpeed => (s === 1 ? 2 : s === 2 ? 0.5 : 1);

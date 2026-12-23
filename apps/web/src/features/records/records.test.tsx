@@ -178,3 +178,28 @@ it('다녀온 여행이 없으면 0 숫자 카드 없이 빈 화면 안내 하�
   expect(screen.queryByRole('region', { name: '나의 여행' })).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: '방문 기록' })).not.toBeInTheDocument();
 });
+
+it('다녀온 여행: 카드를 누르면 그 아래 요약·일정 보기·요약 카드 저장, 6개부터 [더 보기]', async () => {
+  const base = { timezone: 'Asia/Seoul', cover: {} } as const;
+  for (let i = 1; i <= 6; i++)
+    await tripRepo.create({
+      ...base,
+      title: `여행${i}`,
+      destinations: [],
+      startDate: `2025-0${i}-01`,
+      endDate: `2025-0${i}-02`,
+    });
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/records'] })} />);
+  const past = await screen.findByRole('region', { name: '다녀온 여행' });
+  // 최근 여행 먼저 5개
+  const card = await within(past).findByRole('button', { name: /여행6/ });
+  expect(within(past).queryByRole('button', { name: /여행1/ })).not.toBeInTheDocument();
+  expect(card).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(card);
+  expect(card).toHaveAttribute('aria-expanded', 'true');
+  expect(within(past).getByRole('button', { name: '일정 보기' })).toBeInTheDocument();
+  expect(within(past).getByRole('button', { name: '여행6 요약 카드 저장' })).toBeInTheDocument();
+  expect(await within(past).findByText(/2일 · 0곳/)).toBeInTheDocument();
+  fireEvent.click(within(past).getByRole('button', { name: '1개 더 보기' }));
+  expect(within(past).getByRole('button', { name: /여행1/ })).toBeInTheDocument();
+});

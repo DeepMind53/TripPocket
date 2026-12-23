@@ -6,13 +6,28 @@ import { KIND_ICON } from '../itinerary/itemKinds';
  * 경로 다시 보기 추억 카드 (2026-12-23): 도착한 장소 이름·종류(맛집·관광 등)·일차·시간,
  * 내 메모 첫 줄과 그곳에서 찍은 사진 (기기 안에서만)
  */
-export function ReplayStopCard({ stop, photos }: { stop: ReplayStop; photos: readonly string[] }) {
+export function ReplayStopCard({
+  stop,
+  photos,
+  onOpen,
+}: {
+  stop: ReplayStop;
+  photos: readonly string[];
+  /** 사진을 누르면 사진 창으로 (2026-12-23) */
+  onOpen?: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
   const KindIcon = KIND_ICON[stop.kind];
   return (
     <div className="tp-roll absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-card bg-surface/90 p-2.5 shadow-lg backdrop-blur-md">
       {photos.length > 0 && (
-        <span className="flex shrink-0 -space-x-3">
+        <button
+          type="button"
+          disabled={!onOpen}
+          aria-label={t('routeReplay.openPhotos', { title: stop.title })}
+          onClick={onOpen}
+          className="flex shrink-0 -space-x-3 p-1"
+        >
           {photos.slice(0, 3).map((src, k) => (
             <img
               key={src}
@@ -22,7 +37,7 @@ export function ReplayStopCard({ stop, photos }: { stop: ReplayStop; photos: rea
               style={{ transform: `rotate(${(k - 1) * 6}deg)` }}
             />
           ))}
-        </span>
+        </button>
       )}
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">

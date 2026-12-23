@@ -1,22 +1,21 @@
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { getTripStatus, nightsBetween, todayIn } from '@trippocket/shared';
 import { Link } from 'react-router';
 import { useTrips } from '../../data/hooks';
 import { useTranslation } from '../../i18n';
-import { EmptyState, TopBar } from '../../shared/ui';
+import { TopBar } from '../../shared/ui';
 import { CountryGrid } from './CountryGrid';
-import { TripList } from '../trips/TripList';
 import { TravelReview } from './TravelReview';
-import { RouteReplay } from './RouteReplay';
 import { VisitSummary } from './VisitSummary';
-import { DayNoteLog } from './DayNoteLog';
-import { TripCardSave } from './TripCardSave';
 import { recapTrip } from './recapTrip';
 import { TripRecapCard } from './TripRecapCard';
 import { PhotoAlbum } from './PhotoAlbum';
+import { PastTrips } from './PastTrips';
 
 /**
  * 기록 탭 (2026-10-24 사용자 선택): 다녀온 여행 모음 + 나의 여행 통계(여행 횟수·여행한 날·가 본 나라).
+ * 2026-12-23 사용자 요청 순서: 통계 → 다녀온 여행(카드를 펼치면 그 여행의 요약 카드·경로 다시 보기·하루 한 줄·
+ * 방문 기록·사진) → 여행 리뷰 → 방문 기록 → 사진 모아보기
  * 기기 DB의 여행만으로 계산 (서버 호출 없음)
  */
 export function RecordsPage() {
@@ -61,26 +60,11 @@ export function RecordsPage() {
           </section>
         )}
 
+        <PastTrips pastTrips={past} loaded={!!trips} />
         <TravelReview pastTrips={past} />
         <VisitSummary trips={trips ?? []} hideEmpty={none} />
-        <DayNoteLog trips={trips ?? []} />
-        <TripCardSave pastTrips={past} />
-        {/* 실험실 "여행 경로 다시 보기" (2026-12-22) */}
-        <RouteReplay pastTrips={past} />
         <PhotoAlbum />
-
-        <section aria-label={t('records.pastTitle')} className="flex flex-col gap-2">
-          <h2 className="text-body-1 font-semibold">{t('records.pastTitle')}</h2>
-          {trips && past.length === 0 ? (
-            <EmptyState
-              icon={BookOpen}
-              title={t('records.empty')}
-              description={t('records.emptyDesc')}
-            />
-          ) : null}
-        </section>
       </div>
-      {past.length > 0 && <TripList only="past" />}
       {/* 다른 글자 버튼처럼 파란 글자 + 화살표 (docs/31 N4) */}
       <Link
         to="/trips"

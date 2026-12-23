@@ -94,7 +94,11 @@ export function TripRecapCard({ trip }: { trip: Trip }) {
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={() => toRecords('trip-card')}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void navigate(`/records?open=${trip.id}`)}
+        >
           {t('tripRecap.card')}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => toRecords('travel-review')}>

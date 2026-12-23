@@ -1,13 +1,15 @@
 import type { Trip } from '@trippocket/shared';
 import { Car, Footprints, Plane, TrainFront, type LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   replayAt,
   replaySky,
   replaySummary,
   replayTimeline,
+  nextSpeed,
   type ReplayMode,
+  type ReplaySpeed,
   type ReplayPhase,
   type ReplayStop,
 } from '../../domain/routeReplay';
@@ -29,6 +31,9 @@ const MODE_ICON: Record<ReplayMode, LucideIcon> = {
 };
 const ZOOM: Record<ReplayMode, number> = { walk: 15, car: 13, train: 11, plane: 11.5 };
 const colorOf = (day: number) => DAY_LINE_HEX[day % DAY_COLORS]!;
+const PhotoViewer = lazy(() =>
+  import('../photos/PhotoViewer').then((m) => ({ default: m.PhotoViewer })),
+);
 
 export interface ReplayRecorder {
   start: (canvas: HTMLCanvasElement) => void;
@@ -64,8 +69,8 @@ export function ReplayPlayer({
   samplePhotos?: ReadonlyMap<string, string[]>;
 }) {
   const { t } = useTranslation();
-  const data = useReplayData(trip, dates);
-  const { noteByDate, codes } = data;
+  const data = useReplayData(trip, dates, !!samplePhotos);
+  const { noteByDate, codes, entries } = data;
   const photos = samplePhotos ?? data.photos;
   const { steps, total } = useMemo(() => replayTimeline(stops), [stops]);
   const sum = useMemo(() => replaySummary(stops), [stops]);
@@ -82,7 +87,12 @@ export function ReplayPlayer({
   const [dotEl] = useState(() => document.createElement('div'));
   const [map, setMap] = useState<ReplayMapHandle | null>(null);
   const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState<1 | 2>(1);
+  const [speed, setSpeed] = useState<ReplaySpeed>(1);
+  /** 추억 카드 사진을 크게 보는 중 (그동안 멈춘다) */
+  const [viewer, setViewer] = useState<{ item: string; i: number; resume: boolean } | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  /** 화면 밖으로 나가 저절로 멈췄는지 — 다시 보이면 이어서 (2026-12-23, 배터리) */
+  const autoPaused = useRef(false);
   const [at, setAt] = useState<{ i: number; phase: ReplayPhase }>({ i: 0, phase: 'caption' });
   const tRef = useRef(0);
   const camFor = useRef(-1);
@@ -203,6 +213,27 @@ export function ReplayPlayer({
     return () => cancelAnimationFrame(raf);
   }, [map, recorder]); // eslint-disable-line react-hooks/exhaustive-deps -- 녹화를 시작할 때만
 
+  // 화면 밖으로 스크롤하면 멈추고, 다시 보이면 이어서 (녹화 중에는 계속)
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e) return;
+        if (!e.isIntersecting && playing && !recorder) {
+          autoPaused.current = true;
+          setPlaying(false);
+        } else if (e.isIntersecting && autoPaused.current) {
+          autoPaused.current = false;
+          setPlaying(true);
+        }
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [playing, recorder]);
+
   const seek = (t: number) => {
     tRef.current = Math.max(0, Math.min(total - 1, t));
     camFor.current = -1;
@@ -233,7 +264,7 @@ export function ReplayPlayer({
   const Icon = MODE_ICON[cur?.mode ?? 'walk'];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={boxRef} className="flex flex-col gap-3">
       <div className="relative h-[360px] overflow-hidden rounded-card border border-line bg-bg-subtle">
         {/* 지도 라이브러리 CSS가 position: relative를 덮어써 inset만으로는 높이가 0 — 크기를 직접 (2026-12-23) */}
         <div ref={mapEl} className="absolute inset-0 size-full" aria-hidden="true" />
@@ -271,7 +302,18 @@ export function ReplayPlayer({
           </div>
         )}
         {map && at.phase === 'stay' && cur && (
-          <ReplayStopCard stop={cur} photos={photos.get(cur.id) ?? []} />
+          <ReplayStopCard
+            stop={cur}
+            photos={photos.get(cur.id) ?? []}
+            onOpen={
+              entries.get(cur.id)?.length
+                ? () => {
+                    setViewer({ item: cur.id, i: 0, resume: playing });
+                    setPlaying(false);
+                  }
+                : undefined
+            }
+          />
         )}
         {map && at.phase === 'end' && <ReplaySummaryCard sum={sum} photos={photoCount} />}
         {recorder && (
@@ -309,16 +351,30 @@ export function ReplayPlayer({
         days={shares}
         fillRef={fillRef}
         onToggle={() => {
+          autoPaused.current = false;
           if (!playing && tRef.current >= total) seek(0);
           setPlaying((p) => !p);
         }}
-        onSpeed={() => setSpeed((s) => (s === 1 ? 2 : 1))}
+        onSpeed={() => setSpeed(nextSpeed)}
         onDay={(day) => {
           const t0 = dayStartAt(day);
           if (t0 !== undefined) seek(t0);
         }}
         onStep={stepDay}
       />
+      {viewer && (
+        <Suspense fallback={null}>
+          <PhotoViewer
+            entries={entries.get(viewer.item) ?? []}
+            index={viewer.i}
+            onIndex={(i) => setViewer((v) => v && { ...v, i })}
+            onClose={() => {
+              if (viewer.resume) setPlaying(true);
+              setViewer(null);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
