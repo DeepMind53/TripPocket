@@ -1058,6 +1058,7 @@ function PlanView({
       <DayHoursSheet
         date={hoursDate}
         hours={hoursDate ? weather[hoursDate]?.hours : undefined}
+        air={hoursDate ? weather[hoursDate]?.air : undefined}
         open={hoursOpen}
         onOpenChange={setHoursOpen}
         itemsAt={

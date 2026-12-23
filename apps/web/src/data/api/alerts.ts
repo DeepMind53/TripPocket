@@ -30,6 +30,8 @@ function save(store: Store): void {
   }
 }
 
+const inflight = new Map<string, ReturnType<typeof api<AlertsResponse>>>();
+
 export interface AlertsResult {
   data: AlertsResponse;
   /** 지난 결과 (새로 받지 못함) */
@@ -52,7 +54,14 @@ export async function fetchAlerts(
   const hit = store[k];
   if (hit && Date.now() - hit.at < FRESH_MS) return { data: hit.data, stale: false };
   const q = `countries=${encodeURIComponent(c)}${p ? `&points=${encodeURIComponent(p)}` : ''}`;
-  const res = await api<AlertsResponse>(`/api/alerts?${q}`);
+  // 같은 화면의 두 곳(특보 칸·날씨 특이사항)이 동시에 물어도 서버에는 한 번만 (2026-12-23)
+  let pending = inflight.get(k);
+  if (!pending) {
+    pending = api<AlertsResponse>(`/api/alerts?${q}`);
+    inflight.set(k, pending);
+    void pending.finally(() => inflight.delete(k));
+  }
+  const res = await pending;
   if (!res.ok || !Array.isArray(res.data.alerts))
     return hit ? { data: hit.data, stale: true } : null;
   store[k] = { at: Date.now(), data: res.data };

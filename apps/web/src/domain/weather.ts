@@ -30,7 +30,10 @@ export interface DayWeather {
   max: number;
   /** 시간별 예보 (0~23시, 예보가 있는 날만) — 일정 시각마다 날씨 주의를 따로 (2026-10-28) */
   /** 시간대별 (0~23시) — pop: 강수 확률 %, 예전 캐시는 없음 */
-  hours?: { code: number[]; temp: number[]; pop?: number[] | undefined } | undefined;
+  /** wind: 시간대별 풍속 km/h (2026-12-23 특이사항 "강풍", 예전 캐시는 없음) */
+  hours?:
+    | { code: number[]; temp: number[]; pop?: number[] | undefined; wind?: number[] | undefined }
+    | undefined;
   /** 하루 최고 자외선 지수 (예보만, 반올림) — 예전 캐시는 없음 */
   uvMax?: number | undefined;
   /** 하루 최대 풍속 (km/h, 예보만, 반올림) — 예전 캐시는 없음 */

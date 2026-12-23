@@ -352,3 +352,65 @@ it('일정 화면: 일차 머리 날씨를 누르면 그날 시간대별 날씨 
       .join(),
   ).toMatch(/16일 안쪽/);
 });
+
+it('날씨 특이사항: 일별 줄에 강풍·미세먼지, 시간대별 줄에 그 시각 것만 (2026-12-23)', async () => {
+  const days = ['2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24'];
+  const hours = Array.from({ length: 24 }, (_, h) => `2026-10-22T${String(h).padStart(2, '0')}:00`);
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('air-quality'))
+      return Response.json({
+        hourly: {
+          time: hours,
+          pm2_5: hours.map((_, h) => (h === 9 ? 90 : 40)),
+          uv_index: hours.map(() => 1),
+        },
+      });
+    if (url.includes('/api/alerts'))
+      return Response.json({ alerts: [], checkedAt: '2026-10-22T00:00:00Z', missing: [] });
+    return Response.json({
+      daily: {
+        time: days,
+        weather_code: days.map(() => 2),
+        temperature_2m_max: days.map(() => 18),
+        temperature_2m_min: days.map(() => 10),
+        wind_speed_10m_max: days.map((d) => (d === '2026-10-22' ? 60 : 10)),
+      },
+      hourly: {
+        time: hours,
+        weather_code: hours.map(() => 2),
+        temperature_2m: hours.map(() => 15),
+        wind_speed_10m: hours.map((_, h) => (h === 14 ? 60 : 10)),
+      },
+    });
+  });
+  const trip = await tripRepo.create({
+    title: '도쿄',
+    destinations: [
+      { name: '도쿄', kind: 'city', countryCode: 'JP', coords: { lat: 35.68, lng: 139.69 } },
+    ],
+    startDate: '2026-10-22',
+    endDate: '2026-10-23',
+    timezone: 'Asia/Tokyo',
+    cover: {},
+  });
+  render(
+    <RouterProvider
+      router={createMemoryRouter(routes, { initialEntries: [`/trips/${trip.id}/weather`] })}
+    />,
+  );
+  const dest = await screen.findByRole('region', { name: '여행지 · 도쿄' });
+  // 1일차(10-22): 강풍 + 미세먼지 둘 다 (전광판이라 하나는 화면 읽기용으로만)
+  const day1 = within(dest).getAllByRole('listitem')[1]!;
+  await waitFor(() => expect(day1).toHaveTextContent('강풍 17m/s'));
+  expect(day1).toHaveTextContent('미세먼지 나쁨');
+  // 2일차는 특이사항 없음
+  expect(within(dest).getAllByRole('listitem')[2]).not.toHaveTextContent('강풍');
+
+  await userEvent.click(within(day1).getByRole('button'));
+  const list = await screen.findByRole('list', { name: '시간대별 날씨' });
+  const rows = within(list).getAllByRole('listitem');
+  expect(rows[9]).toHaveTextContent('미세먼지 매우 나쁨');
+  expect(rows[14]).toHaveTextContent('강풍 17m/s');
+  expect(rows[14]).toHaveTextContent('미세먼지 나쁨');
+  expect(rows[3]).not.toHaveTextContent('강풍');
+});

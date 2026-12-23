@@ -4185,5 +4185,14 @@
     "charger": "충전기",
     "osaka": "🍜 오사카",
     "jeju": "🍊 제주"
+  },
+  "weatherFlag": {
+    "typhoon": "태풍 영향",
+    "wind": "강풍 {{v}}m/s",
+    "heat": "폭염 {{v}}°",
+    "pm25VeryBad": "미세먼지 매우 나쁨",
+    "pm25Bad": "미세먼지 나쁨",
+    "uvExtreme": "자외선 위험",
+    "uvVeryHigh": "자외선 매우 높음"
   }
 }

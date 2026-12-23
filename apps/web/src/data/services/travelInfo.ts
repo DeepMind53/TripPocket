@@ -189,7 +189,8 @@ export function getForecast(
   // weather4: 시간대별 강수 확률을 더함 (docs/35 B18) — 키가 바뀌어 예전 캐시는 한 번 다시 받는다
   // weather5: 하루 최고 자외선(uv_index_max)을 더함 (docs/34 G3, 2026-12-12)
   // weather6: 하루 최대 풍속(wind_speed_10m_max)을 더함 (실험실 날씨 배경 바람, 2026-12-13)
-  const key = `weather6:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  // weather7: 시간대별 풍속(wind_speed_10m)을 더함 (날씨 특이사항 "강풍", 2026-12-23)
+  const key = `weather7:${lat.toFixed(2)},${lng.toFixed(2)}`;
   return cached(
     key,
     WEATHER_TTL,
@@ -197,7 +198,7 @@ export function getForecast(
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
         `&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,wind_speed_10m_max&forecast_days=16&past_days=7` +
-        `&hourly=weather_code,temperature_2m,precipitation_probability` +
+        `&hourly=weather_code,temperature_2m,precipitation_probability,wind_speed_10m` +
         `&timezone=${encodeURIComponent(timezone)}`;
       const res = await fetchCounted('open_meteo', url);
       if (!res.ok) throw new Error(`weather ${res.status}`);
@@ -214,7 +215,11 @@ export function getForecast(
       const hCodes = arr(hourly.weather_code);
       const hTemps = arr(hourly.temperature_2m);
       const hPops = arr(hourly.precipitation_probability);
-      const hours: Record<string, { code: number[]; temp: number[]; pop: number[] }> = {};
+      const hWinds = arr(hourly.wind_speed_10m);
+      const hours: Record<
+        string,
+        { code: number[]; temp: number[]; pop: number[]; wind: number[] }
+      > = {};
       arr(hourly.time).forEach((at, i) => {
         const code = num(hCodes[i]);
         const temp = num(hTemps[i]);
@@ -225,12 +230,14 @@ export function getForecast(
           temp === null
         )
           return;
-        const day = (hours[at.slice(0, 10)] ??= { code: [], temp: [], pop: [] });
+        const day = (hours[at.slice(0, 10)] ??= { code: [], temp: [], pop: [], wind: [] });
         const h = Number(at.slice(11, 13));
         day.code[h] = code;
         day.temp[h] = temp;
         const pop = num(hPops[i]);
         if (pop !== null) day.pop[h] = pop;
+        const wind = num(hWinds[i]);
+        if (wind !== null) day.wind[h] = Math.round(wind);
       });
       arr(daily.time).forEach((date, i) => {
         const code = num(codes[i]);

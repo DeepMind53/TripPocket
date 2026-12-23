@@ -4,13 +4,18 @@ import {
   alertQuery,
   findAirport,
   getTripDays,
+  todayIn,
   type Booking,
+  type DestinationAlert,
   type LocalDate,
 } from '@trippocket/shared';
 import { SafetyNotices } from './SafetyNotices';
 import { QuarantineNotice } from './QuarantineNotice';
 import { CalendarDays, CircleHelp, Plane } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchAlerts } from '../../data/api/alerts';
+import { dayFlags, typhoonDates, type WeatherFlag } from '../../domain/weatherFlags';
+import { WeatherFlagChip } from '../common/WeatherFlagChip';
 import { useParams } from 'react-router';
 import { useTrip, useTripBookings } from '../../data/hooks';
 import { formatTemps, weatherLook } from '../../domain/weather';
@@ -44,13 +49,22 @@ export function WeatherPage() {
         addDays(trip.endDate, 1),
       ]
     : [];
-  const weather = useWeatherDays(dest?.coords, trip?.timezone ?? 'Asia/Seoul', dates);
+  // 미세먼지·자외선도 받아 날씨 옆 특이사항으로 (2026-12-23 사용자 요청)
+  const weather = useWeatherDays(dest?.coords, trip?.timezone ?? 'Asia/Seoul', dates, true);
   // 목록에 실제로 있는 자료 종류 (예보·지난 날씨·작년 기록) — 종류 표시 칸 폭 맞춤용
   const kinds = (Object.keys(KIND_ICON) as WeatherKind[]).filter((k) =>
     dates.some((d) => weather[d] && weatherKind(weather[d]) === k),
   );
   const flights = bookings.filter((b) => b.kind === 'flight' && b.start.place);
   const { countries, points } = alertQuery(trip ?? { destinations: [] });
+  const alerts = useAlertList(countries, points);
+  const tz = trip?.timezone ?? 'Asia/Seoul';
+  const dateKey = dates.join(',');
+  // 태풍 영향이 있는 날 (특보의 시작~끝) — 일별·시간대별 특이사항에 "태풍 영향"
+  const stormDays = useMemo(
+    () => typhoonDates(alerts, tz, todayIn(tz), dateKey ? (dateKey.split(',') as LocalDate[]) : []),
+    [alerts, tz, dateKey],
+  );
   const [help, setHelp] = useState(false);
   // 날짜를 누르면 그날 시간대별 날씨 (사용자 요청 2026-11-04)
   const [hourDate, setHourDate] = useState<LocalDate | null>(null);
@@ -106,6 +120,7 @@ export function WeatherPage() {
                 title={label(i)}
                 date={d}
                 weather={weather[d]}
+                flags={weather[d] ? dayFlags(weather[d], stormDays.has(d)) : []}
                 kinds={kinds}
                 outside={i === 0 || i === dates.length - 1}
                 onOpen={() => {
@@ -145,6 +160,9 @@ export function WeatherPage() {
       <DayHoursSheet
         date={hourDate}
         hours={airHours ?? (hourDate ? weather[hourDate]?.hours : undefined)}
+        // 공항 줄은 그 공항 값이 없어 특이사항을 붙이지 않는다
+        air={!airHours && hourDate ? weather[hourDate]?.air : undefined}
+        typhoon={!airHours && !!hourDate && stormDays.has(hourDate)}
         open={hourOpen}
         onOpenChange={setHourOpen}
       />
@@ -180,6 +198,7 @@ function DayRow({
   title,
   date,
   weather,
+  flags,
   kinds,
   outside = false,
   onOpen,
@@ -187,6 +206,8 @@ function DayRow({
   title: string;
   date: LocalDate;
   weather: TripDayWeather | undefined;
+  /** 그날 특이사항 — 하나면 고정, 둘 이상이면 한 줄씩 넘기는 전광판 (2026-12-23 사용자 선택 B) */
+  flags: readonly WeatherFlag[];
   /** 이 목록에 있는 자료 종류 — 종류 표시 칸 폭을 이것들 중 가장 긴 것에 맞춘다 */
   kinds: readonly WeatherKind[];
   outside?: boolean;
@@ -244,6 +265,14 @@ function DayRow({
                 ]}
               />
             </span>
+            {flags.length > 0 && (
+              <RollingSlot
+                className="min-w-0 shrink!"
+                items={flags.map((f) => (
+                  <WeatherFlagChip key={f.key} flag={f} />
+                ))}
+              />
+            )}
           </>
         ) : (
           <span className="flex-1 text-caption text-fg-muted">{t('prep.weatherNone')}</span>
@@ -372,3 +401,22 @@ function AirportDay({
     </button>
   );
 }
+
+/** 여행지 특보 목록 (특보 칸과 같은 요청 — 1시간 기기 보관이라 한 번만 받는다) */
+function useAlertList(countries: readonly string[], points: readonly string[]): DestinationAlert[] {
+  const key = [...new Set(countries)].sort().join(',');
+  const pointKey = [...new Set(points)].sort().join(',');
+  const [got, setGot] = useState<{ key: string; list: DestinationAlert[] } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    void fetchAlerts(key.split(','), pointKey ? pointKey.split(',') : []).then((r) => {
+      if (alive) setGot({ key: `${key}|${pointKey}`, list: r?.data.alerts ?? [] });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key, pointKey]);
+  return got && got.key === `${key}|${pointKey}` ? got.list : NO_ALERTS;
+}
+const NO_ALERTS: DestinationAlert[] = [];
