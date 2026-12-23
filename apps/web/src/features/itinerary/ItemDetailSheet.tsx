@@ -24,7 +24,7 @@ import {
   SquarePen,
   Trash2,
 } from 'lucide-react';
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { isReviewKind, COUNTRY_CURRENCY } from '@trippocket/shared';
 import { ItemReviews } from '../reviews/ItemReviews';
 import { useItemReviews } from '../reviews/useItemReviews';
@@ -137,12 +137,22 @@ export function ItemDetailSheet({
   // 실험실 "음식점 예약 앱" (2026-12-04): 국내 음식점 예약·검색으로 넣은 맛집만
   const [reserveOpen, setReserveOpen] = useState(false);
   const [reviewVersion, setReviewVersion] = useState(0);
-  const reviews = useItemReviews(
+  const { data: reviews, settled } = useItemReviews(
     tripId ?? '',
     item,
     open && !!reviewKind && !!tripId,
     reviewVersion,
   );
+  // 후기가 늦게 와서 열린 시트 크기가 바뀌지 않게: 후기를 받은 뒤(또는 최대 1초 뒤)에 연다.
+  // 한 번 열린 뒤에는 이전·다음으로 넘겨도 닫지 않는다 (2026-12-23 사용자 요청)
+  const [shown, setShown] = useState(false);
+  if (!open && shown) setShown(false);
+  if (open && settled && !shown) setShown(true);
+  useEffect(() => {
+    if (!open || shown) return;
+    const id = window.setTimeout(() => setShown(true), 1000);
+    return () => window.clearTimeout(id);
+  }, [open, shown]);
   const mine = reviews?.mine ?? null;
   const address = item?.place?.address;
   // 주소 꾹 눌러 복사 (2026-11-25, 일정 줄과 같게)
@@ -168,7 +178,7 @@ export function ItemDetailSheet({
 
   return (
     <BottomSheet
-      open={open}
+      open={open && shown}
       onOpenChange={onOpenChange}
       title={isNote ? t('kind.note') : (item?.title ?? '')}
       description={dayLabel}

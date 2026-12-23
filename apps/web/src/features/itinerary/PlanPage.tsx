@@ -100,7 +100,8 @@ import { checkoutsOn } from '../../domain/dayExtras';
 import { useTripHolidays } from './useTripHolidays';
 import { DayPlanSheet } from './DayPlanSheet';
 import { usePlanView } from './usePlanView';
-import { distanceKm, formatDistance, inKorea } from '@trippocket/shared';
+import { distanceKm, formatDistance, inKorea, isReviewKind } from '@trippocket/shared';
+import { prefetchItemReviews } from '../reviews/useItemReviews';
 import { useTripWeather } from '../common/useTripWeather';
 import { confirmDelete } from '../../shared/ui';
 import { DaySection } from './DaySection';
@@ -449,6 +450,13 @@ function PlanView({
     !!selected &&
     visitableItemIds(sameDay, today, timeIn(trip.timezone, new Date()) ?? '00:00').has(selected.id);
   const position = selected ? sameDay.findIndex((i) => i.id === selected.id) + 1 : 0;
+  // 상세를 열면 같은 날 앞뒤 일정 후기를 미리 받아 둔다 — 이전·다음으로 넘길 때 칸이 늦게 생기지 않게 (2026-12-23)
+  const prevItem = detailOpen ? sameDay[position - 2] : undefined;
+  const nextItem = detailOpen ? sameDay[position] : undefined;
+  useEffect(() => {
+    for (const it of [prevItem, nextItem])
+      if (it && isReviewKind(it.kind)) prefetchItemReviews(trip.id, it);
+  }, [prevItem?.id, nextItem?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- 앞뒤 일정이 바뀔 때만
   const selectedDayIndex = selected?.date ? days.indexOf(selected.date) : -1;
   const selectedDayLabel =
     selected?.date && selectedDayIndex >= 0

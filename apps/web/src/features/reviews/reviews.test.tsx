@@ -143,6 +143,33 @@ describe('후기 (docs/17)', () => {
     expect((await itemRepo.get(itemId))?.place?.externalUrl).toBe('http://place.map.kakao.com/123');
   });
 
+  it('상세는 후기를 받은 뒤 열린다 — 열렸을 때 후기 칸이 이미 있다 (2026-12-23)', async () => {
+    const real = fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.startsWith('/api/reviews?')
+        ? new Promise<Response>((r) => setTimeout(() => r(real(url, init)), 300))
+        : real(url, init),
+    );
+    const user = userEvent.setup();
+    renderAt(`/trips/${tripId}/plan?day=1`);
+    await user.click(await screen.findByRole('button', { name: /동네 국밥/ }));
+    const detail = await screen.findByRole('dialog', { name: '동네 국밥' });
+    expect(within(detail).getByRole('region', { name: '후기' })).toHaveTextContent('User#3');
+  });
+
+  it('후기가 1초 넘게 안 오면 기다리지 않고 연다', async () => {
+    const real = fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.startsWith('/api/reviews?') ? new Promise<Response>(() => undefined) : real(url, init),
+    );
+    const user = userEvent.setup();
+    renderAt(`/trips/${tripId}/plan?day=1`);
+    await user.click(await screen.findByRole('button', { name: /동네 국밥/ }));
+    expect(
+      await screen.findByRole('dialog', { name: '동네 국밥' }, { timeout: 3000 }),
+    ).toBeInTheDocument();
+  });
+
   it('보기 전용으로 공유받은 여행은 [후기 입력]이 없다', async () => {
     setTripRoles({ [tripId]: 'viewer' });
     const user = userEvent.setup();
