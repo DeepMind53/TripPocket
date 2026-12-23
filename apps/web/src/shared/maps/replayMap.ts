@@ -48,13 +48,19 @@ export async function mountReplayMap(
   });
   try {
     await new Promise<void>((resolve, reject) => {
-      map.once('load', () => resolve());
-      map.once('error', () => reject(new Error('replay map failed')));
+      // 작은 그림·타일 하나가 실패해도 지도는 뜬다 — 15초 안에 다 뜨지 않을 때만 실패로 (2026-12-23)
+      const timer = window.setTimeout(() => reject(new Error('replay map timeout')), 15_000);
+      map.once('load', () => {
+        window.clearTimeout(timer);
+        resolve();
+      });
     });
   } catch (e) {
     map.remove();
     throw e;
   }
+  // 칸 크기가 늦게 정해져도 꽉 차게
+  map.resize();
   // 연하게: 잡다한 이름은 숨기고, 글자·도형은 흐리게
   for (const layer of map.getStyle().layers ?? []) {
     try {

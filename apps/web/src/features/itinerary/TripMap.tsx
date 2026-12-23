@@ -355,7 +355,12 @@ export function TripMap({
         ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('map.fullTitle') }
         : {})}
     >
-      <div ref={el} className="absolute inset-0" aria-label={t('map.label')} role="region" />
+      <div
+        ref={el}
+        className="absolute inset-0 size-full"
+        aria-label={t('map.label')}
+        role="region"
+      />
       {asking && online && <DomesticMapChoice />}
       {/* 작은 지도: 누르면 크게 (지도를 바로 움직이지 않고, 크게 본 뒤 움직인다) */}
       {size === 'small' && onSizeChange && status === 'ready' && (

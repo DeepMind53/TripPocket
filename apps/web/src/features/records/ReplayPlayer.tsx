@@ -230,7 +230,8 @@ export function ReplayPlayer({
   return (
     <div className="flex flex-col gap-3">
       <div className="relative h-[360px] overflow-hidden rounded-card border border-line bg-bg-subtle">
-        <div ref={mapEl} className="absolute inset-0" aria-hidden="true" />
+        {/* 지도 라이브러리 CSS가 position: relative를 덮어써 inset만으로는 높이가 0 — 크기를 직접 (2026-12-23) */}
+        <div ref={mapEl} className="absolute inset-0 size-full" aria-hidden="true" />
         {/* 저녁 일정은 조금 어둡게 */}
         <div
           aria-hidden="true"
