@@ -75,6 +75,9 @@ export interface ItemDetailSheetProps {
   onMoveDown: () => void;
   /** 실험실 "상세 이전·다음" (2026-12-22): 시트를 닫지 않고 같은 날 앞뒤 일정으로 */
   onStep?: ((dir: -1 | 1) => void) | undefined;
+  /** 앞뒤 일정 이름 — 이전·다음 버튼 옆 괄호 안 (2026-12-23 사용자 요청) */
+  prevTitle?: string | undefined;
+  nextTitle?: string | undefined;
   /** 보기 전용 여행: 편집·순서·다녀왔어요·옮기기·삭제를 숨김 */
   readOnly?: boolean;
   /** 이 일정과 연결된 예약 (항공·숙소·음식점 등, domain/lodging bookingForItem) */
@@ -110,6 +113,8 @@ export function ItemDetailSheet({
   onMoveUp,
   onMoveDown,
   onStep,
+  prevTitle,
+  nextTitle,
   readOnly = false,
   booking,
   onOpenBooking,
@@ -168,6 +173,47 @@ export function ItemDetailSheet({
       title={isNote ? t('kind.note') : (item?.title ?? '')}
       description={dayLabel}
       autoFocusInput={false}
+      headerTop={
+        // 실험실 "상세 이전·다음": 시트 맨 위, 버튼 옆 괄호에 앞뒤 일정 이름 (2026-12-23 사용자 요청)
+        item && onStep && total > 1 ? (
+          <div className="flex items-center justify-between gap-2 pb-1">
+            <button
+              type="button"
+              disabled={position <= 1}
+              onClick={() => onStep(-1)}
+              aria-label={
+                prevTitle ? `${t('detailStep.prev')} (${prevTitle})` : t('detailStep.prev')
+              }
+              className="flex min-h-9 min-w-0 items-center gap-1 rounded-btn px-2 text-body-2 font-medium text-fg-sub active:bg-bg-subtle disabled:opacity-40"
+            >
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+              <span className="shrink-0">{t('detailStep.prev')}</span>
+              {position > 1 && prevTitle && (
+                <span className="truncate text-caption font-normal text-fg-muted">
+                  ({prevTitle})
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={position >= total}
+              onClick={() => onStep(1)}
+              aria-label={
+                nextTitle ? `${t('detailStep.next')} (${nextTitle})` : t('detailStep.next')
+              }
+              className="flex min-h-9 min-w-0 items-center justify-end gap-1 rounded-btn px-2 text-body-2 font-medium text-fg-sub active:bg-bg-subtle disabled:opacity-40"
+            >
+              <span className="shrink-0">{t('detailStep.next')}</span>
+              {position < total && nextTitle && (
+                <span className="truncate text-caption font-normal text-fg-muted">
+                  ({nextTitle})
+                </span>
+              )}
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+            </button>
+          </div>
+        ) : undefined
+      }
       headerAside={
         item && canReview ? (
           /* 이름 오른쪽: 후기 입력만 (docs/20 U1) */
@@ -210,32 +256,6 @@ export function ItemDetailSheet({
             )}
           </div>
 
-          {/* 실험실 "상세 이전·다음" (2026-12-22) */}
-          {onStep && total > 1 && (
-            <div className="-mt-2 flex items-center justify-between">
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={position <= 1}
-                leading={<ChevronLeft aria-hidden="true" className="size-4" />}
-                onClick={() => onStep(-1)}
-              >
-                {t('detailStep.prev')}
-              </Button>
-              <span className="tabular text-caption text-fg-muted">
-                {position} / {total}
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={position >= total}
-                onClick={() => onStep(1)}
-              >
-                {t('detailStep.next')}
-                <ChevronRight aria-hidden="true" className="size-4" />
-              </Button>
-            </div>
-          )}
           {/* 실험실 "쉬는 날 확인": 일정 칸에서 확인한 결과 */}
           <ClosedDayNote item={item} />
           {/* 실험실 "높은 곳 주의" (2026-12-22) */}

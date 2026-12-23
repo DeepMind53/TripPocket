@@ -70,18 +70,20 @@ export function Lab4Sample({ id }: { id: LabId }) {
     case 'detailStep':
       return box(
         <>
-          <span className="font-semibold">{t('sample.skytree')}</span>
-          <span className="flex items-center justify-between text-caption">
-            <span className="flex items-center gap-1 text-fg-sub">
-              <ChevronLeft aria-hidden="true" className="size-4" />
-              {t('detailStep.prev')}
+          {/* 시트 맨 위 줄 — 버튼 옆 괄호에 앞뒤 일정 이름 (2026-12-23) */}
+          <span className="flex items-center justify-between gap-2 text-caption">
+            <span className="flex min-w-0 items-center gap-1 text-fg-sub">
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+              <span className="shrink-0">{t('detailStep.prev')}</span>
+              <span className="truncate text-micro text-fg-muted">({t('sample.sensoji')})</span>
             </span>
-            <span className="tabular text-fg-muted">2 / 4</span>
-            <span className="flex items-center gap-1 text-fg-sub">
-              {t('detailStep.next')}
-              <ChevronRight aria-hidden="true" className="size-4" />
+            <span className="flex min-w-0 items-center gap-1 text-fg-sub">
+              <span className="shrink-0">{t('detailStep.next')}</span>
+              <span className="truncate text-micro text-fg-muted">({t('sample.ichiran')})</span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
             </span>
           </span>
+          <span className="font-semibold">{t('sample.skytree')}</span>
         </>,
       );
     case 'customsCheck':

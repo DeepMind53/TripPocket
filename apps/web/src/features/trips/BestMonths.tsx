@@ -1,5 +1,5 @@
-import { CalendarHeart, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarHeart } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useLab } from '../../data/labsStore';
 import { bestMonthsOf, type MonthClimate } from '../../domain/bestMonths';
 import { useTranslation } from '../../i18n';
@@ -7,46 +7,45 @@ import { cn } from '../../shared/lib/cn';
 
 /**
  * 실험실 "가기 좋은 달" (bestMonths, 2026-12-22): 새 여행 만들기에서 고른 도시의 12달 낮 기온·비 온 날.
- * 펼칠 때만 받는다 (Open-Meteo 지난 3년, 기기에 90일 저장 — data/services/labExtras.ts)
+ * 도시를 고르면 바로 펼쳐 보인다 — 접기 없음 (2026-12-23 사용자 요청).
+ * Open-Meteo 지난 3년, 기기에 90일 저장 (data/services/labExtras.ts)
  */
 export function BestMonths({ coords }: { coords: { lat: number; lng: number } | undefined }) {
   const { t } = useTranslation();
   const on = useLab('bestMonths');
-  const [open, setOpen] = useState(false);
-  const [months, setMonths] = useState<MonthClimate[] | null | 'loading'>(null);
-  if (!on || !coords) return null;
-  const toggle = () => {
-    setOpen((v) => !v);
-    if (months !== null) return;
-    setMonths('loading');
+  const key = on && coords ? `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}` : '';
+  const [got, setGot] = useState<{ key: string; months: MonthClimate[] } | null>(null);
+  useEffect(() => {
+    if (!key || !coords) return;
+    let alive = true;
     void import('../../data/services/labExtras')
       .then((s) => s.getMonthClimate(coords.lat, coords.lng))
-      .then((m) => setMonths(m ?? []));
-  };
+      .then((m) => {
+        if (alive) setGot({ key, months: m ?? [] });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- 좌표는 key로 본다
+  if (!key) return null;
+  const months = got?.key === key ? got.months : null;
   return (
-    <div className="flex flex-col rounded-btn bg-bg-subtle px-3 py-1 text-caption text-fg-sub">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={toggle}
-        className="flex min-h-9 items-center gap-1.5 text-left font-medium"
-      >
+    <section
+      aria-label={t('bestMonths.title')}
+      className="flex flex-col rounded-btn bg-bg-subtle px-3 py-1 text-caption text-fg-sub"
+    >
+      <h3 className="flex min-h-9 items-center gap-1.5 font-medium">
         <CalendarHeart aria-hidden="true" className="size-4 text-primary" />
-        <span className="flex-1">{t('bestMonths.title')}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn('size-4 transition-transform', open && 'rotate-180')}
-        />
-      </button>
-      {open &&
-        (months === 'loading' || months === null ? (
-          <p className="pb-2 text-fg-muted">{t('bestMonths.loading')}</p>
-        ) : months.length < 12 ? (
-          <p className="pb-2 text-fg-muted">{t('bestMonths.none')}</p>
-        ) : (
-          <MonthBars months={months} />
-        ))}
-    </div>
+        {t('bestMonths.title')}
+      </h3>
+      {months === null ? (
+        <p className="pb-2 text-fg-muted">{t('bestMonths.loading')}</p>
+      ) : months.length < 12 ? (
+        <p className="pb-2 text-fg-muted">{t('bestMonths.none')}</p>
+      ) : (
+        <MonthBars months={months} />
+      )}
+    </section>
   );
 }
 

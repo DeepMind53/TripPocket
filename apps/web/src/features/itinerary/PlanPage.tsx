@@ -1205,6 +1205,8 @@ function PlanView({
         // 같은 날 안에서 한 칸씩 (시트는 열어 둔 채 바로 반영)
         onMoveUp={() => selected && void itemRepo.move(selected.id, selected.date, position - 2)}
         onMoveDown={() => selected && void itemRepo.move(selected.id, selected.date, position)}
+        prevTitle={stepOn ? sameDay[position - 2]?.title : undefined}
+        nextTitle={stepOn ? sameDay[position]?.title : undefined}
         onStep={
           stepOn
             ? (dir) => {

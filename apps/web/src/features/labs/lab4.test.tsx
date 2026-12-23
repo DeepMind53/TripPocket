@@ -9,6 +9,7 @@ import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
+import { BestMonths } from '../trips/BestMonths';
 import { HomeLabs } from '../home/HomeLabs';
 
 /** 실험실 4차 화면 (2026-12-22) */
@@ -101,6 +102,29 @@ it('상세 이전·다음: 시트를 닫지 않고 같은 날 다음 일정으�
   renderAt(`/trips/${trip.id}/plan`);
   await user.click(await screen.findByText('센소지'));
   const sheet = await screen.findByRole('dialog', { name: '센소지' });
-  await user.click(within(sheet).getByRole('button', { name: /다음/ }));
+  // 시트 맨 위 다음 버튼 — 괄호에 다음 일정 이름 (2026-12-23)
+  await user.click(within(sheet).getByRole('button', { name: '다음 (스카이트리)' }));
   expect(await screen.findByRole('dialog', { name: '스카이트리' })).toBeInTheDocument();
+});
+
+it('면세·검역: 빠른 메뉴에서 언제든 입국·귀국 안내 (2026-12-23)', async () => {
+  vi.setSystemTime(new Date('2026-10-01T03:00:00Z'));
+  setLab('customsCheck', true, { silent: true });
+  const user = userEvent.setup();
+  renderAt(`/trips/${trip.id}/plan`);
+  await user.click(await screen.findByRole('button', { name: '빠른 메뉴' }));
+  await user.click(await screen.findByRole('button', { name: '면세·검역' }));
+  const sheet = await screen.findByRole('dialog', { name: '면세·검역' });
+  expect(within(sheet).getByRole('region', { name: '일본 입국 면세·검역' })).toBeInTheDocument();
+  expect(within(sheet).getByRole('region', { name: '한국 귀국 면세·반입' })).toBeInTheDocument();
+});
+
+it('가기 좋은 달: 도시를 고르면 누르지 않아도 바로 펼쳐 보인다 (2026-12-23)', async () => {
+  vi.stubGlobal('fetch', () => new Promise<Response>(() => undefined));
+  setLab('bestMonths', true, { silent: true });
+  render(<BestMonths coords={{ lat: 35.68, lng: 139.69 }} />);
+  const box = screen.getByRole('region', { name: '가기 좋은 달' });
+  expect(within(box).queryByRole('button')).toBeNull();
+  expect(within(box).getByText('지난 3년 날씨를 받는 중')).toBeInTheDocument();
+  vi.unstubAllGlobals();
 });

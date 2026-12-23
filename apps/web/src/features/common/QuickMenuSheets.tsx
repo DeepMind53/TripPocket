@@ -43,6 +43,7 @@ import {
 } from './quickShortcuts';
 import { useLabs } from '../../data/labsStore';
 import { LodgingCompass } from './LodgingCompass';
+import { CustomsQuickButton } from './CustomsQuickButton';
 import { openDirectionsDirect } from './openDirections';
 import { destinationCoords, isDomesticTrip, tripCountries } from '../../domain/tripPlace';
 
@@ -352,6 +353,8 @@ function QuickMenuContent({
       )}
       {/* 실험실 "숙소 방향" (2026-11-13) */}
       {inTrip && trip && <LodgingCompass trip={trip} />}
+      {/* 실험실 "면세·검역 주의": 언제든 볼 수 있게 빠른 메뉴에도 (2026-12-23 사용자 요청) */}
+      {inTrip && trip && <CustomsQuickButton trip={trip} />}
       {/* 여행 밖: 탭마다 맞는 정보 + 바로가기 (사용자 요청 2026-11-03) */}
       {!inTrip && <TabQuickInfo />}
       {/* 바로가기 4칸: 편집으로 모든 기능·화면 중에서 고른다 (사용자 요청 2026-11-02) — 여행 안에서만 */}

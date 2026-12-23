@@ -18,6 +18,8 @@ export interface BottomSheetProps {
   footer?: ReactNode;
   /** 제목 오른쪽 작은 자리 (예: 후기 버튼) */
   headerAside?: ReactNode;
+  /** 제목 위 맨 윗줄 (예: 일정 상세 이전·다음, 2026-12-23) */
+  headerTop?: ReactNode;
   /** false = 열 때 입력칸에 포커스를 주지 않음 (휴대폰 키보드가 바로 뜨지 않게) */
   autoFocusInput?: boolean;
   /** false = 다른 시트 위에 열려도 "뒤로"를 두지 않음 (확인 창처럼 버튼이 곧 답인 시트) */
@@ -52,6 +54,7 @@ export function BottomSheetImpl({
   description,
   footer,
   headerAside,
+  headerTop,
   autoFocusInput = true,
   backButton = true,
   dirty: dirtyProp = false,
@@ -201,8 +204,12 @@ export function BottomSheetImpl({
                 {t('header.back')}
               </button>
             )}
+            {headerTop && <div className="shrink-0 px-3">{headerTop}</div>}
             <header
-              className={cn('flex items-start gap-3 px-5 pb-3', !(stacked && backButton) && 'pt-2')}
+              className={cn(
+                'flex items-start gap-3 px-5 pb-3',
+                !(stacked && backButton) && !headerTop && 'pt-2',
+              )}
             >
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="text-title-2">{title}</Dialog.Title>
