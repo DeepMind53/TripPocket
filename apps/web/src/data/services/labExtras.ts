@@ -83,3 +83,59 @@ export async function getMonthClimate(
     return hit?.value ?? null;
   }
 }
+
+/**
+ * 경로 다시 보기 "그때 날씨" (2026-12-23): 도시 좌표의 지난 날짜별 시간대 날씨 코드(0~23시).
+ * 지난 기록 API(약 5일 늦게 채워짐)에서 받고, 비어 있는 최근 날은 예보 API의 지난 값으로.
+ * 다 받으면 바뀌지 않으니 계속 저장. 못 받으면 빈 값
+ */
+export async function getPastHourCodes(
+  lat: number,
+  lng: number,
+  tz: string,
+  dates: readonly string[],
+): Promise<Record<string, number[]>> {
+  if (dates.length === 0) return {};
+  const sorted = [...dates].sort();
+  const from = sorted[0]!;
+  const to = sorted[sorted.length - 1]!;
+  const la = lat.toFixed(2);
+  const ln = lng.toFixed(2);
+  const key = `pasthours1:${la},${ln}:${from}:${to}`;
+  const hit = await settingsRepo.get<Record<string, number[]> | null>(key, null);
+  if (hit) return hit;
+  if (offline()) return {};
+  const parse = (body: unknown, out: Record<string, number[]>) => {
+    const h = isObj(body) && isObj(body.hourly) ? body.hourly : {};
+    const codes = arr(h.weather_code);
+    arr(h.time).forEach((at, i) => {
+      const c = codes[i];
+      if (typeof at !== 'string' || typeof c !== 'number' || !/^\d{4}-\d{2}-\d{2}T\d{2}/.test(at))
+        return;
+      (out[at.slice(0, 10)] ??= [])[Number(at.slice(11, 13))] = c;
+    });
+  };
+  const out: Record<string, number[]> = {};
+  const q = `latitude=${la}&longitude=${ln}&hourly=weather_code&timezone=${encodeURIComponent(tz)}`;
+  try {
+    parse(
+      await counted(
+        `https://archive-api.open-meteo.com/v1/archive?${q}&start_date=${from}&end_date=${to}`,
+      ),
+      out,
+    );
+    if (!dates.every((d) => out[d]?.length)) {
+      // 최근 날은 기록 API에 아직 없다 — 예보 API는 지난 약 3달까지 날짜로 물을 수 있다
+      parse(
+        await counted(
+          `https://api.open-meteo.com/v1/forecast?${q}&start_date=${from}&end_date=${to}`,
+        ),
+        out,
+      );
+    }
+  } catch {
+    // 받은 데까지만
+  }
+  if (dates.every((d) => out[d]?.length)) await settingsRepo.set(key, out);
+  return out;
+}

@@ -1709,7 +1709,7 @@
       },
       "routeReplay": {
         "name": "여행 경로 다시 보기",
-        "desc": "기록 탭에서 다녀온 동선을\n그려 보고 그림으로 저장"
+        "desc": "기록 탭에서 다녀온 동선을\n지도 위에서 사진·날씨와 다시 재생"
       },
       "flightDelay": {
         "name": "항공편 지연"
@@ -4178,8 +4178,32 @@
     "none": "좌표가 있는 일정이 두 곳 넘어야 그려요",
     "saved": "그림을 저장했어요",
     "aria": "{{title}} 동선 {{n}}곳",
-    "replay": "다시 그리기",
-    "save": "이미지 저장"
+    "save": "이미지 저장",
+    "play": "재생",
+    "pause": "일시정지",
+    "prevDay": "이전 날",
+    "nextDay": "다음 날",
+    "speed": "{{n}}배",
+    "speedLabel": "재생 속도",
+    "jumpDay": "{{day}}일차부터 보기",
+    "day": "{{day}}일차",
+    "dayCaption": "{{n}}곳 · {{km}}",
+    "rain": "비",
+    "snow": "눈",
+    "morePhotos": "사진 {{n}}장 더",
+    "km": "총 거리",
+    "places": "다녀온 곳",
+    "placesN": "{{n}}곳",
+    "photos": "사진",
+    "photosN": "{{n}}장",
+    "walkiest": "가장 많이 걸은 날",
+    "done": "여행을 다 돌아봤어요",
+    "loadingMap": "지도를 불러오는 중",
+    "mapFailed": "지도를 못 불러와\n그림으로 보여 드려요",
+    "saveVideo": "동영상 저장",
+    "videoSaved": "동영상을 저장했어요",
+    "noVideo": "이 브라우저는\n동영상 저장을 못 해요",
+    "recording": "녹화 중"
   },
   "lab4Sample": {
     "passport": "여권",

@@ -39,6 +39,15 @@ export const photoRepo = {
     }
   },
 
+  /** 여행의 사진 (영수증 빼고, 찍은 순서) — 경로 다시 보기의 추억 카드 (2026-12-23) */
+  listPhotosByTrip(tripId: string): Promise<PhotoRow[]> {
+    return db.photos
+      .where('tripId')
+      .equals(tripId)
+      .filter((p) => p.kind === 'photo')
+      .sortBy('createdAt');
+  },
+
   /** 여행의 사진 수 (회고 카드, 영수증 빼고) */
   countByTrip(tripId: string): Promise<number> {
     return db.photos
