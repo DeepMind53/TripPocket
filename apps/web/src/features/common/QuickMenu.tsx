@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from '../../i18n';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { FloatingQuickButton } from './FloatingQuickButton';
@@ -15,6 +15,10 @@ let Loaded: ComponentType<SheetsProps> | null = null;
 export const preloadQuickMenu = () =>
   import('./QuickMenuSheets').then((m) => (Loaded = m.QuickMenuSheets));
 const Lazy = lazy(async () => ({ default: await preloadQuickMenu() }));
+// 꾹 눌러 찍은 사진을 붙이는 시트 — 찍었을 때만 불러온다
+const QuickShotAttach = lazy(() =>
+  import('../photos/QuickShotAttach').then((m) => ({ default: m.QuickShotAttach })),
+);
 
 /** ⚡ 플로팅 버튼(끌어서 옮김) + 빠른 메뉴 시트 (docs/12 §1). 화면마다 같은 자리에 뜬다 */
 export function QuickMenuButton({
@@ -37,6 +41,10 @@ export function QuickMenuButton({
   const props = { inTrip, travel, open, setOpen };
   // 설정에서 ⚡ 버튼을 끌 수 있다 (빠른 메뉴는 설정 화면의 "빠른 메뉴 열기"로)
   const visible = useSettings((s) => s.quickButton);
+  // ⚡ 2초 꾹 누르기 → 카메라 (설정에서 끌 수 있다, 2026-12-23 사용자 요청)
+  const holdPhoto = useSettings((s) => s.quickHoldPhoto);
+  const shootRef = useRef<HTMLInputElement>(null);
+  const [shot, setShot] = useState<File[] | null>(null);
   return (
     <>
       {visible && (
@@ -44,7 +52,34 @@ export function QuickMenuButton({
           label={t('quickMenu.title')}
           hintText={t('quickMenu.hint')}
           onOpen={() => setOpen(true)}
+          {...(holdPhoto && {
+            // 놓는 순간(사용자 동작 안)에 눌러야 아이폰에서도 카메라가 열린다
+            onLongPress: () => shootRef.current?.click(),
+            holdText: t('quickMenu.holdPhoto'),
+          })}
         />
+      )}
+      {visible && holdPhoto && (
+        <input
+          ref={shootRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          data-testid="quick-shot-input"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = '';
+            if (files.length) setShot(files);
+          }}
+        />
+      )}
+      {shot && (
+        <Suspense fallback={null}>
+          <QuickShotAttach files={shot} />
+        </Suspense>
       )}
       {used &&
         (Loaded ? (

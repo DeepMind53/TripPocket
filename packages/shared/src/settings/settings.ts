@@ -137,6 +137,8 @@ export interface Settings {
   conceptPacking: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
+  /** ⚡ 버튼을 2초 꾹 누르면 사진 찍기 (2026-12-23 사용자 요청) */
+  quickHoldPhoto: boolean;
   /** AI 추천을 열 때 처음 골라 둘 카테고리 */
   aiCats: ('food' | 'cafe' | 'play')[];
   /** AI 추천 기준 위치 처음 값: 가까운 역(현재 위치) / 숙소 / 직접 입력 */
@@ -330,6 +332,7 @@ export const SETTINGS_DEFAULTS: Settings = {
   packAssignee: false,
   conceptPacking: false,
   quickButton: true,
+  quickHoldPhoto: true,
   aiCats: ['food', 'cafe'],
   aiAnchor: 'text',
   planPromptSeen: [],
@@ -429,6 +432,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   packAssignee: (v): v is boolean => typeof v === 'boolean',
   conceptPacking: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
+  quickHoldPhoto: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>
     Array.isArray(v) &&
     v.length <= 3 &&

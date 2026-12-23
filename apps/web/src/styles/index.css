@@ -489,3 +489,21 @@ textarea {
 html[data-backdrop-only] [data-weather] {
   opacity: 1;
 }
+
+/* 빠른 메뉴 버튼 꾹 누르기 고리 (2026-12-23): 누르고 0.3초 뒤부터 2초가 될 때까지 채운다 */
+.tp-hold-ring {
+  animation: tp-hold-ring 1.7s linear forwards;
+}
+@keyframes tp-hold-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-hold-ring {
+    animation-duration: 0.01s;
+  }
+}

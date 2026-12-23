@@ -136,6 +136,13 @@ function SectionBody({ id }: { id: string }) {
               checked={s.quickButton}
               onChange={set('quickButton')}
             />
+            {s.quickButton && (
+              <SwitchRow
+                label={t('settings.quickHoldPhoto')}
+                checked={s.quickHoldPhoto}
+                onChange={set('quickHoldPhoto')}
+              />
+            )}
             <button
               type="button"
               onClick={() => {
