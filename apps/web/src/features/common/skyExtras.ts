@@ -31,6 +31,8 @@ export interface SkyColors {
   moon: string;
   moonShade: string;
   star: string;
+  /** 별 테두리 — 밝은 화면에서도 노란 별이 보이게 */
+  starEdge: string;
   aurora: string;
   auroraAlt: string;
   lantern: string;
@@ -64,6 +66,8 @@ interface Star {
   y: number;
   r: number;
   phase: number;
+  /** 별 모양 기울기 */
+  rot: number;
 }
 interface Meteor {
   x: number;
@@ -135,12 +139,14 @@ export function createSky(
   });
 
   // ── 만들기 ──
+  // 점 대신 다섯 꼭지 별 (2026-12-24 사용자 요청: 미세먼지와 구분), 크기도 키움
   const stars: Star[] = layer.stars
-    ? Array.from({ length: 46 }, () => ({
+    ? Array.from({ length: 34 }, () => ({
         x: Math.random(),
         y: Math.random() * 0.55,
-        r: rand(0.6, 1.7),
+        r: rand(2.2, 4.2),
         phase: rand(0, 6.28),
+        rot: rand(-0.3, 0.3),
       }))
     : [];
   const meteors: Meteor[] = [];
@@ -306,9 +312,21 @@ export function createSky(
       const tw = 0.7 + Math.sin(t * 2 + s.phase) * 0.25 + (dipper > 0 ? 0.25 : 0);
       c.globalAlpha = Math.min(1, Math.max(0.35, tw));
       c.fillStyle = colors.star;
+      // 반짝일 때 살짝 커졌다 작아진다
+      const r = s.r * (0.85 + Math.sin(t * 2 + s.phase) * 0.15);
+      const x = s.x * dims.w();
+      const y = s.y * dims.h();
       c.beginPath();
-      c.arc(s.x * dims.w(), s.y * dims.h(), s.r, 0, Math.PI * 2);
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + s.rot + (k * Math.PI) / 5;
+        const rr = k % 2 ? r * 0.42 : r;
+        c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      c.closePath();
       c.fill();
+      c.lineWidth = 0.8;
+      c.strokeStyle = colors.starEdge;
+      c.stroke();
     }
     for (const m of meteors) drawMeteor(m);
     if (fallStar) drawMeteor(fallStar);

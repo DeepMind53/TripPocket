@@ -34,7 +34,9 @@ const SKY: Record<Exclude<keyof SkyColors, 'rainbow'>, string> = {
   moonShade: 'color-mix(in srgb, var(--tp-fg-muted) 70%, var(--tp-surface))',
   // 밝은 화면에서도 보이게 (2026-12-16): 노랑 + 흐린 글자색
   // 빛나는 기믹은 밝게 (2026-12-17 사용자 요청, 노랑 60 → 85%)
-  star: 'color-mix(in srgb, var(--tp-warning) 85%, var(--tp-fg-muted))',
+  // 미세먼지(호박색+회색)와 헷갈려서 맑은 노랑으로 (2026-12-24 사용자 요청)
+  star: 'var(--tp-star)',
+  starEdge: 'color-mix(in srgb, var(--tp-star) 45%, var(--tp-fg-muted))',
   aurora: 'color-mix(in srgb, var(--tp-success) 70%, var(--tp-mint))',
   auroraAlt: 'color-mix(in srgb, var(--tp-primary) 55%, var(--tp-danger))',
   lantern: 'color-mix(in srgb, var(--tp-warning) 85%, var(--tp-danger))',
