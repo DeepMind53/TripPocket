@@ -80,7 +80,6 @@ import { DayWeatherBadge } from '../common/DayWeatherBadge';
 import { DayRoll } from './DayRoll';
 import { type TripDayWeather } from '../common/useTripWeather';
 import { RollingSlot } from '../../shared/ui';
-import { useLab } from '../../data/labsStore';
 import { useStuck } from '../../shared/hooks/useStuck';
 import { starNightOf } from '../../domain/starNight';
 import { AttachedBooking } from './AttachedBooking';
@@ -367,7 +366,7 @@ export const DaySection = memo(function DaySection({
   const headRef = useRef<HTMLDivElement>(null);
   useStuck(headRef);
   // 실험실 "별 보기 좋은 밤" (2026-12-22): 예보가 있는 날 밤 맑고 달이 어두우면 한 줄
-  const starOn = useLab('starNight');
+  const starOn = useSettings((st) => st.starNight);
   const closedDays = useClosedDays(
     items,
     date && date >= today ? date : null,

@@ -58,7 +58,7 @@ it('누르면 아래 작은 칸에 그 정보만, 다시 누르면 닫힘', asyn
     within(bar)
       .getAllByRole('button')
       .map((b) => b.textContent),
-  ).toEqual(['공항', '수하물']);
+  ).toEqual(['공항', '수하물', '창가']);
   expect(screen.queryByRole('region')).toBeNull();
   await user.click(within(bar).getByRole('button', { name: '수하물' }));
   const box = screen.getByRole('region', { name: '수하물' });

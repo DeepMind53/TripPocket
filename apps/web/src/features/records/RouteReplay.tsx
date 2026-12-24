@@ -1,8 +1,7 @@
 import { getTripDays, type Trip } from '@trippocket/shared';
 import { Clapperboard, ImageDown, Play } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTripItems } from '../../data/hooks';
-import { useLab } from '../../data/labsStore';
 import { markTripSaved } from '../../data/photoSaved';
 import { replayStops } from '../../domain/routeReplay';
 import { useTranslation } from '../../i18n';
@@ -11,6 +10,10 @@ import { ReplayPlayer, type ReplayRecorder } from './ReplayPlayer';
 import { RouteReplayCanvas } from './RouteReplayCanvas';
 import { framedCanvas, framedStream } from './replayFrame';
 
+const RouteReplaySample = lazy(() =>
+  import('./RouteReplaySample').then((m) => ({ default: m.RouteReplaySample })),
+);
+
 /**
  * 실험실 "여행 경로 다시 보기" (routeReplay, 2026-12-22 → 2026-12-23 지도 위 재생):
  * 기록 탭 다녀온 여행 카드를 펼쳐 [재생]하면 (2026-12-23 여행 카드 안으로) 도시 지도 위에서 동선·사진·그때 날씨를 순서대로.
@@ -18,8 +21,6 @@ import { framedCanvas, framedStream } from './replayFrame';
  */
 export function RouteReplay({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
-  const on = useLab('routeReplay');
-  if (!on) return null;
   return (
     <section aria-label={t('routeReplay.title')} className="flex flex-col gap-1.5">
       <h3 className="text-body-2 font-semibold">{t('routeReplay.title')}</h3>
@@ -42,13 +43,33 @@ function ReplayStage({ trip }: { trip: Trip }) {
   );
   const stops = useMemo(() => (items ? replayStops(items, dates) : []), [items, dates]);
   const [mode, setMode] = useState<'preview' | 'map' | 'fallback'>('preview');
+  const [sample, setSample] = useState(false);
   const [run, setRun] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [recorder, setRecorder] = useState<ReplayRecorder | null>(null);
 
   if (!items) return null;
+  // 그릴 동선이 없으면 예시 여행으로 어떻게 보이는지 (2026-12-24, 실험실 샘플을 옮김)
   if (stops.length < 2)
-    return <p className="text-caption text-fg-muted">{t('routeReplay.none')}</p>;
+    return sample ? (
+      <Suspense
+        fallback={<p className="text-caption text-fg-muted">{t('routeReplay.loadingMap')}</p>}
+      >
+        <RouteReplaySample />
+      </Suspense>
+    ) : (
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-caption text-fg-muted">{t('routeReplay.none')}</p>
+        <Button
+          variant="ghost"
+          size="sm"
+          leading={<Play aria-hidden="true" className="size-4" />}
+          onClick={() => setSample(true)}
+        >
+          {t('routeReplay.samplePlay')}
+        </Button>
+      </div>
+    );
 
   const save = (blob: Blob, name: string, mime: string, done: string) =>
     void import('../backup/backupUtils')

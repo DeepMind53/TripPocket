@@ -414,21 +414,9 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
       return <ConceptPackingSample />;
     case 'jetLagPlan':
       return <JetLagPlanSample />;
-    // 실험실 4차 (2026-12-22)
-    case 'checkSaveNow':
-    case 'detailStep':
+    // 실험실 4차 (2026-12-22) → 2026-12-24 설정 "일정"
     case 'customsCheck':
-    case 'flightStats':
-    case 'layoverCheck':
-    case 'altitudeNote':
-    case 'moreUndo':
-    case 'swapDays':
-    case 'pastTripPacking':
-    case 'multiPick':
-    case 'sunSideSeat':
     case 'starNight':
-    case 'bestMonths':
-    case 'routeReplay':
       return <Lab4Sample id={id} />;
   }
 }

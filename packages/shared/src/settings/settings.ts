@@ -135,6 +135,9 @@ export interface Settings {
   // 2026-12-22 실험실 마지막 2개 정식 (사용자 요청 "남은 2개 적용, 설정으로 켜고 끄기"): 준비물 담당·컨셉 맞춤 준비물
   packAssignee: boolean;
   conceptPacking: boolean;
+  // 2026-12-24 실험실 3·12번 정식 (사용자 요청 "나머지는 설정에 on off"): 면세·검역 주의, 별 보기 좋은 밤
+  customsCheck: boolean;
+  starNight: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
   /** ⚡ 버튼을 2초 꾹 누르면 사진 찍기 (2026-12-23 사용자 요청) */
@@ -187,6 +190,8 @@ export const PLAN_FEATURES = [
   'jetLagPlan',
   'packAssignee',
   'conceptPacking',
+  'customsCheck',
+  'starNight',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
@@ -210,6 +215,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
       'jetLagPlan',
       'packAssignee',
       'conceptPacking',
+      'customsCheck',
     ],
   },
   {
@@ -222,7 +228,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   },
   {
     id: 'local',
-    keys: ['bestWalkTime', 'daylightLeft', 'embassyContacts'],
+    keys: ['bestWalkTime', 'daylightLeft', 'embassyContacts', 'starNight'],
   },
 ];
 
@@ -331,6 +337,8 @@ export const SETTINGS_DEFAULTS: Settings = {
   jetLagPlan: false,
   packAssignee: false,
   conceptPacking: false,
+  customsCheck: false,
+  starNight: false,
   quickButton: true,
   quickHoldPhoto: true,
   aiCats: ['food', 'cafe'],
@@ -431,6 +439,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   jetLagPlan: (v): v is boolean => typeof v === 'boolean',
   packAssignee: (v): v is boolean => typeof v === 'boolean',
   conceptPacking: (v): v is boolean => typeof v === 'boolean',
+  customsCheck: (v): v is boolean => typeof v === 'boolean',
+  starNight: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
   quickHoldPhoto: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>

@@ -43,26 +43,12 @@ describe('실험실', () => {
     await user.click(await screen.findByRole('link', { name: '실험실' }));
     // 2026-12-15 8개 정식·보류 2개 + 3차 7개
     // 2026-12-17 추천 정확도 높이기는 정식으로 (늘 켜짐, 실험실에서 뺌)
-    // 2026-12-22 준비물 둘은 설정으로, 4차 14개
-    expect(LABS).toHaveLength(14);
+    // 2026-12-22 준비물 둘은 설정으로, 4차 14개 → 2026-12-24 12개 늘 켜짐·2개 설정으로 (지금 비어 있다)
+    expect(LABS).toHaveLength(0);
     expect(screen.queryByRole('switch', { name: /추천 정확도 높이기/ })).toBeNull();
-    expect(screen.queryByRole('switch', { name: /준비물 담당/ })).toBeNull();
-    const sw = await screen.findByRole('switch', { name: /체크 바로 저장/ });
-    expect(sw).toHaveAttribute('aria-checked', 'false');
-    await user.click(sw);
-    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ checkSaveNow: true });
-    expect(screen.getAllByRole('switch')).toHaveLength(LABS.length);
-    expect(screen.getByText(`${LABS.length}.`)).toBeInTheDocument();
-    // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다
-    const samples = screen.getAllByRole('button', { name: / 샘플$/ });
-    expect(samples).toHaveLength(LABS.length);
-    for (const b of samples) {
-      await user.click(b);
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
-      await user.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    }
-    expect(screen.getByRole('button', { name: '샘플 테스트' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /체크 바로 저장/ })).toBeNull();
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    expect(await screen.findByRole('button', { name: '샘플 테스트' })).toBeInTheDocument();
     // 정식이 됐거나 뺀 것은 실험실에 없다
     for (const name of [
       /현지 공휴일/,
@@ -602,7 +588,7 @@ describe('실험실', () => {
     const sheet = await screen.findByRole('dialog', { name: '근처 추천 샘플' });
     await user.click(within(sheet).getByRole('button', { name: '이 기능 끄기' }));
     expect(useSettings.getState().nearbyWish).toBe(false);
-    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44, 이동 수단 한 번에 → 45, 여덟 개 늘 켜짐 → 37, 미세먼지·집중률 늘 켜짐 → 35, 흐리게·거리·일출 늘 켜짐 → 32, 2026-12-15 다섯 개 뺌 → 27, 여행 기록으로 합침 → 25, 2026-12-22 준비물 둘 → 28) — 6묶음 화면의 합
+    // 설정 "일정" 항목 모두 샘플 버튼 (2026-12-05 실험실 22개 정식 → 56, 2026-12-12 일곱 개 더 → 63, 19개 늘 켜짐 → 44, 5개 더 → 39, 2026-12-14 실험실 다섯 개 → 44, 이동 수단 한 번에 → 45, 여덟 개 늘 켜짐 → 37, 미세먼지·집중률 늘 켜짐 → 35, 흐리게·거리·일출 늘 켜짐 → 32, 2026-12-15 다섯 개 뺌 → 27, 여행 기록으로 합침 → 25, 2026-12-22 준비물 둘 → 28, 2026-12-24 면세·검역·별 보기 → 30) — 6묶음 화면의 합
     let samples = screen.getAllByRole('button', { name: / 샘플$/ }).length;
     for (const id of ['view', 'plan', 'prep', 'trip', 'local']) {
       cleanup();
@@ -614,7 +600,7 @@ describe('실험실', () => {
       await screen.findAllByRole('switch');
       samples += screen.getAllByRole('button', { name: / 샘플$/ }).length;
     }
-    expect(samples).toBe(28);
+    expect(samples).toBe(30);
   });
 
   it('시차(정식) · 교통카드·결제·바우처(정식) · 실험: 오프라인 준비·숙소 없는 밤·대중교통 안내·근처 찾기·공항 → 숙소', async () => {

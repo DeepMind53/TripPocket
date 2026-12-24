@@ -9,7 +9,6 @@ import { jetLagPlan } from '../../domain/jetLagPlan';
 import { hoursAhead } from '../../domain/travelExtras';
 import { useTranslation } from '../../i18n';
 import { JetLagPlanBox } from './JetLagPlanBox';
-import { useLab } from '../../data/labsStore';
 import { customsPhase, entryRegions } from '../../domain/customsRules';
 import { ENTRY_CUSTOMS, RETURN_CUSTOMS } from '../../data/customs.data';
 import { CustomsCard } from './CustomsCard';
@@ -41,7 +40,8 @@ export function HomeLabs({
   // 시차 적응 계획 (2026-12-15 실험실 → 설정 "준비")
   const jetLagOn = useSettings((s) => s.jetLagPlan);
   // 실험실 "면세·검역 주의" (2026-12-22): 출발 3일 전~첫날 여행지, 마지막 날 전날~마지막 날 한국 귀국
-  const phase = useLab('customsCheck') ? customsPhase(trip, today) : null;
+  const customsOn = useSettings((s) => s.customsCheck);
+  const phase = customsOn ? customsPhase(trip, today) : null;
   const customs =
     phase === 'return'
       ? [{ key: 'KR', region: RETURN_CUSTOMS }]

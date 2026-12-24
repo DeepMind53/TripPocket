@@ -2,7 +2,6 @@ import { todayIn, type Trip } from '@trippocket/shared';
 import { Clapperboard, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { tripPhotosApi, type RemotePhoto } from '../../data/api/tripPhotos';
-import { useLab } from '../../data/labsStore';
 import { markStageShown, shownStages, tripSaved } from '../../data/photoSaved';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { daysLeft, keepReminder, keepStage, type KeepStage } from '../../domain/photoKeep';
@@ -26,8 +25,6 @@ export function PhotoKeepReminder({ onGoRecords }: { onGoRecords: () => void }) 
   const { t } = useTranslation();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [remote, setRemote] = useState<RemotePhoto[] | null>(null);
-  // 경로 영상은 실험실 "여행 경로 다시 보기"를 켰을 때만 기록 탭에 있다
-  const replayOn = useLab('routeReplay');
   useEffect(() => {
     if (navigator.onLine === false) return;
     let alive = true;
@@ -80,19 +77,17 @@ export function PhotoKeepReminder({ onGoRecords }: { onGoRecords: () => void }) 
         >
           {t('photoKeep.saveAll')}
         </Button>
-        {replayOn && (
-          <Button
-            variant="secondary"
-            fullWidth
-            leading={<Clapperboard aria-hidden="true" className="size-4" />}
-            onClick={() => {
-              close();
-              onGoRecords();
-            }}
-          >
-            {t('photoKeep.video')}
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          fullWidth
+          leading={<Clapperboard aria-hidden="true" className="size-4" />}
+          onClick={() => {
+            close();
+            onGoRecords();
+          }}
+        >
+          {t('photoKeep.video')}
+        </Button>
         <Button variant="ghost" fullWidth onClick={close}>
           {t('photoKeep.later')}
         </Button>

@@ -28,7 +28,6 @@ import { itemRepo } from '../../data/repositories/itemRepo';
 import { cn } from '../../shared/lib/cn';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { KIND_ICON } from './itemKinds';
-import { useLab } from '../../data/labsStore';
 import { MultiPickBar } from './MultiPickBar';
 
 /** 컨테이너 id: 날짜 또는 'wish' */
@@ -64,7 +63,6 @@ export default function EditModeList({ sections, items, days }: EditModeListProp
   const dragging = useRef(false);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   // 실험실 "여러 개 골라 옮기기" (multiPick, 2026-12-22): 줄 끝 체크 칸, 아래 줄에서 다른 날로 한 번에
-  const pickOn = useLab('multiPick');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const togglePick = (id: string) =>
     setPicked((prev) => {
@@ -174,7 +172,7 @@ export default function EditModeList({ sections, items, days }: EditModeListProp
                       item={item}
                       n={i + 1}
                       color={s.color}
-                      picked={pickOn ? picked.has(itemId) : undefined}
+                      picked={picked.has(itemId)}
                       onPick={() => togglePick(itemId)}
                     />
                   ) : null;
@@ -184,7 +182,7 @@ export default function EditModeList({ sections, items, days }: EditModeListProp
           );
         })}
       </div>
-      {pickOn && picked.size > 0 && (
+      {picked.size > 0 && (
         <MultiPickBar
           ids={[...picked]}
           items={items}

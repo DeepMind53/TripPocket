@@ -4,7 +4,7 @@ import type { Trip } from '@trippocket/shared';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { LABS, setLab } from '../../data/labsStore';
+import { resetSettings, updateSettings } from '../../data/settingsStore';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
@@ -30,7 +30,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  for (const id of LABS) setLab(id, false, { silent: true });
+  resetSettings(['customsCheck']);
   vi.useRealTimers();
 });
 
@@ -42,9 +42,8 @@ const renderAt = (path: string) =>
     </>,
   );
 
-it('체크 바로 저장: 켜면 저장한 준비물 체크가 [저장] 없이 바로 저장된다', async () => {
+it('체크 바로 저장: 저장한 준비물 체크가 [저장] 없이 바로 저장된다', async () => {
   await checklistRepo.add(trip.id, 'packing', { text: '여권' });
-  setLab('checkSaveNow', true, { silent: true });
   const user = userEvent.setup();
   renderAt(`/trips/${trip.id}/checklist`);
   await user.click(await screen.findByRole('checkbox', { name: '여권' }));
@@ -57,7 +56,6 @@ it('체크 바로 저장: 켜면 저장한 준비물 체크가 [저장] 없이 �
 it('다른 날과 바꾸기: 날짜 메뉴에서 두 날 일정을 맞바꾸고 되돌린다', async () => {
   await itemRepo.create({ tripId: trip.id, date: '2026-10-24', kind: 'place', title: '센소지' });
   await itemRepo.create({ tripId: trip.id, date: '2026-10-25', kind: 'place', title: '시부야' });
-  setLab('swapDays', true, { silent: true });
   const user = userEvent.setup();
   renderAt(`/trips/${trip.id}/plan`);
   await user.click(await screen.findByRole('button', { name: '1일차 · 10.24 (토) 메뉴' }));
@@ -78,7 +76,7 @@ it('다른 날과 바꾸기: 날짜 메뉴에서 두 날 일정을 맞바꾸고 
 });
 
 it('면세·검역 주의: 출발 3일 전엔 여행지(일본), 마지막 날 전날엔 한국 귀국', () => {
-  setLab('customsCheck', true, { silent: true });
+  updateSettings({ customsCheck: true });
   const { unmount } = render(<HomeLabs trip={trip} bookings={[]} ongoing={false} />);
   expect(screen.getByRole('region', { name: '일본 입국 면세·검역' })).toBeInTheDocument();
   expect(screen.getByText('육포·소시지·햄 반입 금지')).toBeInTheDocument();
@@ -97,7 +95,6 @@ it('상세 이전·다음: 시트를 닫지 않고 같은 날 다음 일정으�
     kind: 'place',
     title: '스카이트리',
   });
-  setLab('detailStep', true, { silent: true });
   const user = userEvent.setup();
   renderAt(`/trips/${trip.id}/plan`);
   await user.click(await screen.findByText('센소지'));
@@ -109,7 +106,7 @@ it('상세 이전·다음: 시트를 닫지 않고 같은 날 다음 일정으�
 
 it('면세·검역: 빠른 메뉴에서 언제든 입국·귀국 안내 (2026-12-23)', async () => {
   vi.setSystemTime(new Date('2026-10-01T03:00:00Z'));
-  setLab('customsCheck', true, { silent: true });
+  updateSettings({ customsCheck: true });
   const user = userEvent.setup();
   renderAt(`/trips/${trip.id}/plan`);
   await user.click(await screen.findByRole('button', { name: '빠른 메뉴' }));
@@ -121,7 +118,6 @@ it('면세·검역: 빠른 메뉴에서 언제든 입국·귀국 안내 (2026-12
 
 it('가기 좋은 달: 도시를 고르면 누르지 않아도 바로 펼쳐 보인다 (2026-12-23)', async () => {
   vi.stubGlobal('fetch', () => new Promise<Response>(() => undefined));
-  setLab('bestMonths', true, { silent: true });
   render(<BestMonths coords={{ lat: 35.68, lng: 139.69 }} />);
   const box = screen.getByRole('region', { name: '가기 좋은 달' });
   expect(within(box).queryByRole('button')).toBeNull();

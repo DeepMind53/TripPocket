@@ -1,6 +1,5 @@
 import { CalendarHeart } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { bestMonthsOf, type MonthClimate } from '../../domain/bestMonths';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
@@ -12,8 +11,7 @@ import { cn } from '../../shared/lib/cn';
  */
 export function BestMonths({ coords }: { coords: { lat: number; lng: number } | undefined }) {
   const { t } = useTranslation();
-  const on = useLab('bestMonths');
-  const key = on && coords ? `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}` : '';
+  const key = coords ? `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}` : '';
   const [got, setGot] = useState<{ key: string; months: MonthClimate[] } | null>(null);
   useEffect(() => {
     if (!key || !coords) return;

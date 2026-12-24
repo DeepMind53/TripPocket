@@ -37,4 +37,6 @@ export const PLAN_LABELS = {
   // 2026-12-22 실험실에서 정식
   packAssignee: 'labs.item.packAssignee.name',
   conceptPacking: 'labs.item.conceptPacking.name',
+  customsCheck: 'labs.item.customsCheck.name',
+  starNight: 'labs.item.starNight.name',
 } as const satisfies Record<PlanFeature, string>;

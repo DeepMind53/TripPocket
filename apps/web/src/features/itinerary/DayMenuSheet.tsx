@@ -23,7 +23,6 @@ import { legModesPatch } from '../../domain/legModes';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { LEG_MODE_ICON } from './legModes';
 import { WishMenu } from './WishMenu';
-import { useLab } from '../../data/labsStore';
 
 /** 실험실 "이동 수단 한 번에" 고를 수 있는 수단 */
 const DAY_MODES: readonly LegMode[] = ['walk', 'subway', 'bus', 'train', 'car', 'taxi', 'bike'];
@@ -76,7 +75,7 @@ export function DayMenuSheet({
   const legTargets = dayItems.slice(1).filter((i) => i.kind !== 'note');
   const [legOpen, setLegOpen] = useState(false);
   // 실험실 "다른 날과 바꾸기" (2026-12-22)
-  const swapOn = useLab('swapDays') && canEdit && !!date;
+  const swapOn = canEdit && !!date;
   // 가고 싶은 곳은 날짜 메뉴와 다른 4가지 (2026-12-17 사용자 요청)
   if (date === null && wish)
     return (

@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { History } from 'lucide-react';
 import { useTrips } from '../../data/hooks';
-import { useLab } from '../../data/labsStore';
 import { checklistRepo, type NewChecklistEntry } from '../../data/repositories/checklistRepo';
 import { useTranslation } from '../../i18n';
 
@@ -20,13 +19,10 @@ export function PastTripPacking({
   onApply: (entries: NewChecklistEntry[]) => void;
 }) {
   const { t } = useTranslation();
-  const on = useLab('pastTripPacking');
   const trips = useTrips();
-  const others = on
-    ? (trips ?? [])
-        .filter((tr) => tr.id !== tripId)
-        .sort((a, z) => z.startDate.localeCompare(a.startDate))
-    : [];
+  const others = (trips ?? [])
+    .filter((tr) => tr.id !== tripId)
+    .sort((a, z) => z.startDate.localeCompare(a.startDate));
   const lists = useLiveQuery(
     async () =>
       Promise.all(
@@ -35,7 +31,7 @@ export function PastTripPacking({
     [others.map((tr) => tr.id).join(',')],
   );
   const shown = (lists ?? []).filter((l) => l.items.length > 0).slice(0, MAX);
-  if (!on || shown.length === 0) return null;
+  if (shown.length === 0) return null;
   return (
     <section aria-label={t('pastPacking.title')} className="flex flex-col gap-1">
       <h3 className="flex items-center gap-1.5 text-caption font-medium text-fg-muted">

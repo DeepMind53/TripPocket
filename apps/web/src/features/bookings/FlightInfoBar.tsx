@@ -9,7 +9,6 @@ import {
   Ticket,
   type LucideIcon,
 } from 'lucide-react';
-import { useLab } from '../../data/labsStore';
 import { SunSideLine } from './SunSideLine';
 import { useState } from 'react';
 import { useSettings } from '../../data/settingsStore';
@@ -42,12 +41,11 @@ export function FlightInfoBar({ booking: b }: { booking: Booking }) {
   const { t } = useTranslation();
   const flightDelay = useSettings((s) => s.flightDelay);
   const airportBus = useSettings((s) => s.airportBus);
-  const sunSide = useLab('sunSideSeat');
   const now = useMinuteClock(b.kind === 'flight');
   const [open, setOpen] = useState<FlightInfoId | null>(null);
   const ids = flightInfoIds(
     b,
-    { flightDelay, airportBus, checkinLab: true, sunSide },
+    { flightDelay, airportBus, checkinLab: true, sunSide: true },
     now.getTime(),
   );
   if (ids.length === 0) return null;

@@ -2,7 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Trip } from '@trippocket/shared';
 import { resetLocalDb } from '../../data/dev';
-import { setLab } from '../../data/labsStore';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
@@ -31,7 +30,6 @@ beforeEach(async () => {
   mapState.fail = false;
   mapState.moves = [];
   vi.stubGlobal('fetch', () => new Promise<Response>(() => undefined));
-  setLab('routeReplay', true, { silent: true });
   trip = await tripRepo.create({
     title: '서울 부산',
     destinations: [

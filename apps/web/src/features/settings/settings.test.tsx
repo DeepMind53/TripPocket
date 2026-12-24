@@ -151,7 +151,7 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     // 빠른 메뉴 3개는 늘 켜짐이 되어 묶음째 빠졌다 (2026-12-12)
     expect(within(plan).queryByRole('link', { name: /^빠른 메뉴/ })).toBeNull();
     expect(
-      within(plan).getByRole('link', { name: /여행 준비\s*6개 중 0개 켜짐/ }),
+      within(plan).getByRole('link', { name: /여행 준비\s*7개 중 0개 켜짐/ }),
     ).toBeInTheDocument();
     const back = () => user.click(screen.getByRole('button', { name: '뒤로' }));
     const openPrep = async () => {
@@ -162,7 +162,7 @@ describe('설정 묶음·기본값 저장 (2026-11-03)', () => {
     let prep = await openPrep();
     await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));
     await back();
-    expect(await screen.findByRole('link', { name: /6개 중 1개 켜짐/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /7개 중 1개 켜짐/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '지금 설정을 내 기본으로 저장' }));
     prep = await openPrep();
     await user.click(within(prep).getByRole('switch', { name: '항공편 지연' }));

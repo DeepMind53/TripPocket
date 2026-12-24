@@ -7,21 +7,10 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
-  // 2026-12-22 4차 (사용자 요청 "에이전트 3개 아이디어 → 통합 20개 중 2,5,8,10~20번"): 계산 domain/*, 표 data/customs.data.ts
-  'checkSaveNow',
-  'detailStep',
-  'customsCheck',
-  'flightStats',
-  'layoverCheck',
-  'altitudeNote',
-  'moreUndo',
-  'swapDays',
-  'pastTripPacking',
-  'multiPick',
-  'sunSideSeat',
-  'starNight',
-  'bestMonths',
-  'routeReplay',
+  // 2026-12-24 4차 정식 (사용자 요청 "1,2,4,5,6,7,8,9,10,11,13,14 기본 적용, 나머지는 설정"): 늘 켜짐 = 체크 바로 저장·
+  // 상세 이전·다음·비행 기록·환승 시간 점검·높은 곳 주의·실행 취소 넓히기·다른 날과 바꾸기·지난 여행 준비물·
+  // 여러 개 골라 옮기기·해 드는 창가·가기 좋은 달·여행 경로 다시 보기. 설정 "일정" = 면세·검역 주의(준비)·
+  // 별 보기 좋은 밤(현지 정보). 켜 둔 기기는 migrateGraduatedLabs가 설정으로 옮긴다
   // 2026-12-17 정식(사용자 요청 "추천 정확도 높이기 기본 적용", 늘 켜짐): AI 추천 정확도 높이기 (docs/14 §6.1)
   // 2026-12-15 정식(사용자 요청 "2,3,4,5,7,8,9,10 기본 적용", 늘 켜짐): 환율 목표 알림·여행 카드 표지·환율 2주 흐름·
   // 더 한산한 날·온라인 체크인 열림·빠른 시각·초성 검색·도시 소개. 보류: 준비물 담당·컨셉 준비물

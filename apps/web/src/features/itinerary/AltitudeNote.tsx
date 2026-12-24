@@ -1,6 +1,5 @@
 import { Mountain } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLab } from '../../data/labsStore';
 import { useTranslation } from '../../i18n';
 
 /** 고산병 주의를 보이는 높이 (m) */
@@ -11,12 +10,10 @@ export const HIGH_ALTITUDE_M = 2500;
  * 고도는 누를 때(상세를 열 때) 한 번 받아 기기에 계속 저장 (data/services/labExtras.ts)
  */
 export function AltitudeNote({ coords }: { coords: { lat: number; lng: number } }) {
-  const on = useLab('altitudeNote');
   const key = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
   // 받은 고도는 어느 좌표 것인지 함께 (다른 일정으로 넘기면 예전 값을 안 보이게)
   const [got, setGot] = useState<{ key: string; m: number | null } | null>(null);
   useEffect(() => {
-    if (!on) return;
     let alive = true;
     void import('../../data/services/labExtras')
       .then((s) => s.getElevation(coords.lat, coords.lng))
@@ -26,9 +23,9 @@ export function AltitudeNote({ coords }: { coords: { lat: number; lng: number } 
     return () => {
       alive = false;
     };
-  }, [on, key]); // eslint-disable-line react-hooks/exhaustive-deps -- 좌표는 key로 비교
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- 좌표는 key로 비교
   const m = got?.key === key ? got.m : null;
-  if (!on || m === null || m < HIGH_ALTITUDE_M) return null;
+  if (m === null || m < HIGH_ALTITUDE_M) return null;
   return <AltitudeLine m={m} />;
 }
 

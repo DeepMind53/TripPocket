@@ -1,5 +1,5 @@
 import type { ChecklistItem } from '@trippocket/shared';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useChecklist, useSetting } from '../../data/hooks';
 import type {
   PrepList as ListKind,
@@ -7,7 +7,6 @@ import type {
 } from '../../data/repositories/checklistRepo';
 import { categoriesKey, saveChecklistDraft } from '../../data/services/checklistService';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
-import { useLab } from '../../data/labsStore';
 import { CATEGORIES } from './templates';
 
 /** 화면에서 고치는 한 줄. key는 화면용(새 항목도 있음), id는 저장소 id */
@@ -48,6 +47,14 @@ function fromDb(packing: ChecklistItem[], todo: ChecklistItem[], saved: string[]
   return { packing: ordered, todo: todo.map((i) => toItem(i, false)), categories };
 }
 
+/** 바로 저장한 체크를 아직 다시 읽지 않은 저장 상태에 덮어 씌운다 */
+function withInstant(base: Draft | null, over: ReadonlyMap<string, boolean>): Draft | null {
+  if (!base || over.size === 0) return base;
+  const fix = (items: Draft['packing']) =>
+    items.map((i) => (over.has(i.key) ? { ...i, checked: over.get(i.key)! } : i));
+  return { ...base, packing: fix(base.packing), todo: fix(base.todo) };
+}
+
 /**
  * 준비 탭 편집 초안. 바꾼 내용은 [저장] 전까지 화면에만 있고, [취소]하면 저장된 상태로 돌아간다.
  * 저장된 데이터가 바뀌어도(다른 화면·기기) 편집 중이 아닐 때만 새로 불러온다.
@@ -62,15 +69,22 @@ export function useChecklistDraft(tripId: string) {
     [packing, todo, savedCategories],
   );
   const [edited, setEdited] = useState<Draft | null>(null);
-  // 실험실 "체크 바로 저장" (checkSaveNow, 2026-12-22): 고치던 내용이 없으면 저장된 항목 체크는 [저장] 없이 바로
-  const instant = useLab('checkSaveNow');
+  // 체크 바로 저장 (2026-12-22 실험실 → 2026-12-24 늘 켜짐): 고치던 내용이 없으면 저장된 항목 체크는 [저장] 없이 바로.
+  // 바로 저장한 체크는 DB가 다시 읽히기 전에 초안을 만들어도 예전 값으로 덮지 않게 따로 기억한다
+  const instant = useRef(new Map<string, boolean>());
+  useEffect(() => {
+    for (const [key, checked] of instant.current) {
+      const now = [...(base?.packing ?? []), ...(base?.todo ?? [])].find((i) => i.key === key);
+      if (!now || now.checked === checked) instant.current.delete(key);
+    }
+  }, [base]);
   const draft = edited ?? base;
   const dirty = edited !== null;
 
   const update = useCallback(
     (fn: (d: Draft) => Draft) => {
       setEdited((e) => {
-        const current = e ?? base;
+        const current = e ?? withInstant(base, instant.current);
         return current ? fn(current) : e;
       });
     },
@@ -93,8 +107,9 @@ export function useChecklistDraft(tripId: string) {
       return key;
     },
     toggle(list: ListKind, key: string) {
-      const saved = !edited && instant ? base?.[list].find((i) => i.key === key) : undefined;
+      const saved = !edited ? base?.[list].find((i) => i.key === key) : undefined;
       if (saved?.id) {
+        instant.current.set(key, !saved.checked);
         void checklistRepo.setChecked(saved.id, !saved.checked);
         return;
       }

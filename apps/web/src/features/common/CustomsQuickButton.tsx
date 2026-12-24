@@ -2,7 +2,7 @@ import { todayIn, type Trip } from '@trippocket/shared';
 import { PackageCheck } from 'lucide-react';
 import { useState } from 'react';
 import { ENTRY_CUSTOMS, RETURN_CUSTOMS } from '../../data/customs.data';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { customsPhase, entryRegions } from '../../domain/customsRules';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
@@ -14,7 +14,7 @@ import { CustomsCard } from '../home/CustomsCard';
  */
 export function CustomsQuickButton({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
-  const on = useLab('customsCheck');
+  const on = useSettings((s) => s.customsCheck);
   const [open, setOpen] = useState(false);
   if (!on || !trip.destinations.some((d) => d.countryCode && d.countryCode !== 'KR')) return null;
   const regions = entryRegions(trip, new Set(Object.keys(ENTRY_CUSTOMS)));
