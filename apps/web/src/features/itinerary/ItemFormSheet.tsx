@@ -3,6 +3,8 @@ import { useTrip, useTripItems } from '../../data/hooks';
 import { itemDocKey } from '../../data/repositories/attachmentRepo';
 import { BookingDocs } from '../bookings/BookingDocs';
 import { itemDefaultTimes, nextStartAfter, switchTimes } from '../../domain/defaultTimes';
+import { plusMinutes, timeInsertIndex } from '../../domain/formTimes';
+import { useLab } from '../../data/labsStore';
 import { isDomesticTrip } from '../../domain/tripPlace';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
@@ -36,6 +38,7 @@ import {
   CancelSaveRow,
   Chip,
   TimeInput,
+  snackbar,
   toast,
   useSheetDirty,
 } from '../../shared/ui';
@@ -149,6 +152,11 @@ function ItemForm({
   const meetupOn = useSettings((st) => st.meetup);
   const [meetup, setMeetup] = useState(item?.meetup ?? false);
   const [saving, setSaving] = useState(false);
+  // 실험실 5차 (2026-12-24): 시각 맞춰 끼워 넣기 · 계속 추가 · 머무는 시간 칩 · 고친 내용 되돌리기
+  const timeInsertOn = useLab('timeInsert');
+  const addAnotherOn = useLab('addAnother');
+  const stayOn = useLab('stayChips');
+  const editUndoOn = useLab('editUndo');
   // 닫기 보호 (docs/31 A1): 처음 연 값과 다르면 닫기 전에 묻는다
   const snapshot = JSON.stringify([
     kind,
@@ -202,7 +210,23 @@ function ItemForm({
 
   // 메모는 이름 없이 내용만 (사용자 요청 2026-10-26) — 이름은 내용 첫 줄로 저장
   const isNote = kind === 'note';
-  async function submit() {
+  /** 계속 추가: 날짜·종류는 그대로, 시작은 방금 넣은 일정이 끝난 뒤 */
+  function resetForNext() {
+    const next = endTime || (startTime ? plusMinutes(startTime, 60) : '');
+    setTitle('');
+    setAddress('');
+    setPicked(undefined);
+    setMemo('');
+    setUrl('');
+    setMeetup(false);
+    setStartTime(next);
+    setEndTime('');
+    setInitial(JSON.stringify([kind, '', next, '', '', '', '', undefined, false]));
+    setSaving(false);
+    focusField(isNoteKind(kind) ? 'item-memo' : 'item-title');
+  }
+
+  async function submit(more = false) {
     if (isNote && !memo.trim()) {
       toast(t('form.needMemo'));
       focusField('item-memo');
@@ -232,6 +256,7 @@ function ItemForm({
     try {
       if (item) {
         // 비운 값은 undefined로 넘겨 저장소에서 지운다
+        const before = item;
         await itemRepo.update(item.id, {
           kind,
           title: name,
@@ -243,19 +268,49 @@ function ItemForm({
           // 실험실을 끈 기기에서 고쳐도 표시는 그대로
           ...(meetupOn ? { meetup: meetup || undefined } : {}),
         });
-        toast(t('form.saved'));
+        if (editUndoOn)
+          snackbar(t('form.saved'), {
+            label: t('common.undo'),
+            onAction: () =>
+              void itemRepo
+                .update(before.id, {
+                  kind: before.kind,
+                  title: before.title,
+                  startTime: before.startTime,
+                  endTime: before.endTime,
+                  memo: before.memo,
+                  url: before.url,
+                  place: before.place,
+                  ...(meetupOn ? { meetup: before.meetup } : {}),
+                })
+                .then(() => toast(t('lab5.editUndone'))),
+          });
+        else toast(t('form.saved'));
       } else {
-        await itemRepo.create({
-          tripId,
-          date,
-          kind,
-          title: name,
-          ...optional,
-          ...(place ? { place } : {}),
-          ...(planId && date ? { planId } : {}),
-          ...(meetupOn && meetup ? { meetup: true } : {}),
-        });
+        // 시각 순서 자리 (같은 날 다른 플랜·시각 없는 일정은 그대로)
+        const at =
+          timeInsertOn && date && startTime && tripItems
+            ? timeInsertIndex(
+                tripItems.filter((i) => i.date === date),
+                startTime,
+                planId,
+              )
+            : undefined;
+        await itemRepo.create(
+          {
+            tripId,
+            date,
+            kind,
+            title: name,
+            ...optional,
+            ...(place ? { place } : {}),
+            ...(planId && date ? { planId } : {}),
+            ...(meetupOn && meetup ? { meetup: true } : {}),
+          },
+          at,
+        );
         toast(t('form.added'));
+        if (more) return resetForNext();
       }
       onDone();
     } catch {
@@ -482,6 +537,32 @@ function ItemForm({
         </div>
       )}
 
+      {/* 실험실 "머무는 시간 칩": 시작에서 +30분·+1시간·+2시간을 끝 시각으로 */}
+      {stayOn && quickOn && (
+        <div role="group" aria-label={t('lab5.stay')} className="-mt-1 flex flex-wrap gap-2">
+          {([30, 60, 120] as const).map((m) => {
+            const v = startTime ? plusMinutes(startTime, m) : '';
+            return (
+              <button
+                key={m}
+                type="button"
+                disabled={!startTime}
+                aria-pressed={!!v && endTime === v}
+                onClick={() => setEndTime(v)}
+                className={cn(
+                  'tabular h-9 rounded-full border px-3 text-caption font-medium disabled:bg-bg-subtle disabled:text-fg-muted',
+                  v && endTime === v
+                    ? 'border-primary bg-primary-weak text-primary'
+                    : 'border-line text-fg-sub',
+                )}
+              >
+                {t(`lab5.stay${m}`)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {meetupOn && !isNote && date && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-bg-subtle px-3 py-2.5">
           <span className="flex flex-col">
@@ -550,6 +631,18 @@ function ItemForm({
         />
       </Field>
 
+      {/* 실험실 "계속 추가": 새 일정만 */}
+      {addAnotherOn && !item && (
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          disabled={saving}
+          onClick={() => void submit(true)}
+        >
+          {t('lab5.addAnother')}
+        </Button>
+      )}
       {/* 저장하지 않고 나가기 — 왼쪽 1/5 [취소] (사용자 요청 2026-11-02) */}
       <CancelSaveRow docked onCancel={onDone}>
         <Button type="submit" size="lg" fullWidth loading={saving}>

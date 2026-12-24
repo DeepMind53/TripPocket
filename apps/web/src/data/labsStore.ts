@@ -7,6 +7,21 @@ import { countUse } from '../shared/lib/usageCount';
  * 정식 기능이 되면 LABS에서 빼고 useLab 호출을 지운다 (docs/code-map.md §3)
  */
 export const LABS = [
+  // 2026-12-24 5차 (사용자 요청 "에이전트 3개 조사 → 10개 이상 실험실에"): 일정 입력·준비물·날씨·예약·사진·검색
+  'timeInsert', // 시각 맞춰 끼워 넣기 — itinerary/ItemFormSheet, domain/formTimes
+  'addAnother', // 계속 추가 — ItemFormSheet [저장하고 하나 더]
+  'stayChips', // 머무는 시간 칩 — ItemFormSheet
+  'editUndo', // 고친 내용 되돌리기 — ItemFormSheet
+  'longUndo', // 되돌리기 넉넉히 — shared/ui/toastStore·Toaster (app/LabUndoTime)
+  'checkedSink', // 챙긴 것 아래로 — checklist/ChecklistBoard
+  'nightQty', // 박 수 맞춤 수량 — checklist/ChecklistPage, domain/nightQty
+  'checkoutList', // 숙소 떠나기 전 확인 — itinerary/CheckoutChecks
+  'outfitTip', // 오늘 옷차림 — itinerary/DayWeatherLines, domain/outfit
+  'forecastShift', // 예보 바뀐 날 — itinerary/DayWeatherLines, domain/forecastShift
+  'tempBar', // 기온 범위 막대 — weather/TempRangeBar, domain/tempBar
+  'pastStamp', // 지난 예약 도장 — bookings/BookingsPage·BookingCard, domain/bookingDone
+  'photoTime', // 사진 찍은 시각으로 — photos/usePhotoAttach, domain/photoTime
+  'searchOpen', // 검색 결과 바로 열기 — trips/TripSearchSheet
   // 2026-12-24 4차 정식 (사용자 요청 "1,2,4,5,6,7,8,9,10,11,13,14 기본 적용, 나머지는 설정"): 늘 켜짐 = 체크 바로 저장·
   // 상세 이전·다음·비행 기록·환승 시간 점검·높은 곳 주의·실행 취소 넓히기·다른 날과 바꾸기·지난 여행 준비물·
   // 여러 개 골라 옮기기·해 드는 창가·가기 좋은 달·여행 경로 다시 보기. 설정 "일정" = 면세·검역 주의(준비)·

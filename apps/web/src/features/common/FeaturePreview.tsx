@@ -28,6 +28,7 @@ import { JetLagPlanSample } from '../labs/samples/JetLagPlanSample';
 import { TourNearSample, WikiNearSample } from '../labs/samples/NearSamples';
 import { ConceptPackingSample } from '../labs/samples/PrepSamples';
 import { Lab4Sample } from '../labs/samples/Lab4Samples';
+import { Lab5Sample } from '../labs/samples/Lab5Samples';
 
 /**
  * 켜면 어떻게 보이는지 [샘플] 미리보기 (사용자 요청 2026-10-27 — 실험실·설정 "일정").
@@ -418,5 +419,21 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
     case 'customsCheck':
     case 'starNight':
       return <Lab4Sample id={id} />;
+    // 실험실 5차 (2026-12-24)
+    case 'timeInsert':
+    case 'addAnother':
+    case 'stayChips':
+    case 'editUndo':
+    case 'longUndo':
+    case 'checkedSink':
+    case 'nightQty':
+    case 'checkoutList':
+    case 'outfitTip':
+    case 'forecastShift':
+    case 'tempBar':
+    case 'pastStamp':
+    case 'photoTime':
+    case 'searchOpen':
+      return <Lab5Sample id={id} />;
   }
 }

@@ -4,7 +4,8 @@ import { useAuth } from '../data/authStore';
 import { useLimitNotice } from '../data/limitNotice';
 import { useTranslation } from '../i18n';
 import { RouterProvider } from 'react-router';
-import { Toaster, toast } from '../shared/ui';
+import { setUndoDuration, Toaster, toast } from '../shared/ui';
+import { useLab } from '../data/labsStore';
 import { createAppRouter } from './router';
 import { useAutoReveal } from '../shared/hooks/useAutoReveal';
 import { countUse, screenName } from '../data/usageStats';
@@ -69,6 +70,9 @@ export function App() {
   const [router] = useState(createAppRouter);
   // 입력칸을 누르면 자판 위로 올리기 (모든 화면·시트 공통)
   useAutoReveal();
+  // 실험실 "되돌리기 넉넉히" (2026-12-24 5차): [실행 취소] 알림 8초 + 남은 시간 막대
+  const longUndo = useLab('longUndo');
+  useEffect(() => setUndoDuration(longUndo ? 8000 : 4000), [longUndo]);
   // 앱 열기(오프라인 여부)·화면 오류 횟수 (ADR-0009) — 오류 내용은 보내지 않는다
   useEffect(() => {
     countUse(navigator.onLine ? 'app.open' : 'app.open.offline');

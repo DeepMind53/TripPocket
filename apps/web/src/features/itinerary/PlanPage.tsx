@@ -439,6 +439,14 @@ function PlanView({
     date: null,
   };
 
+  // 실험실 "검색 결과 바로 열기" (2026-12-24 5차): 검색이 상세 시트와 함께 일정 id를 넘긴다
+  // (이전 렌더 값 기억하기 — 넘겨받은 id를 한 번만 고른 일정으로, 그 뒤 이전·다음은 평소대로)
+  const searchPick = useSheetArg<string>(['item-detail']);
+  const [seenPick, setSeenPick] = useState<string | undefined>(undefined);
+  if (typeof searchPick === 'string' && searchPick !== seenPick) {
+    setSeenPick(searchPick);
+    setSelectedIdState(searchPick);
+  }
   const selected = items.find((i) => i.id === selectedId);
   // 다시 열었는데 보던 일정이 없으면(지워짐·다른 여행) 빈 상세 시트를 닫는다
   useEffect(() => {

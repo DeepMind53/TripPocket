@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useToastStore, type ToastItem } from './toastStore';
 
 const GAP = 8;
@@ -110,18 +110,51 @@ export function Toaster() {
 
 function ToastView({ item }: { item: ToastItem }) {
   const dismiss = useToastStore((s) => s.dismiss);
+  // 누르고 있는 동안 멈춤 (long 알림만) — 남은 시간은 ref에 (같은 알림이 다시 오면 처음부터)
+  const [held, setHeld] = useState(false);
+  const left = useRef(item.duration);
+  const bump = useRef(item.bump);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => dismiss(item.id), item.duration);
-    return () => window.clearTimeout(timer);
-  }, [item.id, item.duration, item.bump, dismiss]);
+    if (bump.current !== item.bump) {
+      bump.current = item.bump;
+      left.current = item.duration;
+    }
+    if (held) return;
+    const started = Date.now();
+    const timer = window.setTimeout(() => dismiss(item.id), left.current);
+    return () => {
+      window.clearTimeout(timer);
+      left.current = Math.max(0, left.current - (Date.now() - started));
+    };
+  }, [item.id, item.duration, item.bump, dismiss, held]);
+  const hold = item.long
+    ? {
+        onPointerDown: () => setHeld(true),
+        onPointerUp: () => setHeld(false),
+        onPointerLeave: () => setHeld(false),
+        onPointerCancel: () => setHeld(false),
+      }
+    : {};
 
   return (
     <div
       // 시트가 열려 body가 클릭을 막아도(pointer-events: none) 알림은 눌려야 한다
       style={{ pointerEvents: 'auto' }}
-      className="tp-toast flex min-h-12 items-center gap-3 rounded-btn bg-toast px-4 py-2.5 text-body-2 text-on-toast shadow-card"
+      className="tp-toast relative flex min-h-12 items-center gap-3 overflow-hidden rounded-btn bg-toast px-4 py-2.5 text-body-2 text-on-toast shadow-card"
+      {...hold}
     >
+      {item.long && (
+        <span
+          key={item.bump ?? 0}
+          aria-hidden="true"
+          className="tp-toast-bar absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary motion-reduce:hidden"
+          style={{
+            animationDuration: `${item.duration}ms`,
+            animationPlayState: held ? 'paused' : 'running',
+          }}
+        />
+      )}
       <span className="flex-1">{item.message}</span>
       {item.action && (
         <button

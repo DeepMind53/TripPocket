@@ -1734,6 +1734,62 @@
       },
       "jetLagPlan": {
         "name": "시차 적응"
+      },
+      "timeInsert": {
+        "name": "시각 맞춰 끼워 넣기",
+        "desc": "새 일정을 시각 순서 자리에 넣어요"
+      },
+      "addAnother": {
+        "name": "계속 추가",
+        "desc": "저장하고 바로 다음 일정을 써요\n날짜는 그대로 두고 시각은 이어서"
+      },
+      "stayChips": {
+        "name": "머무는 시간 칩",
+        "desc": "끝 시각을 +30분·+1시간으로 골라요"
+      },
+      "editUndo": {
+        "name": "고친 내용 되돌리기",
+        "desc": "일정을 고친 뒤\n[실행 취소]로 전으로 돌려요"
+      },
+      "longUndo": {
+        "name": "되돌리기 넉넉히",
+        "desc": "실행 취소 알림이 8초 남아요\n누르고 있으면 멈춰요"
+      },
+      "checkedSink": {
+        "name": "챙긴 것 아래로",
+        "desc": "챙긴 준비물은 분류 아래로 접어요"
+      },
+      "nightQty": {
+        "name": "박 수 맞춤 수량",
+        "desc": "템플릿의 속옷·양말에\n박 수만큼 ×N을 붙여요"
+      },
+      "checkoutList": {
+        "name": "숙소 떠나기 전 확인",
+        "desc": "체크아웃 날 놓고 가기 쉬운 것을\n눌러서 확인해요"
+      },
+      "outfitTip": {
+        "name": "오늘 옷차림",
+        "desc": "오늘·내일 기온에 맞는 옷을\n날짜 아래 한 줄로 알려 줘요"
+      },
+      "forecastShift": {
+        "name": "예보 바뀐 날",
+        "desc": "어제 본 예보보다 비나 기온이\n크게 바뀐 날을 알려 줘요"
+      },
+      "tempBar": {
+        "name": "기온 범위 막대",
+        "desc": "날씨 화면에 날마다\n최저~최고 막대를 그려요"
+      },
+      "pastStamp": {
+        "name": "지난 예약 도장",
+        "desc": "끝난 예약은 흐리게 두고\n도장을 찍어 아래로 내려요"
+      },
+      "photoTime": {
+        "name": "사진 찍은 시각으로",
+        "desc": "사진을 붙일 때\n찍은 시각의 일정을 먼저 골라요"
+      },
+      "searchOpen": {
+        "name": "검색 결과 바로 열기",
+        "desc": "여행 안 검색에서 고르면\n그 일정·예약을 바로 열어요"
       }
     },
     "checkoutAt": "오늘 {{time}} 체크아웃 · {{name}}",
@@ -4250,5 +4306,50 @@
     "pm25Bad": "미세먼지 나쁨",
     "uvExtreme": "자외선 위험",
     "uvVeryHigh": "자외선 매우 높음"
+  },
+  "lab5": {
+    "addAnother": "저장하고 하나 더",
+    "stay": "머무는 시간",
+    "stay30": "+30분",
+    "stay60": "+1시간",
+    "stay120": "+2시간",
+    "editUndone": "고치기 전으로 돌렸어요",
+    "sunk": "챙김 {{n}}개",
+    "checkoutTitle": "떠나기 전 확인 {{done}}/{{n}}",
+    "checkoutItem": {
+      "charger": "충전기",
+      "safe": "금고",
+      "fridge": "냉장고",
+      "bath": "욕실",
+      "closet": "옷장",
+      "passport": "여권",
+      "key": "카드키"
+    },
+    "outfit": {
+      "label": "옷차림",
+      "top": {
+        "tee": "반팔",
+        "light": "반팔·얇은 셔츠",
+        "long": "긴팔",
+        "knit": "니트·가디건",
+        "coat": "코트",
+        "padding": "패딩"
+      },
+      "extra": {
+        "jacket": "얇은 겉옷",
+        "windbreaker": "바람막이",
+        "umbrella": "우산"
+      },
+      "swing": "일교차 {{n}}°"
+    },
+    "shiftPop": "예보 바뀜 · 비 {{d}}%p",
+    "shiftMax": "예보 바뀜 · 최고 {{d}}°",
+    "stamp": {
+      "boarded": "탑승 완료",
+      "checkedOut": "체크아웃",
+      "done": "다녀옴"
+    },
+    "shot": "찍은 때",
+    "tempRange": "최저 {{min}}° 최고 {{max}}°"
   }
 }

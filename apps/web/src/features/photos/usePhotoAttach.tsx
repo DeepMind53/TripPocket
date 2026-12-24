@@ -8,6 +8,18 @@ import { useTranslation } from '../../i18n';
 import { timeIn } from '../../shared/hooks/useMinuteClock';
 import { shrinkImage } from '../../shared/lib/shrinkImage';
 import { toast } from '../../shared/ui';
+import { useLab } from '../../data/labsStore';
+import { exifShotTime, type ShotTime } from '../../domain/photoTime';
+
+/** 첫 사진의 찍은 시각 (EXIF, 앞 128KB만 읽는다) — 못 읽으면 null */
+async function shotTimeOf(file: File | undefined): Promise<ShotTime | null> {
+  if (!file || !/jpe?g/i.test(file.type)) return null;
+  try {
+    return exifShotTime(await file.slice(0, 128 * 1024).arrayBuffer());
+  } catch {
+    return null;
+  }
+}
 
 // eslint-disable-next-line react-refresh/only-export-components -- 훅이 띄우는 시트를 처음 쓸 때 불러온다
 const AttachPickSheet = lazy(() =>
@@ -20,6 +32,8 @@ type Pending = {
   trip: Trip;
   today: string;
   guess: string | null;
+  /** 찍은 시각으로 고른 일정이면 true — [지금] 대신 [찍은 때] */
+  shot?: boolean;
 };
 
 /**
@@ -36,6 +50,8 @@ export function usePhotoAttach(trip?: Trip): {
   const { t } = useTranslation();
   const trips = useTrips();
   const [pending, setPending] = useState<Pending | null>(null);
+  // 실험실 "사진 찍은 시각으로" (2026-12-24 5차): 사진만, 찍은 날이 여행 날이고 그날 일정이 있을 때
+  const photoTimeOn = useLab('photoTime');
   const target =
     trip ??
     trips?.find(
@@ -46,6 +62,13 @@ export function usePhotoAttach(trip?: Trip): {
     if (!target) return void toast(t('photos.noTrip'));
     const all = (await itemRepo.listByTrip(target.id)).filter((i) => i.kind !== 'note');
     if (!all.length) return void toast(t('photos.noItems'));
+    const shot = photoTimeOn && kind === 'photo' ? await shotTimeOf(files[0]) : null;
+    const shotDay = shot ? all.filter((i) => i.date === shot.date) : [];
+    if (shot && shotDay.length) {
+      const guess = photoTarget(shotDay, shot.time);
+      setPending({ files, kind, trip: target, today: shot.date, guess, shot: true });
+      return;
+    }
     const today = todayIn(target.timezone);
     const guess = photoTarget(
       all.filter((i) => i.date === today),
@@ -77,6 +100,7 @@ export function usePhotoAttach(trip?: Trip): {
         trip={pending.trip}
         today={pending.today}
         guessId={pending.guess}
+        {...(pending.shot ? { guessLabel: t('lab5.shot') } : {})}
         label={t('photos.attachCount', {
           kind: t(`photos.${pending.kind}`),
           n: pending.files.length,

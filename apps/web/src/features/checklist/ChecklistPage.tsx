@@ -43,6 +43,9 @@ import { AssigneeSheet } from './AssigneeSheet';
 import { useSettings } from '../../data/settingsStore';
 import { parseConcepts } from '../../domain/tripCover';
 import { conceptPacking } from '../../domain/conceptPacking';
+import { withNightQty } from '../../domain/nightQty';
+import { useLab } from '../../data/labsStore';
+import { diffDays } from '@trippocket/shared';
 
 /**
  * S-18 준비: 준비물 / 할 일.
@@ -73,6 +76,8 @@ export function ChecklistPage() {
   const conceptOn = useSettings((s) => s.conceptPacking);
   // 컨셉 여러 개 (2026-12-15): 한 버튼으로 모두, 겹치는 준비물은 한 번
   const concepts = conceptOn ? parseConcepts(trip?.cover.mark) : [];
+  // 실험실 "박 수 맞춤 수량" (2026-12-24 5차): 템플릿의 속옷·양말 등에 ×N (날짜 미정 여행은 빼고)
+  const nightQtyOn = useLab('nightQty');
 
   // 저장하지 않고 다른 화면으로 가려 하면 묻는다 (같은 화면의 시트 열기는 제외)
   const blocker = useBlocker(
@@ -101,7 +106,16 @@ export function ChecklistPage() {
   }
 
   function applyTemplate(tpl: ChecklistTemplate) {
-    const added = actions.applyTemplate(list, tpl.items);
+    const nights = trip && !trip.undated ? diffDays(trip.startDate, trip.endDate) : 0;
+    const entries =
+      nightQtyOn && list === 'packing' && draft
+        ? withNightQty(
+            tpl.items,
+            nights,
+            draft.packing.map((i) => i.text),
+          )
+        : tpl.items;
+    const added = actions.applyTemplate(list, entries);
     setTemplateOpen(false);
     toast(added > 0 ? t('checklist.templateAdded', { n: added }) : t('checklist.templateNoNew'));
   }

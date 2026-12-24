@@ -12,6 +12,8 @@ import { Button, EmptyState, Skeleton } from '../../shared/ui';
 import { BookingCard } from './BookingCard';
 import { BookingFormSheet } from './BookingFormSheet';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
+import { useLab } from '../../data/labsStore';
+import { bookingDone, doneLast, doneStamp } from '../../domain/bookingDone';
 
 const GROUPS = [
   { key: 'groupFlight', kinds: ['flight'] },
@@ -38,6 +40,8 @@ export function BookingsPage() {
   const [params] = useSearchParams();
   const focus = params.get('focus');
   const ready = !!bookings;
+  // 실험실 "지난 예약 도장" (2026-12-24 5차): 끝난 예약은 흐리게 + 도장, 묶음 아래로
+  const stampOn = useLab('pastStamp');
   useEffect(() => {
     if (!focus || !ready) return;
     document
@@ -117,8 +121,11 @@ export function BookingsPage() {
             </Button>
           )}
           {GROUPS.map((g) => {
-            const list = bookings.filter((b) => (g.kinds as readonly string[]).includes(b.kind));
-            if (list.length === 0) return null;
+            const all = bookings.filter((b) => (g.kinds as readonly string[]).includes(b.kind));
+            if (all.length === 0) return null;
+            const now = new Date();
+            const done = (b: Booking) => stampOn && bookingDone(b, trip.timezone, now);
+            const list = stampOn ? doneLast(all, done) : all;
             return (
               <section
                 key={g.key}
@@ -132,6 +139,7 @@ export function BookingsPage() {
                       key={b.id}
                       booking={b}
                       highlight={b.id === focus}
+                      stamp={done(b) ? t(`lab5.stamp.${doneStamp(b.kind)}`) : undefined}
                       domestic={domestic}
                       canEdit={canEdit}
                       onOpen={() => canEdit && openForm(b)}

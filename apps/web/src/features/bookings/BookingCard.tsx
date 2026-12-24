@@ -39,8 +39,11 @@ export function BookingCard({
   highlight = false,
   domestic = true,
   canEdit = false,
+  stamp,
 }: {
   booking: Booking;
+  /** 실험실 "지난 예약 도장": 끝난 예약 — 흐리게 + 기울인 선 도장 */
+  stamp?: string | undefined;
   onOpen: () => void;
   /** 국내 여행 — 음식점 예약 앱 버튼 (실험실, 2026-12-04) */
   domestic?: boolean;
@@ -81,8 +84,13 @@ export function BookingCard({
       ref={cardRef}
       id={`booking-${b.id}`}
       style={ticket ? TICKET_NOTCH_STYLE : undefined}
-      className={`relative overflow-hidden rounded-card border bg-surface shadow-card [&>[data-perf]+*]:border-t-transparent [&>[data-perf]:last-child]:hidden ${highlight ? 'border-primary ring-2 ring-primary' : 'border-line'}`}
+      className={`relative overflow-hidden rounded-card border bg-surface shadow-card [&>[data-perf]+*]:border-t-transparent [&>[data-perf]:last-child]:hidden ${highlight ? 'border-primary ring-2 ring-primary' : 'border-line'} ${stamp ? 'opacity-70' : ''}`}
     >
+      {stamp && (
+        <span className="pointer-events-none absolute top-3 right-12 z-[1] -rotate-8 rounded-chip border-2 border-fg-muted px-2 py-0.5 text-caption font-semibold text-fg-muted">
+          {stamp}
+        </span>
+      )}
       {/* 홈 가장자리 반원 테두리 (2026-11-10) */}
       {ticket && (
         <>

@@ -43,12 +43,26 @@ describe('실험실', () => {
     await user.click(await screen.findByRole('link', { name: '실험실' }));
     // 2026-12-15 8개 정식·보류 2개 + 3차 7개
     // 2026-12-17 추천 정확도 높이기는 정식으로 (늘 켜짐, 실험실에서 뺌)
-    // 2026-12-22 준비물 둘은 설정으로, 4차 14개 → 2026-12-24 12개 늘 켜짐·2개 설정으로 (지금 비어 있다)
-    expect(LABS).toHaveLength(0);
+    // 2026-12-22 준비물 둘은 설정으로, 4차 14개 → 2026-12-24 12개 늘 켜짐·2개 설정으로 → 같은 날 5차 14개
+    expect(LABS).toHaveLength(14);
     expect(screen.queryByRole('switch', { name: /추천 정확도 높이기/ })).toBeNull();
     expect(screen.queryByRole('switch', { name: /체크 바로 저장/ })).toBeNull();
-    expect(screen.queryAllByRole('switch')).toHaveLength(0);
-    expect(await screen.findByRole('button', { name: '샘플 테스트' })).toBeInTheDocument();
+    const sw = await screen.findByRole('switch', { name: /시각 맞춰 끼워 넣기/ });
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    await user.click(sw);
+    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ timeInsert: true });
+    expect(screen.getAllByRole('switch')).toHaveLength(LABS.length);
+    expect(screen.getByText(`${LABS.length}.`)).toBeInTheDocument();
+    // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다
+    const samples = screen.getAllByRole('button', { name: / 샘플$/ });
+    expect(samples).toHaveLength(LABS.length);
+    for (const b of samples) {
+      await user.click(b);
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+    expect(screen.getByRole('button', { name: '샘플 테스트' })).toBeInTheDocument();
     // 정식이 됐거나 뺀 것은 실험실에 없다
     for (const name of [
       /현지 공휴일/,

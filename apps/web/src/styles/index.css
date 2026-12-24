@@ -291,6 +291,20 @@ html[data-backdrop-only] [data-backdrop-keep] {
 .tp-toast {
   animation: tp-toast-in 200ms var(--ease-soft);
 }
+/* 실험실 "되돌리기 넉넉히": [실행 취소] 남은 시간 막대 (움직임 줄이기면 숨김) */
+@keyframes tp-toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.tp-toast-bar {
+  animation-name: tp-toast-bar;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
 
 /* 일정 날짜 머리 오른쪽: 날씨·오늘·Plan B를 3초마다 위에서 아래로 굴려 바꾼다 (사용자 요청 2026-11-10) */
 @keyframes tp-roll-in {

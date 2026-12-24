@@ -1,4 +1,5 @@
 import { haptic } from '../../data/settingsStore';
+import { useLab } from '../../data/labsStore';
 import {
   closestCorners,
   DndContext,
@@ -59,6 +60,9 @@ export function ChecklistBoard({
   // 그룹 [⋯] 메뉴 — 지우기는 메뉴 안에 (docs/31 A3: 접기 화살표 옆 휴지통을 잘못 누르기 쉬움)
   const [menu, setMenu] = useState<string | null>(null);
   const grouped = categories !== undefined;
+  // 실험실 "챙긴 것 아래로" (2026-12-24 5차): 보이는 순서만 — 챙긴 것은 분류 아래 "챙김 N개"로 접는다
+  const sinkOn = useLab('checkedSink') && grouped;
+  const [openSunk, setOpenSunk] = useState<ReadonlySet<string>>(new Set());
   const containers = grouped ? categories.map((c) => GROUP + c) : [SINGLE];
   const itemsOf = (container: string) =>
     container === SINGLE ? items : items.filter((i) => GROUP + (i.category ?? '') === container);
@@ -129,10 +133,15 @@ export function ChecklistBoard({
         {containers.map((id) => {
           const list = itemsOf(id);
           const name = id === SINGLE ? '' : id.slice(GROUP.length);
+          const sunk = sinkOn ? list.filter((i) => i.checked) : [];
+          const sunkOpen = openSunk.has(id);
+          const shown = sinkOn
+            ? [...list.filter((i) => !i.checked), ...(sunkOpen ? sunk : [])]
+            : list;
           const body = (
-            <SortableContext items={list.map((i) => i.key)} strategy={verticalListSortingStrategy}>
-              <DropList id={id} empty={list.length === 0}>
-                {list.map((i) => (
+            <SortableContext items={shown.map((i) => i.key)} strategy={verticalListSortingStrategy}>
+              <DropList id={id} empty={shown.length === 0}>
+                {shown.map((i) => (
                   <Row
                     key={i.key}
                     item={i}
@@ -142,6 +151,31 @@ export function ChecklistBoard({
                   />
                 ))}
               </DropList>
+              {sunk.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={sunkOpen}
+                  onClick={() =>
+                    setOpenSunk((cur) => {
+                      const next = new Set(cur);
+                      if (next.has(id)) next.delete(id);
+                      else next.add(id);
+                      return next;
+                    })
+                  }
+                  className="flex min-h-11 w-full items-center gap-1.5 pl-3 text-left text-caption font-medium text-fg-muted"
+                >
+                  <Check aria-hidden="true" className="size-4 text-success" />
+                  {t('lab5.sunk', { n: sunk.length })}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                      'size-4 transition-transform ease-soft',
+                      sunkOpen && 'rotate-180',
+                    )}
+                  />
+                </button>
+              )}
             </SortableContext>
           );
           if (!grouped) return <div key={id}>{body}</div>;

@@ -7,6 +7,7 @@ import { searchTrip, type TripHit } from '../../domain/tripSearch';
 import { useTranslation } from '../../i18n';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BottomSheet } from '../../shared/ui';
+import { useLab } from '../../data/labsStore';
 
 const ICON = { item: CalendarDays, booking: Ticket, checklist: ListChecks } as const;
 
@@ -32,13 +33,21 @@ export function TripSearchSheet({
   const todo = useChecklist(trip.id, 'todo') ?? [];
   const hits = searchTrip(q, { items, bookings, checklist: [...packing, ...todo] });
   const base = `/trips/${trip.id}`;
+  // 실험실 "검색 결과 바로 열기" (2026-12-24 5차): 예약은 그 카드로, 일정은 상세 시트까지
+  const openOn = useLab('searchOpen');
 
   // 시트 기록 자리를 그 화면으로 바꾼다 (닫고 이동하면 뒤로 가기와 겹친다) — 뒤로 가면 원래 화면
   function go(hit: TripHit) {
-    if (hit.kind === 'booking') return void navigate(`${base}/bookings`, { replace: true });
+    if (hit.kind === 'booking')
+      return void navigate(`${base}/bookings${openOn ? `?focus=${hit.id}` : ''}`, {
+        replace: true,
+      });
     if (hit.kind === 'checklist') return void navigate(`${base}/checklist`, { replace: true });
     const day = hit.date ? dayNumberOf(trip.startDate, trip.endDate, hit.date) : null;
-    void navigate(`${base}/plan?day=${day ?? 'wish'}`, { replace: true });
+    void navigate(`${base}/plan?day=${day ?? 'wish'}`, {
+      replace: true,
+      ...(openOn ? { state: { sheet: 'item-detail', arg: hit.id } } : {}),
+    });
   }
 
   return (

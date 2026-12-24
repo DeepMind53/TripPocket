@@ -14,6 +14,7 @@ export function AttachPickSheet({
   trip,
   today,
   guessId,
+  guessLabel,
   label,
   onPick,
   onClose,
@@ -21,6 +22,8 @@ export function AttachPickSheet({
   trip: Trip;
   today: string;
   guessId: string | null;
+  /** 고른 일정 표시 글 (없으면 [지금]) — 실험실 "사진 찍은 시각으로"는 [찍은 때] */
+  guessLabel?: string;
   /** 설명 줄 (예: 사진 2장) */
   label: string;
   onPick: (itemId: string, title: string) => void;
@@ -85,7 +88,7 @@ export function AttachPickSheet({
                   <span className="min-w-0 flex-1 text-body-1 break-words">{i.title}</span>
                   {i.id === guessId && (
                     <span className="shrink-0 rounded-full bg-primary-weak px-2 py-0.5 text-micro font-semibold text-primary">
-                      {t('photos.nowItem')}
+                      {guessLabel ?? t('photos.nowItem')}
                     </span>
                   )}
                 </button>

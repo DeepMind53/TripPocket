@@ -15,7 +15,7 @@ export { Stepper } from './Stepper';
 export { Switch } from './Switch';
 export { TabBar, type TabItem } from './TabBar';
 export { Toaster } from './Toaster';
-export { snackbar, toast } from './toastStore';
+export { setUndoDuration, snackbar, toast } from './toastStore';
 export { confirmAction, confirmDelete, showNotice } from './confirmStore';
 export { useSheetDirty } from './sheetGuard';
 export { ConfirmHost } from './ConfirmHost';
