@@ -386,10 +386,15 @@ function Card({
       to={to}
       className="relative flex min-h-24 flex-col gap-1.5 rounded-card border border-line bg-surface p-3"
     >
-      <span className="flex items-center gap-1.5 text-caption font-medium text-fg-sub">
-        <Icon aria-hidden="true" className="size-4 text-primary" />
-        {label}
-        {note && <span className="tabular font-normal text-fg-muted">{note}</span>}
+      {/* 좁은 화면은 날짜 표시를 다음 줄로 — 제목·날짜가 낱말 중간에서 끊기지 않게 (2026-12-25 화면 잘림 점검) */}
+      <span className="flex flex-wrap items-center gap-x-1.5 text-caption font-medium text-fg-sub">
+        <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <Icon aria-hidden="true" className="size-4 text-primary" />
+          {label}
+        </span>
+        {note && (
+          <span className="tabular font-normal whitespace-nowrap text-fg-muted">{note}</span>
+        )}
       </span>
       {children}
       {alert && (

@@ -30,6 +30,9 @@ import { useWeatherDays, type TripDayWeather } from '../common/useTripWeather';
 import { ClimateOddsLine } from './ClimateOddsLine';
 import { DestinationAlerts } from './DestinationAlerts';
 import { DayHoursSheet } from '../common/DayHoursSheet';
+import { useLab } from '../../data/labsStore';
+import { tempRange } from '../../domain/tempBar';
+import { TempRangeBar } from './TempRangeBar';
 
 /**
  * 날씨 정보 (사용자 요청 2026-10-26): 홈 "날씨 정보" 카드를 누르면.
@@ -52,6 +55,7 @@ export function WeatherPage() {
   // 미세먼지·자외선도 받아 날씨 옆 특이사항으로 (2026-12-23 사용자 요청)
   const weather = useWeatherDays(dest?.coords, trip?.timezone ?? 'Asia/Seoul', dates, true);
   // 목록에 실제로 있는 자료 종류 (예보·지난 날씨·작년 기록) — 종류 표시 칸 폭 맞춤용
+  const range = tempRange(dates.flatMap((d) => (weather[d] ? [weather[d]] : [])));
   const kinds = (Object.keys(KIND_ICON) as WeatherKind[]).filter((k) =>
     dates.some((d) => weather[d] && weatherKind(weather[d]) === k),
   );
@@ -95,7 +99,7 @@ export function WeatherPage() {
           />
         }
       />
-      <div className="flex flex-col gap-5 px-5 pt-2">
+      <div className="flex flex-col gap-5 px-5 pt-2 max-[380px]:px-4">
         <DestinationAlerts countries={countries} points={points} />
         <SafetyNotices countries={countries} />
         <QuarantineNotice countries={countries} />
@@ -120,6 +124,7 @@ export function WeatherPage() {
                 title={label(i)}
                 date={d}
                 weather={weather[d]}
+                range={range}
                 flags={weather[d] ? dayFlags(weather[d], stormDays.has(d)) : []}
                 kinds={kinds}
                 outside={i === 0 || i === dates.length - 1}
@@ -201,11 +206,14 @@ function DayRow({
   flags,
   kinds,
   outside = false,
+  range,
   onOpen,
 }: {
   title: string;
   date: LocalDate;
   weather: TripDayWeather | undefined;
+  /** 목록 전체 최저·최고 — 실험실 "기온 범위 막대" (없으면 막대 없음) */
+  range: { lo: number; hi: number } | null;
   /** 그날 특이사항 — 하나면 고정, 둘 이상이면 한 줄씩 넘기는 전광판 (2026-12-23 사용자 선택 B) */
   flags: readonly WeatherFlag[];
   /** 이 목록에 있는 자료 종류 — 종류 표시 칸 폭을 이것들 중 가장 긴 것에 맞춘다 */
@@ -215,23 +223,31 @@ function DayRow({
 }) {
   const { t } = useTranslation();
   const look = weather ? weatherLook(weather.code) : null;
+  const bar = useLab('tempBar') && weather && range;
   return (
     <li className={outside ? 'bg-bg-subtle/60' : undefined}>
       <button
         type="button"
         onClick={onOpen}
         aria-label={t('weatherPage.openHours', { date: formatMonthDay(date) })}
-        className="flex w-full items-center gap-3 px-4 py-2.5 text-left tight:gap-2"
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-left max-[380px]:gap-x-2 max-[380px]:px-3 tight:gap-x-2"
       >
-        <span className="flex w-20 shrink-0 flex-col">
+        {/* 좁은 화면(380px 이하)은 예보·지난 날씨 표시를 날짜 아래로 옮겨 한 칸을 아낀다 (2026-12-24 사용자 요청) */}
+        <span className="flex w-20 shrink-0 flex-col max-[380px]:w-[72px]">
           <span className="text-caption font-medium text-fg-sub">{title}</span>
           <span className="tabular text-body-2">{formatMonthDay(date)}</span>
+          {weather && (
+            <span className="hidden max-[380px]:block">
+              <WeatherKindBadge kind={weatherKind(weather)} />
+            </span>
+          )}
         </span>
         {weather && look ? (
-          <>
+          // 좁은 화면은 특이사항(미세먼지 매우 나쁨 등)을 기온 아래 줄로 — 오른쪽이 잘리지 않게 (2026-12-24)
+          <span className="flex min-w-0 flex-1 items-center gap-3 tight:gap-2 max-[380px]:flex-col max-[380px]:items-start max-[380px]:gap-1">
             {/* 예보·지난 날씨·작년 기록은 날짜와 날씨 그림 사이에 (사용자 요청 2026-11-03) */}
             {/* 종류 표시는 이 목록에 있는 것 중 가장 긴 폭으로 — 줄마다 그림·전광판이 같은 세로줄에, 없는 종류 자리는 비우지 않게 (사용자 요청 2026-11-23) */}
-            <span className="inline-grid shrink-0 whitespace-nowrap">
+            <span className="inline-grid shrink-0 whitespace-nowrap max-[380px]:hidden">
               {/* 폭만 잡는 복사본 — 글자는 CSS로만 그려 화면 읽기·검색에 두 번 잡히지 않게 */}
               {kinds.map((k) => (
                 <span
@@ -273,9 +289,15 @@ function DayRow({
                 ))}
               />
             )}
-          </>
+          </span>
         ) : (
           <span className="flex-1 text-caption text-fg-muted">{t('prep.weatherNone')}</span>
+        )}
+        {/* 실험실 "기온 범위 막대" (5차): 날씨 칸 아래 한 줄, 날짜 칸 폭만큼 들여서 */}
+        {bar && (
+          <span className="basis-full pl-23 tight:pl-22 max-[380px]:pl-20 max-[380px]:tight:pl-20">
+            <TempRangeBar min={weather.min} max={weather.max} range={range} />
+          </span>
         )}
       </button>
     </li>

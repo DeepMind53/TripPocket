@@ -190,7 +190,8 @@ it('오늘 출발이면 여행 전날(어제)은 지난 날씨로 보인다 (202
   const dest = await screen.findByRole('region', { name: '여행지 · 도쿄' });
   const before = within(dest).getAllByRole('listitem')[0]!;
   expect(before).toHaveTextContent('여행 전날');
-  expect(await within(before).findByText('지난 날씨')).toBeInTheDocument();
+  // 넓은 화면용·좁은 화면용(날짜 아래) 두 벌 — 화면 폭에 따라 CSS로 하나만 보인다
+  expect((await within(before).findAllByText('지난 날씨'))[0]).toBeInTheDocument();
   expect(before).toHaveTextContent('11°/21°');
   expect(urls.some((u) => u.includes('past_days=7'))).toBe(true);
 });
