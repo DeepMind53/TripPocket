@@ -197,7 +197,7 @@ export function pastItemIds(
 /**
  * 방문·미방문 버튼을 보여 줄 일정 (사용자 요청 2026-11-17 "현재 장소 포함 이전 장소들").
  * 지난 일정(pastItemIds)에 더해, 오늘 지금 진행 중인 일정, 그리고 일정표에서 지났거나 진행 중인 일정 앞의 일정(시각 없는 것 포함).
- * items는 화면 순서대로. 메모·가고 싶은 곳은 아님
+ * items는 화면 순서대로. 메모·가고 싶은 곳은 아님. 숙소도 아님 — 묵는 곳이라 방문을 따로 남기지 않는다 (2026-12-25 사용자 요청)
  */
 export function visitableItemIds(
   items: readonly (Pick<ItineraryItem, 'id' | 'date' | 'startTime' | 'endTime'> & {
@@ -215,6 +215,7 @@ export function visitableItemIds(
     if (i.id === current || out.has(i.id)) last = k;
   });
   for (const i of todays.slice(0, last + 1)) if (i.kind !== 'note') out.add(i.id);
+  for (const i of items) if (i.kind === 'lodging') out.delete(i.id);
   return out;
 }
 

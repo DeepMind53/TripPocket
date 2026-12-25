@@ -87,6 +87,15 @@ describe('pastItemIds', () => {
 });
 
 describe('visitableItemIds', () => {
+  it('숙소는 지났어도 방문·미방문 버튼이 없다 (2026-12-25 사용자 요청)', () => {
+    const items = [
+      { id: 'h', date: '2026-10-26', startTime: '09:00', kind: 'lodging' as const },
+      { id: 'a', date: '2026-10-26', startTime: '10:00', kind: 'activity' as const },
+      { id: 'y', date: '2026-10-25', startTime: '20:00', kind: 'lodging' as const },
+    ];
+    expect([...visitableItemIds(items, '2026-10-26', '11:30')]).toEqual(['a']);
+  });
+
   const items = [
     { id: 'y', date: '2026-10-25' },
     { id: 'a', date: '2026-10-26', startTime: '09:00' },
