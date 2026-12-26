@@ -83,6 +83,21 @@ export function legOptions(
   };
 }
 
+/**
+ * 일정에 적어 둔 이동 수단(앞 일정 → 이 일정)을 다음 일정 카드의 처음 고른 수단으로 (2026-12-25 사용자 요청).
+ * 자차·렌터카·택시·오토바이·셔틀 → 자동차, 도보 → 도보, 지하철·기차·버스·트램·페리·케이블카 → 대중교통. 그 밖은 없음
+ */
+export function plannedLegMode(
+  item: Pick<ItineraryItem, 'legMode' | 'legModes'> | undefined,
+): LegMode | null {
+  const m = item?.legModes?.[0] ?? item?.legMode;
+  if (!m) return null;
+  if (['car', 'rental', 'taxi', 'moto', 'shuttle'].includes(m)) return 'drive';
+  if (m === 'walk') return 'walk';
+  if (['subway', 'train', 'bus', 'tram', 'ferry', 'cablecar'].includes(m)) return 'transit';
+  return null;
+}
+
 /** 고른 수단이 없으면 대중교통 → 도보 순 (대중교통 조회가 실패하면 저절로 도보) */
 export function pickLegMode(
   opts: { walk?: unknown; transit?: unknown; drive?: unknown },

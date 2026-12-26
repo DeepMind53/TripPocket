@@ -7,7 +7,7 @@ import {
 } from '@trippocket/shared';
 import { useEffect, useState } from 'react';
 import { routeEtaResult, routeLeftToday } from '../../data/api/routes';
-import { legOptions, pickLegMode, type LegMode } from '../../domain/travelDay';
+import { legOptions, pickLegMode, plannedLegMode, type LegMode } from '../../domain/travelDay';
 import { useTranslation } from '../../i18n';
 import { useCurrentPosition } from '../../shared/hooks/useCurrentPosition';
 import { toast } from '../../shared/ui';
@@ -49,6 +49,13 @@ export function useNextLeg(dayItems: readonly ItineraryItem[], next: ItineraryIt
       setRoute({ key, eta: r.eta, from: autoFrom, live: false });
       setLeft(routeLeftToday());
     });
+    // 일정에 자차 등으로 적었으면 자동차 시간도 처음부터 (기기에 7일 보관, 하루 한도 안에서). 실패하면 조용히 — [자동차]를 다시 누르면 된다
+    if (plannedLegMode(next) === 'drive')
+      void routeEtaResult(autoFrom, to, google, false, true).then((r) => {
+        if (!alive || r.eta?.drive === undefined) return;
+        setDrive({ key, from: autoFrom, min: r.eta.drive, km: r.eta.driveKm });
+        setLeft(routeLeftToday());
+      });
     return () => {
       alive = false;
     };
@@ -62,7 +69,9 @@ export function useNextLeg(dayItems: readonly ItineraryItem[], next: ItineraryIt
     legFrom && to ? walkMinutes(distanceKm(legFrom, to)) : undefined,
     myDrive ? { min: myDrive.min, km: myDrive.km } : undefined,
   );
-  const [chosen, setChosen] = useState<LegMode | null>(null);
+  // 직접 고른 수단은 그 다음 일정에만 — 다음 일정이 바뀌면 그 일정에 적어 둔 수단부터
+  const [pick, setPick] = useState<{ key: string; mode: LegMode } | null>(null);
+  const chosen = pick?.key === key ? pick.mode : plannedLegMode(next);
   const mode = pickLegMode(opts, chosen);
   const travelMin =
     mode === 'transit'
@@ -86,7 +95,7 @@ export function useNextLeg(dayItems: readonly ItineraryItem[], next: ItineraryIt
     void routeEtaResult(from, to, google, live, true).then((r) => gotDrive(r, from));
   };
   const onMode = (m: LegMode) => {
-    setChosen(m);
+    setPick({ key, mode: m });
     if (m === 'drive' && !myDrive && !driveBusy && legFrom) askDrive(legFrom, !!mine?.live);
   };
 

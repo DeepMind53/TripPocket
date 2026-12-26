@@ -1,4 +1,12 @@
-import { dayPhase, leaveAt, leaveInSeconds, legOptions, pickLegMode, rainFrom } from './travelDay';
+import {
+  dayPhase,
+  leaveAt,
+  leaveInSeconds,
+  legOptions,
+  pickLegMode,
+  plannedLegMode,
+  rainFrom,
+} from './travelDay';
 
 const it2 = (startTime?: string, endTime?: string) => ({
   kind: 'place' as const,
@@ -57,5 +65,22 @@ describe('다음 일정 출발 (2026-11-10)', () => {
     expect(pickLegMode({ walk: 1, transit: 2 }, 'walk')).toBe('walk');
     expect(pickLegMode({ walk: 1 }, 'transit')).toBe('walk');
     expect(pickLegMode({}, null)).toBeNull();
+  });
+});
+
+describe('plannedLegMode', () => {
+  it('일정에 적은 이동 수단을 처음 고른 수단으로 (2026-12-25 사용자 요청)', () => {
+    expect(plannedLegMode({ legModes: ['car'] })).toBe('drive');
+    expect(plannedLegMode({ legModes: ['taxi', 'walk'] })).toBe('drive');
+    expect(plannedLegMode({ legMode: 'rental' })).toBe('drive');
+    expect(plannedLegMode({ legModes: ['subway'] })).toBe('transit');
+    expect(plannedLegMode({ legModes: ['bus'] })).toBe('transit');
+    expect(plannedLegMode({ legModes: ['walk'] })).toBe('walk');
+    expect(plannedLegMode({ legModes: ['flight'] })).toBeNull();
+    expect(plannedLegMode({})).toBeNull();
+    expect(plannedLegMode(undefined)).toBeNull();
+  });
+  it('적은 수단이 자동차면 조회 전에도 자동차가 골라진다', () => {
+    expect(pickLegMode({ transit: 30 }, plannedLegMode({ legModes: ['car'] }))).toBe('drive');
   });
 });
