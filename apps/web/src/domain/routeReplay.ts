@@ -1,4 +1,5 @@
 import type { ItemKind, ItineraryItem } from '@trippocket/shared';
+import { pastItemIds } from './dayTools';
 
 /**
  * 실험실 "여행 경로 다시 보기" (routeReplay, 2026-12-22): 여행 일정 좌표를 날짜·순서대로 그림 좌표로.
@@ -77,6 +78,28 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
   const h =
     Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * 여행 중이면 지금까지의 일정만 (2026-12-25 사용자 요청 "일정이 다 끝나지 않았어도 현재까지로 다시 보기"):
+ * 지난 날 일정 + 오늘 이미 지났거나 방문으로 적은 일정
+ */
+export function replaySoFar<T extends ItineraryItem>(
+  items: readonly T[],
+  today: string,
+  now: string,
+): T[] {
+  const past = pastItemIds(items, today, now);
+  // 오늘은 이미 시작했거나 지났거나 방문으로 적은 일정 가운데 마지막 것까지 (그 앞의 시각 없는 일정 포함)
+  const todays = items
+    .filter((i) => i.date === today)
+    .sort((a, z) => (a.order < z.order ? -1 : a.order > z.order ? 1 : 0));
+  let last = -1;
+  todays.forEach((i, k) => {
+    if (past.has(i.id) || i.visit === 'visited' || (!!i.startTime && i.startTime <= now)) last = k;
+  });
+  const sofar = new Set(todays.slice(0, last + 1).map((i) => i.id));
+  return items.filter((i) => !!i.date && (i.date < today || sofar.has(i.id)));
 }
 
 /** 재생할 장소 — replayPoints와 같은 순서·같은 거르기 */

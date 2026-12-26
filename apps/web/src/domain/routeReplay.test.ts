@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   modeFor,
   replayAt,
+  replaySoFar,
   replaySky,
   replayStops,
   replaySummary,
@@ -89,5 +90,22 @@ describe('경로 다시 보기 (지도 재생)', () => {
     expect(replaySky(73)).toBe('snow');
     expect(replaySky(2)).toBeNull();
     expect(replaySky(undefined)).toBeNull();
+  });
+});
+
+describe('replaySoFar (여행 중 다시 보기, 2026-12-25)', () => {
+  it('지난 날 + 오늘 지난 일정·방문한 일정까지만', () => {
+    const list = [
+      item('어제', '2026-12-24', 'a', 37, 127, { startTime: '10:00' }),
+      item('오전', '2026-12-25', 'a', 37.1, 127, { startTime: '09:00' }),
+      item('지금 방문', '2026-12-25', 'b', 37.2, 127, { startTime: '15:00', visit: 'visited' }),
+      item('저녁', '2026-12-25', 'c', 37.3, 127, { startTime: '18:30' }),
+      item('내일', '2026-12-26', 'a', 37.4, 127, { startTime: '10:00' }),
+    ];
+    expect(replaySoFar(list, '2026-12-25', '14:00').map((i) => i.id)).toEqual([
+      '어제',
+      '오전',
+      '지금 방문',
+    ]);
   });
 });

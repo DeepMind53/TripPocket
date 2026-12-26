@@ -203,3 +203,24 @@ it('다녀온 여행: 카드를 누르면 그 아래 요약·일정 보기·요�
   fireEvent.click(within(past).getByRole('button', { name: '1개 더 보기' }));
   expect(within(past).getByRole('button', { name: /여행1/ })).toBeInTheDocument();
 });
+
+it('여행 중인 여행도 다녀온 여행에 "여행 중 · N일차"로 (통계에는 안 셈, 2026-12-25)', async () => {
+  const d = (n: number) => {
+    const x = new Date();
+    x.setDate(x.getDate() + n);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  };
+  await tripRepo.create({
+    timezone: 'Asia/Seoul',
+    cover: {},
+    title: '지금 여행',
+    destinations: [{ name: '수원', kind: 'city', countryCode: 'KR' }],
+    startDate: d(-1),
+    endDate: d(2),
+  });
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/records'] })} />);
+  const list = await screen.findByRole('region', { name: '다녀온 여행' });
+  expect(await within(list).findByText('지금 여행')).toBeInTheDocument();
+  expect(within(list).getByText(/여행 중 · 2일차/)).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: '나의 여행' })).not.toBeInTheDocument();
+});

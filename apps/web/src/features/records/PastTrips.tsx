@@ -1,4 +1,4 @@
-import type { Trip } from '@trippocket/shared';
+import { dayNumberOf, getTripStatus, todayIn, type Trip } from '@trippocket/shared';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -34,6 +34,11 @@ export function PastTrips({ pastTrips, loaded }: { pastTrips: readonly Trip[]; l
   }, [want, loaded]);
 
   const shown = all ? recent : recent.slice(0, SHOWN);
+  const dayNow = new Map<string, number>();
+  for (const tr of shown) {
+    const n = ongoingDay(tr);
+    if (n !== null) dayNow.set(tr.id, n);
+  }
   return (
     <section
       id="past-trips"
@@ -77,6 +82,13 @@ export function PastTrips({ pastTrips, loaded }: { pastTrips: readonly Trip[]; l
                   <span className="truncate text-body-1 font-semibold">{tr.title}</span>
                   <span className="tabular text-caption text-fg-muted">
                     {formatPeriod(tr.startDate, tr.endDate)}
+                    {/* 여행 중이면 몇 일차인지 — 기록은 지금까지 것만 */}
+                    {dayNow.get(tr.id) !== undefined && (
+                      <span className="text-primary">
+                        {' · '}
+                        {t('date.ongoing', { n: dayNow.get(tr.id) ?? 1 })}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <ChevronDown
@@ -103,4 +115,11 @@ export function PastTrips({ pastTrips, loaded }: { pastTrips: readonly Trip[]; l
       )}
     </section>
   );
+}
+
+/** 여행 중이면 오늘이 몇 일차인지, 아니면 null */
+function ongoingDay(tr: Trip): number | null {
+  const today = todayIn(tr.timezone);
+  if (getTripStatus(tr.startDate, tr.endDate, today) !== 'ongoing') return null;
+  return dayNumberOf(tr.startDate, tr.endDate, today) ?? null;
 }

@@ -25,6 +25,10 @@ export function RecordsPage() {
   const past = (trips ?? []).filter(
     (tr) => getTripStatus(tr.startDate, tr.endDate, todayIn(tr.timezone)) === 'past',
   );
+  // 여행 중인 여행도 다녀온 여행 목록에 (지금까지 기록으로, 2026-12-25 사용자 요청) — 통계·리뷰는 끝난 여행만
+  const ongoing = (trips ?? []).filter(
+    (tr) => getTripStatus(tr.startDate, tr.endDate, todayIn(tr.timezone)) === 'ongoing',
+  );
   const days = past.reduce((sum, tr) => sum + nightsBetween(tr.startDate, tr.endDate) + 1, 0);
   // 나라별 다녀온 횟수 — 많이 간 나라 먼저
   const countryTrips = new Map<string, number>();
@@ -60,7 +64,7 @@ export function RecordsPage() {
           </section>
         )}
 
-        <PastTrips pastTrips={past} loaded={!!trips} />
+        <PastTrips pastTrips={[...ongoing, ...past]} loaded={!!trips} />
         <TravelReview pastTrips={past} />
         <VisitSummary trips={trips ?? []} hideEmpty={none} />
         <PhotoAlbum />

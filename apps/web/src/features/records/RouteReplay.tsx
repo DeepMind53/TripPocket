@@ -1,9 +1,10 @@
-import { getTripDays, type Trip } from '@trippocket/shared';
+import { getTripDays, getTripStatus, todayIn, type Trip } from '@trippocket/shared';
 import { Clapperboard, ImageDown, Play } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTripItems } from '../../data/hooks';
 import { markTripSaved } from '../../data/photoSaved';
-import { replayStops } from '../../domain/routeReplay';
+import { replaySoFar, replayStops } from '../../domain/routeReplay';
+import { timeIn } from '../../shared/hooks/useMinuteClock';
 import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
 import { ReplayPlayer, type ReplayRecorder } from './ReplayPlayer';
@@ -41,7 +42,17 @@ function ReplayStage({ trip }: { trip: Trip }) {
     () => getTripDays(trip.startDate, trip.endDate),
     [trip.startDate, trip.endDate],
   );
-  const stops = useMemo(() => (items ? replayStops(items, dates) : []), [items, dates]);
+  // 여행 중이면 지금까지 지난 일정만 (열 때의 시각 기준)
+  const [at] = useState(() => {
+    const today = todayIn(trip.timezone);
+    return getTripStatus(trip.startDate, trip.endDate, today) === 'ongoing'
+      ? { today, now: timeIn(trip.timezone, new Date()) ?? '00:00' }
+      : null;
+  });
+  const stops = useMemo(
+    () => (items ? replayStops(at ? replaySoFar(items, at.today, at.now) : items, dates) : []),
+    [items, dates, at],
+  );
   const [mode, setMode] = useState<'preview' | 'map' | 'fallback'>('preview');
   const [sample, setSample] = useState(false);
   const [run, setRun] = useState(0);
