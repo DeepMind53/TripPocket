@@ -19,6 +19,7 @@ import type { ReplayMapHandle, ReplaySegment } from '../../shared/maps/replayMap
 import { DAY_COLORS, DAY_LINE_HEX } from '../../shared/ui/routeColor';
 import { ReplayControls } from './ReplayControls';
 import { ReplayStopCard } from './ReplayStopCard';
+import { ReplayPhotoStrip } from './ReplayPhotoStrip';
 import { ReplaySummaryCard } from './ReplaySummaryCard';
 import { ReplayWeather } from './ReplayWeather';
 import { useReplayData } from './useReplayData';
@@ -301,20 +302,7 @@ export function ReplayPlayer({
             )}
           </div>
         )}
-        {map && at.phase === 'stay' && cur && (
-          <ReplayStopCard
-            stop={cur}
-            photos={photos.get(cur.id) ?? []}
-            onOpen={
-              entries.get(cur.id)?.length
-                ? () => {
-                    setViewer({ item: cur.id, i: 0, resume: playing });
-                    setPlaying(false);
-                  }
-                : undefined
-            }
-          />
-        )}
+        {map && at.phase === 'stay' && cur && <ReplayStopCard stop={cur} />}
         {map && at.phase === 'end' && <ReplaySummaryCard sum={sum} photos={photoCount} />}
         {recorder && (
           <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-danger px-2 py-0.5 text-micro font-semibold text-white">
@@ -336,6 +324,22 @@ export function ReplayPlayer({
           OpenStreetMap
         </a>
       </p>
+      {/* 머무는 장소의 사진 — 지도 아래 (2026-12-27 사용자 요청) */}
+      {map && photoCount > 0 && (
+        <ReplayPhotoStrip
+          key={at.phase === 'stay' && cur ? cur.id : ''}
+          title={cur?.title ?? ''}
+          photos={at.phase === 'stay' && cur ? (photos.get(cur.id) ?? []) : []}
+          onOpen={
+            cur && entries.get(cur.id)?.length
+              ? (i) => {
+                  setViewer({ item: cur.id, i, resume: playing });
+                  setPlaying(false);
+                }
+              : undefined
+          }
+        />
+      )}
       {createPortal(
         <span
           className="grid size-8 place-items-center rounded-full border-2 bg-surface shadow-md"
