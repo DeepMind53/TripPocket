@@ -213,7 +213,7 @@ describe('숙소 최저가 (2026-11-10 정식, docs/28)', () => {
       expect(await screen.findByLabelText('체크인')).toHaveValue('2026-11-24');
       await user.type(screen.getByLabelText('숙소 이름'), '신주쿠 호텔');
       await user.click(screen.getByRole('button', { name: '검색' }));
-      expect(await screen.findByText(/아고다에서 이 숙소를 찾지 못했어요/)).toBeInTheDocument();
+      expect(await screen.findByText(/아고다에서 못 찾았어요/)).toBeInTheDocument();
       expect(screen.getByLabelText('아고다 숙소 링크 (선택)')).toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
@@ -222,7 +222,7 @@ describe('숙소 최저가 (2026-11-10 정식, docs/28)', () => {
     const out = screen.getByLabelText('체크아웃');
     await user.clear(out);
     await user.type(out, '2026-11-20');
-    expect(screen.getByRole('alert')).toHaveTextContent('체크아웃은 체크인 뒤 날짜여야 해요');
+    expect(screen.getByRole('alert')).toHaveTextContent('체크아웃이 체크인보다 늦어야 해요');
     expect(screen.getByRole('button', { name: '검색' })).toBeDisabled();
   });
 

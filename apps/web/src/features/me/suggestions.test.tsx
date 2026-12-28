@@ -48,7 +48,7 @@ it('개선 제안: 글 + 사진 1장 보내기, 10MB 넘는 사진은 막고, �
     pick,
     new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }),
   );
-  expect(await screen.findByText(/10MB가 넘는 사진/)).toBeInTheDocument();
+  expect(await screen.findByText(/사진은 10MB까지/)).toBeInTheDocument();
   await user.upload(pick, new File(['png'], 'shot.png', { type: 'image/png' }));
   expect(screen.getByText('shot.png')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '보내기' }));

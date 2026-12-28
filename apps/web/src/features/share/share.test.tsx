@@ -47,7 +47,7 @@ describe('공유', () => {
     // 복사는 기기 DB를 읽은 뒤라 비동기 — 끝날 때까지 기다린다
     await waitFor(() => expect(copied[0]).toMatch(/^🗼 도쿄 가을여행\n/));
     expect(copied[0]).toContain('[1일차');
-    expect(within(sheet).getByText(/서버에 연결할 수 없어 링크/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/지금은 링크를 못 만들어요/)).toBeInTheDocument();
   });
 
   it('로그인: 보기 전용 링크를 만들면 주소가 복사되고, 소유자는 초대 링크를 만든다', async () => {
@@ -70,9 +70,7 @@ describe('공유', () => {
     });
     const { user, sheet } = await openShare();
     await user.click(within(sheet).getByRole('button', { name: '링크 만들고 복사' }));
-    expect(
-      await within(sheet).findByText(/예약번호·연락처·메모는 보이지 않아요/),
-    ).toBeInTheDocument();
+    expect(await within(sheet).findByText(/예약번호·연락처·메모는 안 보여요/)).toBeInTheDocument();
     expect(copied).toContain(`${window.location.origin}/s/abc123def456ghi789jk`);
     expect(calls.some((c) => c.includes('POST') && c.includes('"includeSensitive":false'))).toBe(
       true,

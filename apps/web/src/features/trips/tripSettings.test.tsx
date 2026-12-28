@@ -75,7 +75,7 @@ describe('여행 설정', () => {
     renderAt(settingsEntries());
     await pickPeriod(user, '10.25 (일)', '10.27 (화)');
     await user.click(screen.getByRole('radio', { name: '날짜 유지' }));
-    expect(await screen.findByText(/일정 1개가 .가고 싶은 곳.으로 옮겨져요/)).toBeInTheDocument();
+    expect(await screen.findByText(/일정 1개가 .가고 싶은 곳.으로 가요/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '저장' }));
     await screen.findByText('저장했어요');
     const wish = await itemRepo.listByDay(tripId, null);

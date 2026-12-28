@@ -67,7 +67,7 @@ describe('기능 안내 팝업', () => {
   it('위치 안내를 아래에 보여 주고, 끄기를 고르면 꺼진 채 기록만 남는다', async () => {
     const user = userEvent.setup();
     show();
-    expect(await screen.findByText('마이 → 설정 → 일정에서 바꿀 수 있어요')).toBeInTheDocument();
+    expect(await screen.findByText('마이 → 설정 → 일정에서 바꿔요')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '끄기' }));
     const s = useSettings.getState();
     expect(s.planPromptSeen).toHaveLength(1);

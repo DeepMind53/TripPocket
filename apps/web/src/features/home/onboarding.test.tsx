@@ -15,7 +15,7 @@ it('처음 쓰는 사람: 샘플 여행으로 둘러보기 → 실험실과 같�
   render(<RouterProvider router={router} />);
   await user.click(await screen.findByRole('button', { name: '샘플 여행으로 둘러보기' }));
   expect(
-    await screen.findByText('샘플 여행 4개를 만들었어요\n1시간 뒤 4개 모두 자동으로 지워져요', {
+    await screen.findByText('샘플 여행 4개를 만들었어요\n1시간 뒤 모두 지워져요', {
       normalizer: (s) => s,
     }),
   ).toBeInTheDocument();

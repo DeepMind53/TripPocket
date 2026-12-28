@@ -58,7 +58,7 @@ describe('일정 화면', () => {
     await renderPlan('?day=all');
     const wish = await screen.findByRole('region', { name: '가고 싶은 곳' });
     expect(within(wish).getByRole('button', { name: '일정 추가' })).toBeInTheDocument();
-    expect(within(wish).queryByText(/날짜를 정하지 않은/)).not.toBeInTheDocument();
+    expect(within(wish).queryByText(/날짜를 안 정한/)).not.toBeInTheDocument();
   });
 
   it('"새로 바뀜"을 누르면 표시만 사라지고 일정은 열리지 않는다 (2026-12-16)', async () => {

@@ -64,7 +64,7 @@ it('예약 편집: PDF 붙이기(서버에도 올림) · 10MB 넘으면 거절 (
     type: 'application/pdf',
   });
   await user.upload(input, big);
-  expect(await screen.findByText(/10MB가 넘는 파일은/)).toBeInTheDocument();
+  expect(await screen.findByText(/10MB까지 붙일 수/)).toBeInTheDocument();
   expect(await attachmentRepo.listByBooking(b.id)).toHaveLength(1);
 });
 
@@ -163,5 +163,5 @@ it('새 일정은 저장한 뒤 붙일 수 있다는 안내', async () => {
     />,
   );
   await user.click((await screen.findAllByRole('button', { name: /일정 추가/ }))[0]!);
-  expect(await screen.findByText('저장한 뒤 사진·문서를 붙일 수 있어요')).toBeInTheDocument();
+  expect(await screen.findByText('저장한 뒤 사진을 붙일 수 있어요')).toBeInTheDocument();
 });

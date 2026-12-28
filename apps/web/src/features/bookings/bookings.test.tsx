@@ -354,7 +354,7 @@ describe('예약', () => {
     // 날짜 칸은 타이핑 대신 값을 직접 넣는다 (jsdom)
     fireEvent.change(within(sheet).getByLabelText('체크아웃'), { target: { value: '2026-10-24' } });
     await user.click(within(sheet).getByRole('button', { name: '예약 추가' }));
-    expect(await screen.findByText('체크아웃은 체크인 다음 날 이후여야 해요')).toBeInTheDocument();
+    expect(await screen.findByText('체크아웃이 체크인보다 늦어야 해요')).toBeInTheDocument();
     expect(await bookingRepo.listByTrip(tripId)).toHaveLength(0);
   });
 
@@ -888,7 +888,7 @@ it('숙소: 달력에서 체크인 → 체크아웃 순서로 눌러 한 번에,
   await user.click(await screen.findByRole('button', { name: '예약 추가' }));
   const sheet = screen.getByRole('dialog', { name: '예약 추가' });
   await user.click(within(sheet).getByRole('button', { name: '숙소' }));
-  await user.click(within(sheet).getByRole('button', { name: /달력에서 고르기/ }));
+  await user.click(within(sheet).getByRole('button', { name: /체크인 → 체크아웃/ }));
   const cal = await screen.findByRole('dialog', { name: '체크인·체크아웃' });
   expect(within(cal).getByText('여행', { selector: '*' })).toBeInTheDocument();
   await user.click(within(cal).getByRole('button', { name: /^10\.25 \(일\)/ }));

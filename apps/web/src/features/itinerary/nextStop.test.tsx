@@ -135,7 +135,7 @@ it('비행기로 갈 만큼 먼 곳(다른 나라)이면 시간을 묻지도 보
   const user = userEvent.setup();
   render(<NextStopBar next={next} now="10:00" />);
   await pick(user, '도보');
-  expect(await screen.findByText('멀리 있어요 · 이동 시간은 계산하지 않아요')).toBeInTheDocument();
+  expect(await screen.findByText('멀어서 이동 시간은 안 보여요')).toBeInTheDocument();
   expect(screen.queryByText(/도보/)).toBeNull();
   expect(calls).toEqual([]);
 });

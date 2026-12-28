@@ -140,7 +140,7 @@ describe('일정 지도', () => {
     expect(calls.paths).toBe(1); // 1일차만 2곳 이상
     calls.click?.('B');
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'B' }));
-    expect(screen.queryByText(/키를 아직/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/지도 키가 없어요/)).not.toBeInTheDocument();
   });
 
   it('예약한 숙소는 번호 없는 숙소 핀으로 따로 (2026-11-25)', async () => {
@@ -308,19 +308,19 @@ describe('일정 지도 — 크게·전체 화면', () => {
 describe('일정 지도 — 안내 문구', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('"장소를 검색해 고른 일정만" 안내는 이 기기에서 처음 한 번만', async () => {
+  it('"장소를 고른 일정만" 안내는 이 기기에서 처음 한 번만', async () => {
     localStorage.removeItem('tp-map-hint-seen');
     resetUsageFlags();
     vi.stubGlobal('fetch', async () => Response.json({ maps: true }));
     const first = render(
       <TripMap trip={trip} items={[]} dayIndexOf={() => 0} onSelect={() => {}} />,
     );
-    expect(await screen.findByText(/장소를 검색해 고른 일정만/)).toBeInTheDocument();
+    expect(await screen.findByText(/장소를 고른 일정만/)).toBeInTheDocument();
     first.unmount();
     render(<TripMap trip={trip} items={[]} dayIndexOf={() => 0} onSelect={() => {}} />);
     await waitFor(() => expect(calls.markers).toEqual([]));
     await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByText(/장소를 검색해 고른 일정만/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/장소를 고른 일정만/)).not.toBeInTheDocument();
   });
 });
 
@@ -354,9 +354,7 @@ describe('일정 지도 — 사용량 관리', () => {
         onSelect={() => {}}
       />,
     );
-    expect(
-      await screen.findByText(/Google에서 찾은 장소는 이 지도에 안 보여요/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Google에서 찾은 장소는 안 보여요/)).toBeInTheDocument();
     await waitFor(() => expect(calls.markers.map((m) => m.id)).toEqual(['u']));
     expect(posts).toEqual([JSON.stringify({ api: 'openfreemap' })]);
     r2.unmount();

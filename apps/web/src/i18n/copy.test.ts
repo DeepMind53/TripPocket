@@ -53,3 +53,15 @@ it('가운뎃점: 같은 종류 묶음은 붙이고, 다른 정보 나열만 띄
   );
   expect(bad.map(([k, s]) => `${k}: ${s}`)).toEqual([]);
 });
+
+it('한 줄은 짧게 — 휴대폰 한 줄(한글 약 22자) 안쪽 (2026-12-29 사용자 요청)', () => {
+  // 한글 1칸, 영문·숫자·기호 0.55칸으로 어림. 넣는 값({{…}})은 2글자로 본다
+  const width = (line: string) =>
+    [...line.replace(/\{\{\w+\}\}/g, '00')].reduce((n, c) => n + (c > '\u2000' ? 1 : 0.55), 0);
+  // 예외: 줄일 수 없는 요금·한도 숫자, 현지 정보, 출처 표기, 외국어 문장
+  const allow = /^(apiUsage|localInfo|phrases)\./;
+  const bad = strings(ko).filter(
+    ([k, s]) => !allow.test(k) && s.split('\n').some((line) => width(line) > 22),
+  );
+  expect(bad.map(([k, s]) => `${k}: ${s}`)).toEqual([]);
+});

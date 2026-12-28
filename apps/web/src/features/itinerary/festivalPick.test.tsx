@@ -112,7 +112,7 @@ it('그날 행사가 없으면 검색 링크 (국내 네이버)', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(<FestivalPick trip={trip} date="2027-03-05" onPick={() => {}} />);
   await user.click(screen.getByRole('button', { name: '축제·행사' }));
-  expect(await screen.findByText('이날 여행지 주변 축제·행사가 없어요')).toBeInTheDocument();
+  expect(await screen.findByText('이날 주변 축제·행사가 없어요')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '네이버에서 찾아보기' }).getAttribute('href')).toMatch(
     /^https:\/\/search\.naver\.com/,
   );

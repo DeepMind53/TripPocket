@@ -63,13 +63,13 @@ describe('bookingForm', () => {
 
   it('잘못된 값은 안내 문구로', () => {
     const empty = initialBookingForm(trip, undefined, 'flight');
-    expect(buildBooking('flight', empty, trip)).toBe('편명이나 출발·도착 공항을 입력해 주세요');
+    expect(buildBooking('flight', empty, trip)).toBe('편명이나 공항을 입력해 주세요');
     const stay = {
       ...initialBookingForm(trip, undefined, 'lodging'),
       title: '호텔',
       endDate: '2026-12-01',
     };
-    expect(buildBooking('lodging', stay, trip)).toBe('체크아웃은 체크인 다음 날 이후여야 해요');
+    expect(buildBooking('lodging', stay, trip)).toBe('체크아웃이 체크인보다 늦어야 해요');
   });
 
   it('모든 아침 조식이면 날짜 목록은 저장하지 않는다', () => {

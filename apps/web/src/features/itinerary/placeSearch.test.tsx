@@ -184,11 +184,7 @@ describe('무료량이 끝났을 때 백업 (docs/23, 사용자 결정 2026-10-2
     await user.type(within(sheet).getByLabelText('이름'), '이치란');
     await user.click(within(sheet).getByRole('button', { name: '"이치란" 장소 검색' }));
     expect(
-      await within(sheet).findByText(
-        '무료 검색 한도가 끝나 다른 검색으로 찾았어요',
-        {},
-        { timeout: 5000 },
-      ),
+      await within(sheet).findByText('한도가 끝나 다른 검색으로 찾았어요', {}, { timeout: 5000 }),
     ).toBeInTheDocument();
     await user.click(within(sheet).getByRole('option', { name: /이치란 신주쿠/ }));
     await waitFor(
@@ -202,7 +198,7 @@ describe('무료량이 끝났을 때 백업 (docs/23, 사용자 결정 2026-10-2
     expect(
       await within(sheet).findByText('트립포켓 후기 2개', {}, { timeout: 5000 }),
     ).toBeInTheDocument();
-    expect(within(sheet).getByText(/Google 무료 사용량이 끝나/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/지금은 트립포켓 후기만/)).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '일정에 추가' }));
     await waitFor(async () => expect(await itemRepo.listByTrip(tripId)).toHaveLength(1), {
       timeout: 5000,

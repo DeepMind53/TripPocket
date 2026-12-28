@@ -174,7 +174,7 @@ describe('여행 날짜 달력 — 공휴일·날씨', () => {
         destinations={[{ name: '양곤', kind: 'city', countryCode: 'MM', timezone: 'Asia/Yangon' }]}
       />,
     );
-    expect(await screen.findByText(/미얀마 공휴일은 무료 정보가 없어 빠져요/)).toBeInTheDocument();
+    expect(await screen.findByText(/미얀마 공휴일은 정보가 없어요/)).toBeInTheDocument();
   });
 });
 
