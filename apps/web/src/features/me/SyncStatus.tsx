@@ -3,7 +3,7 @@ import { useSync } from '../../data/sync/syncStore';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
 
-/** 마이 제목 줄의 동기화 상태: "동기화됨" / "올릴 변경 3개" / "서버에 연결할 수 없어요" */
+/** 마이 제목 줄의 동기화 상태: "동기화됨" / "올릴 변경 3개" / "오프라인 · 기기에 저장됨" */
 export function SyncStatus() {
   const { t } = useTranslation();
   const loggedIn = useAuth((s) => s.status === 'user');
@@ -25,10 +25,7 @@ export function SyncStatus() {
             ? t('syncLine.pending', { n: pending })
             : t('sync.done');
   return (
-    <span
-      role="status"
-      className="flex max-w-[15rem] flex-wrap items-center justify-end gap-1 text-caption text-fg-sub"
-    >
+    <span role="status" className="flex min-w-0 items-center gap-1.5 text-caption text-fg-sub">
       <span
         aria-hidden="true"
         className={cn(
@@ -40,22 +37,30 @@ export function SyncStatus() {
               : 'bg-warning',
         )}
       />
-      {text}
-      {(state === 'offline' || state === 'error') && (
-        <button type="button" onClick={syncNow} className="ml-1 font-semibold text-primary">
-          {t('sync.retry')}
-        </button>
-      )}
-      {state === 'idle' && pending > 0 && (
-        <button type="button" onClick={syncNow} className="ml-1 font-semibold text-primary">
-          {t('syncLine.push')}
-        </button>
-      )}
-      {rejected > 0 && (
-        <span className="basis-full text-right text-warning">
-          {t('syncLine.rejected', { n: rejected })}
-        </span>
-      )}
+      <span className="min-w-0">
+        {text}
+        {(state === 'offline' || state === 'error') && (
+          <button
+            type="button"
+            onClick={syncNow}
+            className="ml-1 whitespace-nowrap font-semibold text-primary"
+          >
+            {t('sync.retry')}
+          </button>
+        )}
+        {state === 'idle' && pending > 0 && (
+          <button
+            type="button"
+            onClick={syncNow}
+            className="ml-1 whitespace-nowrap font-semibold text-primary"
+          >
+            {t('syncLine.push')}
+          </button>
+        )}
+        {rejected > 0 && (
+          <span className="block text-warning">{t('syncLine.rejected', { n: rejected })}</span>
+        )}
+      </span>
     </span>
   );
 }

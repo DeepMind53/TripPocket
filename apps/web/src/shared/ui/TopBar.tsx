@@ -2,6 +2,7 @@ import { ArrowLeft, House } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { useNavigate } from 'react-router';
+import { cn } from '../lib/cn';
 import { IconButton } from './IconButton';
 
 export interface TopBarProps {
@@ -79,7 +80,12 @@ export function TopBar({
       ) : (
         <span className="w-3" />
       )}
-      <div className="min-w-0 flex-1 tight:order-last tight:basis-full tight:px-3 tight:pb-1">
+      <div
+        className={cn(
+          'min-w-0 tight:order-last tight:basis-full tight:px-3 tight:pb-1',
+          center ? 'shrink-0' : 'flex-1',
+        )}
+      >
         {titleToggle ? (
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -111,10 +117,9 @@ export function TopBar({
         )}
         {subtitle && <p className="tabular truncate text-caption text-fg-muted">{subtitle}</p>}
       </div>
+      {/* 제목과 버튼 사이의 남는 칸 안에서만 — 길면 줄을 바꾼다 (떠 있으면 버튼을 덮는다) */}
       {center && (
-        <div className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] flex h-14 items-center justify-center">
-          <div className="pointer-events-auto">{center}</div>
-        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-center px-1">{center}</div>
       )}
       {actions && <div className="ml-auto flex shrink-0 items-center">{actions}</div>}
     </header>
