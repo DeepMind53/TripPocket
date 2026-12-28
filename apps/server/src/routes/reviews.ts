@@ -10,6 +10,7 @@ import {
   summarizeReviews,
   todayIn,
   uuidv7,
+  type LodgingFacts,
   type PlaceReviewCounts,
   type ReviewView,
 } from '@trippocket/shared';
@@ -28,6 +29,7 @@ interface ReviewRow {
   place_name: string;
   kind: string;
   ratings_json: string;
+  facts_json: string | null;
   note: string | null;
   visited_on: string | null;
   created_at: string;
@@ -57,6 +59,7 @@ function view(r: ReviewRow, me: string): ReviewView {
     placeName: r.place_name,
     ratings: JSON.parse(r.ratings_json) as ReviewView['ratings'],
     ...(r.note ? { note: r.note } : {}),
+    ...(r.facts_json ? { facts: JSON.parse(r.facts_json) as LodgingFacts } : {}),
     photos: r.photo_ids?.split(',') ?? [],
     visitedOn: r.visited_on,
     createdAt: r.created_at,
@@ -200,10 +203,13 @@ export function reviewRoutes(app: FastifyInstance, config: Config, db: Db): void
       try {
         db.prepare(
           `INSERT INTO reviews (id, user_id, author_no, trip_id, item_id, place_key, place_name, kind,
-             ratings_json, note, visited_on, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ratings_json, note, facts_json, visited_on, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (id) DO UPDATE SET place_key = excluded.place_key, place_name = excluded.place_name,
              kind = excluded.kind, ratings_json = excluded.ratings_json, note = excluded.note,
+             -- 이 칸을 모르는 옛 앱이 고치면(안 보냄) 적어 둔 항목을 남긴다. 숙소가 아니게 되면 지운다
+             facts_json = CASE WHEN excluded.kind = 'lodging'
+               THEN COALESCE(excluded.facts_json, reviews.facts_json) END,
              visited_on = excluded.visited_on, updated_at = excluded.updated_at`,
         ).run(
           id,
@@ -216,6 +222,7 @@ export function reviewRoutes(app: FastifyInstance, config: Config, db: Db): void
           input.kind,
           JSON.stringify(input.ratings),
           input.note?.trim() || null,
+          input.facts ? JSON.stringify(input.facts) : null,
           date,
           existing?.created_at ?? now,
           now,

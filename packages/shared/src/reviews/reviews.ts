@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 import type { ItemKind } from '../schema/constants';
 import type { ItineraryItem } from '../schema/entities';
 import type { PlaceSummary } from '../places/placeSearch';
+import { isLodgingFact, summarizeFacts, type FactSummary, type LodgingFacts } from './lodgingFacts';
 
 type PlaceRef = NonNullable<ItineraryItem['place']>;
 
@@ -75,6 +76,8 @@ export const ReviewInputSchema = z
     placeName: z.string().check(z.minLength(1), z.maxLength(100)),
     ratings: z.record(z.string(), Stars),
     note: z.optional(z.string().check(z.maxLength(REVIEW_NOTE_MAX))),
+    /** 숙소 세부 항목 — true 있음, false 없음 (lodgingFacts.ts) */
+    facts: z.optional(z.record(z.string(), z.boolean())),
   })
   .check(
     z.refine(
@@ -84,6 +87,10 @@ export const ReviewInputSchema = z
           (REVIEW_ASPECTS[v.kind] as readonly string[]).includes(a),
         ),
       '종합 별점은 꼭, 나머지는 이 종류의 항목만',
+    ),
+    z.refine(
+      (v) => !v.facts || (v.kind === 'lodging' && Object.keys(v.facts).every(isLodgingFact)),
+      '세부 항목은 숙소 후기에만, 목록에 있는 것만',
     ),
   );
 export type ReviewInput = z.infer<typeof ReviewInputSchema>;
@@ -99,6 +106,8 @@ export interface ReviewView {
   placeName: string;
   ratings: Partial<Record<ReviewAspect, number>>;
   note?: string;
+  /** 숙소 세부 항목 (적은 것만) */
+  facts?: LodgingFacts;
   /** 사진 id (붙인 순서) — GET /api/review-photos/:id. 없으면 사진 없음 */
   photos?: string[];
   visitedOn: string | null;
@@ -110,10 +119,16 @@ export interface ReviewSummary {
   count: number;
   /** 항목별 평균 (소수 첫째 자리) */
   averages: Partial<Record<ReviewAspect, number>>;
+  /** 숙소 세부 항목 모음 (적은 사람이 있을 때만) */
+  facts?: FactSummary[];
 }
 
 /** 후기 목록 → 항목별 평균 */
-export function summarizeReviews(list: readonly Pick<ReviewView, 'ratings'>[]): ReviewSummary {
+export function summarizeReviews(
+  list: readonly (Pick<ReviewView, 'ratings'> &
+    Partial<Pick<ReviewView, 'facts' | 'visitedOn' | 'createdAt'>>)[],
+): ReviewSummary {
+  const facts = summarizeFacts(list);
   const sums: Record<string, { s: number; n: number }> = {};
   for (const r of list)
     for (const [a, v] of Object.entries(r.ratings)) {
@@ -127,6 +142,7 @@ export function summarizeReviews(list: readonly Pick<ReviewView, 'ratings'>[]): 
     averages: Object.fromEntries(
       Object.entries(sums).map(([a, { s, n }]) => [a, Math.round((s / n) * 10) / 10]),
     ),
+    ...(facts.length ? { facts } : {}),
   };
 }
 

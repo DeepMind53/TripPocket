@@ -106,6 +106,30 @@ describe('후기·포인트 (docs/17)', () => {
     ).toEqual([-100, 100]);
   });
 
+  it('숙소 세부 항목: 모아 보여 주고, 옛 앱이 고쳐도 남고, 비우면 지워진다 (2026-12-28)', async () => {
+    const hotel = (o: object = {}) =>
+      body({ kind: 'lodging', placeKey: 'k:77', placeName: '호텔', ratings: { overall: 5 }, ...o });
+    await call('A', 'PUT', '/api/reviews', hotel({ facts: { usbC: true, bidet: false } }));
+    await call('B', 'PUT', '/api/reviews', hotel({ facts: { usbC: true } }));
+    const seen = (await call('X', 'GET', '/api/reviews/place?key=k:77')).json();
+    expect(seen.summary.facts).toEqual([
+      { id: 'usbC', yes: 2, no: 0, lastOn: '2020-01-01' },
+      { id: 'bidet', yes: 0, no: 1, lastOn: '2020-01-01' },
+    ]);
+    // 이 칸을 모르는 옛 앱
+    const old = await call('A', 'PUT', '/api/reviews', hotel());
+    expect(old.json().review.facts).toEqual({ usbC: true, bidet: false });
+    const cleared = await call('A', 'PUT', '/api/reviews', hotel({ facts: {} }));
+    expect(cleared.json().review.facts).toEqual({});
+    // 목록에 없는 항목·숙소가 아닌 후기는 거절
+    expect(
+      (await call('A', 'PUT', '/api/reviews', hotel({ facts: { pool: true } }))).statusCode,
+    ).toBe(400);
+    expect(
+      (await call('A', 'PUT', '/api/reviews', body({ facts: { usbC: true } }))).statusCode,
+    ).toBe(400);
+  });
+
   it('연결 안 된(직접 입력) 후기는 포인트 없음 → 나중에 장소를 연결하면 그때 +100P', async () => {
     expect((await call('A', 'PUT', '/api/reviews', body({ placeKey: null }))).json()).toMatchObject(
       { pointsAwarded: 0, balance: 0 },

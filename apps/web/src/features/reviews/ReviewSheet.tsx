@@ -5,6 +5,7 @@ import {
   REVIEW_NOTE_MAX,
   REVIEW_POINTS,
   type ItineraryItem,
+  type LodgingFacts,
   type ReviewAspect,
   type ReviewInput,
   type ReviewKind,
@@ -19,6 +20,7 @@ import { queuedFor, queueReview } from '../../data/reviewQueue';
 import { useTranslation } from '../../i18n';
 import { BottomSheet, Button, toast, useSheetDirty } from '../../shared/ui';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
+import { LodgingFactsField } from './LodgingFactsField';
 import { savePhotos, type DraftPhoto } from './reviewPhotoDraft';
 import { ReviewPhotoField } from './ReviewPhotoField';
 import { StarPicker } from './StarRating';
@@ -68,6 +70,7 @@ function ReviewForm({
   const [ratings, setRatings] = useState<Partial<Record<ReviewAspect, number>>>(
     draft?.ratings ?? existing?.ratings ?? {},
   );
+  const [facts, setFacts] = useState<LodgingFacts>(draft?.facts ?? existing?.facts ?? {});
   const [note, setNote] = useState(draft?.note ?? existing?.note ?? '');
   const [photos, setPhotos] = useState<readonly DraftPhoto[]>(() =>
     (existing?.photos ?? []).map((id) => ({ id, url: reviewPhotoUrl(id) })),
@@ -84,8 +87,8 @@ function ReviewForm({
   const [place, setPlace] = useState(item.place);
   const [search, setSearch] = useState(item.title);
   const [busy, setBusy] = useState(false);
-  // 닫기 보호 (docs/31 A1): 별점·글·사진을 처음과 다르게 고쳤으면 닫기 전에 묻는다
-  const snapshot = JSON.stringify([ratings, note, photos.map((p) => p.id)]);
+  // 닫기 보호 (docs/31 A1): 별점·세부 항목·글·사진을 처음과 다르게 고쳤으면 닫기 전에 묻는다
+  const snapshot = JSON.stringify([ratings, facts, note, photos.map((p) => p.id)]);
   const [initial] = useState(snapshot);
   useSheetDirty(!busy && snapshot !== initial);
   const placeKey = placeKeyOf(place);
@@ -104,6 +107,8 @@ function ReviewForm({
       placeName: place?.name ?? item.title,
       ratings: ratings as Record<string, number>,
       ...(note.trim() ? { note: note.trim() } : {}),
+      // 비워도 보낸다 — 안 보내면 서버가 적어 둔 것을 남긴다
+      ...(kind === 'lodging' ? { facts } : {}),
     };
     setBusy(true);
     // 대기열에는 글·별점만 둔다 — 사진은 연결된 뒤 [내 후기]에서
@@ -169,6 +174,10 @@ function ReviewForm({
           />
         ))}
       </div>
+
+      {kind === 'lodging' && (
+        <LodgingFactsField facts={facts} domestic={domestic} onChange={setFacts} />
+      )}
 
       <label className="flex flex-col gap-1.5">
         <span className="text-body-2 font-medium">{t('review.note')}</span>

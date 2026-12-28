@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ItemReviews as Data } from '../../data/api/reviews';
 import { useTranslation } from '../../i18n';
 import { ReviewAverages } from './ReviewAverages';
+import { ReviewFacts } from './ReviewFacts';
 import { ReviewList } from './ReviewList';
 import { OfflineNote } from '../common/OfflineNote';
 
@@ -38,6 +39,7 @@ export function ItemReviews({ data, kind }: { data: Data | null; kind: ReviewKin
               ),
             }}
           />
+          <ReviewFacts facts={summary.facts} />
           <ReviewList reviews={shown} />
           {!all && reviews.length > 3 && (
             <button

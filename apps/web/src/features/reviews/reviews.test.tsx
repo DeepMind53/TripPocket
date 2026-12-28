@@ -212,6 +212,62 @@ describe('후기 (docs/17)', () => {
     expect(big.querySelector('img')).toHaveAttribute('src', '/api/review-photos/p2');
   });
 
+  it('숙소 후기: 세부 항목을 있음·없음으로 적고, 모음과 묵은 달이 보인다 (2026-12-28)', async () => {
+    const real = fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.startsWith('/api/reviews?')
+        ? Promise.resolve(
+            Response.json({
+              reviews: [
+                {
+                  id: 'h1',
+                  author: '바다',
+                  mine: false,
+                  kind: 'lodging',
+                  placeKey: 'k:9',
+                  placeName: '호텔',
+                  ratings: { overall: 5 },
+                  facts: { usbC: true, bidet: false },
+                  visitedOn: '2019-12-30',
+                  createdAt: '2020-01-03T00:00:00Z',
+                  updatedAt: '',
+                },
+              ],
+              summary: {
+                count: 1,
+                averages: { overall: 5 },
+                facts: [{ id: 'usbC', yes: 4, no: 1, lastOn: '2019-12-30' }],
+              },
+              mine: null,
+            }),
+          )
+        : real(url, init),
+    );
+    await itemRepo.create({ tripId, date: '2020-01-01', kind: 'lodging', title: '바다 호텔' });
+    const user = userEvent.setup();
+    renderAt(`/trips/${tripId}/plan?day=1`);
+    await user.click(await screen.findByRole('button', { name: /바다 호텔/ }));
+    const detail = await screen.findByRole('dialog', { name: '바다 호텔' });
+    const facts = await within(detail).findByRole('region', { name: '세부 항목' });
+    expect(facts).toHaveTextContent('USB-C있음 4명 · 없음 1명');
+    expect(facts).toHaveTextContent('2019.12');
+    expect(detail).toHaveTextContent('2019.12 숙박 · 2020.01.03 작성');
+    expect(detail).toHaveTextContent('없음 비데');
+
+    await user.click(within(detail).getByRole('button', { name: '후기 입력' }));
+    const sheet = await screen.findByRole('dialog', { name: '바다 호텔 후기' });
+    await user.click(within(sheet).getByRole('button', { name: '종합 5점' }));
+    await user.click(within(sheet).getByRole('button', { name: 'USB-C 모름' }));
+    await user.click(within(sheet).getByRole('button', { name: '생수 모름' }));
+    await user.click(within(sheet).getByRole('button', { name: '생수 있음' }));
+    expect(within(sheet).getByRole('button', { name: '생수 없음' })).toBeInTheDocument();
+    // 국내 숙소는 한국 플러그를 묻지 않는다
+    expect(within(sheet).queryByRole('button', { name: /한국 플러그/ })).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: '후기 올리기' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({ kind: 'lodging', facts: { usbC: true, water: false } });
+  });
+
   it('상세는 후기를 받은 뒤 열린다 — 열렸을 때 후기 칸이 이미 있다 (2026-12-23)', async () => {
     const real = fetch;
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>

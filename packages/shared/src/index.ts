@@ -170,6 +170,7 @@ export { distanceKm, formatDistance, inKorea, walkMinutes, type LatLng } from '.
 export { cleanShortText, NICKNAME_MAX, normalizeNickname } from './user/nickname';
 export { allAirports, findAirport, searchAirports, type Airport } from './data/airports';
 export { flagEmoji } from './data/flag';
+export * from './reviews/lodgingFacts';
 export * from './reviews/reviews';
 export * from './lodging/lodgingReports';
 export * from './data/essentials';

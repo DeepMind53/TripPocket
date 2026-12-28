@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
 import { ServerOfflineNotice } from '../common/ServerOfflineNotice';
 import { ReviewAverages } from './ReviewAverages';
+import { ReviewFacts } from './ReviewFacts';
 import { ReviewList } from './ReviewList';
 
 /** 장소 검색에서 여는 그 장소 후기 (모든 사용자, 2026-12-28) — 열 때마다 받고 기기에 저장하지 않는다 */
@@ -48,6 +49,7 @@ export function PlaceReviewsSheet({
           data && (
             <>
               <ReviewAverages summary={data.summary} />
+              <ReviewFacts facts={data.summary.facts} />
               <ReviewList reviews={data.reviews} />
             </>
           )

@@ -522,4 +522,8 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX review_photos_review ON review_photos(review_id, created_at);
   `,
+  // 36: 숙소 후기 세부 항목 (2026-12-28 사용자 요청) — {"usbC":true,"bidet":false}, 안 적은 것은 없음
+  `
+  ALTER TABLE reviews ADD COLUMN facts_json TEXT;
+  `,
 ];
