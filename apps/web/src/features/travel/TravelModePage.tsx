@@ -26,7 +26,7 @@ import { TaxiPickButton } from './TaxiPickButton';
 import { setTravelMode, setTravelPrefs, useTravelMode } from '../../data/travelModeStore';
 import { airWarnings } from '../../domain/air';
 import { rentalBookingOn } from '../../domain/legModes';
-import { lodgingForNight } from '../../domain/lodging';
+import { lodgingDestination, lodgingForNight } from '../../domain/lodging';
 import { dayPhase, rainFrom, type DayPhase } from '../../domain/travelDay';
 import { travelLegsAhead } from '../../domain/travelLeg';
 import { isDomesticTrip } from '../../domain/tripPlace';
@@ -136,7 +136,7 @@ function TravelView({ trip, items: all }: { trip: Trip; items: ItineraryItem[] }
   };
   const toStay = () => {
     if (!stay) return toast(t('quickMenu.noLodging'));
-    directions({ name: stay.title, address: stay.details?.address });
+    directions(lodgingDestination(stay));
   };
 
   // 오늘 주의 한 줄 (D2): 비 → 미세먼지·자외선 → 현지 공휴일 중 가장 앞의 것

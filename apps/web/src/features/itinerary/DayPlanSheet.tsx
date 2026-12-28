@@ -83,17 +83,20 @@ export function DayPlanSheet({
     save([...all, p]);
     setEditing(p.id);
   };
+  /** 이 플랜에서 보이는 일정 (날짜가 어긋난 것은 기본 일정으로 보이므로 뺀다) */
+  const itemsOf = async (p: DayPlan) =>
+    (await itemRepo.listByDay(trip.id, p.date)).filter((i) => i.planId === p.id);
   const remove = async (p: DayPlan) => {
     if (!(await confirmDelete(t('planB.confirmDelete', { name: p.name })))) return;
     // 그 플랜 일정도 함께 지운다 (삭제 기록에서 되살릴 수 있음)
-    const planItems = (await itemRepo.listByTrip(trip.id)).filter((i) => i.planId === p.id);
+    const planItems = await itemsOf(p);
     await Promise.all(planItems.map((i) => itemRepo.softDelete(i.id)));
     save(all.filter((x) => x.id !== p.id));
     setPick(trip.id, date, null);
   };
   /** 플랜과 그 일정을 다른 날로: copy = 새 플랜으로 복제, move = 날짜만 바꾸기 */
   const relocate = async (p: DayPlan, to: LocalDate, mode: 'copy' | 'move') => {
-    const planItems = (await itemRepo.listByTrip(trip.id)).filter((i) => i.planId === p.id);
+    const planItems = await itemsOf(p);
     if (mode === 'copy') {
       const id = uuidv7();
       save([...all, { ...p, id, date: to }]);
@@ -111,7 +114,8 @@ export function DayPlanSheet({
       }
     } else {
       save(all.map((x) => (x.id === p.id ? { ...x, date: to } : x)));
-      for (const i of planItems) await itemRepo.move(i.id, to, Number.MAX_SAFE_INTEGER);
+      for (const i of planItems)
+        await itemRepo.move(i.id, to, Number.MAX_SAFE_INTEGER, { planId: p.id });
       setPick(trip.id, date, null);
     }
     setMoving(null);

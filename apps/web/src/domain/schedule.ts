@@ -18,6 +18,8 @@ export type ReflowMode = 'keepDayNumber' | 'keepDate';
 export interface DateMove {
   id: string;
   to: LocalDate | null;
+  /** 옮긴 날에서 들어갈 대안 플랜 (그날 보이는 플랜). 없으면 기본 일정 */
+  planId?: string | undefined;
 }
 
 export interface ReflowPlan {

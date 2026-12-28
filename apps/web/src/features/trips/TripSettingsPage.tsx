@@ -1,4 +1,4 @@
-import { allCities, todayIn, type ItineraryItem, type Trip } from '@trippocket/shared';
+import { allCities, diffDays, todayIn, type ItineraryItem, type Trip } from '@trippocket/shared';
 import { CalendarRange, Check, CopyPlus, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
@@ -101,6 +101,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
           cover: { emoji, color, ...(mark ? { mark } : {}) },
         },
         plan.moves,
+        startChanged && mode === 'keepDayNumber' ? diffDays(trip.startDate, start) : 0,
       );
       toast(t('form.saved'));
       void navigate(-1);

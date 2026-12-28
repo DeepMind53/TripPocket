@@ -1,4 +1,4 @@
-import { getTripDays } from '@trippocket/shared';
+import { getTripDays, planIdOf } from '@trippocket/shared';
 import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -33,7 +33,8 @@ export function PrintPage() {
   const coords = trip.destinations.find((d) => d.coords)?.coords;
   const detail = mode === 'detail';
   // 메모·Plan B 대안 일정은 일정 화면 기본 목록과 같게 (대안 플랜은 빼고)
-  const dayItems = (d: string | null) => items.filter((i) => i.date === d && !i.planId);
+  const dayItems = (d: string | null) =>
+    items.filter((i) => i.date === d && !planIdOf(trip.dayPlans, i));
   const wish = dayItems(null);
 
   return (

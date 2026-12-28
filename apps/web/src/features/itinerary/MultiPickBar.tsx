@@ -15,11 +15,14 @@ export function MultiPickBar({
   items,
   days,
   onDone,
+  planOn,
 }: {
   ids: readonly string[];
   items: readonly ItineraryItem[];
   days: LocalDate[];
   onDone: () => void;
+  /** 그날 보이는 대안 플랜 — 옮긴 일정이 그 플랜에 들어가 바로 보이게 */
+  planOn?: ((date: LocalDate | null) => string | undefined) | undefined;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useRouteSheet('multi-move');
@@ -31,11 +34,12 @@ export function MultiPickBar({
     const before = picked.map((i) => ({
       id: i.id,
       date: i.date,
+      planId: i.planId,
+      among: items.filter((x) => x.date === i.date).map((x) => x.id),
       index: items.filter((x) => x.date === i.date).findIndex((x) => x.id === i.id),
     }));
-    const tail = items.filter((x) => x.date === date && !ids.includes(x.id)).length;
-    let n = 0;
-    for (const i of picked) await itemRepo.move(i.id, date, tail + n++);
+    for (const i of picked)
+      await itemRepo.move(i.id, date, Number.MAX_SAFE_INTEGER, { planId: planOn?.(date) });
     setOpen(false);
     onDone();
     snackbar(t('multiPick.moved', { n: picked.length }), {
@@ -43,7 +47,7 @@ export function MultiPickBar({
       onAction: () =>
         void (async () => {
           for (const b of [...before].sort((a, z) => a.index - z.index))
-            await itemRepo.move(b.id, b.date, b.index);
+            await itemRepo.move(b.id, b.date, b.index, b);
         })(),
     });
   }

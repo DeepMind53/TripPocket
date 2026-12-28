@@ -15,7 +15,13 @@ import { useSettings } from '../../data/settingsStore';
 import { applyVisit } from '../../data/skippedToSaved';
 import { setTravelMode, useTravelMode } from '../../data/travelModeStore';
 import { pastItemIds, visitableItemIds } from '../../domain/dayTools';
-import { lodgingForNight, minutesUntil, nextItem, nowTimeIn } from '../../domain/lodging';
+import {
+  lodgingDestination,
+  lodgingForNight,
+  minutesUntil,
+  nextItem,
+  nowTimeIn,
+} from '../../domain/lodging';
 import { leaveAt } from '../../domain/travelDay';
 import { isDomesticTrip } from '../../domain/tripPlace';
 import type { Visit } from '../../domain/visit';
@@ -414,12 +420,7 @@ export function OngoingTrip({
               size="sm"
               variant="secondary"
               leading={<Navigation aria-hidden="true" className="size-4" />}
-              onClick={() =>
-                directions({
-                  name: lodging.booking.title,
-                  address: lodging.booking.details?.address,
-                })
-              }
+              onClick={() => directions(lodgingDestination(lodging.booking))}
             >
               {t('home.directions')}
             </Button>

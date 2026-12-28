@@ -1,6 +1,7 @@
 import {
   addDays,
   getTripDays,
+  planIdOf,
   type DayPlan,
   type ItineraryItem,
   type LocalDate,
@@ -28,7 +29,7 @@ export interface DayPlanInfo {
 
 /**
  * Plan B (실험실, 2026-11-03): 날짜마다 보일 플랜을 골라 그 플랜 일정만 남긴다.
- * 꺼져 있으면 대안 플랜 일정(planId)은 숨기고 기본 일정만. 플랜이 지워진 일정은 기본으로 본다.
+ * 꺼져 있으면 대안 플랜 일정(planId)은 숨기고 기본 일정만. 플랜이 지워졌거나 날짜가 어긋난 일정은 기본으로 본다.
  * 피로도는 전날 "보이는" 일정으로 계산하므로 날짜 순서대로 정한다
  */
 export function usePlanView(
@@ -43,9 +44,8 @@ export function usePlanView(
   // 일정 화면은 1분마다(지금 시각) 다시 그려진다 — 입력이 같으면 같은 목록을 돌려줘
   // 아래(지도·날짜 관찰·편집 목록)가 매번 다시 계산하지 않게 한다
   return useMemo(() => {
-    if (!on) return { visible: items.filter((i) => !i.planId), info: {}, on };
-    const known = new Set((trip.dayPlans ?? []).map((p) => p.id));
-    const planOf = (i: ItineraryItem) => (i.planId && known.has(i.planId) ? i.planId : null);
+    if (!on) return { visible: items.filter((i) => !planIdOf(trip.dayPlans, i)), info: {}, on };
+    const planOf = (i: ItineraryItem) => planIdOf(trip.dayPlans, i);
     const info: Record<LocalDate, DayPlanInfo> = {};
     const shown = new Map<LocalDate, ItineraryItem[]>();
     for (const date of days) {

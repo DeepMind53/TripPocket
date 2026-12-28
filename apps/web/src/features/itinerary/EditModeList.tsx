@@ -43,6 +43,8 @@ export interface EditModeListProps {
   items: ItineraryItem[];
   /** 여행의 모든 날 (여러 개 골라 옮길 곳) */
   days?: LocalDate[];
+  /** 그날 보이는 대안 플랜 — 옮긴 일정이 그 플랜에 들어가 바로 보이게 */
+  planOn?: (date: LocalDate | null) => string | undefined;
 }
 
 function buildColumns(sections: EditModeListProps['sections'], items: ItineraryItem[]): Columns {
@@ -57,7 +59,7 @@ function buildColumns(sections: EditModeListProps['sections'], items: ItineraryI
  * 이 화면은 편집 모드에 들어갈 때만 불러온다 (번들 크기).
  * 놓는 순간 옮긴 일정 하나만 저장한다 (itemRepo.move).
  */
-export default function EditModeList({ sections, items, days }: EditModeListProps) {
+export default function EditModeList({ sections, items, days, planOn }: EditModeListProps) {
   const { t } = useTranslation();
   const [columns, setColumns] = useState<Columns>(() => buildColumns(sections, items));
   const dragging = useRef(false);
@@ -125,7 +127,7 @@ export default function EditModeList({ sections, items, days }: EditModeListProp
       ? (buildColumns(sections, items)[containerOf(item.date)] ?? []).indexOf(item.id)
       : -1;
     if (item && (item.date !== date || original !== index)) {
-      void itemRepo.move(item.id, date, index);
+      void itemRepo.move(item.id, date, index, { among: column, planId: planOn?.(date) });
     }
   }
 
@@ -184,6 +186,7 @@ export default function EditModeList({ sections, items, days }: EditModeListProp
       </div>
       {picked.size > 0 && (
         <MultiPickBar
+          planOn={planOn}
           ids={[...picked]}
           items={items}
           days={days ?? sections.flatMap((x) => (x.date ? [x.date] : []))}

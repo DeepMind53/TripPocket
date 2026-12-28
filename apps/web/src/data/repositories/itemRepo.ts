@@ -12,6 +12,7 @@ import { db, toDomain, type Stored } from '../db';
 import { visitPatch, type Visit } from '../../domain/visit';
 import { markRepo, marksOf, withMark } from './markRepo';
 import { parseKeeping } from './parseKeeping';
+import type { DateMove } from '../../domain/schedule';
 
 /** 읽은 일정에 내 방문·다녀옴 표시를 덮어 쓴다 (2026-11-25 — 계정마다 따로, markRepo) */
 async function withMarks(rows: readonly Row[]): Promise<ItineraryItem[]> {
@@ -170,6 +171,8 @@ export const itemRepo = {
     items: readonly ItineraryItem[],
     tripId: string,
     date: LocalDate | null,
+    /** 그날 보이는 대안 플랜 — 없으면 기본 일정으로 */
+    planId?: string,
   ): Promise<number> {
     for (const i of items) {
       const {
@@ -182,9 +185,10 @@ export const itemRepo = {
         bookingId: _b,
         done: _done,
         visit: _v,
+        planId: _p,
         ...rest
       } = i;
-      await this.create({ ...rest, tripId, date });
+      await this.create({ ...rest, tripId, date, ...(planId ? { planId } : {}) });
     }
     return items.length;
   },
@@ -200,15 +204,29 @@ export const itemRepo = {
    * 일정을 toDate의 index 위치로 옮긴다 (다른 날로 이동 포함).
    * 옮긴 일정 하나만 저장한다. 키가 겹친 드문 경우(다른 기기 동시 수정)에만 그날 전체 키를 다시 매긴다.
    */
-  async move(id: string, toDate: LocalDate | null, index: number): Promise<void> {
+  async move(
+    id: string,
+    toDate: LocalDate | null,
+    index: number,
+    opts: {
+      /** 화면에 보이는 그날 일정 id — index 는 이 안에서의 자리. 숨은 일정(다른 플랜)은 제자리에 둔다 */
+      among?: readonly string[] | undefined;
+      /** 다른 날로 옮길 때 들어갈 대안 플랜 (그날 보이는 플랜). 없으면 기본 일정 */
+      planId?: string | undefined;
+    } = {},
+  ): Promise<void> {
     await db.transaction('rw', db.items, async () => {
       const row = await db.items.get(id);
       if (!row || row.deletedAt) throw new Error(`일정을 찾을 수 없어요: ${id}`);
       const siblings = (await dayRows(row.tripId, toDate)).filter((r) => r.id !== id);
-      const at = Math.max(0, Math.min(index, siblings.length));
+      const shown = opts.among ? siblings.filter((r) => opts.among!.includes(r.id)) : siblings;
+      const spot = Math.max(0, Math.min(index, shown.length));
+      const at = shown[spot] ? siblings.indexOf(shown[spot]) : siblings.length;
       const prev = siblings[at - 1]?.order ?? null;
       const next = siblings[at]?.order ?? null;
       const now = nowIso();
+      // 플랜은 날짜에 묶여 있다 — 날을 바꾸면 옛 플랜에서 뺀다 (2026-12-28, 전에는 아무 화면에도 안 보였다)
+      const planId = row.date === toDate ? row.planId : toDate ? opts.planId : undefined;
 
       if (prev !== null && next !== null && compareKeys(prev, next) >= 0) {
         const ordered = [...siblings.slice(0, at), row, ...siblings.slice(at)];
@@ -216,6 +234,7 @@ export const itemRepo = {
         await db.items.bulkPut(
           ordered.map((r, i) => ({
             ...r,
+            ...(r.id === id ? { planId } : {}),
             date: toDate,
             order: keys[i] as string,
             updatedAt: now,
@@ -227,6 +246,7 @@ export const itemRepo = {
 
       await db.items.update(id, {
         date: toDate,
+        planId,
         order: keyBetween(prev, next),
         updatedAt: now,
         dirty: 1,
@@ -234,19 +254,25 @@ export const itemRepo = {
     });
   },
 
-  /** 하루의 순서를 통째로 다시 매긴다 (시간순 정렬 등). ids는 그날 일정 전체여야 한다 */
+  /**
+   * 하루의 순서를 다시 매긴다 (시간순 정렬 등). ids는 화면에 보이는 그날 일정 —
+   * 여기 없는 일정(다른 플랜의 것)은 제자리에 둔다
+   */
   async reorderDay(tripId: string, date: LocalDate | null, ids: readonly string[]): Promise<void> {
     await db.transaction('rw', db.items, async () => {
       const rows = await dayRows(tripId, date);
       const byId = new Map(rows.map((r) => [r.id, r]));
-      if (ids.length !== rows.length || ids.some((id) => !byId.has(id))) {
+      if (new Set(ids).size !== ids.length || ids.some((id) => !byId.has(id))) {
         throw new Error('그날 일정 목록이 바뀌었어요. 다시 시도해 주세요');
       }
-      const keys = keysBetween(null, null, ids.length);
+      const picked = new Set(ids);
+      let n = 0;
+      const ordered = rows.map((r) => (picked.has(r.id) ? (byId.get(ids[n++]!) as Row) : r));
+      const keys = keysBetween(null, null, ordered.length);
       const now = nowIso();
       await db.items.bulkPut(
-        ids.map((id, i) => ({
-          ...(byId.get(id) as Row),
+        ordered.map((r, i) => ({
+          ...r,
           order: keys[i] as string,
           updatedAt: now,
           dirty: 1 as const,
@@ -261,7 +287,9 @@ export const itemRepo = {
    */
   async setDates(
     tripId: string,
-    moves: ReadonlyArray<{ id: string; to: LocalDate | null }>,
+    moves: readonly DateMove[],
+    /** 여행 기간을 옮길 때: 플랜도 같은 날수만큼 옮기므로 일정의 플랜을 그대로 둔다 (tripService) */
+    { keepPlan = false }: { keepPlan?: boolean } = {},
   ): Promise<void> {
     if (moves.length === 0) return;
     await db.transaction('rw', db.items, async () => {
@@ -273,6 +301,7 @@ export const itemRepo = {
       for (const m of moves) {
         await db.items.update(m.id, {
           date: m.to,
+          ...(m.to && keepPlan ? {} : { planId: m.to ? m.planId : undefined }),
           ...(m.to === null ? { order: wishKeys[wishIndex++] as string } : {}),
           updatedAt: now,
           dirty: 1,

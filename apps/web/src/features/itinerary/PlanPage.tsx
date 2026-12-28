@@ -58,6 +58,7 @@ import {
   lodgingsOfDay,
   breakfastOn,
   bookingForItem,
+  lodgingDestination,
 } from '../../domain/lodging';
 import {
   routeLink,
@@ -194,6 +195,8 @@ function PlanView({
   // Plan B (실험실, 2026-11-03): 날짜마다 보일 플랜의 일정만 — 아래 화면은 모두 이 목록을 쓴다
   const plansView = usePlanView(trip, allItems, days, weather, holidays);
   const items = plansView.visible;
+  /** 그날 보이는 대안 플랜 — 옮기거나 복제한 일정을 거기 넣어 바로 보이게 (2026-12-28) */
+  const planOn = (date: LocalDate | null) => (date ? plansView.info[date]?.plan?.id : undefined);
   const planDate = useSheetArg<LocalDate | null>(['day-plan']) ?? null;
   const [planOpen, setPlanOpen] = useRouteSheet('day-plan');
   // 보기 전용으로 공유받은 여행이면 추가·편집·삭제를 숨긴다 (data/tripRoles.ts)
@@ -583,6 +586,17 @@ function PlanView({
     });
   }
 
+  /** 그날 순서 바꾸기. 그 사이 일정이 지워졌거나 하면 알려 준다 */
+  async function reorder(date: LocalDate | null, ids: readonly string[]) {
+    try {
+      await itemRepo.reorderDay(trip.id, date, ids);
+      return true;
+    } catch {
+      toast(t('common.failed'));
+      return false;
+    }
+  }
+
   async function sortDay(date: LocalDate | null) {
     const dayItems = items.filter((i) => i.date === date);
     setDayMenuOpen(false);
@@ -591,7 +605,7 @@ function PlanView({
       return;
     }
     const before = dayItems.map((i) => i.id);
-    await itemRepo.reorderDay(trip.id, date, sortByTimeKeepingUntimed(dayItems));
+    if (!(await reorder(date, sortByTimeKeepingUntimed(dayItems)))) return;
     snackbar(t('plan.sorted'), {
       label: t('common.undo'),
       onAction: () => void itemRepo.reorderDay(trip.id, date, before),
@@ -608,7 +622,7 @@ function PlanView({
       return;
     }
     const before = dayItems.map((i) => i.id);
-    await itemRepo.reorderDay(trip.id, date, r.ids);
+    if (!(await reorder(date, r.ids))) return;
     snackbar(t('plan.routeShortened', { km: formatDistance(r.savedKm) }), {
       label: t('common.undo'),
       onAction: () => void itemRepo.reorderDay(trip.id, date, before),
@@ -646,7 +660,7 @@ function PlanView({
     // 일정표에 들어간 숙소 일정이 있으면 다른 장소처럼 상세 (시간·후기·메모·길찾기)
     const stay = items.find((i) => i.bookingId === b.id);
     if (stay) return openDetail(stay);
-    const d = { name: b.title, address: b.details?.address };
+    const d = lodgingDestination(b);
     if (openDirectionsDirect(d, isDomestic)) return;
     setDirOpen(true, d);
   }
@@ -684,16 +698,31 @@ function PlanView({
     [],
   );
 
+  /** 같은 날 안에서 자리 바꾸기 — 보이는 일정 기준 (숨은 플랜 일정 때문에 한 번에 안 움직이지 않게) */
+  const moveInDay = async (index: number) => {
+    if (selected)
+      await itemRepo.move(selected.id, selected.date, index, { among: sameDay.map((i) => i.id) });
+  };
+
   async function moveTo(date: LocalDate | null) {
     if (!selected) return;
     const count = items.filter((i) => i.date === date).length;
-    const from = { id: selected.id, date: selected.date, index: position - 1 };
-    await itemRepo.move(selected.id, date, count);
+    const from = {
+      id: selected.id,
+      date: selected.date,
+      index: position - 1,
+      planId: selected.planId,
+      among: sameDay.map((i) => i.id),
+    };
+    await itemRepo.move(selected.id, date, count, {
+      among: items.filter((i) => i.date === date).map((i) => i.id),
+      planId: planOn(date),
+    });
     // 이동 시트와 상세 시트를 함께 닫는다
     void navigate(-2);
     snackbar(t('move.moved'), {
       label: t('common.undo'),
-      onAction: () => void itemRepo.move(from.id, from.date, from.index),
+      onAction: () => void itemRepo.move(from.id, from.date, from.index, from),
     });
   }
 
@@ -703,8 +732,15 @@ function PlanView({
     setSwapOpen(false);
     if (!a || !other || a === other) return;
     const { moves, kept } = swapMoves(items, a, other);
-    const back = moves.map((m) => ({ id: m.id, to: m.to === a ? other : a }));
-    await itemRepo.setDates(trip.id, moves);
+    const back = moves.map((m) => ({
+      id: m.id,
+      to: m.to === a ? other : a,
+      planId: items.find((i) => i.id === m.id)?.planId,
+    }));
+    await itemRepo.setDates(
+      trip.id,
+      moves.map((m) => ({ ...m, planId: planOn(m.to) })),
+    );
     snackbar(t(kept > 0 ? 'swapDays.doneKept' : 'swapDays.done'), {
       label: t('common.undo'),
       onAction: () => void itemRepo.setDates(trip.id, back),
@@ -985,6 +1021,7 @@ function PlanView({
               }))}
               items={items}
               days={days}
+              planOn={planOn}
             />
           </Suspense>
         ) : (
@@ -1095,6 +1132,7 @@ function PlanView({
           onOpenChange={setWishSpreadOpen}
           trip={trip}
           items={items}
+          planOn={planOn}
         />
       )}
       {wishSavedOpen && (
@@ -1128,6 +1166,7 @@ function PlanView({
           from={menuDate}
           items={items.filter((i) => i.date === menuDate)}
           undo
+          planOn={planOn}
         />
       )}
       {swapOpen && menuDate && (
@@ -1207,8 +1246,8 @@ function PlanView({
         position={position}
         total={sameDay.length}
         // 같은 날 안에서 한 칸씩 (시트는 열어 둔 채 바로 반영)
-        onMoveUp={() => selected && void itemRepo.move(selected.id, selected.date, position - 2)}
-        onMoveDown={() => selected && void itemRepo.move(selected.id, selected.date, position)}
+        onMoveUp={() => selected && void moveInDay(position - 2)}
+        onMoveDown={() => selected && void moveInDay(position)}
         prevTitle={sameDay[position - 2]?.title}
         nextTitle={sameDay[position]?.title}
         onStep={(dir) => {

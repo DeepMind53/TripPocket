@@ -20,12 +20,15 @@ export function WishSpreadSheet({
   onOpenChange,
   trip,
   items,
+  planOn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   trip: Trip;
   /** 여행 일정 전부 */
   items: readonly ItineraryItem[];
+  /** 그날 보이는 대안 플랜 — 옮긴 일정이 그 플랜에 들어가 바로 보이게 */
+  planOn: (date: LocalDate) => string | undefined;
 }) {
   const { t } = useTranslation();
   const wish = items.filter((i) => i.date === null && i.kind !== 'note');
@@ -39,7 +42,7 @@ export function WishSpreadSheet({
   const apply = () =>
     void runWithToast(async () => {
       for (const m of moves)
-        await itemRepo.move(m.id, m.date, (await itemRepo.listByDay(trip.id, m.date)).length);
+        await itemRepo.move(m.id, m.date, Number.MAX_SAFE_INTEGER, { planId: planOn(m.date) });
       onOpenChange(false);
       snackbar(t('wishMenu.spreadDone', { n: moves.length }), {
         label: t('common.undo'),

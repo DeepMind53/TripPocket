@@ -5,6 +5,7 @@ import {
   lodgingForNight,
   lodgingsOfDay,
   minutesUntil,
+  lodgingDestination,
   nextItem,
   nowTimeIn,
 } from './lodging';
@@ -61,6 +62,21 @@ describe('다음 일정', () => {
     expect(nextItem(list, '10:00')?.title).toBe('저녁');
     expect(nextItem(list, '19:00')?.title).toBe('메모');
     expect(nextItem([item('끝', '09:00', true)], '08:00')).toBeNull();
+  });
+
+  it('메모·미방문은 다음 일정이 아니다 (2026-12-28)', () => {
+    const memo = { ...item('환전하기', '10:30'), kind: 'note' as const };
+    const skipped = { ...item('안 감', '11:00'), visit: 'skipped' as const };
+    expect(nextItem([memo, skipped, item('저녁', '18:00')], '10:00')?.title).toBe('저녁');
+  });
+
+  it('숙소 길찾기: 국내는 좌표까지, 해외는 이름·주소로 (2026-12-28)', () => {
+    const at = (lat: number, lng: number) => {
+      const b = hotel('숙소', '2026-10-24', '2026-10-26');
+      return lodgingDestination({ ...b, start: { ...b.start, coords: { lat, lng } } });
+    };
+    expect(at(37.56, 126.98)).toHaveProperty('coords');
+    expect(at(35.68, 139.76)).not.toHaveProperty('coords');
   });
 
   it('여행지 시각과 남은 분', () => {

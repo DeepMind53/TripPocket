@@ -1,3 +1,4 @@
+import { uuidv7 } from '@trippocket/shared';
 import { db } from '../db';
 import { resetLocalDb } from '../dev';
 import { updateTripWithReflow } from '../services/tripService';
@@ -149,7 +150,7 @@ describe('itemRepo', () => {
     ).rejects.toThrow();
   });
 
-  it('하루 순서를 통째로 다시 매긴다 (목록이 다르면 거부)', async () => {
+  it('하루 순서를 통째로 다시 매긴다 (숨은 일정은 제자리, 없는 일정이면 거부)', async () => {
     const { trip, add } = await setup();
     const a = await add('A');
     const b = await add('B');
@@ -160,7 +161,37 @@ describe('itemRepo', () => {
       'A',
       'B',
     ]);
-    await expect(itemRepo.reorderDay(trip.id, '2026-10-25', [a.id, b.id])).rejects.toThrow();
+    // A를 숨긴 채(다른 플랜) 나머지만 바꾸면 A는 가운데 그대로
+    await itemRepo.reorderDay(trip.id, '2026-10-25', [b.id, c.id]);
+    expect((await itemRepo.listByDay(trip.id, '2026-10-25')).map((i) => i.title)).toEqual([
+      'B',
+      'A',
+      'C',
+    ]);
+    await expect(itemRepo.reorderDay(trip.id, '2026-10-25', [a.id, 'x'])).rejects.toThrow();
+  });
+
+  it('보이는 일정 기준으로 옮기고, 날을 바꾸면 플랜도 그날 것으로 (2026-12-28)', async () => {
+    const { trip, add } = await setup();
+    const a = await add('A');
+    const hidden = await add('숨음');
+    const b = await add('B');
+    // 화면에는 A, B만 — B를 맨 앞(0)으로, 다시 맨 뒤(1)로
+    const among = [a.id, b.id];
+    const titles = async () =>
+      (await itemRepo.listByDay(trip.id, '2026-10-25')).map((i) => i.title);
+    await itemRepo.move(b.id, '2026-10-25', 0, { among });
+    expect(await titles()).toEqual(['B', 'A', '숨음']);
+    await itemRepo.move(b.id, '2026-10-25', 1, { among });
+    expect((await titles()).filter((x) => x !== '숨음')).toEqual(['A', 'B']);
+
+    await db.items.update(hidden.id, { planId: 'p1' });
+    await itemRepo.move(hidden.id, '2026-10-25', 0);
+    expect((await itemRepo.get(hidden.id))?.planId).toBe('p1');
+    await itemRepo.move(hidden.id, '2026-10-26', 0);
+    expect(await itemRepo.get(hidden.id)).not.toHaveProperty('planId');
+    await itemRepo.move(hidden.id, '2026-10-25', 0, { planId: 'p1' });
+    expect((await itemRepo.get(hidden.id))?.planId).toBe('p1');
   });
 
   it('날짜 일괄 변경: 가고 싶은 곳으로 가는 일정은 기존 목록 뒤에 붙는다', async () => {
@@ -178,6 +209,31 @@ describe('itemRepo', () => {
 });
 
 describe('tripService', () => {
+  it('1일차를 1일차로 옮기면 대안 플랜 날짜와 그 일정도 함께 (2026-12-28)', async () => {
+    const planId = uuidv7();
+    const plan = {
+      id: planId,
+      date: '2026-10-24',
+      name: 'B',
+      match: 'any' as const,
+      conditions: [{ type: 'weather' as const, weather: ['rain' as const] }],
+    };
+    const trip = await tripRepo.create({ ...tokyo, dayPlans: [plan] });
+    const item = await itemRepo.create({
+      tripId: trip.id,
+      date: '2026-10-24',
+      kind: 'place',
+      title: '박물관',
+      planId,
+    });
+    await updateTripWithReflow(trip.id, {}, [{ id: item.id, to: '2026-10-26' }], 2);
+    expect((await tripRepo.get(trip.id))?.dayPlans).toEqual([{ ...plan, date: '2026-10-26' }]);
+    expect(await itemRepo.get(item.id)).toMatchObject({ date: '2026-10-26', planId });
+    // 기간 밖으로 밀려 '가고 싶은 곳'으로 가면 플랜에서 빠진다
+    await updateTripWithReflow(trip.id, {}, [{ id: item.id, to: null }]);
+    expect(await itemRepo.get(item.id)).not.toHaveProperty('planId');
+  });
+
   it('기간 변경과 일정 이동을 한 번에 저장한다 (실패하면 둘 다 취소)', async () => {
     const trip = await tripRepo.create(tokyo);
     const item = await itemRepo.create({

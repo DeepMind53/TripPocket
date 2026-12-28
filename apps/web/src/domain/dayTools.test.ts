@@ -356,3 +356,9 @@ describe('dayLegs·routePoints — 역·터미널 예약은 이전 장소 → �
     ]);
   });
 });
+
+it('자정을 넘기는 일정(22:00–01:00)은 아침에 지난 일정이 아니고 밤에는 진행 중 (2026-12-28)', () => {
+  const bar = [{ id: 'bar', startTime: '22:00', endTime: '01:00' }];
+  expect(currentItemId(bar, '10:00')).toBeNull();
+  expect(currentItemId(bar, '23:00')).toBe('bar');
+});

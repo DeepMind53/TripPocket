@@ -16,7 +16,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useTrip, useTripBookings, useTrips } from '../../data/hooks';
 import { EmergencySheet } from './EmergencySheet';
 import { LocalInfoSection } from './LocalInfoSection';
-import { lodgingForNight } from '../../domain/lodging';
+import { lodgingDestination, lodgingForNight } from '../../domain/lodging';
 import { copyText } from '../../shared/lib/clipboard';
 import type { Destination } from '../../shared/lib/directions';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
@@ -138,7 +138,7 @@ function TripQuickMenu({
         toast(t('quickMenu.noLodging'));
         return;
       }
-      const d = { name: lodging.title, address: lodging.details?.address };
+      const d = lodgingDestination(lodging);
       if (openDirectionsDirect(d, trip ? isDomesticTrip(trip) : undefined)) return;
       setDest(d);
       setDirOpen(true);

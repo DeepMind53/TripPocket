@@ -146,8 +146,9 @@ function timeWindows(
   timed.forEach((item, n) => {
     const start = minutes(item.startTime);
     const next = timed.slice(n + 1).find((i) => minutes(i.startTime) > start);
+    // 끝이 시작보다 이르면 자정을 넘긴 일정 (22:00–01:00) — 아침부터 "지난 일정"이 되지 않게 (2026-12-28)
     const end = item.endTime
-      ? minutes(item.endTime)
+      ? minutes(item.endTime) + (minutes(item.endTime) < start ? 24 * 60 : 0)
       : next
         ? minutes(next.startTime)
         : start + LAST_ITEM_MINUTES;

@@ -38,9 +38,10 @@ export function TodayShareButton({
       const text = id
         ? `${trip.title} ${t('travel.todayShareTitle')}\n${shareUrl(id)}?day=${today}`
         : tripToText(
-            { ...trip, startDate: today, endDate: today },
-            items.filter((i) => i.date === today && !i.planId),
-            bookings.filter((b) => b.start.date === today),
+            // items 는 지금 보이는 플랜의 일정 — 대안 플랜이 켜져 있으면 그 일정을 보낸다
+            { ...trip, startDate: today, endDate: today, dayPlans: undefined },
+            items.filter((i) => i.date === today),
+            bookings,
             time,
           );
       if (typeof navigator.share === 'function') {

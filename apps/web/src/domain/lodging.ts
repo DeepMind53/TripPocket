@@ -2,6 +2,7 @@ import {
   addDays,
   distanceKm,
   diffDays,
+  inKorea,
   type Booking,
   type ItineraryItem,
   type LocalDate,
@@ -38,9 +39,22 @@ export function lodgingForNight(
   return found;
 }
 
-/** 지금 시각 이후 첫 일정 (안 다녀온 것). 시간 없는 일정은 시간 있는 일정이 다 지난 뒤 순서대로 */
+/**
+ * 숙소 길찾기 목적지. 국내 숙소는 좌표까지 — 이름만 넘기면 지도 앱이 엉뚱한 곳을 찾기도 한다 (2026-12-28).
+ * 해외는 Google 지도가 이름·주소로 숙소를 찾아 주므로 그대로 둔다
+ */
+export function lodgingDestination(b: Booking) {
+  const coords = b.start.coords;
+  return {
+    name: b.title,
+    address: b.details?.address,
+    ...(coords && inKorea(coords) ? { coords } : {}),
+  };
+}
+
+/** 지금 시각 이후 첫 일정 (안 다녀온 것, 메모·미방문은 빼고). 시간 없는 일정은 시간 있는 일정이 다 지난 뒤 순서대로 */
 export function nextItem(dayItems: readonly ItineraryItem[], now: LocalTime): ItineraryItem | null {
-  const pending = dayItems.filter((i) => !i.done);
+  const pending = dayItems.filter((i) => !i.done && i.kind !== 'note' && i.visit !== 'skipped');
   return (
     pending.find((i) => i.startTime && i.startTime >= now) ??
     pending.find((i) => !i.startTime) ??

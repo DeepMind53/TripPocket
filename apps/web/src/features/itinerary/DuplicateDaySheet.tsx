@@ -19,6 +19,7 @@ export function DuplicateDaySheet({
   from,
   items,
   undo = false,
+  planOn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,6 +29,8 @@ export function DuplicateDaySheet({
   items: readonly ItineraryItem[];
   /** 실험실 "실행 취소 넓히기": 알림에서 복제한 일정을 지운다 */
   undo?: boolean;
+  /** 그날 보이는 대안 플랜 — 옮긴 일정이 그 플랜에 들어가 바로 보이게 */
+  planOn?: (date: LocalDate) => string | undefined;
 }) {
   const { t } = useTranslation();
   const trips = (useTrips() ?? []).filter((tr) => canEditTrip(tr.id));
@@ -37,7 +40,12 @@ export function DuplicateDaySheet({
 
   async function pick(date: LocalDate) {
     const before = new Set((await itemRepo.listByDay(target.id, date)).map((i) => i.id));
-    const n = await itemRepo.duplicate(items, target.id, date);
+    const n = await itemRepo.duplicate(
+      items,
+      target.id,
+      date,
+      target.id === trip.id ? planOn?.(date) : undefined,
+    );
     onOpenChange(false);
     if (!undo) {
       toast(t('duplicate.done', { n }));

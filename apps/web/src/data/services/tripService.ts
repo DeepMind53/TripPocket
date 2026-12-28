@@ -1,3 +1,4 @@
+import { addDays } from '@trippocket/shared';
 import { db } from '../db';
 import { itemRepo } from '../repositories/itemRepo';
 import { loadSchemas } from '../repositories/schemas';
@@ -12,11 +13,19 @@ export async function updateTripWithReflow(
   tripId: string,
   patch: TripPatch,
   moves: readonly DateMove[],
+  /** 1일차를 1일차로 두고 옮긴 날수 — 대안 플랜(Plan B)의 날짜도 함께 옮긴다 (2026-12-28) */
+  shiftDays = 0,
 ) {
   // 트랜잭션 안에서 처음 불러오면 트랜잭션이 끝나므로 미리 (repositories/schemas.ts)
   await loadSchemas();
   return db.transaction('rw', db.trips, db.items, async () => {
-    await itemRepo.setDates(tripId, moves);
-    return tripRepo.update(tripId, patch);
+    await itemRepo.setDates(tripId, moves, { keepPlan: true });
+    const plans = shiftDays ? (await tripRepo.get(tripId))?.dayPlans : undefined;
+    return tripRepo.update(tripId, {
+      ...patch,
+      ...(plans
+        ? { dayPlans: plans.map((p) => ({ ...p, date: addDays(p.date, shiftDays) })) }
+        : {}),
+    });
   });
 }

@@ -1,6 +1,7 @@
 import {
   addDays,
   getTripDays,
+  sharedRows,
   type Booking,
   type ItineraryItem,
   type Trip,
@@ -33,7 +34,8 @@ export function tripToText(
     `${trip.cover.emoji ?? ''} ${trip.title}`.trim(),
     formatPeriod(trip.startDate, trip.endDate),
   ];
-  const live = items.filter((i) => !i.deletedAt);
+  // 대안 플랜 일정과, 일정으로 이미 들어간 예약은 뺀다. 오늘 밤 숙소 줄은 전체 예약에서 찾는다
+  const { items: live, bookings: rowBookings } = sharedRows(trip, items, bookings);
   const liveBookings = bookings.filter((b) => !b.deletedAt);
   getTripDays(trip.startDate, trip.endDate).forEach((date, i) => {
     const itemLines = live
@@ -44,7 +46,7 @@ export function tripToText(
         text: [time(it.startTime), it.title].filter(Boolean).join(' '),
       }));
     // 예약 줄: 일정과 시간순으로 섞는다 (시간 없는 것은 일정 뒤)
-    const bookingLines = bookingRowsForDay(liveBookings, date).map((r) => ({
+    const bookingLines = bookingRowsForDay(rowBookings, date).map((r) => ({
       t: r.time,
       text: [
         time(r.time),
