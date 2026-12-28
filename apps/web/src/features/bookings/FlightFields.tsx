@@ -18,6 +18,7 @@ export function FlightFields({
   f,
   setF,
   set,
+  onStartDate,
   endDate,
   more,
   bagHint,
@@ -28,6 +29,8 @@ export function FlightFields({
   f: BookingFormValues;
   setF: Dispatch<SetStateAction<BookingFormValues>>;
   set: (key: keyof BookingFormValues) => OnText;
+  /** 도착 날짜도 함께 민다 */
+  onStartDate: OnText;
   endDate: string;
   more: boolean;
   bagHint: { cabin: string; checked: string };
@@ -50,7 +53,7 @@ export function FlightFields({
                 type="date"
                 required
                 value={f.startDate}
-                onChange={set('startDate')}
+                onChange={onStartDate}
                 className={`${inputClass} tabular px-2 text-body-2`}
               />
             </Field>
@@ -121,7 +124,7 @@ export function FlightFields({
         timeLabel={t('bookings.departTime')}
         date={f.startDate}
         time={f.startTime}
-        onDate={set('startDate')}
+        onDate={onStartDate}
         onTime={set('startTime')}
         idPrefix="bk-depart"
         // 도착 날짜와 같은 칸으로 고칠 수 있게 (사용자 요청 2026-11-24) — 위 점선 칸과 같은 값이라 어느 쪽을 고쳐도 함께 바뀐다

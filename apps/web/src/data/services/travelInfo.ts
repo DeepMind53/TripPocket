@@ -190,7 +190,8 @@ export function getForecast(
   // weather5: 하루 최고 자외선(uv_index_max)을 더함 (docs/34 G3, 2026-12-12)
   // weather6: 하루 최대 풍속(wind_speed_10m_max)을 더함 (실험실 날씨 배경 바람, 2026-12-13)
   // weather7: 시간대별 풍속(wind_speed_10m)을 더함 (날씨 특이사항 "강풍", 2026-12-23)
-  const key = `weather7:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  // weather8: 시간대를 키에 넣음 — 시간별 값은 시간대마다 다르다 (해외 공항, 2026-12-28)
+  const key = `weather8:${lat.toFixed(2)},${lng.toFixed(2)}:${timezone}`;
   return cached(
     key,
     WEATHER_TTL,
@@ -327,7 +328,7 @@ export function getLastYearWeather(
   const sorted = [...dates].sort();
   const from = lastYearDate(sorted[0]!);
   const to = lastYearDate(sorted[sorted.length - 1]!);
-  const key = `weather-ly:${lat.toFixed(2)},${lng.toFixed(2)}:${from}:${to}`;
+  const key = `weather-ly:${lat.toFixed(2)},${lng.toFixed(2)}:${timezone}:${from}:${to}`;
   return cached(
     key,
     HOLIDAY_TTL,
@@ -383,7 +384,7 @@ export async function getPastWeather(
   const sorted = [...dates].sort();
   const from = sorted[0]!;
   const to = sorted[sorted.length - 1]!;
-  const key = `weather-past:${lat.toFixed(2)},${lng.toFixed(2)}:${from}:${to}`;
+  const key = `weather-past:${lat.toFixed(2)},${lng.toFixed(2)}:${timezone}:${from}:${to}`;
   const hit = await settingsRepo.get<Record<LocalDate, DayWeather> | null>(key, null);
   if (hit) return hit;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return {};

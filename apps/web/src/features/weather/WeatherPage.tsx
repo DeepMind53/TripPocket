@@ -3,6 +3,7 @@ import {
   addDays,
   alertQuery,
   findAirport,
+  flightPointTimeZone,
   getTripDays,
   todayIn,
   type Booking,
@@ -150,6 +151,7 @@ export function WeatherPage() {
                 <FlightWeather
                   key={b.id}
                   flight={b}
+                  tripTz={trip.timezone}
                   onOpen={(d, hours) => {
                     if (!hours) return toast(t('weatherPage.noHours'));
                     setAirHours(hours);
@@ -297,7 +299,16 @@ function DayRow({
  */
 type OpenHours = (date: LocalDate, hours: TripDayWeather['hours'] | undefined) => void;
 
-function FlightWeather({ flight, onOpen }: { flight: Booking; onOpen: OpenHours }) {
+function FlightWeather({
+  flight,
+  tripTz,
+  onOpen,
+}: {
+  flight: Booking;
+  /** 모르는 공항일 때 쓸 시간대 */
+  tripTz: string;
+  onOpen: OpenHours;
+}) {
   const { t } = useTranslation();
   const from = flight.start.place ? findAirport(flight.start.place) : undefined;
   const to = flight.end?.place ? findAirport(flight.end.place) : undefined;
@@ -322,7 +333,7 @@ function FlightWeather({ flight, onOpen }: { flight: Booking; onOpen: OpenHours 
         place={flight.start.place}
         date={flight.start.date}
         time={flight.start.time}
-        tz={flight.start.timezone}
+        tz={flightPointTimeZone(flight.start, tripTz)}
         onOpen={onOpen}
       />
       {flight.end?.place && flight.end.date && (
@@ -331,7 +342,7 @@ function FlightWeather({ flight, onOpen }: { flight: Booking; onOpen: OpenHours 
           place={flight.end.place}
           date={flight.end.date}
           time={flight.end.time}
-          tz={flight.end.timezone}
+          tz={flightPointTimeZone(flight.end, tripTz)}
           onOpen={onOpen}
         />
       )}
@@ -352,12 +363,12 @@ function AirportDay({
   place: string | undefined;
   date: LocalDate;
   time?: string | undefined;
-  tz?: string | undefined;
+  tz: string;
   onOpen: OpenHours;
 }) {
   const { t } = useTranslation();
   const airport = place ? findAirport(place) : undefined;
-  const weather = useWeatherDays(airport?.coords, tz ?? 'Asia/Seoul', [date])[date];
+  const weather = useWeatherDays(airport?.coords, tz, [date])[date];
   const look = weather ? weatherLook(weather.code) : null;
   const name = airport ? `${airport.name} (${airport.iata})` : place;
   return (

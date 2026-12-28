@@ -1,5 +1,5 @@
 import { openDb, type Db } from '../src/db/database';
-import { flightChange, planFlightPushes } from '../src/services/flightPush';
+import { flightChanges, planFlightPushes } from '../src/services/flightPush';
 
 describe('항공편 변경 알림 (docs/35 B9)', () => {
   it('지연 15분 이상 늘어남·게이트 변경·결항만', () => {
@@ -8,40 +8,45 @@ describe('항공편 변경 알림 (docs/35 B9)', () => {
       depTime: '2026-12-05 10:20',
       depEstimated: '2026-12-05 11:00',
     };
-    expect(flightChange('KE703', undefined, { ...cur, depDelay: 40 })).toEqual({
-      title: 'KE703 40분 지연',
-      body: '10:20 → 11:00',
-    });
+    expect(flightChanges('KE703', undefined, { ...cur, depDelay: 40 })).toEqual([
+      { kind: 'delay', title: 'KE703 40분 지연', body: '10:20 → 11:00' },
+    ]);
     expect(
-      flightChange(
+      flightChanges(
         'KE703',
         { status: 'scheduled', delay: 40, gate: null },
         { ...cur, depDelay: 45 },
       ),
-    ).toBeNull();
+    ).toEqual([]);
     expect(
-      flightChange(
+      flightChanges(
         'KE703',
         { status: 'scheduled', delay: 0, gate: '23' },
         { ...cur, depGate: '41' },
       ),
-    ).toEqual({
-      title: 'KE703 게이트 변경',
-      body: '23 → 41',
-    });
-    expect(flightChange('KE703', undefined, { ...cur, depGate: '41' })).toBeNull();
-    expect(flightChange('KE703', undefined, { status: 'cancelled' })).toEqual({
-      title: 'KE703 결항',
-      body: '항공사 안내를 확인하세요',
-    });
+    ).toEqual([{ kind: 'gate', title: 'KE703 게이트 변경', body: '23 → 41' }]);
+    // 지연과 게이트가 함께 바뀌면 둘 다 (2026-12-28)
+    expect(
+      flightChanges(
+        'KE703',
+        { status: 'scheduled', delay: 0, gate: '23' },
+        { ...cur, depDelay: 40, depGate: '41' },
+      ).map((c) => c.kind),
+    ).toEqual(['delay', 'gate']);
+    expect(flightChanges('KE703', undefined, { ...cur, depGate: '41' })).toEqual([]);
+    expect(flightChanges('KE703', undefined, { status: 'cancelled' })).toEqual([
+      { kind: 'cancel', title: 'KE703 결항', body: '항공사 안내를 확인하세요' },
+    ]);
   });
 
   describe('출발 6시간 안의 예약만 본다', () => {
     let db: Db;
     const calls: string[] = [];
+    let live: Record<string, unknown> = {};
     beforeEach(() => {
       db = openDb(':memory:');
       calls.length = 0;
+      live = {};
       db.prepare("INSERT INTO users (id, nickname, created_at) VALUES ('u', 'u', 'x')").run();
       db.prepare(
         "INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, prefs_json, created_at) VALUES ('u', 'https://e', 'p', 'a', '{}', 'x')",
@@ -69,6 +74,7 @@ describe('항공편 변경 알림 (docs/35 B9)', () => {
             dep_delayed: 30,
             dep_time: '2026-12-05 13:00',
             dep_estimated: '2026-12-05 13:30',
+            ...live,
           },
         });
       });
@@ -89,6 +95,56 @@ describe('항공편 변경 알림 (docs/35 B9)', () => {
       ]);
       expect(calls[0]).toContain('flight_iata=KE703');
       expect(await planFlightPushes(db, 'k', new Date('2026-12-05T00:30:00Z'))).toEqual([]);
+    });
+
+    /** 조회 결과를 10분 기억하므로 편명을 바꿔 가며 새로 묻게 한다 */
+    const reload = (start: object, no: string) =>
+      db
+        .prepare("UPDATE records SET data_json = ? WHERE id = 'b'")
+        .run(JSON.stringify({ kind: 'flight', start, details: { flightNo: no } }));
+    const at = new Date('2026-12-05T00:00:00Z');
+    const start = { date: '2026-12-05', time: '13:00', place: 'ICN' };
+
+    it('10분씩 늘어도 15분이 쌓이면 알리고, 게이트는 바뀔 때마다 알린다 (2026-12-28)', async () => {
+      const seen: string[] = [];
+      const keys: string[] = [];
+      const steps: [number, string][] = [
+        [10, '1'],
+        [20, '1'],
+        [30, '2'],
+        [40, '1'],
+        [40, '2'],
+      ];
+      for (const [i, [delay, gate]] of steps.entries()) {
+        live = { dep_delayed: delay, dep_gate: gate };
+        reload(start, `ZE10${i}`);
+        const out = await planFlightPushes(db, 'k', new Date(at.getTime() + i * 1_800_000));
+        seen.push(out.map((p) => p.msg.title.slice(6)).join('+'));
+        keys.push(...out.filter((p) => p.msg.title.includes('게이트')).map((p) => p.key));
+      }
+      expect(seen).toEqual([
+        '',
+        '20분 지연',
+        '게이트 변경',
+        '40분 지연+게이트 변경',
+        '게이트 변경',
+      ]);
+      expect(new Set(keys).size).toBe(3);
+    });
+
+    it('유럽 여행이라도 인천 출발은 한국 시각, 파리 출발은 파리 시각으로 6시간을 센다 (2026-12-28)', async () => {
+      db.prepare("UPDATE records SET data_json = ? WHERE id = 't'").run(
+        JSON.stringify({ id: 't', timezone: 'Europe/Paris' }),
+      );
+      reload(start, 'ZE201');
+      expect(await planFlightPushes(db, 'k', at)).toHaveLength(1);
+      // 파리 13:00 = 12:00Z → 00:00Z에는 12시간 전, 08:00Z에는 4시간 전
+      reload({ ...start, place: 'CDG' }, 'ZE202');
+      calls.length = 0;
+      await planFlightPushes(db, 'k', at);
+      expect(calls).toEqual([]);
+      await planFlightPushes(db, 'k', new Date('2026-12-05T08:00:00Z'));
+      expect(calls).toHaveLength(1);
     });
   });
 });

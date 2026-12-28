@@ -1,6 +1,5 @@
 import { todayIn, type Booking } from '@trippocket/shared';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { useSettings } from '../../data/settingsStore';
 import { FlightAirportInfo } from './FlightAirportInfo';
 
@@ -32,9 +31,8 @@ it('인천 출발편: 터미널·체크인 카운터·게이트와 확인 시각
       arr: null,
     });
   });
-  const user = userEvent.setup();
+  // 처음 열면 누르지 않아도 받는다 (2026-12-28)
   render(<FlightAirportInfo booking={flight({})} />);
-  await user.click(screen.getByRole('button', { name: '확인하기' }));
   expect(await screen.findByText(/T2 · 체크인 A B C D · 게이트 267/)).toBeInTheDocument();
   expect(screen.getByText(/\d{2}:\d{2} 업데이트\s+출발 전 재확인 필요/)).toBeInTheDocument();
   // 해외 도착 공항은 묻지 않는다
@@ -52,7 +50,6 @@ it('청주 전날: 게이트가 아직 없으면 예정 시각과 "게이트 미
     }),
   );
   render(<FlightAirportInfo booking={flight({ start: { date: '2026-12-29', place: 'CJJ' } })} />);
-  await userEvent.click(screen.getByRole('button', { name: '확인하기' }));
   expect(await screen.findByText('예정 08:45 · 국제선 · 게이트 미정')).toBeInTheDocument();
 });
 
@@ -99,7 +96,9 @@ describe('실험실 "출발 날 공항 지금" (docs/33 §2.1 K1)', () => {
     expect(screen.getByText('1번 9분 120명')).toBeInTheDocument();
     expect(screen.getByText('오늘 T2 · 체크인 D · 게이트 230')).toBeInTheDocument();
     expect(screen.getByText('인천국제공항공사 공공데이터')).toBeInTheDocument();
-    expect(urls).toEqual(['/api/flights/airport-now?airport=ICN&flight=KE703']);
+    expect(urls.filter((u) => u.includes('airport-now'))).toEqual([
+      '/api/flights/airport-now?airport=ICN&flight=KE703',
+    ]);
   });
 
   it('김포: 소요시간과 공사 혼잡도 단계 말 그대로', async () => {

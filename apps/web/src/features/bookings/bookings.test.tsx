@@ -569,7 +569,7 @@ it('인천 출발 터미널이 비면 인천공항 운항 정보로 채운다 (2
 });
 
 describe('편명으로 불러오기', () => {
-  it('공항·터미널·시간을 채우고 "최근 운항 기준" 안내 (밤 비행이면 도착은 다음 날)', async () => {
+  it('공항·터미널·시간을 채우고 "최근 운항 기준" 안내 (날짜 변경선을 넘으면 같은 날 도착)', async () => {
     const { useAuth } = await import('../../data/authStore');
     useAuth.setState({
       status: 'user',
@@ -604,7 +604,8 @@ describe('편명으로 불러오기', () => {
       start: { place: 'ICN', time: '20:30' },
       end: { place: 'HNL', time: '10:10' },
     });
-    expect(saved!.end!.date > saved!.start.date).toBe(true);
+    // 인천 저녁 → 호놀룰루 아침은 같은 날 (2026-12-28 — 전에는 다음 날로 잘못 채웠다)
+    expect(saved!.end!.date).toBe(saved!.start.date);
     vi.unstubAllGlobals();
     useAuth.setState({ status: 'unknown', me: null });
   });

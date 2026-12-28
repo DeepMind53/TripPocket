@@ -1,8 +1,8 @@
-import type { Booking } from '@trippocket/shared';
+import { flightPointTimeZone, type Booking } from '@trippocket/shared';
 
 /**
  * 실험실 "온라인 체크인 열림" (2026-12-14): 항공편 출발까지 24시간 안이면 대부분 항공사 온라인 체크인이 열려 있다.
- * 출발 시각은 예약의 출발 날짜·시각·시간대 (시간대가 없으면 서울, 시각이 없으면 그날 0시)
+ * 출발 시각은 예약의 출발 날짜·시각, 출발 공항의 시간대 (모르는 공항이면 서울, 시각이 없으면 그날 0시)
  */
 export const CHECKIN_HOURS = 24;
 
@@ -33,7 +33,11 @@ export function checkinHoursLeft(b: Booking, now: number): number | null {
   if (b.kind !== 'flight') return null;
   let dep: number;
   try {
-    dep = zonedEpoch(b.start.date, b.start.time ?? '00:00', b.start.timezone ?? 'Asia/Seoul');
+    dep = zonedEpoch(
+      b.start.date,
+      b.start.time ?? '00:00',
+      flightPointTimeZone(b.start, 'Asia/Seoul'),
+    );
   } catch {
     return null;
   }

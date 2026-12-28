@@ -120,6 +120,22 @@ export function bookingEndDate(kind: Booking['kind'], f: BookingFormValues, trip
   );
 }
 
+/**
+ * 항공·렌터카의 출발 날짜를 바꾸면 도착·반납 날짜도 같은 일수만큼 (2026-12-28 점검 — 도착이 출발보다 앞서 저장됐다).
+ * base = 바꾸기 전 출발 날짜. 날짜 칸을 치는 중의 빈 값·이상한 연도면 그대로 둔다
+ */
+export function shiftedEndDate(
+  kind: Booking['kind'],
+  endDate: string,
+  base: string,
+  next: string,
+): string {
+  if ((kind !== 'flight' && kind !== 'car') || ![endDate, base, next].every(isRealDate))
+    return endDate;
+  return addDays(endDate, diffDays(base, next));
+}
+export const isRealDate = (d: string) => /^2\d{3}-\d{2}-\d{2}$/.test(d);
+
 /** 조회한 터미널 → 'T1' 꼴. API가 '1'·'T1'·'Terminal 1' 어느 쪽으로 줘도 같게 ('TT1' 방지) */
 export function terminalLabel(raw: string): string {
   const v = raw.trim().replace(/^(terminal|t)\s*/i, '');

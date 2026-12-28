@@ -1,4 +1,4 @@
-import { findAirport, type Booking } from '@trippocket/shared';
+import { findAirport, flightPointTimeZone, type Booking } from '@trippocket/shared';
 import { zonedEpoch } from './checkinOpen';
 import { airportCode } from './labWorld';
 
@@ -101,14 +101,14 @@ export function sunSideOf(b: Booking): SunSide | null {
   if (!from || !to || !b.start.time) return null;
   let dep: number;
   try {
-    dep = zonedEpoch(b.start.date, b.start.time, b.start.timezone ?? 'Asia/Seoul');
+    dep = zonedEpoch(b.start.date, b.start.time, flightPointTimeZone(b.start, 'Asia/Seoul'));
   } catch {
     return null;
   }
   let arr = NaN;
   if (b.end?.date && b.end.time) {
     try {
-      arr = zonedEpoch(b.end.date, b.end.time, b.end.timezone ?? b.start.timezone ?? 'Asia/Seoul');
+      arr = zonedEpoch(b.end.date, b.end.time, flightPointTimeZone(b.end, 'Asia/Seoul'));
     } catch {
       arr = NaN;
     }

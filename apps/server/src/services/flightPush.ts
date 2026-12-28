@@ -1,3 +1,4 @@
+import { flightPointTimeZone } from '@trippocket/shared';
 import type { Db } from '../db/database';
 import { airlabsStatus, type FlightStatus } from './publicInfo';
 import type { PlannedPush } from './pushScheduler';
@@ -38,26 +39,32 @@ const toMin = (ymdhm: string) =>
   +ymdhm.slice(11, 13) * 60 +
   +ymdhm.slice(14, 16);
 
-/** 상태 변화 → 알림 문구 (순수 함수, 테스트용으로 내보냄) */
-export function flightChange(
+/** 상태 변화 → 알림 문구. 지연과 게이트가 함께 바뀌면 둘 다 (순수 함수, 테스트용으로 내보냄) */
+export function flightChanges(
   flightNo: string,
   prev: Watch | undefined,
   cur: FlightStatus,
-): { title: string; body: string } | null {
+): { title: string; body: string; kind: 'cancel' | 'delay' | 'gate' }[] {
   const delay = cur.depDelay ?? 0;
   if (cur.status === 'cancelled' && prev?.status !== 'cancelled')
-    return { title: `${flightNo} 결항`, body: '항공사 안내를 확인하세요' };
+    return [{ kind: 'cancel', title: `${flightNo} 결항`, body: '항공사 안내를 확인하세요' }];
+  const out: ReturnType<typeof flightChanges> = [];
   if (delay >= DELAY_STEP && delay - (prev?.delay ?? 0) >= DELAY_STEP)
-    return {
+    out.push({
+      kind: 'delay',
       title: `${flightNo} ${delay}분 지연`,
       body:
         cur.depTime && cur.depEstimated
           ? `${cur.depTime.slice(11, 16)} → ${cur.depEstimated.slice(11, 16)}`
           : '항공사 안내를 확인하세요',
-    };
+    });
   if (prev?.gate && cur.depGate && prev.gate !== cur.depGate)
-    return { title: `${flightNo} 게이트 변경`, body: `${prev.gate} → ${cur.depGate}` };
-  return null;
+    out.push({
+      kind: 'gate',
+      title: `${flightNo} 게이트 변경`,
+      body: `${prev.gate} → ${cur.depGate}`,
+    });
+  return out;
 }
 
 export async function planFlightPushes(db: Db, key: string, now: Date): Promise<PlannedPush[]> {
@@ -75,7 +82,7 @@ export async function planFlightPushes(db: Db, key: string, now: Date): Promise<
   const out: PlannedPush[] = [];
   for (const row of rows) {
     const b = JSON.parse(row.booking) as {
-      start: { date: string; time?: string; timezone?: string };
+      start: { date: string; time?: string; place?: string; timezone?: string };
       details: { flightNo: string };
     };
     const trip = JSON.parse(row.trip) as { id: string; timezone: string };
@@ -84,7 +91,7 @@ export async function planFlightPushes(db: Db, key: string, now: Date): Promise<
     try {
       left =
         toMin(`${b.start.date} ${b.start.time}`) -
-        toMin(localNow(b.start.timezone ?? trip.timezone, now));
+        toMin(localNow(flightPointTimeZone(b.start, trip.timezone), now));
     } catch {
       continue;
     }
@@ -95,25 +102,24 @@ export async function planFlightPushes(db: Db, key: string, now: Date): Promise<
     const prev = db
       .prepare('SELECT status, delay, gate FROM flight_watch WHERE user_id = ? AND booking_id = ?')
       .get(row.user_id, row.booking_id) as Watch | undefined;
-    const change = flightChange(flightNo, prev, cur);
+    const changes = flightChanges(flightNo, prev, cur);
+    // 지연은 '마지막으로 알린 값'을 기억한다 — 10분씩 늘어도 15분이 쌓이면 알리고, 줄면 따라 내린다 (2026-12-28)
+    const delay = cur.depDelay ?? 0;
+    const known = changes.some((c) => c.kind === 'delay')
+      ? delay
+      : Math.min(prev?.delay ?? 0, delay);
     db.prepare(
       `INSERT INTO flight_watch (user_id, booking_id, status, delay, gate, updated_at) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT (user_id, booking_id) DO UPDATE SET status = excluded.status, delay = excluded.delay,
          gate = COALESCE(excluded.gate, flight_watch.gate), updated_at = excluded.updated_at`,
-    ).run(
-      row.user_id,
-      row.booking_id,
-      cur.status,
-      cur.depDelay ?? 0,
-      cur.depGate || null,
-      now.toISOString(),
-    );
-    if (change)
+    ).run(row.user_id, row.booking_id, cur.status, known, cur.depGate || null, now.toISOString());
+    for (const { kind, title, body } of changes)
       out.push({
         userId: row.user_id,
         kind: 'flight',
-        key: `flight:${row.booking_id}:${change.title}`,
-        msg: { ...change, url: `/trips/${trip.id}/bookings` },
+        // 게이트는 몇 번이고 바뀐다 (1→2→1→2) — 바뀔 때마다 알리도록 시각까지
+        key: `flight:${row.booking_id}:${title}${kind === 'gate' ? `:${now.toISOString()}` : ''}`,
+        msg: { title, body, url: `/trips/${trip.id}/bookings` },
       });
   }
   return out;

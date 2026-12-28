@@ -1,7 +1,7 @@
 import { useSettings } from '../../data/settingsStore';
 import { InlineIcon } from '../../shared/ui/InlineIcon';
 import { Timer } from 'lucide-react';
-import { todayIn, type Booking } from '@trippocket/shared';
+import { flightPointTimeZone, todayIn, type Booking } from '@trippocket/shared';
 import { useEffect, useState } from 'react';
 import { api } from '../../data/api/client';
 import { useTranslation } from '../../i18n';
@@ -19,7 +19,9 @@ interface Status {
 export function FlightDelay({ booking: b }: { booking: Booking }) {
   const on = useSettings((s) => s.flightDelay);
   const no = b.details?.flightNo?.replace(/\s+/g, '').toUpperCase();
-  const today = todayIn(b.start.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const today = todayIn(
+    flightPointTimeZone(b.start, Intl.DateTimeFormat().resolvedOptions().timeZone),
+  );
   if (!on || !no || b.start.date !== today) return null;
   return <Line no={no} />;
 }

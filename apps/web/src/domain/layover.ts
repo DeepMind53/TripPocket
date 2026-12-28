@@ -1,4 +1,4 @@
-import { findAirport, type Booking } from '@trippocket/shared';
+import { findAirport, flightPointTimeZone, type Booking } from '@trippocket/shared';
 import { zonedEpoch } from './checkinOpen';
 import { airportCode } from './labWorld';
 
@@ -28,7 +28,7 @@ const DAY_MIN = 24 * 60;
 function at(p: Booking['start'], fallbackTz?: string): number | null {
   if (!p.time) return null;
   try {
-    return zonedEpoch(p.date, p.time, p.timezone ?? fallbackTz ?? 'Asia/Seoul');
+    return zonedEpoch(p.date, p.time, flightPointTimeZone(p, fallbackTz ?? 'Asia/Seoul'));
   } catch {
     return null;
   }

@@ -1,4 +1,4 @@
-import { distanceKm, findAirport, type Booking } from '@trippocket/shared';
+import { distanceKm, findAirport, flightPointTimeZone, type Booking } from '@trippocket/shared';
 import { zonedEpoch } from './checkinOpen';
 import { airportCode } from './labWorld';
 
@@ -17,7 +17,7 @@ export interface FlightLog {
 const epoch = (p: Booking['start'], tz?: string): number | null => {
   if (!p.time) return null;
   try {
-    return zonedEpoch(p.date, p.time, p.timezone ?? tz ?? 'Asia/Seoul');
+    return zonedEpoch(p.date, p.time, flightPointTimeZone(p, tz ?? 'Asia/Seoul'));
   } catch {
     return null;
   }

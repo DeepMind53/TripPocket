@@ -1,4 +1,4 @@
-import { baggageFor, todayIn, type Booking } from '@trippocket/shared';
+import { baggageFor, flightPointTimeZone, todayIn, type Booking } from '@trippocket/shared';
 import { busAirportsOf } from './airportBus';
 import { checkinHoursLeft } from './checkinOpen';
 import { sunSideOf } from './sunSide';
@@ -38,7 +38,9 @@ export function flightInfoIds(b: Booking, on: FlightInfoFlags, now: number): Fli
   const to = code(b.end?.place);
   const ids: FlightInfoId[] = [];
   if (no && [from, to].some((c) => c && KOREAN_AIRPORTS.has(c))) ids.push('airport');
-  const today = todayIn(b.start.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const today = todayIn(
+    flightPointTimeZone(b.start, Intl.DateTimeFormat().resolvedOptions().timeZone),
+  );
   if (on.flightDelay && no && b.start.date === today) ids.push('delay');
   if (on.checkinLab && checkinHoursLeft(b, now) !== null) ids.push('checkin');
   if (from && PARKING_AIRPORTS.has(from) && b.start.date === todayIn('Asia/Seoul'))

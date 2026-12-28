@@ -68,7 +68,8 @@ export async function sendPush(
       trackApi('web_push');
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify(msg),
+        // 알림마다 다른 tag — 주소가 같은 알림(내일 출발·입국신고)이 서로를 덮지 않게 (2026-12-28)
+        JSON.stringify(dedupeKey ? { ...msg, tag: dedupeKey } : msg),
         { TTL: 3600 * 6 },
       );
       sent++;

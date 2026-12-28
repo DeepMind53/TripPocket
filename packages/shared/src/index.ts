@@ -169,6 +169,7 @@ export {
 export { distanceKm, formatDistance, inKorea, walkMinutes, type LatLng } from './geo/distance';
 export { cleanShortText, NICKNAME_MAX, normalizeNickname } from './user/nickname';
 export { allAirports, findAirport, searchAirports, type Airport } from './data/airports';
+export { airportTimeZone, flightPointTimeZone } from './data/airportTimeZones';
 export { flagEmoji } from './data/flag';
 export * from './reviews/lodgingFacts';
 export * from './reviews/reviews';

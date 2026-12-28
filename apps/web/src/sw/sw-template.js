@@ -147,7 +147,7 @@ self.addEventListener('push', (event) => {
         icon: '/icons/icon-192.png',
         badge: '/icons/icon-192.png',
         data: { url: msg.url },
-        tag: msg.url,
+        tag: msg.tag || msg.url,
       }),
       // 열려 있는 앱은 바로 동기화 — 참여 요청 같은 창이 기다리지 않고 뜬다 (2026-12-16 사용자 요청)
       self.clients

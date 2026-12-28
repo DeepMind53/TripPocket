@@ -17,11 +17,13 @@ import {
   bookingEndDate,
   CANCEL_KINDS,
   initialBookingForm,
+  isRealDate,
   KINDS,
   PARTY_KINDS,
   PAYMENT_KINDS,
   PHONE_KINDS,
   PICK_KINDS,
+  shiftedEndDate,
   terminalLabel,
   VOUCHER_KINDS,
 } from './bookingForm';
@@ -35,10 +37,10 @@ import {
   Row,
   SpotChips,
 } from './BookingFields';
+import { flightArrivalDate } from '../../domain/flightArrival';
 import { applyScan } from '../../domain/bookingScan';
 import { StationField } from './StationPicker';
 import {
-  addDays,
   baggageFor,
   COUNTRY_CURRENCY,
   transitNames,
@@ -51,7 +53,7 @@ import {
 } from '@trippocket/shared';
 import { Trash2, TriangleAlert } from 'lucide-react';
 import { BookingDocs } from './BookingDocs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { routeEtaResult } from '../../data/api/routes';
 import { useTranslation } from '../../i18n';
 import { syncBookingToPlan } from '../../data/bookingPlanner';
@@ -231,8 +233,12 @@ function BookingForm({
       return;
     }
     const x = res.data;
-    // 도착 시각이 출발보다 이르면 다음 날 도착
-    const nextDay = !!x.from.time && !!x.to.time && x.to.time < x.from.time;
+    const arriveOn = (date: string) =>
+      flightArrivalDate(
+        date,
+        { place: x.from.iata ?? base.from, time: x.from.time },
+        { place: x.to.iata ?? base.to, time: x.to.time },
+      );
     setF((prev) => ({
       ...prev,
       flightNo: x.flightNo,
@@ -243,7 +249,7 @@ function BookingForm({
       endTime: x.to.time ?? prev.endTime,
       terminal: terminalLabel(x.from.terminal ?? '') || prev.terminal,
       arrivalTerminal: terminalLabel(x.to.terminal ?? '') || prev.arrivalTerminal,
-      endDate: nextDay ? addDays(prev.startDate, 1) : prev.startDate,
+      endDate: isRealDate(prev.startDate) ? arriveOn(prev.startDate) : prev.endDate,
     }));
     setLookedUp(true);
     // 인천공항 터미널이 비면 인천공항 운항 정보로 (무료, 출발 3일 전~6일 후만, 2026-11-24)
@@ -255,7 +261,7 @@ function BookingForm({
     const r = await flightsApi.airport(x.flightNo, {
       date: base.startDate,
       ...(needDep ? { from } : {}),
-      ...(needArr ? { to, arrDate: nextDay ? addDays(base.startDate, 1) : base.startDate } : {}),
+      ...(needArr ? { to, arrDate: arriveOn(base.startDate) } : {}),
     });
     if (!r.ok) return;
     const dep = r.data.dep?.info?.terminal;
@@ -301,6 +307,19 @@ function BookingForm({
           : null,
       );
   }
+  // 항공·렌터카 출발 날짜를 바꾸면 도착·반납도 같은 일수만큼 (2026-12-28). 날짜 칸을 치는 동안
+  // 빈 값·이상한 연도를 거치므로 마지막으로 온전했던 날짜를 기준으로 민다
+  const lastStart = useRef(f.startDate);
+  const setStartDate = (e: { target: { value: string } }) => {
+    const next = e.target.value;
+    const base = isRealDate(f.startDate) ? f.startDate : lastStart.current;
+    lastStart.current = isRealDate(next) ? next : base;
+    setF((cur) => ({
+      ...cur,
+      startDate: next,
+      endDate: shiftedEndDate(kind, cur.endDate, base, next),
+    }));
+  };
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((prev) => ({ ...prev, [key]: e.target.value }));
 
@@ -456,6 +475,7 @@ function BookingForm({
             f={f}
             setF={setF}
             set={set}
+            onStartDate={setStartDate}
             endDate={endDate}
             more={more}
             bagHint={bagHint}
@@ -517,7 +537,7 @@ function BookingForm({
                   type="date"
                   required
                   value={f.startDate}
-                  onChange={set('startDate')}
+                  onChange={setStartDate}
                   className={`${inputClass} tabular px-2`}
                 />
               </Field>
@@ -637,7 +657,7 @@ function BookingForm({
                 timeLabel={t('bookings.time')}
                 date={f.startDate}
                 time={f.startTime}
-                onDate={set('startDate')}
+                onDate={setStartDate}
                 onTime={set('startTime')}
                 idPrefix="bk-transfer"
               />
@@ -773,7 +793,7 @@ function BookingForm({
                 timeLabel={t('bookings.time')}
                 date={f.startDate}
                 time={f.startTime}
-                onDate={set('startDate')}
+                onDate={setStartDate}
                 onTime={set('startTime')}
                 idPrefix="bk-meal"
               />
@@ -893,7 +913,7 @@ function BookingForm({
                       timeLabel={t(kind === 'car' ? 'bookings.carTime' : 'bookings.time')}
                       date={f.startDate}
                       time={f.startTime}
-                      onDate={set('startDate')}
+                      onDate={setStartDate}
                       onTime={set('startTime')}
                       idPrefix="bk-start"
                     />

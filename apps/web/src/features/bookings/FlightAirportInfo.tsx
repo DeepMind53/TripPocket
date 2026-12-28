@@ -1,6 +1,6 @@
 import type { Booking } from '@trippocket/shared';
 import { RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AirportResult } from '../../data/api/flights';
 import { flightsApi } from '../../data/api/flights';
 import { saveFlightAirport, useFlightAirport } from '../../data/flightAirportStore';
@@ -47,9 +47,19 @@ export function FlightAirportInfo({ booking: b }: { booking: Booking }) {
   const domestic = [from, to].filter((c): c is string => !!c && KOREAN_AIRPORTS.has(c));
   // 실험실 "출발 날 공항 지금": 출발 날에만 출국장 대기·소요시간 (오프라인이면 숨김)
   const now = useAirportNow(from, flightNo, b.start.date);
-  if (!flightNo || domestic.length === 0) return null;
   // 편명·날짜가 바뀌었으면 예전 확인 결과는 보여 주지 않는다
   const report = saved && saved.flightNo === flightNo && saved.date === b.start.date ? saved : null;
+
+  // 저장된 결과가 없으면 칸을 열 때 한 번 저절로 받는다 (2026-12-28 사용자 승인)
+  const asked = useRef(false);
+  const missing = !report && !!flightNo && domestic.length > 0;
+  useEffect(() => {
+    if (asked.current || !missing || !navigator.onLine) return;
+    asked.current = true;
+    void check();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때 한 번만
+  }, []);
+  if (!flightNo || domestic.length === 0) return null;
 
   async function check() {
     setBusy(true);
