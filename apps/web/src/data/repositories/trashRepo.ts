@@ -31,6 +31,31 @@ export interface TrashEntry {
   tripId?: string | undefined;
 }
 
+/** 여행 안의 표 (동기화하는 것) */
+const IN_TRIP = () =>
+  [
+    db.items,
+    db.bookings,
+    db.checklistItems,
+    db.itemMarks,
+    db.dayNotes,
+  ] as unknown as (typeof db.items)[];
+
+/** 이 여행들 안의 것을 기기에서 지운다. 서버에 아직 안 올린 것(dirty)은 남긴다 */
+async function dropInTrips(tripIds: string[]): Promise<number> {
+  if (tripIds.length === 0) return 0;
+  let n = 0;
+  for (const table of IN_TRIP())
+    n += await table
+      .where('tripId')
+      .anyOf(tripIds)
+      .filter((r) => r.dirty === 0)
+      .delete();
+  // 받아 둔 예약 문서도
+  await db.attachments.filter((a) => tripIds.includes(a.tripId)).delete();
+  return n;
+}
+
 const recent = (deletedAt: string | undefined, now: number) =>
   !!deletedAt && now - Date.parse(deletedAt) < KEEP_MS;
 
@@ -135,6 +160,8 @@ export const trashRepo = {
     const old = (r: { deletedAt?: string | undefined; dirty: number }) =>
       !!r.deletedAt && now - Date.parse(r.deletedAt) >= KEEP_MS && r.dirty === 0;
     let n = 0;
+    // 지운 여행은 안의 것도 함께 — 여행만 지우면 일정·예약번호가 보이지 않게 남았다 (2026-12-28 점검)
+    n += await dropInTrips((await db.trips.filter(old).primaryKeys()) as string[]);
     for (const table of [
       db.trips,
       db.items,
@@ -154,5 +181,18 @@ export const trashRepo = {
     const left = new Set((await db.items.toCollection().primaryKeys()) as string[]);
     await db.photos.filter((p) => !left.has(p.itemId)).delete();
     return n;
+  },
+
+  /**
+   * 여행이 이미 없어진 일정·예약·준비물 등 (예전에 여행만 지워진 것) 지우기.
+   * **계정 것을 다 받은 뒤에만** 부른다 (syncEngine) — 받는 중에는 여행보다 일정이 먼저 올 수 있다
+   */
+  async purgeOrphans(): Promise<number> {
+    const trips = new Set((await db.trips.toCollection().primaryKeys()) as string[]);
+    const gone = new Set<string>();
+    for (const table of IN_TRIP())
+      for (const id of (await table.orderBy('tripId').uniqueKeys()) as unknown as string[])
+        if (!trips.has(id)) gone.add(id);
+    return dropInTrips([...gone]);
   },
 };

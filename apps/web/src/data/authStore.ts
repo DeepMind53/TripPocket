@@ -72,19 +72,61 @@ useAuth.subscribe((s) => {
   }
 });
 
+/**
+ * 서버에 닿지 않을 때 한 로그아웃 (2026-12-28 점검): 쿠키는 서버만 지울 수 있어서, 표시를 남겨 두고
+ * 다음에 연결되면 로그인 상태를 묻기 전에 로그아웃부터 보낸다 — 없으면 저절로 다시 로그인됐다
+ */
+const LOGOUT_PENDING_KEY = 'tp-logout-pending';
+const logoutPending = () => {
+  try {
+    return localStorage.getItem(LOGOUT_PENDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+/** 미뤄 둔 로그아웃 마저 하기. 끝났거나 미룬 것이 없으면 true */
+export async function finishLogout(): Promise<boolean> {
+  if (!logoutPending()) return true;
+  const res = await api('/auth/logout', { method: 'POST', body: '{}' });
+  if (res.ok) localStorage.removeItem(LOGOUT_PENDING_KEY);
+  return res.ok;
+}
+
 export async function refreshMe(): Promise<void> {
+  if (!(await finishLogout())) return useAuth.setState({ status: 'offline', me: null });
   const res = await api<Me>('/api/me');
   if (res.ok) useAuth.setState({ status: 'user', me: res.data });
   else useAuth.setState({ status: res.reason === 'unauthorized' ? 'anon' : 'offline', me: null });
 }
 
+/** 알림 끄기. 서비스 워커가 답하지 않아도 로그아웃이 멈추지 않게 5초까지만 */
+async function stopPush(): Promise<void> {
+  try {
+    const { disablePush, usePush } = await import('./push');
+    if (!usePush.getState().enabled) return;
+    await Promise.race([disablePush(), new Promise((ok) => setTimeout(ok, 5000))]);
+  } catch {
+    // 알림을 못 꺼도 로그아웃은 한다
+  }
+}
+
 /** 로그아웃. wipe = 이 기기의 여행 데이터도 지움 (공용 기기, docs/09 §6.3) */
 export async function logout(wipe: boolean): Promise<void> {
-  await api('/auth/logout', { method: 'POST', body: '{}' });
+  // 이 기기로 오던 알림부터 끊는다 — 로그아웃한 뒤에는 서버가 누구 구독인지 모른다 (2026-12-28 점검)
+  await stopPush();
+  try {
+    localStorage.setItem(LOGOUT_PENDING_KEY, '1');
+  } catch {
+    // 표시를 못 남기면 아래 요청 한 번이 전부
+  }
+  const res = await api('/auth/logout', { method: 'POST', body: '{}' });
+  if (res.ok) localStorage.removeItem(LOGOUT_PENDING_KEY);
   // 기기 저장소 비우기 (data/dev의 resetLocalDb와 같음 — 샘플 여행 코드를 첫 화면에 싣지 않으려고 직접)
   if (wipe) {
     await db.delete();
     await db.open();
+    // 못 올린 후기도 — 남으면 다음에 로그인한 사람 이름으로 올라간다
+    (await import('./reviewQueue')).clearReviewQueue();
   }
   // 다음 로그인 때 "이 기기 데이터를 올릴까요?"를 다시 묻도록
   else await db.syncState.clear();

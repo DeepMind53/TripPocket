@@ -105,8 +105,3 @@ export function useSavedPlaces(): SavedPlace[] | undefined {
 export function useTripDayNotes(tripId: string | undefined): DayNote[] | undefined {
   return useLiveQuery(async () => (tripId ? dayNoteRepo.listByTrip(tripId) : []), [tripId]);
 }
-
-/** 모든 여행의 내 하루 한 줄 (기록 탭) */
-export function useAllDayNotes(): DayNote[] | undefined {
-  return useLiveQuery(() => dayNoteRepo.listAll(), []);
-}

@@ -14,6 +14,16 @@ export function deleteUserData(db: Db, userId: string): string[] {
   db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(userId);
   // 함께 쓰던 여행은 먼저 들어온 편집 일행에게 넘긴다 (docs/35 A7)
   handOverOwnedTrips(db, userId);
+  // 남의 여행에 넣어 둔 일정·예약·공유 중인 준비물은 그 여행 주인에게 넘긴다 — 지우면 주인의 새 기기에서 사라졌다
+  // (2026-12-28 점검). 여행에서 이미 나간 뒤 탈퇴해도 같게, 지금 멤버인지가 아니라 여행 주인이 있는지로 본다
+  db.prepare(
+    `UPDATE records SET owner_user_id =
+       (SELECT m.user_id FROM trip_members m WHERE m.trip_id = records.trip_id AND m.role = 'owner')
+     WHERE owner_user_id = ? AND table_name NOT IN ('trips', 'itemMarks', 'dayNotes')
+       AND NOT (table_name = 'checklistItems' AND COALESCE(json_extract(data_json, '$.shared'), 0) != 1)
+       AND EXISTS (SELECT 1 FROM trip_members m
+                   WHERE m.trip_id = records.trip_id AND m.role = 'owner' AND m.user_id != ?)`,
+  ).run(userId, userId);
   db.prepare('DELETE FROM records WHERE owner_user_id = ?').run(userId);
   db.prepare('DELETE FROM users WHERE id = ?').run(userId);
   return files;

@@ -311,3 +311,20 @@ describe('초대 승인제', () => {
     await waitFor(async () => expect(await db.trips.get(tripId)).toBeUndefined());
   });
 });
+
+describe('서버에 닿지 않을 때 받은 링크 (2026-12-28)', () => {
+  it('꺼진 링크가 아니라 연결 안내, [다시 시도]하면 다시 물어 본다', async () => {
+    let up = false;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (!url.startsWith('/api/public/shares/')) return Response.json({}, { status: 404 });
+      if (!up) throw new TypeError('offline');
+      return Response.json({ error: 'not_found' }, { status: 404 });
+    });
+    const user = userEvent.setup();
+    renderAt('/s/abc123def456ghi789jk');
+    expect(await screen.findByText('지금 연결할 수 없어요')).toBeInTheDocument();
+    up = true;
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(await screen.findByText('링크가 꺼졌거나 없는 일정이에요')).toBeInTheDocument();
+  });
+});

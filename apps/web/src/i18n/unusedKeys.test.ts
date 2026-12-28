@@ -26,7 +26,10 @@ function sources(dir: string): string[] {
 
 it('ko.json 키는 모두 어딘가에서 쓴다', () => {
   const src = sources(join(__dirname, '..')).join('\n');
-  const prefixes = [...src.matchAll(/`([a-zA-Z0-9_.]+)\$\{/g)].map((m) => m[1]!);
+  const prefixes = [...src.matchAll(/`([a-zA-Z0-9_.]+)\$\{/g)]
+    .map((m) => m[1]!)
+    // 점이 없는 앞부분(`tool${n}` 등)은 문구 키가 아니라 다른 글자 — 받아 주면 안 쓰는 키를 놓친다
+    .filter((p) => p.includes('.'));
   // 따옴표로 감싼 키 모양 글자를 한 번에 모아 둔다 (키마다 소스를 다시 훑으면 PC가 바쁠 때 시간 초과, 2026-12-28)
   const quoted = new Set([...src.matchAll(/(?<=(['"`]))[a-zA-Z0-9_.-]+(?=\1)/g)].map((m) => m[0]));
   const labs: readonly string[] = LABS;

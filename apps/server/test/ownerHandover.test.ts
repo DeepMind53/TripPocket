@@ -117,3 +117,38 @@ it('내보낸 뒤 받기 전에 다시 들어왔으면 "빠짐" 안내는 버린
   join('u-B', 'editor', '2026-10-26T00:00:00Z');
   expect((await call('B', 'GET', '/api/sync/pull?since=0')).json().notices).toBeUndefined();
 });
+
+it('편집 일행이 탈퇴해도 내 여행에 넣어 준 일정은 남는다 — 나간 뒤 탈퇴해도, 그 사람 개인 기록은 지운다 (2026-12-28)', async () => {
+  join('u-B', 'editor', '2026-10-24T00:00:00Z');
+  const id = (n: number) => `00000000-0000-7000-8000-00000000001${n}`;
+  const base = { tripId: TRIP, createdAt: T, updatedAt: T };
+  const pack = { ...base, list: 'packing', checked: false, order: 'a0' };
+  const res = await call('B', 'POST', '/api/sync/push', {
+    changes: [
+      {
+        table: 'items',
+        baseRev: null,
+        record: { ...base, id: id(1), date: null, order: 'a1', kind: 'place', title: 'B의 일정' },
+      },
+      {
+        table: 'checklistItems',
+        baseRev: null,
+        record: { ...pack, id: id(2), text: '나만', shared: false, sharedAt: T },
+      },
+      {
+        table: 'checklistItems',
+        baseRev: null,
+        record: { ...pack, id: id(3), text: '같이', shared: true, sharedAt: T },
+      },
+    ],
+  });
+  expect(res.json().applied).toHaveLength(3);
+  expect((await call('B', 'DELETE', `/api/trips/${TRIP}/members/u-B`)).statusCode).toBe(200);
+  expect((await call('B', 'DELETE', '/api/me')).statusCode).toBe(200);
+  const ids = (await call('A', 'GET', '/api/sync/pull?since=0'))
+    .json()
+    .changes.map((c: { record: { id: string } }) => c.record.id);
+  expect(ids).toContain(id(1));
+  expect(ids).toContain(id(3));
+  expect(db.prepare('SELECT 1 FROM records WHERE id = ?').get(id(2))).toBeUndefined();
+});

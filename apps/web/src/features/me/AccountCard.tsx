@@ -15,7 +15,7 @@ import { useTranslation } from '../../i18n';
 import { runWithToast } from '../../shared/lib/runWithToast';
 import { cn } from '../../shared/lib/cn';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
-import { BottomSheet, Button, RadioList, toast } from '../../shared/ui';
+import { BottomSheet, Button, RadioList, confirmAction, toast } from '../../shared/ui';
 import { NicknameSheet } from './NicknameSheet';
 import { reviewsApi, type PointHistory } from '../../data/api/reviews';
 
@@ -35,6 +35,24 @@ export function AccountCard() {
   useEffect(() => {
     if (status === 'unknown') void refreshMe();
   }, [status]);
+
+  /** 기기를 비우기 전: 서버에 없는 것이 남았으면 한 번 더 묻는다 (2026-12-28 사용자 승인) */
+  const confirmWipe = async () => {
+    const left = await (await import('../../data/unsaved')).saveThenCount();
+    if (!left.changes && !left.photos) return true;
+    return confirmAction({
+      title: t('account.wipeTitle'),
+      message: [
+        left.changes && t('account.wipeChanges', { n: left.changes }),
+        left.photos && t('account.wipePhotos', { n: left.photos }),
+        t('account.wipeLost'),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      ok: t('account.wipeOk'),
+      danger: true,
+    });
+  };
 
   const open = (k: typeof kind) => {
     setKind(k);
@@ -146,6 +164,7 @@ export function AccountCard() {
                 setBusy(true);
                 try {
                   if (kind === 'logout') {
+                    if (wipe === 'wipe' && !(await confirmWipe())) return;
                     // 로그아웃하면 로그인 화면으로 바뀌므로(AuthGate) 시트를 먼저 닫는다
                     setSheet(false);
                     await logout(wipe === 'wipe');

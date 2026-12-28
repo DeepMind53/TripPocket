@@ -13,6 +13,10 @@ export type ApiResult<T> =
       code?: string;
     };
 
+/** 서버에 닿지 못했나 — 서버가 JSON 오류(code)로 답한 404·5xx는 닿은 것 */
+export const unreachable = (r: ApiResult<unknown>): boolean =>
+  !r.ok && r.reason === 'offline' && !r.code;
+
 /**
  * 응답이 오지 않으면 끊는 시간 (2026-12-20 터널 멈춤). 서버 DB만 쓰는 빠른 경로는 프록시가 2.5초씩 다시 시도하므로(합계 15.5초) 20초,
  * AI·장소·사진처럼 원래 오래 걸리는 경로는 프록시 한도(90초)보다 길게. 목록은 functions/_proxy.ts FAST_PATH와 같게

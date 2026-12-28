@@ -159,7 +159,6 @@
     "notFound": "여행을 찾을 수 없어요",
     "notFoundDesc": "삭제됐거나 다른 기기에서 만든 여행일 수 있어요",
     "backToList": "내 여행으로",
-    "settings": "여행 설정",
     "itemCount": "일정 {{n}}개",
     "localNow": "현지시간 {{time}}"
   },
@@ -203,13 +202,6 @@
     "groupAdmin": "관리자",
     "groupInfo": "앱 정보",
     "version": "버전 {{v}}"
-  },
-  "preview": {
-    "dimPast": "지난 날은 흐리게 보여요",
-    "cityWiki": {
-      "title": "도쿄",
-      "extract": "도쿄는 일본의 수도예요\n에도 시대부터 정치와 문화의 중심이었어요"
-    }
   },
   "plan": {
     "rideLeg": "{{distance}}(직선거리)",
@@ -524,7 +516,6 @@
     "plan": "일정",
     "timeStep": "시간 입력 간격",
     "minutes": "{{n}}분",
-    "dimPast": "지난 일정 흐리게",
     "data": "데이터",
     "backupReminder": "백업 알림 주기",
     "backupReminderDesc": "이 기간이 지나면 백업하라고 알려 드려요",
@@ -547,11 +538,7 @@
     "dateDot": "10.27 (화)",
     "dateKorean": "10월 27일 (화)",
     "planMapOpen": "일정 화면에서 지도 펼쳐 두기",
-    "sunTimes": "일정 사이에 일출·일몰 보기",
-    "legDistance": "다음 장소까지 거리 보기",
     "nearbyWish": "근처 추천",
-    "checkoutNotice": "체크아웃 날 시각 보여 주기",
-    "nowScroll": "열면 지금 일정으로 이동",
     "quickButton": "빠른 메뉴 버튼 보이기",
     "quickHoldPhoto": "버튼 2초 누르면 사진 찍기",
     "quickButtonReset": "빠른 메뉴 버튼 위치 처음으로",
@@ -569,13 +556,8 @@
       "kakao": "카카오 지도 키가 아직 없어요\n지금은 네이버 지도로 보여요",
       "naver": "네이버 지도 키가 아직 없어요\n지금은 다른 지도로 보여요"
     },
-    "weatherMark": "날씨 주의 표시",
-    "jetLag": "시차 안내 (홈)",
-    "localHoliday": "현지 공휴일 표시",
     "lateNight": "늦은 귀가 안내",
     "planB": "Plan B (날짜별 대안 일정)",
-    "missingStay": "숙소 없는 밤 알림",
-    "airQuality": "미세먼지·자외선 안내",
     "planGroup": {
       "view": "일정 화면",
       "plan": "일정 만들기",
@@ -910,9 +892,14 @@
     "thisDevice": "이 기기",
     "revoke": "로그아웃",
     "keepData": "이 기기의 여행은 남기기",
-    "keepDataDesc": "로그인하지 않고 계속 쓸 수 있어요",
+    "keepDataDesc": "다시 로그인하면 이어서 쓸 수 있어요",
     "wipeData": "이 기기의 여행도 지우기",
     "wipeDataDesc": "다른 사람과 같이 쓰는 기기라면 선택하세요",
+    "wipeTitle": "정말 지울까요?",
+    "wipeChanges": "서버에 못 올린 변경 {{n}}개",
+    "wipePhotos": "이 기기에만 있는 사진 {{n}}장",
+    "wipeLost": "지우면 되살릴 수 없어요",
+    "wipeOk": "지우고 로그아웃",
     "deleteDesc": "계정과 서버에 저장된 여행이 바로 지워져요\n이 기기에 있는 여행은 남아요",
     "deleteHandover": "함께 쓰던 여행은\n먼저 들어온 일행에게 넘어가요",
     "deleteConfirm": "탈퇴하기",
@@ -931,7 +918,6 @@
   "sync": {
     "done": "동기화됨",
     "syncing": "동기화하는 중…",
-    "pending": "올릴 변경 {{n}}개",
     "offline": "서버에 연결할 수 없어요 — 이 기기에 저장돼요",
     "error": "동기화하지 못했어요 · 곧 다시 해요",
     "retry": "다시 시도",
@@ -1006,6 +992,7 @@
     "me": "나",
     "removeMember": "내보내기",
     "publicBadge": "트립포켓 공유 일정 · 보기 전용",
+    "offlineTitle": "지금 연결할 수 없어요",
     "publicGone": "링크가 꺼졌거나 없는 일정이에요",
     "publicGoneDesc": "공유한 사람에게 새 링크를 받아 주세요",
     "expiredTitle": "기한이 지난 링크예요",
@@ -2977,7 +2964,6 @@
   },
   "tripCard": {
     "title": "여행 요약 카드",
-    "save": "저장",
     "saveOf": "{{title}} 요약 카드 저장",
     "saved": "요약 카드를 저장했어요",
     "moved": "이동"
@@ -3714,7 +3700,6 @@
     "mapLinkFound": "위치를 찾았어요 · {{lat}}, {{lng}}",
     "mapLinkNone": "링크에 좌표가 없어요\n브라우저에서 연 링크를 복사해 주세요",
     "splitLabel": "나눠 내기",
-    "splitPeople": "{{n}}명",
     "splitEach": "1명당 {{foreign}} · {{krw}}원",
     "splitPeopleInput": "나눌 인원 (2~99명)",
     "splitPeopleUnit": "명",
@@ -3940,19 +3925,14 @@
     "guidePlan": "첫 일정 추가",
     "guideDone": "다 했어요",
     "guideHide": "닫기",
-    "samplePaste": "[트립포켓 호텔] 예약 확정\n체크인 2026-10-28 15:00",
     "osmShow": "영업시간 보기",
     "osmNone": "OpenStreetMap에 영업시간이 없어요",
     "osmUnknown": "{{day}} 영업시간 정보 없음",
     "osmClosed": "{{day}} 쉬는 날",
     "osmFrom": "© OpenStreetMap · {{name}}\n실제와 다를 수 있어요",
-    "osmSample": "토요일 06:00–17:00",
-    "seaSample": "파통 비치 · 10:00",
     "missionSample": "주 오사카 대한민국 총영사관",
-    "crowdSample": "경복궁 · 10:00",
     "busSampleAirport": "김포국제공항",
-    "busSampleNo": "6019 공항리무진",
-    "weatherBackdropSample": "삿포로 1월 · 눈\n눈꽃이 내려 바닥에 쌓여요\n오래 보면 눈사람이 생겨요\n글자와 버튼은 가리지 않아요"
+    "busSampleNo": "6019 공항리무진"
   },
   "transitStatus": {
     "trainActual": "운행 기록",
@@ -4071,18 +4051,6 @@
       "family": "가족",
       "activity": "액티비티"
     },
-    "sample": {
-      "tokyo": "도쿄 D-21\n미식",
-      "europe": "유럽 D-6\n도시 산책, 쇼핑",
-      "jeju": "제주 여행 중\n2일째 / 4일",
-      "danang": "다낭 여행 중\n컨셉 4개",
-      "osaka": "오사카\n출발 한 달 넘게 전",
-      "ny": "뉴욕 출장\n날짜 미정이면 고리 없음",
-      "bangkok": "지난 방콕\n흐린 고리",
-      "paris": "지난 파리\n가족 여행",
-      "home": "홈 맨 위 카드\n흰 고리"
-    },
-    "sampleNote": "테두리 고리가 출발 30일 전부터 차올라요\n여행 중에는 며칠째인지 보여 줘요\n컨셉은 4개까지 모서리에 붙어요",
     "max": "컨셉은 4개까지 고를 수 있어요"
   },
   "labNear": {

@@ -82,3 +82,34 @@ it('7일 지난 내 기록 삭제 표시도 휴지통 정리 때 기기에서 �
   await trashRepo.purge();
   expect(await db.dayNotes.count()).toBe(0);
 });
+
+describe('지운 여행 정리 (2026-12-28)', () => {
+  const old = new Date(Date.now() - 8 * 86_400_000).toISOString();
+
+  it('7일 지난 여행은 안의 일정도 함께 지우고, 못 올린 것과 다른 여행은 남긴다', async () => {
+    const { trip, item } = await setup();
+    const other = await setup();
+    const extra = await itemRepo.create({
+      tripId: trip.id,
+      date: null,
+      kind: 'place',
+      title: '아직 못 올림',
+    });
+    for (const id of [item.id, other.item.id]) await db.items.update(id, { dirty: 0 });
+    await db.trips.update(trip.id, { deletedAt: old, dirty: 0 });
+    await trashRepo.purge();
+    expect(await db.trips.get(trip.id)).toBeUndefined();
+    expect(await db.items.get(item.id)).toBeUndefined();
+    expect(await db.items.get(extra.id)).toBeDefined();
+    expect(await db.items.get(other.item.id)).toBeDefined();
+  });
+
+  it('여행이 먼저 없어진 일정은 다 받은 뒤 정리한다', async () => {
+    const { trip, item } = await setup();
+    const other = await setup();
+    for (const id of [item.id, other.item.id]) await db.items.update(id, { dirty: 0 });
+    await db.trips.delete(trip.id);
+    expect(await trashRepo.purgeOrphans()).toBe(1);
+    expect((await db.items.toArray()).map((i) => i.id)).toEqual([other.item.id]);
+  });
+});

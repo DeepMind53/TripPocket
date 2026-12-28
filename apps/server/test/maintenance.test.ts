@@ -54,3 +54,49 @@ it('지운 지 7일 지난 기록은 내용을 비우고 삭제 표시만 남긴
   expect(runMaintenance(db, now)).toMatchObject({ deletedContent: 0 });
   db.close();
 });
+
+it('지운 지 7일 지난 여행은 안의 일정·예약도 비운다 (2026-12-28)', () => {
+  const db = openDb(':memory:');
+  const now = Date.parse('2026-10-27T00:00:00Z');
+  db.prepare("INSERT INTO users (id, nickname, created_at) VALUES ('u', 'u', 'x')").run();
+  const put = (table: string, id: string, trip: string, deletedAt: string | null) =>
+    db
+      .prepare(
+        "INSERT INTO records (table_name, id, trip_id, owner_user_id, data_json, updated_at, deleted_at, rev) VALUES (?, ?, ?, 'u', ?, 'x', ?, 1)",
+      )
+      .run(table, id, trip, JSON.stringify({ id, title: '비밀' }), deletedAt);
+  put('trips', 'old', 'old', '2026-10-19T00:00:00Z');
+  put('trips', 'recent', 'recent', '2026-10-25T00:00:00Z');
+  put('trips', 'live', 'live', null);
+  for (const trip of ['old', 'recent', 'live']) {
+    put('bookings', `b-${trip}`, trip, null);
+    db.prepare(
+      "INSERT INTO conflicts (table_name, record_id, user_id, losing_data_json, created_at) VALUES ('bookings', ?, 'u', '{}', 'x')",
+    ).run(`b-${trip}`);
+  }
+  expect(runMaintenance(db, now)).toMatchObject({
+    deletedContent: 1,
+    deletedTripContent: 1,
+    deletedTripConflicts: 1,
+  });
+  const row = (id: string) =>
+    db.prepare('SELECT data_json, deleted_at FROM records WHERE id = ?').get(id) as {
+      data_json: string;
+      deleted_at: string | null;
+    };
+  expect(JSON.parse(row('b-old').data_json)).toEqual({
+    id: 'b-old',
+    updatedAt: 'x',
+    deletedAt: '2026-10-19T00:00:00Z',
+    purged: 1,
+  });
+  expect(row('b-old').deleted_at).toBe('2026-10-19T00:00:00Z');
+  // 되살릴 수 있는 기간이거나 살아 있는 여행은 그대로
+  for (const id of ['b-recent', 'b-live']) {
+    expect(row(id).data_json).toContain('비밀');
+    expect(row(id).deleted_at).toBeNull();
+  }
+  expect(db.prepare('SELECT COUNT(*) AS n FROM conflicts').get()).toEqual({ n: 2 });
+  expect(runMaintenance(db, now)).toMatchObject({ deletedTripContent: 0 });
+  db.close();
+});

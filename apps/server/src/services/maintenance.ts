@@ -20,6 +20,10 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
   const iso = (ms: number) => new Date(ms).toISOString();
   const day = (ms: number) => iso(ms).slice(0, 10);
   const run = (sql: string, ...args: string[]) => Number(db.prepare(sql).run(...args).changes);
+  const cutoff = iso(now - PURGE_DELETED_DAYS * DAY);
+  /** 지운 지 7일 넘은 여행 */
+  const goneTrips =
+    "SELECT id FROM records WHERE table_name = 'trips' AND deleted_at IS NOT NULL AND deleted_at < ?";
   const removed = {
     sessions: run(
       'DELETE FROM sessions WHERE expires_at < ? OR absolute_expires_at < ?',
@@ -36,7 +40,25 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
     deletedContent: run(
       `UPDATE records SET data_json = json_object('id', id, 'updatedAt', updated_at, 'deletedAt', deleted_at, 'purged', 1)
        WHERE deleted_at IS NOT NULL AND deleted_at < ? AND json_extract(data_json, '$.purged') IS NULL`,
-      iso(now - PURGE_DELETED_DAYS * DAY),
+      cutoff,
+    ),
+    // 지운 여행 안의 일정·예약·준비물·내 기록도 (2026-12-28 점검 — 여행 행만 비워 예약번호·메모가 남았다).
+    // 삭제 표시로 바꿔 두어 새 기기가 받아도 바로 버린다. 충돌 때 보관한 옛 내용도 함께 지운다
+    deletedTripConflicts: run(
+      `DELETE FROM conflicts WHERE EXISTS (
+         SELECT 1 FROM records r WHERE r.table_name = conflicts.table_name AND r.id = conflicts.record_id
+           AND r.trip_id IN (${goneTrips}))`,
+      cutoff,
+    ),
+    deletedTripContent: run(
+      `UPDATE records SET
+         deleted_at = COALESCE(deleted_at, (SELECT t.deleted_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),
+         data_json = json_object('id', id, 'updatedAt', updated_at, 'deletedAt',
+           COALESCE(deleted_at, (SELECT t.deleted_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),
+           'purged', 1)
+       WHERE table_name != 'trips' AND trip_id IN (${goneTrips})
+         AND json_extract(data_json, '$.purged') IS NULL`,
+      cutoff,
     ),
   };
   db.exec('PRAGMA optimize; PRAGMA wal_checkpoint(TRUNCATE);');

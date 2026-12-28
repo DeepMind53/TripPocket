@@ -2,9 +2,11 @@ import { Link2 } from 'lucide-react';
 import { getTripDays, type PublicTrip } from '@trippocket/shared';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { unreachable } from '../../data/api/client';
 import { shareApi } from '../../data/api/share';
 import { useTranslation } from '../../i18n';
 import { useTimeText } from '../common/useTimeText';
+import { OfflineRetry } from './OfflineRetry';
 import { formatMonthDay, formatPeriod } from '../../shared/lib/dateFormat';
 import { EmptyState, RouteLine, RouteStop, Spinner, TripMark, routeColor } from '../../shared/ui';
 
@@ -21,24 +23,37 @@ export function PublicTripPage() {
   const [data, setData] = useState<PublicTrip | null | undefined>(undefined);
   // 기한이 지난 링크 (서버 410, docs/35 B11)
   const [expired, setExpired] = useState(false);
+  // 서버에 닿지 못함 — "꺼진 링크"가 아니다. 다시 시도할 때마다 +1
+  const [offline, setOffline] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
     void shareApi.view(shareId).then((r) => {
       if (!alive) return;
+      setOffline(unreachable(r));
       setExpired(!r.ok && r.status === 410);
       setData(r.ok ? r.data : null);
     });
     return () => {
       alive = false;
     };
-  }, [shareId]);
+  }, [shareId, attempt]);
 
   if (data === undefined)
     return (
       <div className="grid min-h-dvh place-items-center">
         <Spinner />
       </div>
+    );
+  if (data === null && offline)
+    return (
+      <OfflineRetry
+        onRetry={() => {
+          setData(undefined);
+          setAttempt((n) => n + 1);
+        }}
+      />
     );
   if (data === null)
     return (

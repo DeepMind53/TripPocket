@@ -147,6 +147,9 @@ async function sendUsage(): Promise<void> {
   });
 }
 
+/** 이번 실행에서 여행 없는 행을 정리했나 */
+let orphansChecked = false;
+
 type Step = true | 'offline' | 'error';
 
 /** 올린 뒤 바뀌었는지 볼 행 내용 (동기화 표시 dirty·서버 버전 rev 제외) */
@@ -274,6 +277,11 @@ async function pull(): Promise<Step> {
     if (!res.data.hasMore) {
       if (fill) await dropUnownedChecklist();
       if (merge) await finishRestoreMerge();
+      // 계정 것을 다 받았으니 여행이 없는 일정·예약은 지운 여행에서 남은 것이다 (앱을 연 뒤 한 번)
+      if (!orphansChecked) {
+        orphansChecked = true;
+        await (await import('../repositories/trashRepo')).trashRepo.purgeOrphans();
+      }
       return true;
     }
   }

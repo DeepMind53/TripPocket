@@ -231,9 +231,20 @@ export function shareRoutes(app: FastifyInstance, db: Db): void {
         .get(sha256(req.params.token)) as
         | { trip_id: string; role: Role; expires_at: string; max_uses: number; used_count: number }
         | undefined;
+      const userId = req.user!.userId;
+      // 이미 같은 권한으로 허용을 기다리는 중이면 그대로 — 새로고침할 때마다 횟수가 줄고 알림이 가지 않게 (2026-12-28 점검)
+      if (
+        inv &&
+        inv.expires_at >= now() &&
+        db
+          .prepare(
+            'SELECT 1 FROM trip_join_requests WHERE trip_id = ? AND user_id = ? AND role = ?',
+          )
+          .get(inv.trip_id, userId, inv.role)
+      )
+        return { tripId: inv.trip_id, status: 'pending', role: inv.role };
       if (!inv || inv.expires_at < now() || inv.used_count >= inv.max_uses)
         return reply.code(410).send({ error: 'invite_invalid' });
-      const userId = req.user!.userId;
       const current = roleOf(userId, inv.trip_id);
       // 이미 그만한 권한이 있으면 그대로
       if (current && RANK[current] >= RANK[inv.role]) return { tripId: inv.trip_id, role: current };

@@ -174,6 +174,12 @@ describe('초대·멤버', () => {
     ).json();
     const accept = await call('B', 'POST', `/api/invites/${token}/accept`);
     expect(accept.json()).toEqual({ tripId: TRIP, status: 'pending', role: 'editor' });
+    // 새로고침해도 횟수는 한 번 (2026-12-28)
+    for (let i = 0; i < 6; i++) {
+      const again = await call('B', 'POST', `/api/invites/${token}/accept`);
+      expect(again.json()).toMatchObject({ status: 'pending' });
+    }
+    expect(db.prepare('SELECT used_count FROM invites').get()).toEqual({ used_count: 1 });
     // 아직 멤버 아님: 여행을 받지 못하고, 멤버 목록도 못 본다
     const early = (await call('B', 'GET', '/api/sync/pull?since=0')).json();
     expect(early.changes).toEqual([]);

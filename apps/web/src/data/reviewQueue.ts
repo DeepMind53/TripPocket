@@ -40,15 +40,17 @@ export async function flushReviewQueue(): Promise<number> {
   const list = queuedReviews();
   if (!list.length) return 0;
   let points = 0;
-  const left: ReviewInput[] = [];
   for (const r of list) {
     const res = await reviewsApi.save(r);
+    let done = res.ok;
     if (res.ok) points += res.data.pointsAwarded;
     // 다시 올려도 안 되는 것만 버린다 — 로그인 만료(401)·서버 오류(5xx)·한도는 남겨 두고 다음에 다시
     // (404는 우리 서버가 JSON으로 답했을 때만 — 서버가 없을 때의 HTML 404는 오프라인)
-    else if (!DROP.includes(res.status) || (res.status === 404 && !res.code)) left.push(r);
+    else done = DROP.includes(res.status) && !(res.status === 404 && !res.code);
+    // 끝난 이 후기만 뺀다 — 올리는 동안 새로 쓰거나 고친 후기를 덮어쓰지 않게 (2026-12-28 점검)
+    const sent = JSON.stringify(r);
+    if (done) write(queuedReviews().filter((x) => JSON.stringify(x) !== sent));
   }
-  write(left);
   if (points) {
     const me = useAuth.getState().me;
     if (me) useAuth.setState({ me: { ...me, points: (me.points ?? 0) + points } });

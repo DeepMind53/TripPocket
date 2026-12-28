@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { loginProviders, useAuth } from '../../data/authStore';
+import { finishLogout, loginProviders, useAuth } from '../../data/authStore';
 import { useTranslation } from '../../i18n';
 import { copyText } from '../../shared/lib/clipboard';
 import { Spinner, TopBar } from '../../shared/ui';
@@ -39,7 +39,10 @@ export function LoginPage({ returnTo: gateReturn }: { returnTo?: string } = {}) 
   const startUrl = (p: string) => `/auth/${p}/start?returnTo=${encodeURIComponent(returnTo)}`;
 
   useEffect(() => {
-    void loginProviders().then(setProviders);
+    // 미뤄 둔 로그아웃이 있으면 먼저 — 새로 로그인한 것이 뒤늦게 끊기지 않게
+    void finishLogout()
+      .then((ok) => (ok ? loginProviders() : null))
+      .then(setProviders);
   }, []);
   // 가입 대기: 콜백이 #join=토큰 으로 준 1회용 토큰 — 읽고 주소에서 지운다 (기록·공유에 남지 않게)
   const [joinToken] = useState(() => {

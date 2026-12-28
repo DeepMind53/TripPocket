@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
-import { useAuth } from '../../data/authStore';
+import { logout, refreshMe, useAuth } from '../../data/authStore';
 import { db } from '../../data/db';
 import { resetLocalDb, seedSampleTrip } from '../../data/dev';
 import { Toaster } from '../../shared/ui';
@@ -74,6 +74,11 @@ describe('계정', () => {
     const sheet = await screen.findByRole('dialog', { name: '로그아웃' });
     await user.click(within(sheet).getByRole('radio', { name: /이 기기의 여행도 지우기/ }));
     await user.click(within(sheet).getByRole('button', { name: '로그아웃' }));
+    // 못 올린 것이 있으면 한 번 더 묻는다 (2026-12-28)
+    const ask = await screen.findByRole('dialog', { name: '정말 지울까요?' });
+    expect(ask).toHaveTextContent(/서버에 못 올린 변경 \d+개/);
+    expect(await db.trips.count()).toBeGreaterThan(0);
+    await user.click(within(ask).getByRole('button', { name: '지우고 로그아웃' }));
     expect(await screen.findByText('로그아웃했어요')).toBeInTheDocument();
     expect(calls).toContain('POST /auth/logout');
     expect(await db.trips.count()).toBe(0);
@@ -97,6 +102,28 @@ describe('계정', () => {
     expect(calls).toContain('PATCH /api/me/nickname');
     expect(await screen.findByText('하늘')).toBeInTheDocument();
   });
+});
+
+it('서버에 닿지 않을 때 로그아웃하면, 연결됐을 때 로그인 확인보다 먼저 로그아웃을 보낸다 (2026-12-28)', async () => {
+  vi.stubGlobal('fetch', async () => {
+    throw new TypeError('offline');
+  });
+  useAuth.setState({ status: 'user', me: me as never });
+  await logout(false);
+  await refreshMe();
+  expect(useAuth.getState().status).toBe('offline');
+  let session = true;
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url === '/auth/logout') session = false;
+    if (url === '/api/me' && !session) return Response.json({}, { status: 401 });
+    return Response.json(url === '/api/me' ? me : {});
+  });
+  await refreshMe();
+  expect(useAuth.getState().status).toBe('anon');
+  // 다 보냈으면 새 로그인은 끊지 않는다
+  session = true;
+  await refreshMe();
+  expect(useAuth.getState().status).toBe('user');
 });
 
 it('로그인은 카카오·구글만 (네이버는 2026-11-03 뺌)', async () => {
