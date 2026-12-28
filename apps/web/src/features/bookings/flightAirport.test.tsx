@@ -41,6 +41,21 @@ it('인천 출발편: 터미널·체크인 카운터·게이트와 확인 시각
   expect(urls[0]).toBe('/api/flights/KE703/airport?date=2026-11-03&from=ICN&arrDate=2026-11-03');
 });
 
+it('청주 전날: 게이트가 아직 없으면 예정 시각과 "게이트 미정" (2026-12-28 사용자 제보)', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      checkedAt: '2026-12-28T11:47:00.000Z',
+      dep: {
+        info: { airport: 'CJJ', terminal: '국제선', scheduled: '08:45', estimated: '08:45' },
+      },
+      arr: null,
+    }),
+  );
+  render(<FlightAirportInfo booking={flight({ start: { date: '2026-12-29', place: 'CJJ' } })} />);
+  await userEvent.click(screen.getByRole('button', { name: '확인하기' }));
+  expect(await screen.findByText('예정 08:45 · 국제선 · 게이트 미정')).toBeInTheDocument();
+});
+
 it('국내 공항이 없거나 편명이 없으면 보이지 않는다', () => {
   const { container, rerender } = render(
     <FlightAirportInfo

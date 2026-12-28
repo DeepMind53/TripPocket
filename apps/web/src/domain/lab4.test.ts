@@ -49,6 +49,20 @@ describe('해 드는 창가', () => {
     expect(s?.side).toBe('right');
   });
 
+  it('낮인데 해가 정면이면 밤이 아니라 ahead (2026-12-28)', () => {
+    // 정오 무렵 정남쪽으로: 해가 앞에
+    const s = sunSideOf(
+      flight(
+        'n',
+        'ICN',
+        'CJU',
+        ['2026-12-20', '12:10', 'Asia/Seoul'],
+        ['2026-12-20', '12:40', 'Asia/Seoul'],
+      ),
+    );
+    expect(s).toEqual({ side: null, ahead: true });
+  });
+
   it('밤 비행은 해가 없고, 공항 좌표를 모르면 null', () => {
     const night = sunSideOf(
       flight(

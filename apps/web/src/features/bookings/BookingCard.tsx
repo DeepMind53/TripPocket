@@ -20,6 +20,7 @@ import { copyText } from '../../shared/lib/clipboard';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { BookingKindIcon } from '../common/BookingKindIcon';
 import { membershipFor, useTravelProfile } from '../../data/travelProfile';
+import { SunPlane } from './SunPlane';
 import { FlightInfoBar } from './FlightInfoBar';
 import { LayoverLine } from './LayoverLine';
 import { TransportStatusLine } from './TransportStatusLine';
@@ -247,7 +248,7 @@ export function FlightTicket({ booking: b }: { booking: Booking }) {
           color={colorOf(b.start.place)}
         />
         <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-fg-muted" />
-        <Plane aria-hidden="true" className="size-4 text-fg-muted" />
+        <SunPlane booking={b} />
         <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-fg-muted" />
         <Point
           code={b.end?.place}

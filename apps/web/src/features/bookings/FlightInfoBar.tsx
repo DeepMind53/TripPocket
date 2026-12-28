@@ -95,7 +95,7 @@ export function FlightInfoBar({ booking: b }: { booking: Booking }) {
         <div
           role="region"
           aria-label={t(`flightInfo.${shown}`)}
-          className="rounded-btn bg-bg-subtle px-3 py-1.5 text-caption [&>*]:border-0! [&>*]:px-0! [&>*]:justify-start!"
+          className="rounded-btn bg-bg-subtle px-3 py-2 text-caption [&>*]:border-0! [&>*]:px-0! [&>*]:py-0! [&>*]:justify-start!"
         >
           {body(shown)}
           {/* 받는 중이거나 받은 값이 없으면 (칸 안 다른 것이 없을 때만 보임) */}

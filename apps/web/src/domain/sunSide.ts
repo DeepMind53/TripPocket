@@ -83,8 +83,10 @@ function bearing(a: Pt, b: Pt): number {
 }
 
 export interface SunSide {
-  /** 해가 주로 드는 쪽. 비행 내내 밤이면 null */
+  /** 해가 주로 드는 쪽. 비행 내내 밤이거나 해가 정면·꼬리 쪽이면 null */
   side: 'left' | 'right' | null;
+  /** 낮인데 해가 정면·꼬리 쪽이라 어느 창가도 아님 (밤 비행과 구분, 2026-12-28) */
+  ahead?: true;
   /** 비행 중 해가 뜨거나 짐 */
   event?: 'sunrise' | 'sunset';
 }
@@ -117,6 +119,7 @@ export function sunSideOf(b: Booking): SunSide | null {
   }
   let left = 0;
   let right = 0;
+  let day = 0;
   let prevUp: boolean | null = null;
   let event: SunSide['event'];
   for (let i = 0; i <= SAMPLES; i++) {
@@ -128,13 +131,14 @@ export function sunSideOf(b: Booking): SunSide | null {
     if (prevUp !== null && up !== prevUp) event ??= up ? 'sunrise' : 'sunset';
     prevUp = up;
     if (!up) continue;
+    day++;
     const rel = (sun.az - head + 360) % 360;
     // 정면·꼬리 쪽(±15°)은 어느 쪽도 아니다
     if (rel > 15 && rel < 165) right++;
     else if (rel > 195 && rel < 345) left++;
   }
   const side = left === 0 && right === 0 ? null : left >= right ? 'left' : 'right';
-  return { side, ...(event ? { event } : {}) };
+  return { side, ...(!side && day ? { ahead: true as const } : {}), ...(event ? { event } : {}) };
 }
 
 function greatKm(a: Pt, b: Pt): number {

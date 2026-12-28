@@ -84,9 +84,13 @@ export function FlightAirportInfo({ booking: b }: { booking: Booking }) {
       );
     const i = r.info;
     const parts = [
+      i.scheduled && t('flightAirport.scheduled', { v: i.scheduled }),
       i.terminal,
       i.counter && t('flightAirport.counter', { v: i.counter }),
-      i.gate && t('flightAirport.gate', { v: i.gate }),
+      // 게이트는 보통 출발 날 정해진다 — 빈 칸이 조회 실패로 보이지 않게 (2026-12-28 사용자 제보)
+      i.gate
+        ? t('flightAirport.gate', { v: i.gate })
+        : role === 'dep' && !i.status && t('flightAirport.gateNone'),
       i.carousel && t('flightAirport.carousel', { v: i.carousel }),
       i.exit && t('flightAirport.exit', { v: i.exit }),
       i.estimated && i.estimated !== i.scheduled && t('flightAirport.changed', { v: i.estimated }),
@@ -104,7 +108,7 @@ export function FlightAirportInfo({ booking: b }: { booking: Booking }) {
 
   const checked = report ? new Date(report.checkedAt) : null;
   return (
-    <div className="flex items-start justify-between gap-2 border-t border-dashed border-line px-4 py-2">
+    <div className="-mt-1.5 flex items-start justify-between gap-2 border-t border-dashed border-line px-4 py-2">
       {/* 제목 바로 아래에 결과를 붙인다 — 오른쪽 확인 시각 때문에 벌어지지 않게 (사용자 요청 2026-11-04) */}
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-h-9 items-center text-caption font-medium text-fg-sub">

@@ -23,7 +23,8 @@ export function CheckinOpenLine({ booking }: { booking: Booking }) {
           href={`https://www.google.com/search?q=${encodeURIComponent(q)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-1 font-medium text-primary"
+          // 누르는 칸은 44px 그대로, 줄 높이는 글자만큼 (세로 여백 줄이기, 2026-12-28 사용자 요청)
+          className="-my-3 inline-flex min-h-11 items-center gap-1 font-medium text-primary"
         >
           {t('labPrep.checkinSearch')}
           <ExternalLink aria-hidden="true" className="size-3.5" />

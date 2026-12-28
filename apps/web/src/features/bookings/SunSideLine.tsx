@@ -12,7 +12,7 @@ export function SunSideLine({ booking }: { booking: Booking }) {
   if (!s) return null;
   return (
     <p className="text-caption whitespace-pre-line text-fg-sub">
-      {s.side ? t(`sunSide.${s.side}`) : t('sunSide.night')}
+      {t(`sunSide.${s.side ?? (s.ahead ? 'ahead' : 'night')}`)}
       {s.event && `\n${t(`sunSide.${s.event}`)}`}
       {`\n`}
       <span className="text-fg-muted">{t('sunSide.note')}</span>
