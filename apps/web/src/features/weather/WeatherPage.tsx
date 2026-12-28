@@ -11,7 +11,7 @@ import {
 } from '@trippocket/shared';
 import { SafetyNotices } from './SafetyNotices';
 import { QuarantineNotice } from './QuarantineNotice';
-import { CalendarDays, CircleHelp, Plane } from 'lucide-react';
+import { CircleHelp, Plane } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAlerts } from '../../data/api/alerts';
 import { dayFlags, typhoonDates, type WeatherFlag } from '../../domain/weatherFlags';
@@ -31,6 +31,7 @@ import { ClimateOddsLine } from './ClimateOddsLine';
 import { DestinationAlerts } from './DestinationAlerts';
 import { DayHoursSheet } from '../common/DayHoursSheet';
 import { tempRange } from '../../domain/tempBar';
+import { cn } from '../../shared/lib/cn';
 import { TempRangeBar } from './TempRangeBar';
 
 /**
@@ -116,7 +117,7 @@ export function WeatherPage() {
             tz={trip.timezone}
             dates={getTripDays(trip.startDate, trip.endDate)}
           />
-          <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
+          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line">
             {dates.map((d, i) => (
               <DayRow
                 key={d}
@@ -125,7 +126,7 @@ export function WeatherPage() {
                 weather={weather[d]}
                 range={range}
                 flags={weather[d] ? dayFlags(weather[d], stormDays.has(d)) : []}
-                kinds={kinds}
+                forecastOnly={kinds.every((k) => k === 'forecast')}
                 outside={i === 0 || i === dates.length - 1}
                 onOpen={() => {
                   if (!weather[d]?.hours) return toast(t('weatherPage.noHours'));
@@ -144,7 +145,7 @@ export function WeatherPage() {
               <HeadingDot />
               {t('weatherPage.airports')}
             </h2>
-            <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
+            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line">
               {flights.map((b) => (
                 <FlightWeather
                   key={b.id}
@@ -203,7 +204,7 @@ function DayRow({
   date,
   weather,
   flags,
-  kinds,
+  forecastOnly,
   outside = false,
   range,
   onOpen,
@@ -211,12 +212,12 @@ function DayRow({
   title: string;
   date: LocalDate;
   weather: TripDayWeather | undefined;
-  /** 목록 전체 최저·최고 — 실험실 "기온 범위 막대" (없으면 막대 없음) */
+  /** 목록 전체 최저·최고 — 기온 막대 (없으면 막대 없음) */
   range: { lo: number; hi: number } | null;
   /** 그날 특이사항 — 하나면 고정, 둘 이상이면 한 줄씩 넘기는 전광판 (2026-12-23 사용자 선택 B) */
   flags: readonly WeatherFlag[];
-  /** 이 목록에 있는 자료 종류 — 종류 표시 칸 폭을 이것들 중 가장 긴 것에 맞춘다 */
-  kinds: readonly WeatherKind[];
+  /** 목록이 모두 예보뿐이면 왼쪽 칸을 좁게 ("작년 기록"·"지난 날씨"는 더 길다) */
+  forecastOnly: boolean;
   outside?: boolean;
   onOpen: () => void;
 }) {
@@ -229,74 +230,61 @@ function DayRow({
         type="button"
         onClick={onOpen}
         aria-label={t('weatherPage.openHours', { date: formatMonthDay(date) })}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-left max-[380px]:gap-x-2 max-[380px]:px-3 tight:gap-x-2"
+        className="flex w-full items-center gap-3 px-4 py-2.5 text-left max-[380px]:gap-2 max-[380px]:px-3 tight:gap-2"
       >
-        {/* 좁은 화면(380px 이하)은 예보·지난 날씨 표시를 날짜 아래로 옮겨 한 칸을 아낀다 (2026-12-24 사용자 요청) */}
-        <span className="flex w-20 shrink-0 flex-col max-[380px]:w-[72px]">
-          <span className="text-caption font-medium text-fg-sub">{title}</span>
+        {/* 왼쪽 칸: "1일차 예보" + 날짜, 줄 높이의 가운데. 폭은 모든 줄이 같게 — 오른쪽 그림·막대가 한 세로줄에 (2026-12-28 사용자 요청) */}
+        <span className={cn('flex shrink-0 flex-col', forecastOnly ? 'w-26' : 'w-30')}>
+          <span className="flex flex-wrap items-center gap-x-1.5 whitespace-nowrap">
+            <span className="text-caption font-medium text-fg-sub">{title}</span>
+            {weather && <WeatherKindBadge kind={weatherKind(weather)} />}
+          </span>
           <span className="tabular text-body-2">{formatMonthDay(date)}</span>
-          {weather && (
-            <span className="hidden max-[380px]:block">
-              <WeatherKindBadge kind={weatherKind(weather)} />
-            </span>
-          )}
         </span>
         {weather && look ? (
-          // 좁은 화면은 특이사항(미세먼지 매우 나쁨 등)을 기온 아래 줄로 — 오른쪽이 잘리지 않게 (2026-12-24)
-          <span className="flex min-w-0 flex-1 items-center gap-3 tight:gap-2 max-[380px]:flex-col max-[380px]:items-start max-[380px]:gap-1">
-            {/* 예보·지난 날씨·작년 기록은 날짜와 날씨 그림 사이에 (사용자 요청 2026-11-03) */}
-            {/* 종류 표시는 이 목록에 있는 것 중 가장 긴 폭으로 — 줄마다 그림·전광판이 같은 세로줄에, 없는 종류 자리는 비우지 않게 (사용자 요청 2026-11-23) */}
-            <span className="inline-grid shrink-0 whitespace-nowrap max-[380px]:hidden">
-              {/* 폭만 잡는 복사본 — 글자는 CSS로만 그려 화면 읽기·검색에 두 번 잡히지 않게 */}
-              {kinds.map((k) => (
-                <span
-                  key={k}
-                  aria-hidden="true"
-                  data-label={t(`weatherPage.kind.${k}`)}
-                  className="invisible col-start-1 row-start-1 inline-flex items-center gap-0.5 text-micro before:order-last before:content-[attr(data-label)]"
-                >
-                  <CalendarDays className="size-3.5" />
-                </span>
-              ))}
-              <span className="col-start-1 row-start-1">
-                <WeatherKindBadge kind={weatherKind(weather)} />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            {/* 날씨 그림은 기온 막대가 시작하는 자리에 맞춘다 = 최저 기온 칸(w-7) + 틈(gap-1.5).
+                좁은 화면은 특이사항을 아래 줄로 — 오른쪽이 잘리지 않게 (2026-12-24) */}
+            <span
+              className={cn(
+                'flex min-w-0 items-center gap-3 tight:gap-2 max-[380px]:flex-col max-[380px]:items-start max-[380px]:gap-1',
+                bar && 'pl-8.5',
+              )}
+            >
+              {/* 날씨 그림 바로 옆에 흐림 ↔ 12°/20° 전광판 (사용자 요청 2026-11-23: 그림과 글자 사이를 붙이고, 좁은 화면은 글자 한 단계 작게).
+                  칸 폭은 둘 중 넓은 것에 고정하고 왼쪽 정렬 — 바뀔 때 글자가 좌우로 움직이지 않게 */}
+              <span className="flex min-w-0 items-center gap-1.5">
+                {/* 선 그림 안쪽 여백(약 2px)만큼 당겨 막대 끝과 눈으로 맞춘다 */}
+                <WeatherIcon kind={look.kind} className="-ml-0.5 size-7 shrink-0 tight:size-6" />
+                <RollingSlot
+                  reserve
+                  align="start"
+                  className="min-w-0 whitespace-nowrap"
+                  items={[
+                    <span key="look" className="text-body-2 tight:text-caption">
+                      {look.label}
+                    </span>,
+                    <span
+                      key="temps"
+                      className="tabular text-body-1 font-semibold tight:text-body-2"
+                    >
+                      {formatTemps(weather)}
+                    </span>,
+                  ]}
+                />
               </span>
+              {flags.length > 0 && (
+                <RollingSlot
+                  className="min-w-0 shrink!"
+                  items={flags.map((f) => (
+                    <WeatherFlagChip key={f.key} flag={f} />
+                  ))}
+                />
+              )}
             </span>
-            {/* 날씨 그림 바로 옆에 흐림 ↔ 12°/20° 전광판 (사용자 요청 2026-11-23: 그림과 글자 사이를 붙이고, 좁은 화면은 글자 한 단계 작게).
-                칸 폭은 둘 중 넓은 것에 고정하고 왼쪽 정렬 — 바뀔 때 글자가 좌우로 움직이지 않게 */}
-            <span className="flex min-w-0 items-center gap-1">
-              <WeatherIcon kind={look.kind} className="size-7 shrink-0 tight:size-6" />
-              <RollingSlot
-                reserve
-                align="start"
-                className="min-w-0 whitespace-nowrap"
-                items={[
-                  <span key="look" className="text-body-2 tight:text-caption">
-                    {look.label}
-                  </span>,
-                  <span key="temps" className="tabular text-body-1 font-semibold tight:text-body-2">
-                    {formatTemps(weather)}
-                  </span>,
-                ]}
-              />
-            </span>
-            {flags.length > 0 && (
-              <RollingSlot
-                className="min-w-0 shrink!"
-                items={flags.map((f) => (
-                  <WeatherFlagChip key={f.key} flag={f} />
-                ))}
-              />
-            )}
+            {bar && <TempRangeBar min={weather.min} max={weather.max} range={range} />}
           </span>
         ) : (
           <span className="flex-1 text-caption text-fg-muted">{t('prep.weatherNone')}</span>
-        )}
-        {/* 실험실 "기온 범위 막대" (5차): 날씨 칸 아래 한 줄, 날짜 칸 폭만큼 들여서 */}
-        {bar && (
-          <span className="basis-full pl-23 tight:pl-22 max-[380px]:pl-20 max-[380px]:tight:pl-20">
-            <TempRangeBar min={weather.min} max={weather.max} range={range} />
-          </span>
         )}
       </button>
     </li>
@@ -387,20 +375,17 @@ function AirportDay({
           <span className="font-medium">{role}</span> {name}
         </span>
         {/* 예보인지, 지난 기록인지, 작년 같은 날 기록인지 — 날짜·시각 오른쪽에 (2026-11-03) */}
-        <span className="flex flex-wrap items-center gap-x-1.5">
+        <span className="flex flex-wrap items-center gap-x-1.5 whitespace-nowrap">
           <span className="tabular text-body-2">
             {formatMonthDay(date)}
             {time ? ` ${time}` : ''}
           </span>
-          {weather && (
-            <span className="whitespace-nowrap">
-              <WeatherKindBadge kind={weatherKind(weather)} />
-            </span>
-          )}
+          {weather && <WeatherKindBadge kind={weatherKind(weather)} />}
         </span>
       </span>
       {weather && look ? (
-        <span className="flex shrink-0 items-center gap-1">
+        // 폭을 고정해 출발·도착 두 줄의 그림과 글자가 같은 자리에서 시작한다 (2026-12-28)
+        <span className="flex w-27 shrink-0 max-[380px]:w-25 items-center gap-1.5">
           <WeatherIcon kind={look.kind} className="size-7 shrink-0 tight:size-6" />
           <RollingSlot
             reserve
@@ -417,7 +402,9 @@ function AirportDay({
           />
         </span>
       ) : (
-        <span className="shrink-0 text-caption text-fg-muted">{t('prep.weatherNone')}</span>
+        <span className="w-27 shrink-0 max-[380px]:w-25 text-caption text-fg-muted">
+          {t('prep.weatherNone')}
+        </span>
       )}
     </button>
   );
