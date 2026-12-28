@@ -138,6 +138,9 @@ export interface Settings {
   // 2026-12-24 실험실 3·12번 정식 (사용자 요청 "나머지는 설정에 on off"): 면세·검역 주의, 별 보기 좋은 밤
   customsCheck: boolean;
   starNight: boolean;
+  // 2026-12-28 실험실 4·5번 정식 (사용자 요청 "설정에 반영"): 오늘 옷차림, 지난 예약 도장
+  outfitTip: boolean;
+  pastStamp: boolean;
   /** ⚡ 빠른 메뉴 버튼 보이기 */
   quickButton: boolean;
   /** ⚡ 버튼을 2초 꾹 누르면 사진 찍기 (2026-12-23 사용자 요청) */
@@ -192,6 +195,8 @@ export const PLAN_FEATURES = [
   'conceptPacking',
   'customsCheck',
   'starNight',
+  'outfitTip',
+  'pastStamp',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
@@ -200,7 +205,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   // 2026-12-05 다시 나눔 (사용자 요청 — 실험실 22개가 정식이 되어 34 → 56개). 지금 6묶음: 화면 · 일정 만들기 · 준비 · 여행 중 · 알림 · 현지 정보
   {
     id: 'view',
-    keys: ['planMapOpen', 'dayDistance', 'nextStopDayColor', 'sunsetDark', 'tripMark'],
+    keys: ['planMapOpen', 'dayDistance', 'nextStopDayColor', 'sunsetDark', 'tripMark', 'pastStamp'],
   },
   {
     id: 'plan',
@@ -228,7 +233,7 @@ export const PLAN_FEATURE_GROUPS: readonly { id: string; keys: readonly PlanFeat
   },
   {
     id: 'local',
-    keys: ['bestWalkTime', 'daylightLeft', 'embassyContacts', 'starNight'],
+    keys: ['bestWalkTime', 'daylightLeft', 'embassyContacts', 'starNight', 'outfitTip'],
   },
 ];
 
@@ -339,6 +344,8 @@ export const SETTINGS_DEFAULTS: Settings = {
   conceptPacking: false,
   customsCheck: false,
   starNight: false,
+  outfitTip: false,
+  pastStamp: false,
   quickButton: true,
   quickHoldPhoto: true,
   aiCats: ['food', 'cafe'],
@@ -441,6 +448,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = {
   conceptPacking: (v): v is boolean => typeof v === 'boolean',
   customsCheck: (v): v is boolean => typeof v === 'boolean',
   starNight: (v): v is boolean => typeof v === 'boolean',
+  outfitTip: (v): v is boolean => typeof v === 'boolean',
+  pastStamp: (v): v is boolean => typeof v === 'boolean',
   quickButton: (v): v is boolean => typeof v === 'boolean',
   quickHoldPhoto: (v): v is boolean => typeof v === 'boolean',
   aiCats: (v): v is Settings['aiCats'] =>

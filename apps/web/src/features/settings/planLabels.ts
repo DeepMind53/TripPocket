@@ -39,4 +39,7 @@ export const PLAN_LABELS = {
   conceptPacking: 'labs.item.conceptPacking.name',
   customsCheck: 'labs.item.customsCheck.name',
   starNight: 'labs.item.starNight.name',
+  // 2026-12-28 실험실에서 정식
+  outfitTip: 'labs.item.outfitTip.name',
+  pastStamp: 'labs.item.pastStamp.name',
 } as const satisfies Record<PlanFeature, string>;

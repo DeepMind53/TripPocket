@@ -1,7 +1,7 @@
 import { CloudSun, Shirt } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { todayIn } from '@trippocket/shared';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { pushSnap, shiftOf, snapOf, type SnapStore } from '../../domain/forecastShift';
 import { outfitOf } from '../../domain/outfit';
 import { useTranslation } from '../../i18n';
@@ -28,7 +28,7 @@ function pruneSnaps(today: string) {
 
 /**
  * 일정 날짜 아래 날씨 한 줄 (2026-12-24):
- * 오늘 옷차림(실험실, 오늘·내일만) · 예보 바뀐 날(2026-12-28 정식, 어제 본 예보와 크게 다르면, 이 기기에 하루 한 장 저장)
+ * 오늘 옷차림(설정, 오늘·내일만) · 예보 바뀐 날(2026-12-28 정식, 어제 본 예보와 크게 다르면, 이 기기에 하루 한 장 저장)
  */
 export function DayWeatherLines({
   date,
@@ -44,7 +44,7 @@ export function DayWeatherLines({
   near: boolean;
 }) {
   const { t } = useTranslation();
-  const outfitOn = useLab('outfitTip');
+  const outfitOn = useSettings((s) => s.outfitTip);
   const key = `${PREFIX}${timezone}:${date}`;
   const [stored] = useState(() => readSnap(key));
   const next = pushSnap(stored, todayIn(), snapOf(weather));

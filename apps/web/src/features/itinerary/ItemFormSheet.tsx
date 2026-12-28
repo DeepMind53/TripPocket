@@ -4,7 +4,6 @@ import { itemDocKey } from '../../data/repositories/attachmentRepo';
 import { BookingDocs } from '../bookings/BookingDocs';
 import { itemDefaultTimes, nextStartAfter, switchTimes } from '../../domain/defaultTimes';
 import { plusMinutes, timeInsertIndex } from '../../domain/formTimes';
-import { useLab } from '../../data/labsStore';
 import { isDomesticTrip } from '../../domain/tripPlace';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
@@ -152,9 +151,6 @@ function ItemForm({
   const meetupOn = useSettings((st) => st.meetup);
   const [meetup, setMeetup] = useState(item?.meetup ?? false);
   const [saving, setSaving] = useState(false);
-  // 실험실 5차 (2026-12-24): 계속 추가 · 머무는 시간 칩
-  const addAnotherOn = useLab('addAnother');
-  const stayOn = useLab('stayChips');
   // 닫기 보호 (docs/31 A1): 처음 연 값과 다르면 닫기 전에 묻는다
   const snapshot = JSON.stringify([
     kind,
@@ -533,32 +529,6 @@ function ItemForm({
         </div>
       )}
 
-      {/* 실험실 "머무는 시간 칩": 시작에서 +30분·+1시간·+2시간을 끝 시각으로 */}
-      {stayOn && quickOn && (
-        <div role="group" aria-label={t('lab5.stay')} className="-mt-1 flex flex-wrap gap-2">
-          {([30, 60, 120] as const).map((m) => {
-            const v = startTime ? plusMinutes(startTime, m) : '';
-            return (
-              <button
-                key={m}
-                type="button"
-                disabled={!startTime}
-                aria-pressed={!!v && endTime === v}
-                onClick={() => setEndTime(v)}
-                className={cn(
-                  'tabular h-9 rounded-full border px-3 text-caption font-medium disabled:bg-bg-subtle disabled:text-fg-muted',
-                  v && endTime === v
-                    ? 'border-primary bg-primary-weak text-primary'
-                    : 'border-line text-fg-sub',
-                )}
-              >
-                {t(`lab5.stay${m}`)}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {meetupOn && !isNote && date && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-bg-subtle px-3 py-2.5">
           <span className="flex flex-col">
@@ -627,8 +597,8 @@ function ItemForm({
         />
       </Field>
 
-      {/* 실험실 "계속 추가": 새 일정만 */}
-      {addAnotherOn && !item && (
+      {/* 계속 추가 (2026-12-28 정식): 새 일정만 */}
+      {!item && (
         <Button
           type="button"
           variant="secondary"

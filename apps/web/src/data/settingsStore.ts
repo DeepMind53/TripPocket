@@ -123,6 +123,9 @@ const GRADUATED_LABS = {
   // 2026-12-24 실험실 3·12번은 설정으로 (나머지 12개는 늘 켜짐, 사용자 요청)
   customsCheck: 'customsCheck',
   starNight: 'starNight',
+  // 2026-12-28 실험실 4·5번은 설정으로 (사용자 요청)
+  outfitTip: 'outfitTip',
+  pastStamp: 'pastStamp',
 } as const;
 
 function migrateGraduatedLabs(): void {

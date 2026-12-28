@@ -12,7 +12,7 @@ import { Button, EmptyState, Skeleton } from '../../shared/ui';
 import { BookingCard } from './BookingCard';
 import { BookingFormSheet } from './BookingFormSheet';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
-import { useLab } from '../../data/labsStore';
+import { useSettings } from '../../data/settingsStore';
 import { bookingDone, doneLast, doneStamp } from '../../domain/bookingDone';
 
 const GROUPS = [
@@ -40,8 +40,8 @@ export function BookingsPage() {
   const [params] = useSearchParams();
   const focus = params.get('focus');
   const ready = !!bookings;
-  // 실험실 "지난 예약 도장" (2026-12-24 5차): 끝난 예약은 흐리게 + 도장, 묶음 아래로
-  const stampOn = useLab('pastStamp');
+  // 설정 "지난 예약 도장" (2026-12-28 실험실에서): 끝난 예약은 흐리게 + 도장, 묶음 아래로
+  const stampOn = useSettings((s) => s.pastStamp);
   useEffect(() => {
     if (!focus || !ready) return;
     document

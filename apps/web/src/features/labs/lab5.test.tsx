@@ -4,9 +4,8 @@ import type { Trip } from '@trippocket/shared';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { resetLocalDb } from '../../data/dev';
-import { LABS, setLab } from '../../data/labsStore';
+import { updateSettings } from '../../data/settingsStore';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
-import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { snackbar, Toaster } from '../../shared/ui';
@@ -33,7 +32,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  for (const id of LABS) setLab(id, false, { silent: true });
+  updateSettings({ outfitTip: false, pastStamp: false });
   vi.useRealTimers();
 });
 
@@ -45,8 +44,7 @@ const renderAt = (path: string) =>
     </>,
   );
 
-it('시각 맞춰 끼워 넣기 · 머무는 시간 칩 · 계속 추가', async () => {
-  for (const id of ['stayChips', 'addAnother'] as const) setLab(id, true, { silent: true });
+it('시각 맞춰 끼워 넣기 · 계속 추가', async () => {
   const d = '2026-10-24';
   await itemRepo.create({
     tripId: trip.id,
@@ -69,7 +67,7 @@ it('시각 맞춰 끼워 넣기 · 머무는 시간 칩 · 계속 추가', async
   const sheet = await screen.findByRole('dialog', { name: '일정 추가' });
   await user.type(within(sheet).getByLabelText('이름'), '센소지');
   await typeTime(user, within(sheet).getByLabelText('시작'), '12:00');
-  await user.click(within(sheet).getByRole('button', { name: '+1시간' }));
+  await typeTime(user, within(sheet).getByLabelText('종료'), '13:00');
   expect(timeOf(within(sheet).getByLabelText('종료'))).toBe('13:00');
   await user.click(within(sheet).getByRole('button', { name: '저장하고 하나 더' }));
   // 시트는 열린 채로, 이름은 비우고 시작은 방금 일정이 끝난 뒤
@@ -115,24 +113,8 @@ it('되돌리기 넉넉히: [실행 취소] 알림에 남은 시간 막대', () 
   expect(container.ownerDocument.querySelector('.tp-toast-bar')).not.toBeNull();
 });
 
-it('챙긴 것 아래로', async () => {
-  setLab('checkedSink', true, { silent: true });
-  await checklistRepo.add(trip.id, 'packing', { text: '여권', category: '서류' });
-  await checklistRepo.add(trip.id, 'packing', { text: '항공권', category: '서류' });
-  const [first] = await checklistRepo.list(trip.id, 'packing');
-  await checklistRepo.setChecked(first!.id, true);
-  const user = userEvent.setup();
-  renderAt(`/trips/${trip.id}/checklist`);
-  await screen.findByRole('checkbox', { name: '항공권' });
-  expect(screen.queryByRole('checkbox', { name: '여권' })).toBeNull();
-  const more = screen.getByRole('button', { name: /챙김 1개/ });
-  await user.click(more);
-  expect(more).toHaveAttribute('aria-expanded', 'true');
-  expect(screen.getByRole('checkbox', { name: '여권' })).toBeInTheDocument();
-});
-
 it('지난 예약 도장: 끝난 예약은 도장을 찍고 아래로', async () => {
-  setLab('pastStamp', true, { silent: true });
+  updateSettings({ pastStamp: true });
   await bookingRepo.create({
     tripId: trip.id,
     kind: 'flight',
@@ -154,7 +136,7 @@ it('지난 예약 도장: 끝난 예약은 도장을 찍고 아래로', async ()
 });
 
 it('오늘 옷차림 · 예보 바뀐 날 · 기온 막대', async () => {
-  setLab('outfitTip', true, { silent: true });
+  updateSettings({ outfitTip: true });
   // 어제 본 예보: 비 10% → 오늘 50%
   localStorage.setItem(
     'tp-fc:Asia/Tokyo:2026-10-24',

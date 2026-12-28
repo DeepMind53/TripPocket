@@ -419,14 +419,9 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
     case 'customsCheck':
     case 'starNight':
       return <Lab4Sample id={id} />;
-    // 실험실 5차 (2026-12-24)
-    case 'addAnother':
-    case 'stayChips':
-    case 'checkedSink':
+    // 실험실 5차 → 2026-12-28 설정 "일정"
     case 'outfitTip':
     case 'pastStamp':
-    case 'photoTime':
-    case 'searchOpen':
       return <Lab5Sample id={id} />;
   }
 }
