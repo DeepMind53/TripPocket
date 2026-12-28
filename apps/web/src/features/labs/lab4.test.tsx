@@ -75,15 +75,19 @@ it('다른 날과 바꾸기: 날짜 메뉴에서 두 날 일정을 맞바꾸고 
   );
 });
 
-it('면세·검역 주의: 출발 3일 전엔 여행지(일본), 마지막 날 전날엔 한국 귀국', () => {
+it('면세·검역 주의: 출발 3일 전엔 여행지(일본), 마지막 날 전날엔 한국 귀국. 홈에선 접혀 있다', async () => {
+  const user = userEvent.setup();
   updateSettings({ customsCheck: true });
   const { unmount } = render(<HomeLabs trip={trip} bookings={[]} ongoing={false} />);
   expect(screen.getByRole('region', { name: '일본 입국 면세·검역' })).toBeInTheDocument();
+  expect(screen.queryByText('육포·소시지·햄 반입 금지')).toBeNull();
+  await user.click(screen.getByRole('button', { name: '일본 입국 면세·검역' }));
   expect(screen.getByText('육포·소시지·햄 반입 금지')).toBeInTheDocument();
   unmount();
   vi.setSystemTime(new Date('2026-10-25T03:00:00Z'));
   render(<HomeLabs trip={trip} bookings={[]} ongoing />);
   expect(screen.getByRole('region', { name: '한국 귀국 면세·반입' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '한국 귀국 면세·반입' }));
   expect(screen.getByText(/물품 800달러까지 면세/)).toBeInTheDocument();
 });
 

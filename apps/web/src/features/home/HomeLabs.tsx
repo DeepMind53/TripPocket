@@ -96,7 +96,7 @@ export function HomeLabs({
       )}
       {customs.map((c) => (
         <li key={c.key}>
-          <CustomsCard region={c.region} entry={phase === 'entry'} />
+          <CustomsCard region={c.region} entry={phase === 'entry'} foldable />
         </li>
       ))}
     </ul>
