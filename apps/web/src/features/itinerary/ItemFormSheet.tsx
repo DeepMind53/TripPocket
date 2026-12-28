@@ -152,11 +152,9 @@ function ItemForm({
   const meetupOn = useSettings((st) => st.meetup);
   const [meetup, setMeetup] = useState(item?.meetup ?? false);
   const [saving, setSaving] = useState(false);
-  // 실험실 5차 (2026-12-24): 시각 맞춰 끼워 넣기 · 계속 추가 · 머무는 시간 칩 · 고친 내용 되돌리기
-  const timeInsertOn = useLab('timeInsert');
+  // 실험실 5차 (2026-12-24): 계속 추가 · 머무는 시간 칩
   const addAnotherOn = useLab('addAnother');
   const stayOn = useLab('stayChips');
-  const editUndoOn = useLab('editUndo');
   // 닫기 보호 (docs/31 A1): 처음 연 값과 다르면 닫기 전에 묻는다
   const snapshot = JSON.stringify([
     kind,
@@ -268,28 +266,26 @@ function ItemForm({
           // 실험실을 끈 기기에서 고쳐도 표시는 그대로
           ...(meetupOn ? { meetup: meetup || undefined } : {}),
         });
-        if (editUndoOn)
-          snackbar(t('form.saved'), {
-            label: t('common.undo'),
-            onAction: () =>
-              void itemRepo
-                .update(before.id, {
-                  kind: before.kind,
-                  title: before.title,
-                  startTime: before.startTime,
-                  endTime: before.endTime,
-                  memo: before.memo,
-                  url: before.url,
-                  place: before.place,
-                  ...(meetupOn ? { meetup: before.meetup } : {}),
-                })
-                .then(() => toast(t('lab5.editUndone'))),
-          });
-        else toast(t('form.saved'));
+        snackbar(t('form.saved'), {
+          label: t('common.undo'),
+          onAction: () =>
+            void itemRepo
+              .update(before.id, {
+                kind: before.kind,
+                title: before.title,
+                startTime: before.startTime,
+                endTime: before.endTime,
+                memo: before.memo,
+                url: before.url,
+                place: before.place,
+                ...(meetupOn ? { meetup: before.meetup } : {}),
+              })
+              .then(() => toast(t('lab5.editUndone'))),
+        });
       } else {
         // 시각 순서 자리 (같은 날 다른 플랜·시각 없는 일정은 그대로)
         const at =
-          timeInsertOn && date && startTime && tripItems
+          date && startTime && tripItems
             ? timeInsertIndex(
                 tripItems.filter((i) => i.date === date),
                 startTime,

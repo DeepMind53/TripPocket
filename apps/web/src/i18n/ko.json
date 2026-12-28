@@ -1735,10 +1735,6 @@
       "jetLagPlan": {
         "name": "시차 적응"
       },
-      "timeInsert": {
-        "name": "시각 맞춰 끼워 넣기",
-        "desc": "새 일정을 시각 순서 자리에 넣어요"
-      },
       "addAnother": {
         "name": "계속 추가",
         "desc": "저장하고 바로 다음 일정을 써요\n날짜는 그대로 두고 시각은 이어서"
@@ -1747,37 +1743,13 @@
         "name": "머무는 시간 칩",
         "desc": "끝 시각을 +30분·+1시간으로 골라요"
       },
-      "editUndo": {
-        "name": "고친 내용 되돌리기",
-        "desc": "일정을 고친 뒤\n[실행 취소]로 전으로 돌려요"
-      },
-      "longUndo": {
-        "name": "되돌리기 넉넉히",
-        "desc": "실행 취소 알림이 8초 남아요\n누르고 있으면 멈춰요"
-      },
       "checkedSink": {
         "name": "챙긴 것 아래로",
         "desc": "챙긴 준비물은 분류 아래로 접어요"
       },
-      "nightQty": {
-        "name": "박 수 맞춤 수량",
-        "desc": "템플릿의 속옷·양말에\n박 수만큼 ×N을 붙여요"
-      },
-      "checkoutList": {
-        "name": "숙소 떠나기 전 확인",
-        "desc": "체크아웃 날 놓고 가기 쉬운 것을\n눌러서 확인해요"
-      },
       "outfitTip": {
         "name": "오늘 옷차림",
         "desc": "오늘·내일 기온에 맞는 옷을\n날짜 아래 한 줄로 알려 줘요"
-      },
-      "forecastShift": {
-        "name": "예보 바뀐 날",
-        "desc": "어제 본 예보보다 비나 기온이\n크게 바뀐 날을 알려 줘요"
-      },
-      "tempBar": {
-        "name": "기온 범위 막대",
-        "desc": "날씨 화면에 날마다\n최저~최고 막대를 그려요"
       },
       "pastStamp": {
         "name": "지난 예약 도장",
@@ -4326,16 +4298,8 @@
     "stay120": "+2시간",
     "editUndone": "고치기 전으로 돌렸어요",
     "sunk": "챙김 {{n}}개",
-    "checkoutTitle": "떠나기 전 확인 {{done}}/{{n}}",
-    "checkoutItem": {
-      "charger": "충전기",
-      "safe": "금고",
-      "fridge": "냉장고",
-      "bath": "욕실",
-      "closet": "옷장",
-      "passport": "여권",
-      "key": "카드키"
-    },
+    "sinkSample1": "여권",
+    "sinkSample2": "충전기",
     "outfit": {
       "label": "옷차림",
       "top": {

@@ -1,10 +1,9 @@
-import { useLab } from '../../data/labsStore';
 import { tempBarSpan } from '../../domain/tempBar';
 import { useTranslation } from '../../i18n';
 
 /**
- * 실험실 "기온 범위 막대" (2026-12-24 5차): 그날 최저~최고를 여행 전체 기온 폭(range)에 맞춘 가는 막대.
- * 차가운 쪽 파랑 → 더운 쪽 주의색 (토큰만), 숫자는 고정폭. 실험실이 꺼져 있으면 아무것도 그리지 않는다
+ * 기온 범위 막대 (2026-12-28 정식): 그날 최저~최고를 여행 전체 기온 폭(range)에 맞춘 가는 막대.
+ * 차가운 쪽 파랑 → 더운 쪽 주의색 (토큰만), 숫자는 고정폭
  */
 export function TempRangeBar({
   min,
@@ -17,8 +16,6 @@ export function TempRangeBar({
   range: { lo: number; hi: number };
 }) {
   const { t } = useTranslation();
-  const on = useLab('tempBar');
-  if (!on) return null;
   const { left, width } = tempBarSpan({ min, max }, range);
   const lo = Math.round(min);
   const hi = Math.round(max);

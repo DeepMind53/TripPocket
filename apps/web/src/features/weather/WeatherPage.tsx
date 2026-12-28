@@ -30,7 +30,6 @@ import { useWeatherDays, type TripDayWeather } from '../common/useTripWeather';
 import { ClimateOddsLine } from './ClimateOddsLine';
 import { DestinationAlerts } from './DestinationAlerts';
 import { DayHoursSheet } from '../common/DayHoursSheet';
-import { useLab } from '../../data/labsStore';
 import { tempRange } from '../../domain/tempBar';
 import { TempRangeBar } from './TempRangeBar';
 
@@ -223,7 +222,7 @@ function DayRow({
 }) {
   const { t } = useTranslation();
   const look = weather ? weatherLook(weather.code) : null;
-  const bar = useLab('tempBar') && weather && range;
+  const bar = weather && range;
   return (
     <li className={outside ? 'bg-bg-subtle/60' : undefined}>
       <button

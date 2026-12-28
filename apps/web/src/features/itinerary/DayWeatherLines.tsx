@@ -27,8 +27,8 @@ function pruneSnaps(today: string) {
 }
 
 /**
- * 일정 날짜 아래 날씨 한 줄 (실험실 5차 2026-12-24):
- * 오늘 옷차림(오늘·내일만) · 예보 바뀐 날(어제 본 예보와 크게 다르면, 이 기기에 하루 한 장 저장)
+ * 일정 날짜 아래 날씨 한 줄 (2026-12-24):
+ * 오늘 옷차림(실험실, 오늘·내일만) · 예보 바뀐 날(2026-12-28 정식, 어제 본 예보와 크게 다르면, 이 기기에 하루 한 장 저장)
  */
 export function DayWeatherLines({
   date,
@@ -45,14 +45,12 @@ export function DayWeatherLines({
 }) {
   const { t } = useTranslation();
   const outfitOn = useLab('outfitTip');
-  const shiftOn = useLab('forecastShift');
   const key = `${PREFIX}${timezone}:${date}`;
-  const [stored] = useState(() => (shiftOn ? readSnap(key) : null));
-  const next = shiftOn ? pushSnap(stored, todayIn(), snapOf(weather)) : null;
-  const shift = next?.prev ? shiftOf(next.prev, next.cur) : null;
-  const json = next ? JSON.stringify(next) : '';
+  const [stored] = useState(() => readSnap(key));
+  const next = pushSnap(stored, todayIn(), snapOf(weather));
+  const shift = next.prev ? shiftOf(next.prev, next.cur) : null;
+  const json = JSON.stringify(next);
   useEffect(() => {
-    if (!json) return;
     try {
       localStorage.setItem(key, json);
       pruneSnaps(todayIn());

@@ -44,13 +44,14 @@ describe('실험실', () => {
     // 2026-12-15 8개 정식·보류 2개 + 3차 7개
     // 2026-12-17 추천 정확도 높이기는 정식으로 (늘 켜짐, 실험실에서 뺌)
     // 2026-12-22 준비물 둘은 설정으로, 4차 14개 → 2026-12-24 12개 늘 켜짐·2개 설정으로 → 같은 날 5차 14개
-    expect(LABS).toHaveLength(14);
+    // 2026-12-28 5개 늘 켜짐·2개 뺌
+    expect(LABS).toHaveLength(7);
     expect(screen.queryByRole('switch', { name: /추천 정확도 높이기/ })).toBeNull();
     expect(screen.queryByRole('switch', { name: /체크 바로 저장/ })).toBeNull();
-    const sw = await screen.findByRole('switch', { name: /시각 맞춰 끼워 넣기/ });
+    const sw = await screen.findByRole('switch', { name: /계속 추가/ });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
-    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ timeInsert: true });
+    expect(JSON.parse(localStorage.getItem('tp-labs')!)).toEqual({ addAnother: true });
     expect(screen.getAllByRole('switch')).toHaveLength(LABS.length);
     expect(screen.getByText(`${LABS.length}.`)).toBeInTheDocument();
     // 실험마다 [샘플] (사용자 요청 2026-11-10) — 눌러 보면 그림이 뜬다

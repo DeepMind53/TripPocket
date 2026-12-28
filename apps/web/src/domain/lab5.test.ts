@@ -1,7 +1,6 @@
 import { bookingDone, doneLast, doneStamp } from './bookingDone';
 import { pushSnap, shiftOf, snapOf } from './forecastShift';
 import { plusMinutes, timeInsertIndex } from './formTimes';
-import { nightQtyOf, withNightQty } from './nightQty';
 import { outfitOf } from './outfit';
 import { exifShotTime, parseExifDate } from './photoTime';
 import { tempBarSpan, tempRange } from './tempBar';
@@ -73,19 +72,6 @@ describe('예보 바뀐 날', () => {
     const c = pushSnap(b, '2026-12-24', { max: 5, min: 1, pop: 0 });
     expect(c.prev).toEqual({ max: 11, min: 1, pop: 0 });
     expect(snapOf({ code: 0, min: 1.4, max: 9.6 })).toEqual({ max: 10, min: 1, pop: null });
-  });
-});
-
-describe('박 수 맞춤 수량', () => {
-  it('2박부터, 7개까지, 이미 있으면 그대로', () => {
-    expect(nightQtyOf(1)).toBeNull();
-    expect(nightQtyOf(3)).toBe(4);
-    expect(nightQtyOf(10)).toBe(7);
-    const out = withNightQty([{ text: '속옷·양말' }, { text: '여권' }, { text: '내복' }], 4, [
-      '내복',
-    ]);
-    expect(out.map((e) => e.text)).toEqual(['속옷·양말 ×5', '여권', '내복']);
-    expect(withNightQty([{ text: '속옷·양말' }], 1)[0]?.text).toBe('속옷·양말');
   });
 });
 

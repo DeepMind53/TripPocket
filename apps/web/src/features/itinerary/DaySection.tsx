@@ -78,8 +78,6 @@ import { ShorterOrderHint } from './ShorterOrderHint';
 import { type DayPlanInfo } from './usePlanView';
 import { distanceKm, formatDistance, legMeasure, walkMinutes } from '@trippocket/shared';
 import { DayWeatherBadge } from '../common/DayWeatherBadge';
-import { useLab } from '../../data/labsStore';
-import { CheckoutChecks } from './CheckoutChecks';
 import { DayWeatherLines } from './DayWeatherLines';
 import { DayRoll } from './DayRoll';
 import { type TripDayWeather } from '../common/useTripWeather';
@@ -371,11 +369,6 @@ export const DaySection = memo(function DaySection({
   useStuck(headRef);
   // 실험실 "별 보기 좋은 밤" (2026-12-22): 예보가 있는 날 밤 맑고 달이 어두우면 한 줄
   const starOn = useSettings((st) => st.starNight);
-  // 실험실 5차 (2026-12-24): 숙소 떠나기 전 확인 · 오늘 옷차림 · 예보 바뀐 날
-  const checkoutListOn = useLab('checkoutList');
-  const outfitOn = useLab('outfitTip');
-  const shiftOn = useLab('forecastShift');
-  const weatherLinesOn = outfitOn || shiftOn;
   const closedDays = useClosedDays(
     items,
     date && date >= today ? date : null,
@@ -594,7 +587,7 @@ export const DaySection = memo(function DaySection({
           <span className="truncate">{t('starNight.line', { moon: star.moon })}</span>
         </p>
       )}
-      {weatherLinesOn && date && forecast && !forecast.past && (
+      {date && forecast && !forecast.past && (
         <DayWeatherLines
           date={date}
           weather={forecast}
@@ -611,8 +604,6 @@ export const DaySection = memo(function DaySection({
               ? t('labs.checkoutAt', { time: o.time, name: o.title })
               : t('labs.checkout', { name: o.title })}
           </p>
-          {/* 실험실 "숙소 떠나기 전 확인" (2026-12-24 5차) */}
-          {checkoutListOn && date && <CheckoutChecks date={date} name={o.title} />}
         </div>
       ))}
       {/* 실험실 "짐 맡기기 안내" (docs/35 B7): 체크아웃 뒤 출발까지 3시간 이상 비면 */}

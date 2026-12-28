@@ -420,17 +420,10 @@ ${t('airportBus.fare', { fare: '18,000' })}`,
     case 'starNight':
       return <Lab4Sample id={id} />;
     // 실험실 5차 (2026-12-24)
-    case 'timeInsert':
     case 'addAnother':
     case 'stayChips':
-    case 'editUndo':
-    case 'longUndo':
     case 'checkedSink':
-    case 'nightQty':
-    case 'checkoutList':
     case 'outfitTip':
-    case 'forecastShift':
-    case 'tempBar':
     case 'pastStamp':
     case 'photoTime':
     case 'searchOpen':

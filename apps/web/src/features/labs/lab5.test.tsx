@@ -9,9 +9,8 @@ import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
-import { setUndoDuration, snackbar, Toaster } from '../../shared/ui';
+import { snackbar, Toaster } from '../../shared/ui';
 import { timeOf, typeTime } from '../../test/time';
-import { CheckoutChecks } from '../itinerary/CheckoutChecks';
 import { DayWeatherLines } from '../itinerary/DayWeatherLines';
 import { TempRangeBar } from '../weather/TempRangeBar';
 
@@ -47,8 +46,7 @@ const renderAt = (path: string) =>
   );
 
 it('시각 맞춰 끼워 넣기 · 머무는 시간 칩 · 계속 추가', async () => {
-  for (const id of ['timeInsert', 'stayChips', 'addAnother'] as const)
-    setLab(id, true, { silent: true });
+  for (const id of ['stayChips', 'addAnother'] as const) setLab(id, true, { silent: true });
   const d = '2026-10-24';
   await itemRepo.create({
     tripId: trip.id,
@@ -82,7 +80,6 @@ it('시각 맞춰 끼워 넣기 · 머무는 시간 칩 · 계속 추가', async
 });
 
 it('고친 내용 되돌리기: 저장 알림의 [실행 취소]로 전 값', async () => {
-  setLab('editUndo', true, { silent: true });
   const item = await itemRepo.create({
     tripId: trip.id,
     date: '2026-10-24',
@@ -113,19 +110,13 @@ it('고친 내용 되돌리기: 저장 알림의 [실행 취소]로 전 값', as
 });
 
 it('되돌리기 넉넉히: [실행 취소] 알림에 남은 시간 막대', () => {
-  setUndoDuration(8000);
-  try {
-    const { container } = render(<Toaster />);
-    act(() => void snackbar('지웠어요', { label: '실행 취소', onAction: () => {} }));
-    expect(container.ownerDocument.querySelector('.tp-toast-bar')).not.toBeNull();
-  } finally {
-    setUndoDuration(4000);
-  }
+  const { container } = render(<Toaster />);
+  act(() => void snackbar('지웠어요', { label: '실행 취소', onAction: () => {} }));
+  expect(container.ownerDocument.querySelector('.tp-toast-bar')).not.toBeNull();
 });
 
-it('챙긴 것 아래로 · 박 수 맞춤 수량', async () => {
+it('챙긴 것 아래로', async () => {
   setLab('checkedSink', true, { silent: true });
-  setLab('nightQty', true, { silent: true });
   await checklistRepo.add(trip.id, 'packing', { text: '여권', category: '서류' });
   await checklistRepo.add(trip.id, 'packing', { text: '항공권', category: '서류' });
   const [first] = await checklistRepo.list(trip.id, 'packing');
@@ -138,11 +129,6 @@ it('챙긴 것 아래로 · 박 수 맞춤 수량', async () => {
   await user.click(more);
   expect(more).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('checkbox', { name: '여권' })).toBeInTheDocument();
-  // 4박 여행: 해외 기본 템플릿의 속옷·양말 → ×5
-  await user.click(screen.getByRole('button', { name: '템플릿 불러오기·관리' }));
-  const sheet = await screen.findByRole('dialog', { name: '템플릿' });
-  await user.click(await within(sheet).findByRole('button', { name: '해외 기본 불러오기' }));
-  expect(await screen.findByRole('checkbox', { name: '속옷·양말 ×5' })).toBeInTheDocument();
 });
 
 it('지난 예약 도장: 끝난 예약은 도장을 찍고 아래로', async () => {
@@ -167,17 +153,8 @@ it('지난 예약 도장: 끝난 예약은 도장을 찍고 아래로', async ()
   expect(within(cards[1]!).getByText('탑승 완료')).toBeInTheDocument();
 });
 
-it('숙소 떠나기 전 확인 · 오늘 옷차림 · 예보 바뀐 날 · 기온 막대', async () => {
-  for (const id of ['outfitTip', 'forecastShift', 'tempBar'] as const)
-    setLab(id, true, { silent: true });
-  const user = userEvent.setup();
-  render(<CheckoutChecks date="2026-10-26" name="신주쿠 호텔" />);
-  await user.click(screen.getByRole('button', { name: '여권' }));
-  expect(screen.getByText('떠나기 전 확인 1/7')).toBeInTheDocument();
-  expect(JSON.parse(localStorage.getItem('tp-checkout:2026-10-26:신주쿠 호텔')!)).toEqual([
-    'passport',
-  ]);
-  cleanup();
+it('오늘 옷차림 · 예보 바뀐 날 · 기온 막대', async () => {
+  setLab('outfitTip', true, { silent: true });
   // 어제 본 예보: 비 10% → 오늘 50%
   localStorage.setItem(
     'tp-fc:Asia/Tokyo:2026-10-24',
