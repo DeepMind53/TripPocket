@@ -1,5 +1,6 @@
 import type { Db } from '../db/database';
 import { attachmentsDir, purgeEndedTripFiles } from './attachments';
+import { purgeReviewPhotos, reviewPhotosDir } from './reviewPhotos';
 import { purgeTripPhotos, tripPhotosDir } from './tripPhotos';
 import { lodgingReportsRepo } from '../repositories/lodgingReportsRepo';
 
@@ -55,6 +56,7 @@ export function scheduleMaintenance(
       if (dataDir) r.endedTripFiles = purgeEndedTripFiles(db, attachmentsDir(dataDir));
       // 공유 사진은 여행 끝나고 30일 뒤 (ADR-0016)
       if (dataDir) r.sharedPhotos = purgeTripPhotos(db, tripPhotosDir(dataDir));
+      if (dataDir) r.reviewPhotos = purgeReviewPhotos(db, reviewPhotosDir(dataDir));
       const total = Object.values(r).reduce((a, b) => a + b, 0);
       if (total) log(`DB 정리: ${JSON.stringify(r)}`);
     } catch (e) {

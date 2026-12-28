@@ -12,10 +12,18 @@ import { Toaster } from '../../shared/ui';
 let tripId = '';
 let itemId = '';
 let saved: Record<string, unknown>[] = [];
+let uploads: { url: string; review: string | null }[] = [];
+vi.mock('../../shared/lib/shrinkImage', () => ({
+  shrinkImage: async () => new Blob(['small'], { type: 'image/jpeg' }),
+}));
 
 beforeEach(async () => {
   await resetLocalDb();
   saved = [];
+  uploads = [];
+  URL.createObjectURL ??= () => '';
+  URL.revokeObjectURL ??= () => undefined;
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
   tripId = (
     await tripRepo.create({
       title: '서울',
@@ -73,6 +81,32 @@ beforeEach(async () => {
         balance: body.placeKey ? 100 : 0,
       });
     }
+    if (url.startsWith('/api/review-photos/') && init?.method === 'PUT') {
+      uploads.push({ url, review: new Headers(init.headers).get('x-review-id') });
+      return Response.json({ id: 'p' });
+    }
+    if (url === '/api/reviews/places')
+      return Response.json({ places: { 'k:123': { count: 3, overall: 4.5 } } });
+    if (url === '/api/reviews/place?key=k%3A123')
+      return Response.json({
+        reviews: [
+          {
+            id: 'r9',
+            author: '바다',
+            mine: false,
+            kind: 'food',
+            placeKey: 'k:123',
+            placeName: '동네 국밥',
+            ratings: { overall: 5 },
+            note: '사진처럼 푸짐해요',
+            photos: ['p1', 'p2'],
+            visitedOn: null,
+            createdAt: '2026-12-02T00:00:00Z',
+            updatedAt: '2026-12-02T00:00:00Z',
+          },
+        ],
+        summary: { count: 1, averages: { overall: 5 } },
+      });
     if (url === '/api/places/search')
       return Response.json({
         places: [
@@ -141,6 +175,41 @@ describe('후기 (docs/17)', () => {
     expect(useAuth.getState().me?.points).toBe(100);
     // 일정에도 장소가 붙었다
     expect((await itemRepo.get(itemId))?.place?.externalUrl).toBe('http://place.map.kakao.com/123');
+  });
+
+  it('후기에 사진을 붙이면 후기를 올린 뒤 그 후기에 올린다, 5장까지 (2026-12-28)', async () => {
+    const user = userEvent.setup();
+    renderAt(`/trips/${tripId}/plan?day=1`);
+    await user.click(await screen.findByRole('button', { name: /동네 국밥/ }));
+    const detail = await screen.findByRole('dialog', { name: '동네 국밥' });
+    await user.click(await within(detail).findByRole('button', { name: '후기 입력' }));
+    const sheet = await screen.findByRole('dialog', { name: '동네 국밥 후기' });
+    await user.click(within(sheet).getByRole('button', { name: '종합 5점' }));
+    const file = sheet.querySelector<HTMLInputElement>('input[type=file]')!;
+    await user.upload(
+      file,
+      [1, 2, 3, 4, 5, 6].map((n) => new File(['x'], `${n}.jpg`, { type: 'image/jpeg' })),
+    );
+    await user.click(await within(sheet).findByRole('button', { name: '후기 사진 5 빼기' }));
+    expect(within(sheet).getByRole('button', { name: '후기 사진 붙이기' })).toBeEnabled();
+    await user.click(within(sheet).getByRole('button', { name: '후기 올리기' }));
+    expect(await screen.findByText('후기를 올렸어요')).toBeInTheDocument();
+    expect(uploads).toHaveLength(4);
+    expect(uploads.every((u) => u.review === 'r1')).toBe(true);
+  });
+
+  it('장소 찾기: 결과에 후기 수·별점이 보이고 누르면 후기와 사진 (2026-12-28)', async () => {
+    const user = userEvent.setup();
+    renderAt(`/trips/${tripId}/places`);
+    await user.type(await screen.findByRole('searchbox'), '국밥{Enter}');
+    const btn = await screen.findByRole('button', { name: '동네 국밥 후기 3개 보기' });
+    expect(btn).toHaveTextContent('4.5 · 후기 3');
+    await user.click(btn);
+    const sheet = await screen.findByRole('dialog', { name: '동네 국밥 후기' });
+    expect(await within(sheet).findByText('사진처럼 푸짐해요')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: '후기 사진 2 크게 보기' }));
+    const big = await screen.findByRole('dialog', { name: '후기 사진' });
+    expect(big.querySelector('img')).toHaveAttribute('src', '/api/review-photos/p2');
   });
 
   it('상세는 후기를 받은 뒤 열린다 — 열렸을 때 후기 칸이 이미 있다 (2026-12-23)', async () => {

@@ -197,6 +197,8 @@ CREATE INDEX point_ledger_user ON point_ledger(user_id, created_at);
 6. 내 후기 모아 보기: 마이 → 여행 도구 → 내 후기 (`/me/reviews`)
 7. 다녀온 뒤에만 쓰기 (추천안)
 
+8. 사진 5장·장소 검색 결과에 후기 표시 (2026-12-28, [ADR-0017](adr/0017-review-photos.md)). 탈퇴해도 사진은 남긴다
+
 ## 10. 영업시간 (같은 날 결정)
 
 - 카카오·네이버 API는 영업시간을 주지 않는다. Google 상세만 가능(Enterprise 등급, 무료 월 1,000회)

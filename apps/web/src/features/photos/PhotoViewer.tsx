@@ -1,14 +1,12 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { tripPhotoUrl } from '../../data/api/tripPhotos';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../shared/ui';
 import { LocalPhotoPanel } from './LocalPhotoPanel';
 import { MemberPhotoPanel } from './MemberPhotoPanel';
 import { entryOf, type PhotoEntry } from './photoEntry';
+import { PhotoStage } from './PhotoStage';
 import { TranslatedPhoto } from './TranslatedPhoto';
-
-const SWIPE = 50;
 
 /**
  * 사진 크게 보기 (ADR-0012 → 2026-12-23 사용자 요청 새 모습): 위는 사진(좌우로 밀거나 화살표로 넘기기),
@@ -38,13 +36,10 @@ export function PhotoViewer({
     [id, blob],
   );
   useEffect(() => () => void (blob && URL.revokeObjectURL(url)), [url, blob]);
-  const start = useRef<number | null>(null);
   if (!entry) return null;
   const n = entries.length;
   const go = (d: -1 | 1) => onIndex((index + d + n) % n);
   const rows = local?.rows;
-  const arrow =
-    'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white';
 
   return (
     <BottomSheet
@@ -55,18 +50,7 @@ export function PhotoViewer({
       autoFocusInput={false}
     >
       <div className="flex flex-col gap-4 pb-2">
-        <div
-          className="relative touch-pan-y overflow-hidden rounded-card bg-[#111418] select-none"
-          onPointerDown={(e) => (start.current = e.clientX)}
-          onPointerUp={(e) => {
-            const s = start.current;
-            start.current = null;
-            if (s === null || n < 2) return;
-            const dx = e.clientX - s;
-            if (Math.abs(dx) > SWIPE) go(dx < 0 ? 1 : -1);
-          }}
-          onPointerCancel={() => (start.current = null)}
-        >
+        <PhotoStage n={n} onGo={go}>
           {rows?.some((r) => r.box && r.ko) ? (
             <TranslatedPhoto url={url} lines={rows} />
           ) : (
@@ -77,27 +61,7 @@ export function PhotoViewer({
               className="mx-auto max-h-[50dvh] w-full object-contain"
             />
           )}
-          {n > 1 && (
-            <>
-              <button
-                type="button"
-                aria-label={t('photoShare.prev')}
-                onClick={() => go(-1)}
-                className={`${arrow} left-2`}
-              >
-                <ChevronLeft aria-hidden="true" className="size-5" />
-              </button>
-              <button
-                type="button"
-                aria-label={t('photoShare.next')}
-                onClick={() => go(1)}
-                className={`${arrow} right-2`}
-              >
-                <ChevronRight aria-hidden="true" className="size-5" />
-              </button>
-            </>
-          )}
-        </div>
+        </PhotoStage>
         {local ? (
           <LocalPhotoPanel
             key={local.id}

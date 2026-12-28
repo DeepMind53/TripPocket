@@ -11,14 +11,16 @@ import {
   type ReviewView,
 } from '@trippocket/shared';
 import { Link2 } from 'lucide-react';
-import { useState } from 'react';
-import { reviewsApi } from '../../data/api/reviews';
+import { useEffect, useRef, useState } from 'react';
+import { reviewPhotoUrl, reviewsApi } from '../../data/api/reviews';
 import { useAuth } from '../../data/authStore';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { queuedFor, queueReview } from '../../data/reviewQueue';
 import { useTranslation } from '../../i18n';
 import { BottomSheet, Button, toast, useSheetDirty } from '../../shared/ui';
 import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
+import { savePhotos, type DraftPhoto } from './reviewPhotoDraft';
+import { ReviewPhotoField } from './ReviewPhotoField';
 import { StarPicker } from './StarRating';
 
 export interface ReviewSheetProps {
@@ -67,11 +69,23 @@ function ReviewForm({
     draft?.ratings ?? existing?.ratings ?? {},
   );
   const [note, setNote] = useState(draft?.note ?? existing?.note ?? '');
+  const [photos, setPhotos] = useState<readonly DraftPhoto[]>(() =>
+    (existing?.photos ?? []).map((id) => ({ id, url: reviewPhotoUrl(id) })),
+  );
+  // 미리보기 주소는 창을 닫을 때 한꺼번에 놓아 준다
+  const urls = useRef(new Set<string>());
+  useEffect(() => {
+    photos.forEach((p) => p.blob && urls.current.add(p.url));
+  }, [photos]);
+  useEffect(() => {
+    const made = urls.current;
+    return () => made.forEach((u) => URL.revokeObjectURL(u));
+  }, []);
   const [place, setPlace] = useState(item.place);
   const [search, setSearch] = useState(item.title);
   const [busy, setBusy] = useState(false);
-  // 닫기 보호 (docs/31 A1): 별점·글을 처음과 다르게 고쳤으면 닫기 전에 묻는다
-  const snapshot = JSON.stringify([ratings, note]);
+  // 닫기 보호 (docs/31 A1): 별점·글·사진을 처음과 다르게 고쳤으면 닫기 전에 묻는다
+  const snapshot = JSON.stringify([ratings, note, photos.map((p) => p.id)]);
   const [initial] = useState(snapshot);
   useSheetDirty(!busy && snapshot !== initial);
   const placeKey = placeKeyOf(place);
@@ -92,31 +106,32 @@ function ReviewForm({
       ...(note.trim() ? { note: note.trim() } : {}),
     };
     setBusy(true);
+    // 대기열에는 글·별점만 둔다 — 사진은 연결된 뒤 [내 후기]에서
+    const later = () => {
+      queueReview(input);
+      toast(t(photos.some((p) => p.blob) ? 'review.queuedNoPhotos' : 'review.queued'));
+      onOpenChange(false);
+    };
     try {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        queueReview(input);
-        toast(t('review.queued'));
-        return onOpenChange(false);
-      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return later();
       // 일정(장소 연결 포함)이 서버에 있어야 받는다 → 먼저 동기화
       await (await import('../../data/sync/syncEngine')).syncNow();
       const res = await reviewsApi.save(input);
       if (res.ok) {
         const cur = useAuth.getState().me;
         if (cur) useAuth.setState({ me: { ...cur, points: res.data.balance } });
+        const failed = await savePhotos(res.data.review.id, existing?.photos ?? [], photos);
         toast(
-          res.data.pointsAwarded
-            ? t('review.savedPoints', { n: res.data.pointsAwarded })
-            : t('review.saved'),
+          failed
+            ? t('review.photosFailed', { n: failed })
+            : res.data.pointsAwarded
+              ? t('review.savedPoints', { n: res.data.pointsAwarded })
+              : t('review.saved'),
         );
         onSaved();
         return onOpenChange(false);
       }
-      if (res.reason === 'offline' || res.status === 409) {
-        queueReview(input);
-        toast(t('review.queued'));
-        return onOpenChange(false);
-      }
+      if (res.reason === 'offline' || res.status === 409) return later();
       toast(
         t(
           res.status === 422
@@ -166,6 +181,8 @@ function ReviewForm({
           className="rounded-btn border border-line bg-bg-subtle px-3 py-2 text-body-2 outline-none focus:border-primary"
         />
       </label>
+
+      <ReviewPhotoField photos={photos} onChange={setPhotos} />
 
       {/* 장소 연결: 연결해야 다른 사람도 보고 포인트를 받는다 */}
       <section

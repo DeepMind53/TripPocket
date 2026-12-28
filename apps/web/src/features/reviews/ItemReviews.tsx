@@ -3,8 +3,8 @@ import { REVIEW_ASPECTS } from '@trippocket/shared';
 import { useState } from 'react';
 import type { ItemReviews as Data } from '../../data/api/reviews';
 import { useTranslation } from '../../i18n';
-import { reviewDate } from './reviewDate';
-import { Stars } from './StarRating';
+import { ReviewAverages } from './ReviewAverages';
+import { ReviewList } from './ReviewList';
 import { OfflineNote } from '../common/OfflineNote';
 
 /**
@@ -19,10 +19,6 @@ export function ItemReviews({ data, kind }: { data: Data | null; kind: ReviewKin
       <OfflineNote text={t('review.offline')} />
     ) : null;
   const { reviews, summary } = data;
-  const avg = summary.averages;
-  const aspects = (REVIEW_ASPECTS[kind] as readonly ReviewAspect[]).filter(
-    (a) => a !== 'overall' && avg[a] !== undefined,
-  );
   const shown = all ? reviews : reviews.slice(0, 3);
 
   return (
@@ -32,32 +28,17 @@ export function ItemReviews({ data, kind }: { data: Data | null; kind: ReviewKin
         <p className="text-caption text-fg-muted">{t('review.none')}</p>
       ) : (
         <>
-          <p className="tabular flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-fg-sub">
-            <span className="flex items-center gap-1 text-body-2 font-semibold text-fg">
-              <Stars value={avg.overall ?? 0} />
-              {avg.overall?.toFixed(1)}
-              <span className="font-normal text-fg-muted">({summary.count})</span>
-            </span>
-            {aspects.map((a) => (
-              <span key={a}>
-                {t(`review.aspect.${a}`)} {avg[a]!.toFixed(1)}
-              </span>
-            ))}
-          </p>
-          <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
-            {shown.map((r) => (
-              <li key={r.id} className="flex flex-col gap-0.5 px-3 py-2">
-                <span className="tabular flex items-center gap-1.5 text-caption text-fg-muted">
-                  <span className="font-semibold text-fg-sub">
-                    {r.mine ? t('review.me') : r.author}
-                  </span>
-                  · {reviewDate(r.createdAt)}
-                  <Stars value={r.ratings.overall ?? 0} className="ml-auto" />
-                </span>
-                {r.note && <p className="text-body-2 whitespace-pre-line">{r.note}</p>}
-              </li>
-            ))}
-          </ul>
+          <ReviewAverages
+            summary={{
+              ...summary,
+              averages: Object.fromEntries(
+                (REVIEW_ASPECTS[kind] as readonly ReviewAspect[]).flatMap((a) =>
+                  summary.averages[a] === undefined ? [] : [[a, summary.averages[a]]],
+                ),
+              ),
+            }}
+          />
+          <ReviewList reviews={shown} />
           {!all && reviews.length > 3 && (
             <button
               type="button"

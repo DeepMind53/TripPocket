@@ -512,4 +512,14 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX trip_photos_trip ON trip_photos(trip_id);
   `,
+  // 35: 후기 사진 (2026-12-28 사용자 요청, ADR-0017) — 후기를 지우면 함께 지움, 탈퇴하면 후기처럼 남는다
+  `
+  CREATE TABLE review_photos (
+    id TEXT PRIMARY KEY,
+    review_id TEXT NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    size INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX review_photos_review ON review_photos(review_id, created_at);
+  `,
 ];

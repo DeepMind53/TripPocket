@@ -1,7 +1,7 @@
 import type { ReviewView } from '@trippocket/shared';
 import { Trash2, PenLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { reviewsApi } from '../../data/api/reviews';
+import { reviewPhotoUrl, reviewsApi } from '../../data/api/reviews';
 import { useAuth } from '../../data/authStore';
 import { queuedReviews } from '../../data/reviewQueue';
 import { useTranslation } from '../../i18n';
@@ -70,6 +70,19 @@ export function MyReviewsPage() {
                       {!r.placeKey && ` · ${t('review.notLinked')}`}
                     </span>
                     {r.note && <span className="text-body-2 whitespace-pre-line">{r.note}</span>}
+                    {!!r.photos?.length && (
+                      <span className="mt-1 flex flex-wrap gap-1.5">
+                        {r.photos.map((id) => (
+                          <img
+                            key={id}
+                            src={reviewPhotoUrl(id)}
+                            alt=""
+                            loading="lazy"
+                            className="size-11 rounded-btn bg-bg-subtle object-cover"
+                          />
+                        ))}
+                      </span>
+                    )}
                   </span>
                   <IconButton
                     label={t('review.deleteOf', { name: r.placeName })}

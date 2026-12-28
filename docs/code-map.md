@@ -229,6 +229,8 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **후기·포인트** (docs/17): 템플릿·장소 키·검사 = shared `reviews/reviews.ts` (`REVIEW_ASPECTS`·`placeKeyOf`·`ReviewInputSchema`) →
   서버 `routes/reviews.ts`(쓰기는 소유자·편집자만, 동기화된 지난 일정만, 포인트는 서버만 `point_ledger`) →
   웹 `features/reviews/`(상세 시트 [후기 입력]·목록, `ReviewSheet`, `/me/reviews`), 오프라인은 `data/reviewQueue.ts`(동기화 뒤 올림).
+  사진(2026-12-28, ADR-0017, 5장): `ReviewPhotoField`·`reviewPhotoDraft` → 서버 `routes/reviewPhotos.ts`·`services/reviewPhotos.ts`(EXIF 지우기·정리).
+  장소 검색 결과의 후기 수: `usePlaceReviews` → `PlaceReviewButton` → `PlaceReviewsSheet` (`places/PlacesPage`·`common/PlaceAutocomplete`), 키는 shared `placeKeyOfResult`.
   닉네임 가리기 = `users.hide_nickname` → 보여 줄 때 `User#public_no`, 탈퇴하면 후기의 user_id만 NULL
 - **삭제·복원**: 지우면 `deletedAt`(삭제 표시)만 → 마이 → 삭제 기록 복원(`trashRepo`, 7일). 기기는 동기화된 7일 지난 삭제 표시를 한가할 때 정리,
   서버는 `services/maintenance.ts`가 6시간마다 7일 지난 삭제 기록의 내용을 비우고(`purged`) 표시만 남긴다. 받은 기기는 `domain/tombstone.ts` 기준으로 바로 지운다

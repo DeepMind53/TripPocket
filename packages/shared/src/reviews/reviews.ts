@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 import type { ItemKind } from '../schema/constants';
 import type { ItineraryItem } from '../schema/entities';
+import type { PlaceSummary } from '../places/placeSearch';
 
 type PlaceRef = NonNullable<ItineraryItem['place']>;
 
@@ -27,6 +28,8 @@ export const REVIEW_POINTS = 100;
 /** 하루에 포인트를 받는 후기 수 상한 (어뷰징 막기) */
 export const DAILY_POINT_REVIEWS = 10;
 export const REVIEW_NOTE_MAX = 500;
+/** 후기 하나에 붙이는 사진 수 (사용자 결정 2026-12-28) */
+export const REVIEW_PHOTOS_MAX = 5;
 
 /**
  * 같은 장소를 알아보는 열쇠 (docs/17 §3): Google = place id, 카카오 = 장소 id, 네이버 = 이름 + 좌표.
@@ -42,9 +45,25 @@ export function placeKeyOf(place: PlaceRef | undefined): string | null {
   return null;
 }
 
+/** 검색 결과의 장소 키 — 일정에 담았을 때와 같은 키가 되게 (검색 화면의 후기 표시) */
+export function placeKeyOfResult(p: PlaceSummary): string | null {
+  return placeKeyOf({
+    name: p.name,
+    ...(p.coords ? { coords: p.coords, coordsSource: p.source } : {}),
+    ...(p.source === 'google' ? { googlePlaceId: p.id } : {}),
+    ...(p.url && p.source !== 'google' ? { externalUrl: p.url } : {}),
+  });
+}
+
 const PLACE_KEY_RE = /^(g:[\w-]{4,300}|k:\d{1,20}|n:.{1,100}\|-?\d{1,3}\.\d{4},-?\d{1,3}\.\d{4})$/;
 
 const Stars = z.number().check(z.int(), z.gte(1), z.lte(5));
+
+const PlaceKey = z.string().check(z.regex(PLACE_KEY_RE));
+/** 검색 결과 여러 곳의 후기 요약 (POST /api/reviews/places) */
+export const PlaceKeysSchema = z.object({ keys: z.array(PlaceKey).check(z.maxLength(20)) });
+/** 장소 키 → 후기 수·종합 평균 (후기가 있는 곳만) */
+export type PlaceReviewCounts = Record<string, { count: number; overall: number }>;
 
 /** 후기 올리기 (PUT /api/reviews) */
 export const ReviewInputSchema = z
@@ -52,7 +71,7 @@ export const ReviewInputSchema = z
     tripId: z.string().check(z.minLength(1), z.maxLength(64)),
     itemId: z.string().check(z.minLength(1), z.maxLength(64)),
     kind: z.enum(REVIEW_KINDS as [ReviewKind, ...ReviewKind[]]),
-    placeKey: z.nullable(z.string().check(z.regex(PLACE_KEY_RE))),
+    placeKey: z.nullable(PlaceKey),
     placeName: z.string().check(z.minLength(1), z.maxLength(100)),
     ratings: z.record(z.string(), Stars),
     note: z.optional(z.string().check(z.maxLength(REVIEW_NOTE_MAX))),
@@ -80,6 +99,8 @@ export interface ReviewView {
   placeName: string;
   ratings: Partial<Record<ReviewAspect, number>>;
   note?: string;
+  /** 사진 id (붙인 순서) — GET /api/review-photos/:id. 없으면 사진 없음 */
+  photos?: string[];
   visitedOn: string | null;
   createdAt: string;
   updatedAt: string;

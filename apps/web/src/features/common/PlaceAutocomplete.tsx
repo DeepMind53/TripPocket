@@ -1,4 +1,4 @@
-import type { PlaceSummary } from '@trippocket/shared';
+import type { PlaceReviewCounts, PlaceSummary } from '@trippocket/shared';
 import { attachFallback } from '../../data/limitNotice';
 import { placeSearchLinks } from '../../shared/lib/fallbackLinks';
 import { FallbackLinks } from './FallbackLinks';
@@ -11,6 +11,8 @@ import { useTranslation } from '../../i18n';
 import { runWithToast } from '../../shared/lib/runWithToast';
 import { openMapLink, placeLink } from '../../shared/lib/directions';
 import { BottomSheet } from '../../shared/ui';
+import { PlaceReviewButton } from '../reviews/PlaceReviewButton';
+import { usePlaceReviews } from '../reviews/usePlaceReviews';
 
 const BADGE: Record<PlaceSummary['source'], { letter: string; bg: string; fg: string }> = {
   kakao: { letter: 'K', bg: '#FEE500', fg: '#191F28' },
@@ -45,6 +47,7 @@ export function PlaceAutocomplete({
   const [results, setResults] = useState<PlaceSummary[]>([]);
   // 무료량이 끝나 백업으로 찾았는지 (안내 한 줄 + 출처 표기)
   const [fallback, setFallback] = useState<string | undefined>();
+  const counts = usePlaceReviews(results);
   const [state, setState] = useState<'idle' | 'loading' | 'empty' | 'limit'>('idle');
   // 고른 이름 — 같은 이름으로 다시 검색하지 않게
   const [picked, setPicked] = useState('');
@@ -157,7 +160,12 @@ export function PlaceAutocomplete({
         className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm"
       >
         {results.slice(0, SHOWN).map((p) => (
-          <PlaceOption key={`${p.source}:${p.id}`} place={p} onPick={() => pick(p)} />
+          <PlaceOption
+            key={`${p.source}:${p.id}`}
+            place={p}
+            counts={counts}
+            onPick={() => pick(p)}
+          />
         ))}
         {credit && <li className="py-1.5">{credit}</li>}
         {rest > 0 && (
@@ -184,7 +192,12 @@ export function PlaceAutocomplete({
           className="flex flex-col divide-y divide-line"
         >
           {results.map((p) => (
-            <PlaceOption key={`${p.source}:${p.id}`} place={p} onPick={() => pick(p)} />
+            <PlaceOption
+              key={`${p.source}:${p.id}`}
+              place={p}
+              counts={counts}
+              onPick={() => pick(p)}
+            />
           ))}
         </ul>
       </BottomSheet>
@@ -192,59 +205,73 @@ export function PlaceAutocomplete({
   );
 }
 
-function PlaceOption({ place: p, onPick }: { place: PlaceSummary; onPick: () => void }) {
+function PlaceOption({
+  place: p,
+  counts,
+  onPick,
+}: {
+  place: PlaceSummary;
+  counts: PlaceReviewCounts;
+  onPick: () => void;
+}) {
   const { t } = useTranslation();
   const b = BADGE[p.source];
   return (
-    <li className="flex items-center">
-      <button
-        type="button"
-        role="option"
-        aria-selected={false}
-        onClick={onPick}
-        className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left active:bg-bg-subtle"
-      >
-        <span
-          aria-label={t(`placeSearch.source.${p.source}`)}
-          className="grid size-5 shrink-0 place-items-center rounded text-micro font-semibold"
-          style={{ background: b.bg, color: b.fg }}
+    <li className="flex flex-col">
+      <span className="flex items-center">
+        <button
+          type="button"
+          role="option"
+          aria-selected={false}
+          onClick={onPick}
+          className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left active:bg-bg-subtle"
         >
-          {b.letter}
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-body-2 font-medium">{p.name}</span>
-          <span className="truncate text-caption text-fg-muted">
-            {[p.category, p.address].filter(Boolean).join(' · ')}
+          <span
+            aria-label={t(`placeSearch.source.${p.source}`)}
+            className="grid size-5 shrink-0 place-items-center rounded text-micro font-semibold"
+            style={{ background: b.bg, color: b.fg }}
+          >
+            {b.letter}
           </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        aria-label={t('placeSearch.openMap', { name: p.name })}
-        onClick={() => {
-          const app =
-            p.source === 'google' || p.source === 'osm'
-              ? 'google'
-              : p.source === 'kakao'
-                ? 'kakao'
-                : 'naver';
-          const link = placeLink(
-            app,
-            {
-              name: p.name,
-              address: p.address,
-              ...(p.coords ? { coords: p.coords } : {}),
-              ...(p.source === 'google' ? { googlePlaceId: p.id } : {}),
-            },
-            window.location.hostname,
-          );
-          if (p.url && !link.app) window.open(p.url, '_blank', 'noopener');
-          else openMapLink(link);
-        }}
-        className="grid size-11 shrink-0 place-items-center text-primary"
-      >
-        <MapPin aria-hidden="true" className="size-5" />
-      </button>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-body-2 font-medium">{p.name}</span>
+            <span className="truncate text-caption text-fg-muted">
+              {[p.category, p.address].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label={t('placeSearch.openMap', { name: p.name })}
+          onClick={() => {
+            const app =
+              p.source === 'google' || p.source === 'osm'
+                ? 'google'
+                : p.source === 'kakao'
+                  ? 'kakao'
+                  : 'naver';
+            const link = placeLink(
+              app,
+              {
+                name: p.name,
+                address: p.address,
+                ...(p.coords ? { coords: p.coords } : {}),
+                ...(p.source === 'google' ? { googlePlaceId: p.id } : {}),
+              },
+              window.location.hostname,
+            );
+            if (p.url && !link.app) window.open(p.url, '_blank', 'noopener');
+            else openMapLink(link);
+          }}
+          className="grid size-11 shrink-0 place-items-center text-primary"
+        >
+          <MapPin aria-hidden="true" className="size-5" />
+        </button>
+      </span>
+      {/* 후기가 있는 곳만 (2026-12-28) — 이름 글자와 왼쪽을 맞춘다 */}
+      <span className="flex pl-10 empty:hidden">
+        <PlaceReviewButton place={p} counts={counts} />
+      </span>
     </li>
   );
 }

@@ -26,6 +26,8 @@ import { runWithToast } from '../../shared/lib/runWithToast';
 import { openMapLink, placeLink } from '../../shared/lib/directions';
 import { BottomSheet, Button, Chip, IconButton, toast, ScrollRow, TripMark } from '../../shared/ui';
 import { cn } from '../../shared/lib/cn';
+import { PlaceReviewButton } from '../reviews/PlaceReviewButton';
+import { usePlaceReviews } from '../reviews/usePlaceReviews';
 
 const CATEGORIES: { kind: ItemKind; key: 'food' | 'cafe' | 'place' | 'shopping' | 'lodging' }[] = [
   { kind: 'food', key: 'food' },
@@ -67,6 +69,7 @@ export function PlacesPage() {
   const seq = useRef(0);
   const busy = search.status === 'loading';
   const results = 'results' in search ? search.results : null;
+  const counts = usePlaceReviews(results);
   const limitLinks = search.status === 'limit' ? search.links : [];
 
   if (!trip) return null;
@@ -230,6 +233,7 @@ export function PlacesPage() {
                   <span className="truncate text-caption text-fg-muted">
                     {[p.category, p.address].filter(Boolean).join(' · ')}
                   </span>
+                  <PlaceReviewButton place={p} counts={counts} />
                 </span>
                 <IconButton
                   label={t('placeSearch.openMap', { name: p.name })}
