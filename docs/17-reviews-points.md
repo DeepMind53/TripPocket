@@ -159,7 +159,7 @@ CREATE INDEX point_ledger_user ON point_ledger(user_id, created_at);
 | DELETE | `/api/reviews/:id`                | 내 후기 지우기 (포인트 회수)                                                              |
 | GET    | `/api/me/points`                  | 잔액 + 최근 적립 내역                                                                     |
 | PATCH  | `/api/me`                         | `{ hideNickname: boolean }` 추가                                                          |
-| POST   | `/api/admin/reviews/:id/hide`     | 관리자 숨김                                                                               |
+| POST   | `/api/admin/reviews/:id/hidden`   | 관리자 숨김                                                                               |
 
 - 검사(Zod, `packages/shared`): 별점 1~5 정수, 종류별 허용 항목만, 글 500자, 장소 키 형식
 - 요청 제한: 쓰기 10회/분, 읽기 60회/분
