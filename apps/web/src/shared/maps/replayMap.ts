@@ -31,11 +31,12 @@ export interface ReplayMapHandle {
 
 const HIDE = /poi|transit|housenumber|shield|aerialway|ferry|oneway/i;
 
-export async function mountReplayMap(
+/** 연한 지도를 띄우고 다 뜰 때까지 기다린다 */
+async function openSoftMap(
   el: HTMLElement,
   start: { lng: number; lat: number },
-  dotEl: HTMLElement,
-): Promise<ReplayMapHandle> {
+  extra?: Partial<maplibregl.MapOptions>,
+): Promise<maplibregl.Map> {
   maplibregl.setWorkerUrl(workerUrl);
   const map = new maplibregl.Map({
     container: el,
@@ -46,6 +47,7 @@ export async function mountReplayMap(
     // 출처는 지도 아래 글자로 (재생 카드를 가리지 않게, 2026-12-23)
     attributionControl: false,
     canvasContextAttributes: { preserveDrawingBuffer: true },
+    ...extra,
   });
   try {
     await new Promise<void>((resolve, reject) => {
@@ -74,6 +76,65 @@ export async function mountReplayMap(
       // 바꿀 수 없는 층은 그대로
     }
   }
+  return map;
+}
+
+/** 동영상용 지도: 화면 밖에서 한 장면씩 바로 그린다 (동선은 호출한 쪽이 그림판에 얹는다) */
+export interface FrameMap {
+  /** 그 위치를 그린다 — 지도 조각이 오기를 잠깐(최대 1.5초) 기다린다 */
+  show(camera: { lng: number; lat: number; zoom: number }): Promise<void>;
+  /** 마지막에 그린 장면에서의 자리 (지도 px) */
+  project(lng: number, lat: number): { x: number; y: number };
+  /** 모든 장소가 보이는 위치 */
+  cameraFor(points: readonly { lng: number; lat: number }[]): {
+    lng: number;
+    lat: number;
+    zoom: number;
+  };
+  canvas(): HTMLCanvasElement;
+  destroy(): void;
+}
+
+export async function mountFrameMap(
+  el: HTMLElement,
+  start: { lng: number; lat: number },
+  pixelRatio: number,
+): Promise<FrameMap> {
+  // 장면을 실제 시간보다 빨리 그리므로 이름이 서서히 나타나는 효과는 끈다
+  const map = await openSoftMap(el, start, { pixelRatio, fadeDuration: 0 });
+  return {
+    async show({ lng, lat, zoom }) {
+      map.jumpTo({ center: [lng, lat], zoom });
+      map.redraw();
+      const until = performance.now() + 1500;
+      while (!map.areTilesLoaded() && performance.now() < until) {
+        await new Promise((r) => setTimeout(r, 16));
+        map.redraw();
+      }
+    },
+    project: (lng, lat) => map.project([lng, lat]),
+    cameraFor(points) {
+      const c = map.cameraForBounds(boundsOf(points), { padding: 48, maxZoom: 14 });
+      const center = maplibregl.LngLat.convert(c?.center ?? map.getCenter());
+      return { lng: center.lng, lat: center.lat, zoom: c?.zoom ?? map.getZoom() };
+    },
+    canvas: () => map.getCanvas(),
+    destroy: () => map.remove(),
+  };
+}
+
+function boundsOf(points: readonly { lng: number; lat: number }[]): maplibregl.LngLatBounds {
+  const b = new maplibregl.LngLatBounds();
+  points.forEach((p) => b.extend([p.lng, p.lat]));
+  return b;
+}
+
+export async function mountReplayMap(
+  el: HTMLElement,
+  start: { lng: number; lat: number },
+  dotEl: HTMLElement,
+): Promise<ReplayMapHandle> {
+  const map = await openSoftMap(el, start);
   const empty = { type: 'FeatureCollection' as const, features: [] };
   map.addSource('replay-route', { type: 'geojson', data: empty });
   map.addLayer({
@@ -141,12 +202,7 @@ export async function mountReplayMap(
     },
     fit(points, duration) {
       if (points.length === 0) return;
-      const b = new maplibregl.LngLatBounds(
-        [points[0]!.lng, points[0]!.lat],
-        [points[0]!.lng, points[0]!.lat],
-      );
-      points.forEach((p) => b.extend([p.lng, p.lat]));
-      map.fitBounds(b, { padding: 48, duration, maxZoom: 14 });
+      map.fitBounds(boundsOf(points), { padding: 48, duration, maxZoom: 14 });
     },
     canvas() {
       return map.getCanvas();

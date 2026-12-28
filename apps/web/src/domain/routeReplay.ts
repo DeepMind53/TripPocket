@@ -231,6 +231,41 @@ export function replayAt(
   return { i: last.i, phase: 'end', f: 1 };
 }
 
+/** 이동수단마다 지도 확대 정도 */
+export const REPLAY_ZOOM: Record<ReplayMode, number> = {
+  walk: 15,
+  car: 13,
+  train: 11,
+  plane: 11.5,
+};
+
+/** 지금까지 지나온 길(일차별 색을 위해 날과 함께)과 들른 곳 수. 이동 중이면 마지막 선은 f만큼만 */
+export function replayTrail(
+  stops: readonly ReplayStop[],
+  now: { i: number; phase: ReplayPhase; f: number },
+): { segments: { coords: [number, number][]; day: number }[]; seen: number } {
+  const seen = now.phase === 'move' || now.phase === 'caption' ? now.i : now.i + 1;
+  const segments = stops.slice(1, seen).map((b, k) => {
+    const a = stops[k]!;
+    const coords: [number, number][] = [
+      [a.lng, a.lat],
+      [b.lng, b.lat],
+    ];
+    return { coords, day: b.day };
+  });
+  const cur = stops[now.i];
+  const prev = stops[now.i - 1];
+  if (cur && prev && now.phase === 'move')
+    segments.push({
+      coords: [
+        [prev.lng, prev.lat],
+        [prev.lng + (cur.lng - prev.lng) * now.f, prev.lat + (cur.lat - prev.lat) * now.f],
+      ],
+      day: cur.day,
+    });
+  return { segments, seen };
+}
+
 /** 날씨 코드(WMO) → 지도 위에 내릴 것 */
 export function replaySky(code: number | undefined): 'rain' | 'snow' | null {
   if (code === undefined) return null;

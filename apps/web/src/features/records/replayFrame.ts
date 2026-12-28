@@ -6,9 +6,12 @@ export function drawFramed(
   ctx: CanvasRenderingContext2D,
   src: HTMLCanvasElement,
   title: string,
+  /** 지도와 띠 사이에 더 그릴 것 (동영상의 동선) */
+  over?: () => void,
 ): void {
   const { width: w, height: h } = ctx.canvas;
   ctx.drawImage(src, 0, 0, w, h);
+  over?.();
   const s = w / 360;
   const bar = Math.round(34 * s);
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
@@ -32,22 +35,4 @@ export function framedCanvas(src: HTMLCanvasElement, title: string): HTMLCanvasE
   const ctx = c.getContext('2d');
   if (ctx) drawFramed(ctx, src, title);
   return c;
-}
-
-/** 녹화용: 지도를 매 프레임 옮겨 그리는 그림판. stop()으로 멈춘다 */
-export function framedStream(
-  src: HTMLCanvasElement,
-  title: string,
-): { canvas: HTMLCanvasElement; stop: () => void } {
-  const c = document.createElement('canvas');
-  c.width = src.width;
-  c.height = src.height;
-  const ctx = c.getContext('2d');
-  let raf = 0;
-  const loop = () => {
-    if (ctx) drawFramed(ctx, src, title);
-    raf = requestAnimationFrame(loop);
-  };
-  loop();
-  return { canvas: c, stop: () => cancelAnimationFrame(raf) };
 }

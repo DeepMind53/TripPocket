@@ -91,13 +91,20 @@ export async function saveFile(
       // 공유 실패 → 다운로드로
     }
   }
+  downloadFile(file);
+  return true;
+}
+
+/** 묻지 않고 바로 내려받기. 큰 파일(동영상)은 저장이 늦게 시작될 수 있어 주소를 1분 뒤에 지운다 */
+export function downloadFile(file: File): void {
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = name;
+  a.download = file.name;
+  document.body.append(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function formatBytes(n: number): string {

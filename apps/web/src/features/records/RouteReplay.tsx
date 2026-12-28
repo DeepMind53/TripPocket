@@ -7,9 +7,12 @@ import { replaySoFar, replayStops } from '../../domain/routeReplay';
 import { timeIn } from '../../shared/hooks/useMinuteClock';
 import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
-import { ReplayPlayer, type ReplayRecorder } from './ReplayPlayer';
+import { ReplayPlayer } from './ReplayPlayer';
 import { RouteReplayCanvas } from './RouteReplayCanvas';
-import { framedCanvas, framedStream } from './replayFrame';
+import { ReplayDayLegend } from './ReplayDayLegend';
+import { ReplayPreview } from './ReplayPreview';
+import { framedCanvas } from './replayFrame';
+import { canSaveVideo, saveReplayVideo, useReplayVideo } from './replayVideoStore';
 
 const RouteReplaySample = lazy(() =>
   import('./RouteReplaySample').then((m) => ({ default: m.RouteReplaySample })),
@@ -18,7 +21,8 @@ const RouteReplaySample = lazy(() =>
 /**
  * 실험실 "여행 경로 다시 보기" (routeReplay, 2026-12-22 → 2026-12-23 지도 위 재생):
  * 기록 탭 다녀온 여행 카드를 펼쳐 [재생]하면 (2026-12-23 여행 카드 안으로) 도시 지도 위에서 동선·사진·그때 날씨를 순서대로.
- * 지도는 누를 때만 불러오고, 못 불러오면 지도 없는 그림으로. 이미지·동영상(되는 브라우저만) 저장
+ * 재생 전에는 지도 위 전체 동선 한 장 + 일차별 색 (2026-12-28). 지도를 못 불러오면 지도 없는 그림으로. 이미지·동영상(되는 브라우저만) 저장 —
+ * 동영상은 재생과 따로 뒤에서 만들어 바로 내려받는다 (2026-12-28, replayVideo)
  */
 export function RouteReplay({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
@@ -29,11 +33,6 @@ export function RouteReplay({ trip }: { trip: Trip }) {
     </section>
   );
 }
-
-const canRecord = () =>
-  typeof MediaRecorder !== 'undefined' &&
-  typeof HTMLCanvasElement !== 'undefined' &&
-  'captureStream' in HTMLCanvasElement.prototype;
 
 function ReplayStage({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
@@ -57,7 +56,7 @@ function ReplayStage({ trip }: { trip: Trip }) {
   const [sample, setSample] = useState(false);
   const [run, setRun] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [recorder, setRecorder] = useState<ReplayRecorder | null>(null);
+  const making = useReplayVideo();
 
   if (!items) return null;
   // 그릴 동선이 없으면 예시 여행으로 어떻게 보이는지 (2026-12-24, 실험실 샘플을 옮김)
@@ -99,43 +98,12 @@ function ReplayStage({ trip }: { trip: Trip }) {
         ? canvasRef.current
         : document.querySelector<HTMLCanvasElement>('[data-replay-canvas] canvas');
     // 지도 그림은 아래에 여행 이름·지도 출처 띠를 붙인다
-    const out = mode === 'map' && canvas ? framedCanvas(canvas, trip.title) : canvas;
+    const onMap = mode === 'map' || !!canvas?.dataset.map;
+    const out = onMap && canvas ? framedCanvas(canvas, trip.title) : canvas;
     out?.toBlob(
       (b) => b && save(b, 'trippocket-route.png', 'image/png', t('routeReplay.saved')),
       'image/png',
     );
-  };
-
-  const startVideo = () => {
-    const mime = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((m) =>
-      MediaRecorder.isTypeSupported(m),
-    );
-    if (!mime) return toast(t('routeReplay.noVideo'));
-    let rec: MediaRecorder | null = null;
-    let frame: { stop: () => void } | null = null;
-    const chunks: Blob[] = [];
-    setRecorder({
-      start: (canvas) => {
-        // 지도 위에 여행 이름·지도 출처 띠를 얹어 녹화 (2026-12-23)
-        const f = framedStream(canvas, trip.title);
-        frame = f;
-        rec = new MediaRecorder(f.canvas.captureStream(30), { mimeType: mime });
-        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-        rec.onstop = () => {
-          frame?.stop();
-          const type = mime.split(';')[0]!;
-          save(
-            new Blob(chunks, { type }),
-            `trippocket-route.${type === 'video/mp4' ? 'mp4' : 'webm'}`,
-            type,
-            t('routeReplay.videoSaved'),
-          );
-          setRecorder(null);
-        };
-        rec.start();
-      },
-      stop: () => rec?.state === 'recording' && rec.stop(),
-    });
   };
 
   return (
@@ -145,25 +113,28 @@ function ReplayStage({ trip }: { trip: Trip }) {
           trip={trip}
           stops={stops}
           dates={dates}
-          recorder={recorder}
           onReady={(c) => (canvasRef.current = c)}
           onFail={() => {
             toast(t('routeReplay.mapFailed'));
-            setRecorder(null);
             setMode('fallback');
             setRun((n) => n + 1);
           }}
         />
       ) : (
         <div data-replay-canvas="" className="flex justify-center">
-          <RouteReplayCanvas trip={trip} run={run} />
+          {mode === 'preview' && run === 0 ? (
+            <ReplayPreview trip={trip} stops={stops} />
+          ) : (
+            <RouteReplayCanvas trip={trip} run={run} />
+          )}
         </div>
       )}
-      <div className="flex w-full gap-2">
+      {mode !== 'map' && <ReplayDayLegend stops={stops} />}
+      <div className="flex w-full flex-wrap gap-2">
         {mode !== 'map' && (
           <Button
             variant="primary"
-            className="flex-1"
+            className="basis-full"
             leading={<Play aria-hidden="true" className="size-4" />}
             onClick={() => (navigator.onLine === false ? setRun((n) => n + 1) : setMode('map'))}
           >
@@ -178,15 +149,17 @@ function ReplayStage({ trip }: { trip: Trip }) {
         >
           {t('routeReplay.save')}
         </Button>
-        {mode === 'map' && canRecord() && (
+        {canSaveVideo() && (
           <Button
             variant="secondary"
             className="flex-1"
-            disabled={!!recorder}
+            disabled={!!making.tripId}
             leading={<Clapperboard aria-hidden="true" className="size-4" />}
-            onClick={startVideo}
+            onClick={() => void saveReplayVideo(trip, stops)}
           >
-            {t('routeReplay.saveVideo')}
+            {making.tripId === trip.id
+              ? `${t('routeReplay.recording')} ${making.percent}%`
+              : t('routeReplay.saveVideo')}
           </Button>
         )}
       </div>

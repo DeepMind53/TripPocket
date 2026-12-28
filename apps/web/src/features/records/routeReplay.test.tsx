@@ -24,6 +24,9 @@ vi.mock('../../shared/maps/replayMap', () => ({
   },
 }));
 
+const makeVideo = vi.fn<(...a: unknown[]) => Promise<Blob | null>>();
+vi.mock('./replayVideo', () => ({ makeReplayVideo: (...a: unknown[]) => makeVideo(...a) }));
+
 let trip: Trip;
 beforeEach(async () => {
   await resetLocalDb();
@@ -62,6 +65,12 @@ it('경로 다시 보기: [재생]하면 지도 위에서 첫날 자막·조작,
   expect(
     await within(section).findByRole('img', { name: /서울 부산 동선 3곳/ }),
   ).toBeInTheDocument();
+  // 색마다 며칠째인지 범례 (2026-12-28)
+  expect(
+    within(section)
+      .getAllByRole('listitem')
+      .map((l) => l.textContent),
+  ).toEqual(['1일차', '2일차']);
   await user.click(within(section).getByRole('button', { name: '재생' }));
   expect(await within(section).findByText('1일차')).toBeInTheDocument();
   expect(within(section).getByText(/2곳 · /)).toBeInTheDocument();
@@ -69,6 +78,41 @@ it('경로 다시 보기: [재생]하면 지도 위에서 첫날 자막·조작,
   await user.click(within(section).getByRole('button', { name: '다음 날' }));
   expect(await within(section).findByText('2일차')).toBeInTheDocument();
   expect(within(section).getByRole('button', { name: '2일차부터 보기' })).toBeInTheDocument();
+});
+
+it('동영상 저장: 재생하지 않아도 뒤에서 만들어 바로 내려받는다 (2026-12-28)', async () => {
+  vi.stubGlobal('VideoEncoder', class {});
+  URL.createObjectURL ??= () => '';
+  URL.revokeObjectURL ??= () => undefined;
+  const url = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+  const names: string[] = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    names.push(this.download);
+  });
+  let finish: (b: Blob) => void = () => undefined;
+  makeVideo.mockImplementation((_title, _stops, onProgress) => {
+    (onProgress as (f: number) => void)(0.42);
+    return new Promise((r) => (finish = r));
+  });
+  const user = userEvent.setup();
+  render(
+    <>
+      <RouteReplay trip={trip} />
+      <Toaster />
+    </>,
+  );
+  await user.click(await screen.findByRole('button', { name: '동영상 저장' }));
+  // 만드는 동안 정도를 보여 주고, 화면은 재생으로 바뀌지 않는다
+  expect(await screen.findByRole('button', { name: '녹화 중 42%' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '재생' })).toBeInTheDocument();
+  finish(new Blob(['x'], { type: 'video/mp4' }));
+  expect(await screen.findByText('동영상을 저장했어요')).toBeInTheDocument();
+  expect(names).toEqual(['trippocket-route.mp4']);
+  expect(await screen.findByRole('button', { name: '동영상 저장' })).toBeEnabled();
+  click.mockRestore();
+  url.mockRestore();
 });
 
 it('경로 다시 보기: 지도를 못 불러오면 지도 없는 그림으로', async () => {

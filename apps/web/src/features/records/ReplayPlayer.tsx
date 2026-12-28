@@ -7,6 +7,8 @@ import {
   replaySky,
   replaySummary,
   replayTimeline,
+  replayTrail,
+  REPLAY_ZOOM,
   nextSpeed,
   type ReplayMode,
   type ReplaySpeed,
@@ -15,9 +17,10 @@ import {
 } from '../../domain/routeReplay';
 import { formatDistance } from '@trippocket/shared';
 import { useTranslation } from '../../i18n';
-import type { ReplayMapHandle, ReplaySegment } from '../../shared/maps/replayMap';
+import type { ReplayMapHandle } from '../../shared/maps/replayMap';
 import { DAY_COLORS, DAY_LINE_HEX } from '../../shared/ui/routeColor';
 import { ReplayControls } from './ReplayControls';
+import { ReplayMapCredit } from './ReplayMapCredit';
 import { ReplayStopCard } from './ReplayStopCard';
 import { ReplayPhotoStrip } from './ReplayPhotoStrip';
 import { ReplaySummaryCard } from './ReplaySummaryCard';
@@ -30,23 +33,17 @@ const MODE_ICON: Record<ReplayMode, LucideIcon> = {
   train: TrainFront,
   plane: Plane,
 };
-const ZOOM: Record<ReplayMode, number> = { walk: 15, car: 13, train: 11, plane: 11.5 };
 const colorOf = (day: number) => DAY_LINE_HEX[day % DAY_COLORS]!;
 const PhotoViewer = lazy(() =>
   import('../photos/PhotoViewer').then((m) => ({ default: m.PhotoViewer })),
 );
-
-export interface ReplayRecorder {
-  start: (canvas: HTMLCanvasElement) => void;
-  stop: () => void;
-}
 
 /**
  * 실험실 "여행 경로 다시 보기" 지도 재생 (2026-12-23 사용자 요청, 제안 1~4 모두):
  * 1) 연한 도시 지도 위에서 일차 색 동선이 순서대로 그려지고 이동수단 점이 따라간다, 날이 바뀌면 자막
  * 2) 도착하면 추억 카드(사진·시간), 자막에 그날 한 줄 기록
  * 3) 그 시각 실제 날씨가 비·눈이면 지도 위에 내리고, 저녁이면 어둡게
- * 4) 재생·일시정지·2배·일차 건너뛰기·진행 막대, 마지막 요약, 비행기 구간은 멀어졌다 다가가기, 이미지·동영상 저장
+ * 4) 재생·일시정지·2배·일차 건너뛰기·진행 막대, 마지막 요약, 비행기 구간은 멀어졌다 다가가기, 이미지 저장 (동영상은 replayVideo)
  * 지도를 못 불러오면 onFail (그림으로 대신)
  */
 export function ReplayPlayer({
@@ -54,7 +51,6 @@ export function ReplayPlayer({
   stops,
   dates,
   onFail,
-  recorder,
   onReady,
   samplePhotos,
 }: {
@@ -62,8 +58,6 @@ export function ReplayPlayer({
   stops: readonly ReplayStop[];
   dates: readonly string[];
   onFail: () => void;
-  /** 동영상 저장 중이면 처음부터 녹화하고 끝나면 멈춘다 */
-  recorder?: ReplayRecorder | null;
   /** 지도 그림판 (이미지 저장) */
   onReady?: (canvas: HTMLCanvasElement | null) => void;
   /** 실험실 샘플: 기기 사진 대신 보여 줄 사진 (일정 id → 주소) */
@@ -128,30 +122,13 @@ export function ReplayPlayer({
     const cur = stops[now.i]!;
     const prev = stops[now.i - 1];
     // 지나온 길: 같은 날끼리 한 선, 날마다 일차 색
-    const segs: ReplaySegment[] = [];
-    const upto = now.phase === 'move' || now.phase === 'caption' ? now.i - 1 : now.i;
-    for (let k = 1; k <= upto; k++) {
-      const a = stops[k - 1]!;
-      const b = stops[k]!;
-      segs.push({
-        coords: [
-          [a.lng, a.lat],
-          [b.lng, b.lat],
-        ],
-        color: colorOf(b.day),
-      });
-    }
+    const { segments, seen } = replayTrail(stops, now);
     let dot: [number, number] = [cur.lng, cur.lat];
-    if (prev && now.phase === 'move') {
-      const f = now.f;
-      dot = [prev.lng + (cur.lng - prev.lng) * f, prev.lat + (cur.lat - prev.lat) * f];
-      segs.push({ coords: [[prev.lng, prev.lat], dot], color: colorOf(cur.day) });
-    } else if (prev && now.phase === 'caption') {
-      dot = [prev.lng, prev.lat];
-    }
-    h.setRoute(segs);
+    if (prev && now.phase === 'move') dot = segments[segments.length - 1]!.coords[1]!;
+    else if (prev && now.phase === 'caption') dot = [prev.lng, prev.lat];
+    h.setRoute(segments.map((g) => ({ coords: g.coords, color: colorOf(g.day) })));
     h.setStops(
-      stops.slice(0, upto + 1).map((s) => ({ lng: s.lng, lat: s.lat, color: colorOf(s.day) })),
+      stops.slice(0, seen).map((s) => ({ lng: s.lng, lat: s.lat, color: colorOf(s.day) })),
     );
     h.setDot(dot[0], dot[1]);
     // 카메라: 다음 장소로 이동을 시작할 때 한 번 (건너뛰면 바로 그 자리)
@@ -166,11 +143,15 @@ export function ReplayPlayer({
       const target = now.phase === 'caption' && prev ? prev : cur;
       if (jump) {
         camFor.current = now.phase === 'caption' ? -1 : now.i;
-        h.moveCamera(target, { zoom: ZOOM[cur.mode], duration: 0, fly: false });
+        h.moveCamera(target, { zoom: REPLAY_ZOOM[cur.mode], duration: 0, fly: false });
       } else if (now.phase !== 'caption' && camFor.current !== now.i) {
         camFor.current = now.i;
         const dur = reduce ? 0 : Math.max(400, (step.arrive - step.moveStart) / speed);
-        h.moveCamera(cur, { zoom: ZOOM[cur.mode], duration: dur, fly: cur.mode === 'plane' });
+        h.moveCamera(cur, {
+          zoom: REPLAY_ZOOM[cur.mode],
+          duration: dur,
+          fly: cur.mode === 'plane',
+        });
       }
     }
     if (fillRef.current) fillRef.current.style.width = `${Math.min(100, (t / total) * 100)}%`;
@@ -190,7 +171,6 @@ export function ReplayPlayer({
       paint(map, tRef.current, false);
       if (tRef.current >= total) {
         setPlaying(false);
-        recorder?.stop();
         return;
       }
       raf = requestAnimationFrame(frame);
@@ -199,29 +179,14 @@ export function ReplayPlayer({
     return () => cancelAnimationFrame(raf);
   }, [map, playing, speed]); // eslint-disable-line react-hooks/exhaustive-deps -- paint는 매번 새로 만들어진다
 
-  // 동영상 저장: 처음부터 녹화
-  useEffect(() => {
-    if (!map || !recorder) return;
-    tRef.current = 0;
-    camFor.current = -1;
-    fitted.current = false;
-    recorder.start(map.canvas());
-    // 처음 모습으로 돌리고, 멈춰 있었으면 다시 재생 (다음 프레임에)
-    const raf = requestAnimationFrame(() => {
-      paint(map, 0, true);
-      setPlaying(true);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [map, recorder]); // eslint-disable-line react-hooks/exhaustive-deps -- 녹화를 시작할 때만
-
-  // 화면 밖으로 스크롤하면 멈추고, 다시 보이면 이어서 (녹화 중에는 계속)
+  // 화면 밖으로 스크롤하면 멈추고, 다시 보이면 이어서
   useEffect(() => {
     const el = boxRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e) return;
-        if (!e.isIntersecting && playing && !recorder) {
+        if (!e.isIntersecting && playing) {
           autoPaused.current = true;
           setPlaying(false);
         } else if (e.isIntersecting && autoPaused.current) {
@@ -233,7 +198,7 @@ export function ReplayPlayer({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [playing, recorder]);
+  }, [playing]);
 
   const seek = (t: number) => {
     tRef.current = Math.max(0, Math.min(total - 1, t));
@@ -304,26 +269,8 @@ export function ReplayPlayer({
         )}
         {map && at.phase === 'stay' && cur && <ReplayStopCard stop={cur} />}
         {map && at.phase === 'end' && <ReplaySummaryCard sum={sum} photos={photoCount} />}
-        {recorder && (
-          <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-danger px-2 py-0.5 text-micro font-semibold text-white">
-            {t('routeReplay.recording')}
-          </span>
-        )}
       </div>
-      {/* 지도 출처 — 지도 위 대신 아래에 (2026-12-23 사용자 요청) */}
-      <p className="-mt-2 text-right text-micro text-fg-muted">
-        <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
-          OpenFreeMap
-        </a>
-        {' © '}
-        <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
-          OpenMapTiles
-        </a>
-        {' © '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-          OpenStreetMap
-        </a>
-      </p>
+      <ReplayMapCredit />
       {/* 머무는 장소의 사진 — 지도 아래 (2026-12-27 사용자 요청) */}
       {map && photoCount > 0 && (
         <ReplayPhotoStrip
