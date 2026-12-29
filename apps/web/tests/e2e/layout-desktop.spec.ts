@@ -16,7 +16,10 @@ test('PC 화면: 도시 검색 결과가 길어져도(스크롤바 생김) 검�
   const search = page.getByLabel('도시 검색');
   const before = await box(search);
   await search.fill('a');
-  expect(await box(search)).toEqual(before);
+  await expect(page.getByRole('list', { name: '검색 결과' })).toBeVisible();
+  // 결과가 보이게 위아래로는 스크롤될 수 있다 — 옆으로만 본다
+  const after = await box(search);
+  expect([after.x, after.w]).toEqual([before.x, before.w]);
 });
 
 test('PC 화면: 내용 길이가 달라도(스크롤바 생김) 화면이 옆으로 밀리지 않는다', async ({

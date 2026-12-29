@@ -9,13 +9,22 @@ export function dayLabel(offset: number): string {
   return `${m}.${day} (${'일월화수목금토'.charAt(d.getDay())})`;
 }
 
+/**
+ * 여행 만들기 달력의 날짜 버튼. 날씨·공휴일이 도착하면 이름 뒤에 붙으므로("01.03 (일) · 맑음 2°/9°") 앞부분으로 찾는다.
+ * 아이폰(WebKit)은 서비스 워커가 맡은 화면의 요청을 page.route로 막지 못해 실제 날씨가 붙는다 (CI 실패 2026-12-24~29)
+ */
+export function dayButton(page: Page, offset: number): Locator {
+  const label = dayLabel(offset).replace(/[.()]/g, '\\$&');
+  return page.getByRole('button', { name: new RegExp(`^${label}( · |$)`) });
+}
+
 /** 도쿄 3박 4일(3일 뒤 출발) 여행을 만들고 그 일정 화면에서 끝난다 */
 export async function createTrip(page: Page, title: string) {
   await page.goto('/trips/new');
   await page.getByRole('button', { name: /도쿄/ }).click();
   await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('button', { name: dayLabel(3), exact: true }).click();
-  await page.getByRole('button', { name: dayLabel(6), exact: true }).click();
+  await dayButton(page, 3).click();
+  await dayButton(page, 6).click();
   await expect(page.getByText(/3박 4일/)).toBeVisible();
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByLabel('여행 이름').fill(title);
@@ -96,6 +105,10 @@ export async function box(locator: Locator) {
 
 /** 손잡이를 잡고 target 가운데(+offsetY) 위로 천천히 끌어 놓는다 (dnd-kit 포인터 센서) */
 export async function drag(page: Page, handle: Locator, target: Locator, offsetY = 0) {
+  // 화면 끝에서 끌면 자동 스크롤이 돌아 놓을 자리가 어긋난다(느릴수록 많이) — 가운데로 옮긴 뒤 끈다.
+  // hover는 늦게 온 카드 등으로 화면이 움직이는 동안 기다린다
+  await handle.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await handle.hover();
   const s = await handle.boundingBox();
   const t = await target.boundingBox();
   if (!s || !t) throw new Error('끌 대상이 화면에 없어요');
@@ -103,5 +116,9 @@ export async function drag(page: Page, handle: Locator, target: Locator, offsetY
   await page.mouse.down();
   await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2 + 8, { steps: 4 });
   await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2 + offsetY, { steps: 20 });
+  // 느린 기기: 끌어 온 자리를 화면이 따라잡은 뒤 놓는다 (두 프레임)
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
   await page.mouse.up();
 }

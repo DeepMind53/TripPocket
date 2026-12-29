@@ -30,10 +30,7 @@ test('전체 일정: 1일차를 보는 동안 1일차 머리, 2일차로 내려�
     .getByRole('button', { name: '전체' })
     .click();
   const head = (n: number) =>
-    page
-      .getByRole('region', { name: new RegExp(`^${n}일차`) })
-      .locator('> div')
-      .first();
+    page.getByRole('region', { name: new RegExp(`^${n}일차`) }).locator('> .tp-stick'); // 앞의 높이 0 표지(useStuck)가 아니라 붙는 줄
   const top = async (n: number) => (await head(n).boundingBox())!.y;
 
   // 그날 칸의 맨 위가 화면 위쪽보다 offset만큼 위로 지나가게 스크롤 (스크롤 양이 매번 같도록 숫자로)

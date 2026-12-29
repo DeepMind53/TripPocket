@@ -1,3 +1,4 @@
+import { addDays, todayIn } from '@trippocket/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
@@ -205,11 +206,8 @@ it('다녀온 여행: 카드를 누르면 그 아래 요약·일정 보기·요�
 });
 
 it('여행 중인 여행도 다녀온 여행에 "여행 중 · N일차"로 (통계에는 안 셈, 2026-12-25)', async () => {
-  const d = (n: number) => {
-    const x = new Date();
-    x.setDate(x.getDate() + n);
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-  };
+  // 오늘은 여행 시간대로 — 기기 날짜로 세면 UTC인 CI에서 한국 0~9시에 하루 어긋난다
+  const d = (n: number) => addDays(todayIn('Asia/Seoul'), n);
   await tripRepo.create({
     timezone: 'Asia/Seoul',
     cover: {},

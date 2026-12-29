@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { dayLabel, installApp } from './helpers';
+import { dayButton, installApp } from './helpers';
 
 test('설치 후에는 인터넷 없이도 앱이 열리고 만든 여행이 보인다', async ({ page, context }) => {
   // 아이폰(WebKit)은 다른 시험과 같이 돌 때 30초를 넘기도 한다 (offline-full과 같은 제한)
@@ -9,8 +9,8 @@ test('설치 후에는 인터넷 없이도 앱이 열리고 만든 여행이 보
   await page.goto('/trips/new');
   await page.getByRole('button', { name: /도쿄/ }).click();
   await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('button', { name: dayLabel(3), exact: true }).click();
-  await page.getByRole('button', { name: dayLabel(5), exact: true }).click();
+  await dayButton(page, 3).click();
+  await dayButton(page, 5).click();
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByLabel('여행 이름').fill('오프라인 여행');
   await page.getByRole('button', { name: '여행 만들기' }).click();

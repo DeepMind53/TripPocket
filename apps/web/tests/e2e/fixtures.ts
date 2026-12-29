@@ -21,9 +21,9 @@ export const test = base.extend<{ offlineApis: void }>({
         );
       });
       await page.route('https://date.nager.at/**', (r) => r.fulfill({ json: [] }));
-      // 예보·작년 기록 둘 다
-      await page.route(/^https:\/\/(api|archive-api)\.open-meteo\.com\//, (r) =>
-        r.fulfill({ json: { daily: { time: [] } } }),
+      // 예보·작년 기록·공기질·바다 모두
+      await page.route(/^https:\/\/([a-z-]+-)?api\.open-meteo\.com\//, (r) =>
+        r.fulfill({ json: { daily: { time: [] }, hourly: { time: [] } } }),
       );
       // jsDelivr: 환율 보조 출처는 고정 값, 대만 공휴일은 정보 없음
       await page.route('https://cdn.jsdelivr.net/**', (r) =>
