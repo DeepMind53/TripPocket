@@ -1,4 +1,11 @@
-import { daysUntil, essentialKey, essentialsFor, todayIn } from '@trippocket/shared';
+import {
+  daysUntil,
+  essentialKey,
+  essentialsFor,
+  isFlightArrival,
+  todayIn,
+  type ItineraryItem,
+} from '@trippocket/shared';
 import type { Db } from '../db/database';
 import { markAlertsSent, planAlertPushes } from './alertPush';
 import type { NationalKeys } from './nationalAlerts';
@@ -14,7 +21,7 @@ interface TripData {
   timezone: string;
   destinations?: { countryCode?: string }[];
 }
-interface ItemData {
+interface ItemData extends Pick<ItineraryItem, 'kind' | 'transport' | 'bookingId' | 'place'> {
   id: string;
   date: string | null;
   title: string;
@@ -178,6 +185,8 @@ export function planPushes(db: Db, now: Date): PlannedPush[] {
         );
         for (const it of items) {
           if (it.date !== today || !it.startTime || it.done || doneByMe.has(it.id)) continue;
+          // 비행기로 가는 도착 공항은 알리지 않는다 (2026-12-29 사용자 요청)
+          if (isFlightArrival(it, items)) continue;
           const leaveAt = leaves.get(it.id);
           if (leaveAt) {
             const late = minutes(local) - minutes(leaveAt);

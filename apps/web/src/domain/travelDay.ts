@@ -57,6 +57,9 @@ export function leaveInSeconds(
 /** drive = 자동차 (사용자 요청 2026-11-13, 고를 때만 조회) */
 export type LegMode = 'walk' | 'transit' | 'drive';
 
+/** 이보다 오래 걸으면 도보로 가는 길이 아니다 (공항 → 시내에 "지금 나가요"가 뜨지 않게) */
+export const MAX_WALK_MIN = 200;
+
 /**
  * 다음 일정까지 고를 수 있는 이동 (사용자 요청 2026-11-10): 길 조회 결과가 있으면 그 값, 도보가 없거나
  * 조회가 실패하면 직선거리 어림(straight = true). 대중교통은 조회로만
@@ -77,7 +80,7 @@ export function legOptions(
         ? { min: straightWalkMin, straight: true }
         : undefined;
   return {
-    ...(walk ? { walk } : {}),
+    ...(walk && walk.min < MAX_WALK_MIN ? { walk } : {}),
     ...(eta?.transit !== undefined ? { transit: eta.transit } : {}),
     ...(drive ? { drive } : {}),
   };

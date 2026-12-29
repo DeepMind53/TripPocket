@@ -58,6 +58,9 @@ describe('다음 일정 출발 (2026-11-10)', () => {
     });
     expect(legOptions(null, 30)).toEqual({ walk: { min: 30, straight: true } });
     expect(legOptions(null, undefined)).toEqual({});
+    // 걸어갈 수 없을 만큼 멀면 도보는 없다 (2026-12-29)
+    expect(legOptions(null, 505)).toEqual({});
+    expect(legOptions({ walk: 505, transit: 50 }, 505)).toEqual({ transit: 50 });
   });
 
   it('고른 수단이 없으면 대중교통 먼저, 대중교통이 없으면 저절로 도보', () => {

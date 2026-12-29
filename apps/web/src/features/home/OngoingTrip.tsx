@@ -3,6 +3,7 @@ import {
   SAVED_PLACES_MAX,
   addDays,
   dayNumberOf,
+  isFlightArrival,
   todayIn,
   type ItineraryItem,
   type Trip,
@@ -112,7 +113,11 @@ export function OngoingTrip({
   const day = dayNumberOf(trip.startDate, trip.endDate, today) ?? 1;
   const todayItems = (items ?? []).filter((i) => i.date === today);
   const now = nowTimeIn(trip.timezone, clock);
-  const next = nextItem(todayItems, now);
+  // 비행기로 가는 도착 공항은 다음 일정으로 알리지 않는다 (2026-12-29 사용자 요청)
+  const next = nextItem(
+    todayItems.filter((i) => !isFlightArrival(i, items)),
+    now,
+  );
   // 지난 일정 (방문·미방문을 고를 수 있는 것) — 일정 탭과 같은 규칙
   const past = pastItemIds(todayItems, today, now);
   // 방문·미방문 버튼: 지난 일정 + 지금 진행 중인 일정과 그 앞 일정 — 일정 탭과 같은 규칙 (사용자 요청 2026-11-17)
@@ -123,11 +128,13 @@ export function OngoingTrip({
   const [pastOpen, setPastOpen] = useState(false);
   const pastList = todayItems.filter((i) => past.has(i.id));
   const shown = pastOpen ? todayItems : todayItems.filter((i) => !past.has(i.id));
-  // 진행 막대의 출발점: 다음 일정 바로 앞, 시각이 있는 일정
+  // 진행 막대의 출발점: 다음 일정 앞에서 이미 시작한 일정
   const nextIdx = next ? todayItems.findIndex((i) => i.id === next.id) : -1;
   const prevStop =
     nextIdx > 0
-      ? ([...todayItems.slice(0, nextIdx)].reverse().find((i) => i.startTime) ?? null)
+      ? ([...todayItems.slice(0, nextIdx)]
+          .reverse()
+          .find((i) => i.startTime && i.startTime <= now) ?? null)
       : null;
   async function markVisit(item: ItineraryItem, v: Visit | null) {
     const r = await applyVisit(item, v, trip);

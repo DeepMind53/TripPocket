@@ -13,6 +13,7 @@ import {
   dayNumberOf,
   getTripDays,
   getTripStatus,
+  isFlightArrival,
   todayIn,
   type Booking,
   type ItineraryItem,
@@ -352,7 +353,7 @@ function PlanView({
   const nowTime = ongoing ? timeIn(trip.timezone, clock) : null;
   const nextStopItem = nowTime
     ? nextStop(
-        items.filter((i) => i.date === today),
+        items.filter((i) => i.date === today && !isFlightArrival(i, items)),
         nowTime,
       )
     : null;

@@ -116,6 +116,27 @@ describe('알림 (docs/20 G1)', () => {
     expect(plan.filter((p) => p.kind === 'itemSoon').map((p) => p.msg.title)).toEqual([
       '11:10 왓포',
     ]);
+    // 비행기로 가는 도착 공항은 알리지 않고, 출발 공항은 알린다 (2026-12-29)
+    for (const [id, name, more] of [
+      ['leg', '인천', { startTime: '09:00', transport: { mode: 'flight' } }],
+      ['arr', '방콕', { startTime: '11:00' }],
+      ['dep', '인천', { startTime: '11:00' }],
+    ] as const)
+      record('items', id, 't', {
+        id,
+        date: '2026-11-01',
+        title: id,
+        kind: 'transport',
+        bookingId: 'f',
+        place: { name },
+        ...more,
+      });
+    expect(
+      planPushes(db, day)
+        .filter((p) => p.kind === 'itemSoon')
+        .map((p) => p.msg.title)
+        .sort(),
+    ).toEqual(['11:00 dep', '11:10 왓포']);
   });
 
   it('여행 마지막 날 저녁: 일행이 올리고 내가 아직 안 받은 문서가 있으면 (docs/35 B10)', async () => {

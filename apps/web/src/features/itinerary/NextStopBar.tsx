@@ -17,15 +17,12 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { routeEtaResult } from '../../data/api/routes';
 import { FAR_LEG_KM } from '../../domain/dayTools';
-import { leaveAt, type LegMode } from '../../domain/travelDay';
+import { leaveAt, MAX_WALK_MIN, type LegMode } from '../../domain/travelDay';
 import { useTranslation } from '../../i18n';
 import { useCurrentPosition } from '../../shared/hooks/useCurrentPosition';
 import { cn } from '../../shared/lib/cn';
 import { BottomSheet } from '../../shared/ui';
 import { toast } from '../../shared/ui/toastStore';
-
-/** 이보다 오래 걸으면 도보로 가는 길이 아니다 → "도보 검색 불가" */
-const MAX_WALK_MIN = 200;
 
 const MODES = [
   { mode: 'walk', label: 'travel.modeWalk', Icon: Footprints },

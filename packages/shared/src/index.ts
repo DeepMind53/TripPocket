@@ -20,6 +20,7 @@ export {
 } from './date/tripDays';
 export { uuidv7 } from './id/uuidv7';
 export { planIdOf, sharedRows } from './plan/basePlan';
+export { isFlightArrival } from './plan/flightArrival';
 export { compareKeys, keyBetween, keysBetween } from './order/fractionalIndex';
 export * from './schema/constants';
 export * from './schema/entities';

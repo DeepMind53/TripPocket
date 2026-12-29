@@ -116,3 +116,47 @@ it('여행 중 홈: 다음 일정 카드도 여행 모드처럼 [도보|대중�
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+
+it('비행기 타는 동안: 도착 공항은 건너뛰고 그 뒤 일정이 다음 일정 (2026-12-29 사용자 요청)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-29T03:29:00Z')); // 타이베이 11:29
+  vi.stubGlobal('fetch', async () => Response.json({}));
+  const { tripRepo } = await import('../../data/repositories/tripRepo');
+  const { itemRepo } = await import('../../data/repositories/itemRepo');
+  const { planDraftsFromBooking } = await import('../../domain/bookingPlan');
+  const trip = await tripRepo.create({
+    title: '타이베이',
+    destinations: [{ name: '타이베이', kind: 'city', countryCode: 'TW' }],
+    startDate: '2026-12-29',
+    endDate: '2027-01-01',
+    timezone: 'Asia/Taipei',
+    cover: {},
+  });
+  const date = '2026-12-29';
+  const flight = await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'flight',
+    title: 'RF511',
+    start: { date, time: '08:45', place: 'CJJ' },
+    end: { date, time: '10:30', place: 'TPE' },
+  });
+  for (const d of planDraftsFromBooking(flight, (a) => `${a} 도착`))
+    await itemRepo.create({ tripId: trip.id, ...d });
+  await itemRepo.create({
+    tripId: trip.id,
+    date,
+    kind: 'place',
+    title: '숙소 가기',
+    startTime: '15:00',
+    place: { name: '숙소 가기', coords: { lat: 25.05, lng: 121.52 } },
+  });
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />);
+  const card = await screen.findByRole('region', { name: '다음 일정' });
+  await waitFor(() => expect(card).toHaveTextContent('숙소 가기'));
+  expect(card).not.toHaveTextContent('도착');
+  expect(card).not.toHaveTextContent('지금 나가요');
+  // 오늘 일정표에는 그대로 있다
+  expect(screen.getByText(/ 도착$/)).toBeInTheDocument();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
