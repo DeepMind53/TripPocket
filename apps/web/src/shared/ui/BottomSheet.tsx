@@ -14,8 +14,12 @@ let preloading = false;
 
 /** 모바일 편집 폼용 바텀시트 (docs/11 §7) — 실제 구현은 BottomSheetImpl.tsx */
 export function BottomSheet(props: BottomSheetProps) {
-  const [used, setUsed] = useState(props.open);
-  if (props.open && !used) setUsed(true);
+  // 처음 열 때 쓴 부품을 끝까지 쓴다 — 중간에 Lazy → Loaded로 바꾸면 시트가 새로 만들어져
+  // 입력하던 내용이 사라진다 (2026-12-29, 미리 받기 전에 연 첫 시트)
+  const [Sheet, setSheet] = useState<ComponentType<BottomSheetProps> | null>(() =>
+    props.open ? (Loaded ?? Lazy) : null,
+  );
+  if (props.open && !Sheet) setSheet(() => Loaded ?? Lazy);
   useEffect(() => {
     if (preloading || Loaded) return;
     preloading = true;
@@ -23,11 +27,10 @@ export function BottomSheet(props: BottomSheetProps) {
     idle(() => void preloadBottomSheet());
   }, []);
   // 한 번 연 뒤에는 계속 그려 둔다 (닫히는 애니메이션·포커스 되돌리기)
-  if (!used) return null;
-  if (Loaded) return <Loaded {...props} />;
+  if (!Sheet) return null;
   return (
     <Suspense fallback={null}>
-      <Lazy {...props} />
+      <Sheet {...props} />
     </Suspense>
   );
 }
