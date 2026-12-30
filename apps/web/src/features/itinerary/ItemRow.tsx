@@ -8,6 +8,7 @@ import { VisitToggle } from '../common/VisitToggle';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
+import { formatMonthDay } from '../../shared/lib/dateFormat';
 import { KIND_ICON, TRANSFER_ICON } from './itemKinds';
 import { FlightTicket, TrainTicket } from '../bookings/BookingCard';
 import { type WeatherCaution } from '../../domain/weather';
@@ -19,6 +20,7 @@ export function ItemRow({
   n,
   dayIndex,
   past = false,
+  outside = false,
   now,
   booking,
   arrivalColor,
@@ -41,6 +43,8 @@ export function ItemRow({
 
   /** 일차 번호(0부터) — 노선 색. null이면 회색·노선 없음 (가고 싶은 곳) */
   dayIndex: number | null;
+  /** 여행 기간 밖 날짜의 일정 (가고 싶은 곳 칸에 보일 때) — 위에 날짜 (2026-12-30) */
+  outside?: boolean;
   /** 지난 일정 — 아래 노선 토막과 점을 흐리게 */
   past?: boolean;
   /** 여행 당일 지금 진행 중: 노선 점 채움·고리 + 진한 테두리 (깜빡임 없음 — 사용자 결정 2026-11-10, 전에는 2026-10-26 깜빡임) */
@@ -105,6 +109,11 @@ export function ItemRow({
             {t('flightCheck.confirm')}
           </button>
         </div>
+      )}
+      {outside && item.date && (
+        <p className="tabular px-3 text-micro text-warning">
+          {t('plan.outside', { date: formatMonthDay(item.date) })}
+        </p>
       )}
       <div className="flex items-stretch gap-1.5">
         {/* 방문·미방문 버튼(세로 2개) 높이만큼 일정 줄도 늘어난다 (사용자 요청 2026-10-27) */}

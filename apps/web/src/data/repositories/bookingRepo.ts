@@ -51,6 +51,21 @@ export const bookingRepo = {
     return rows.map(toDomain).sort(compareBookings);
   },
 
+  /**
+   * 앱이 스스로 채우는 값(좌표). 사용자가 고친 것이 아니라 수정 시각은 그대로 두고 "비교 전"(2)으로 —
+   * 다음 동기화 때 서버 쪽이 바뀌었으면 양보한다 (일행 수정을 덮지 않게, 2026-12-30)
+   */
+  async fill(id: string, patch: Pick<BookingPatch, 'start' | 'end'>): Promise<void> {
+    await db.transaction('rw', db.bookings, async () => {
+      const row = await db.bookings.get(id);
+      if (row && !row.deletedAt)
+        await db.bookings.update(id, {
+          ...(patch as Partial<Booking>),
+          dirty: row.dirty || 2,
+        });
+    });
+  },
+
   async update(id: string, patch: BookingPatch): Promise<Booking> {
     const { BookingSchema } = await loadSchemas();
     return db.transaction('rw', db.bookings, async () => {

@@ -1,8 +1,10 @@
 import { allCities, diffDays, todayIn, type ItineraryItem, type Trip } from '@trippocket/shared';
-import { CalendarRange, Check, CopyPlus, Trash2 } from 'lucide-react';
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { CalendarRange, Check, CopyPlus, LogOut, Trash2 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
-import { useNavigate, useParams } from 'react-router';
+import { useBeforeUnload, useBlocker, useNavigate, useParams } from 'react-router';
+import { useAuth } from '../../data/authStore';
+import { useTripRole } from '../../data/tripRoles';
 import { planReflow, type ReflowMode } from '../../domain/schedule';
 import { useTrip, useTripItems } from '../../data/hooks';
 import { changedFields } from '../../domain/changedFields';
@@ -17,11 +19,13 @@ import {
   BottomSheet,
   Button,
   CancelSaveRow,
+  confirmAction,
   RollingSlot,
   SegmentedControl,
   TopBar,
   toast,
 } from '../../shared/ui';
+import { leaveTrip } from './leaveTrip';
 import { deleteTripWithUndo } from './tripActions';
 import { TripCalendar } from './TripCalendar';
 
@@ -73,6 +77,30 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   const start = (periodTouched && range.start) || trip.startDate;
   const end = (periodTouched && range.end) || trip.endDate;
   const startChanged = start !== trip.startDate;
+  // 저장하지 않고 나가려 하면 묻는다 (2026-12-30). 같은 화면의 달력 시트 열고 닫기는 제외
+  const touched =
+    periodTouched ||
+    Object.keys(changedFields({ title, timezone, emoji, color, mark }, first)).length > 0;
+  const canLeave = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !canLeave.current && touched && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useBeforeUnload((e) => {
+    if (touched) e.preventDefault();
+  });
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    void confirmAction({
+      title: t('confirm.discardTitle'),
+      message: t('confirm.discardBody'),
+      ok: t('confirm.discard'),
+      cancel: t('confirm.keepEditing'),
+      danger: true,
+    }).then((ok) => (ok ? blocker.proceed() : blocker.reset()));
+  }, [blocker.state]); // eslint-disable-line react-hooks/exhaustive-deps -- 막힌 순간 한 번만
+  const role = useTripRole(trip.id);
+  const myId = useAuth((s) => s.me?.id);
   const plan = planReflow(items, trip.startDate, start, end, startChanged ? mode : 'keepDate');
   const today = todayIn();
   // 지난 여행도 고칠 수 있게 달력은 여행 시작 달과 오늘 중 이른 달부터
@@ -119,6 +147,7 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
         plan.moves,
         startChanged && mode === 'keepDayNumber' ? diffDays(trip.startDate, start) : 0,
       );
+      canLeave.current = true;
       toast(t('form.saved'));
       void navigate(-1);
     } catch {
@@ -128,7 +157,17 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   }
 
   async function remove() {
-    if (await deleteTripWithUndo(trip)) void navigate('/trips', { replace: true });
+    if (!(await deleteTripWithUndo(trip))) return;
+    canLeave.current = true;
+    void navigate('/trips', { replace: true });
+  }
+
+  async function leave() {
+    if (!myId) return toast(t('share.leaveFailed'));
+    await leaveTrip(trip, myId, () => {
+      canLeave.current = true;
+      void navigate('/trips', { replace: true });
+    });
   }
 
   return (
@@ -262,13 +301,24 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
           >
             {t('cloneTrip.menu')}
           </Button>
-          <Button
-            variant="dangerSoft"
-            leading={<Trash2 aria-hidden="true" className="size-4" />}
-            onClick={() => void remove()}
-          >
-            {t('trips.delete')}
-          </Button>
+          {/* 여행 삭제는 주인만 — 일행이 지우면 서버가 거부해 되살아난다 (2026-12-30) */}
+          {role && role !== 'owner' ? (
+            <Button
+              variant="dangerSoft"
+              leading={<LogOut aria-hidden="true" className="size-4" />}
+              onClick={() => void leave()}
+            >
+              {t('share.leave')}
+            </Button>
+          ) : (
+            <Button
+              variant="dangerSoft"
+              leading={<Trash2 aria-hidden="true" className="size-4" />}
+              onClick={() => void remove()}
+            >
+              {t('trips.delete')}
+            </Button>
+          )}
         </div>
         {cloneOpen && (
           <Suspense fallback={null}>

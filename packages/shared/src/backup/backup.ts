@@ -16,7 +16,8 @@ import {
  * — 예전 백업은 항상 가져올 수 있어야 한다 (CLAUDE.md). 서버 동기화도 같은 스키마를 쓴다.
  */
 export const BACKUP_FORMAT = 'trippocket-backup';
-export const BACKUP_SCHEMA_VERSION = 1;
+/** 2 (2026-12-30): 내용은 1과 같다. 못 읽는 행을 건너뛰지 못하는 예전 앱이 "손상"이 아니라 "업데이트"를 안내하게 올렸다 */
+export const BACKUP_SCHEMA_VERSION = 2;
 
 export const BACKUP_TABLES = {
   trips: TripSchema,
@@ -48,6 +49,10 @@ const PhotoBackupSchema = z.object({
   text: z.optional(z.string()),
   textSource: z.optional(z.enum(['google', 'azure', 'device'])),
   tag: z.optional(z.enum(['food', 'scenery', 'building', 'people', 'other'])),
+  /** 멤버와 공유한 때 (2026-12-30) — 없으면 복원한 기기에서 공유를 끌 수 없었다 */
+  sharedAt: z.optional(z.string()),
+  /** 사용자가 고친 영수증 글 */
+  textEdited: z.optional(z.literal(true)),
   /** 영수증 줄 자리·번역 (2026-11-25) — 예전 파일에는 없음 */
   rows: z.optional(
     z.pipe(
@@ -102,10 +107,12 @@ export type ParsedBackup =
       photos: PhotoBackup[];
       /** 지워지지 않은 행 수 (미리보기용) */
       counts: Record<BackupTable, number>;
+      /** 형식이 틀려 빼고 읽은 행 수 */
+      skipped: number;
     }
   | { ok: false; reason: 'notJson' | 'notBackup' | 'tooNew' | 'invalid' };
 
-/** 예전 형식 → 지금 형식 (지금은 v1뿐) */
+/** 예전 형식 → 지금 형식 (v1과 v2는 내용이 같다) */
 function migrateBackup(
   schemaVersion: number,
   data: Record<string, unknown>,
@@ -127,7 +134,7 @@ function splitPersonal(data: Record<BackupTable, Record<string, unknown>[]>): vo
     delete item.done;
     if (marked.has(item.id) || item.deletedAt || (!visit && done !== true)) continue;
     data.itemMarks.push({
-      // 일정 id를 그대로 — 같은 백업을 여러 번 가져와도 한 줄
+      // 일정 id를 그대로 — 가져올 때 계정마다 다른 id로 바꾼다 (웹 backupService, 일행끼리 겹치지 않게)
       id: item.id,
       tripId: item.tripId,
       itemId: item.id,
@@ -165,9 +172,26 @@ const Head = z.object({
   exportedAt: z.string(),
   exportedBy: z.optional(z.string()),
 });
-const Settings = z.array(z.object({ key: z.string(), value: z.unknown() }));
+const Setting = z.object({ key: z.string(), value: z.unknown() });
 
-/** 파일 내용을 확인한다. 하나라도 형식이 틀리면 전체를 거부 (일부만 들어가는 일 없음) */
+/** 줄마다 확인해 맞는 것만. 하나가 틀렸다고 나머지까지 못 쓰지 않게 (2026-12-30 사용자 결정) */
+function readRows<T>(
+  schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } },
+  raw: unknown,
+): { rows: T[]; bad: unknown[] } | null {
+  if (raw === undefined) return { rows: [], bad: [] };
+  if (!Array.isArray(raw)) return null;
+  const rows: T[] = [];
+  const bad: unknown[] = [];
+  for (const r of raw as unknown[]) {
+    const p = schema.safeParse(r);
+    if (p.success) rows.push(p.data);
+    else bad.push(r);
+  }
+  return { rows, bad };
+}
+
+/** 파일 내용을 확인한다. 못 읽는 행은 빼고 그 수를 알려 준다. 읽을 것이 하나도 없으면 거부 */
 export function parseBackup(text: string): ParsedBackup {
   let json: unknown;
   try {
@@ -185,25 +209,36 @@ export function parseBackup(text: string): ParsedBackup {
   );
 
   const data = {} as Extract<ParsedBackup, { ok: true }>['data'];
+  let skipped = 0;
+  let read = 0;
+  const lostTrips = new Set<unknown>();
   for (const t of BACKUP_TABLE_NAMES) {
-    const parsed = z.array(BACKUP_TABLES[t]).safeParse(raw[t] ?? []);
-    if (!parsed.success) return { ok: false, reason: 'invalid' };
-    data[t] = parsed.data as { id: string; updatedAt?: string; deletedAt?: unknown }[];
+    const parsed = readRows<{ id: string; tripId?: unknown }>(BACKUP_TABLES[t], raw[t] ?? []);
+    if (!parsed) return { ok: false, reason: 'invalid' };
+    if (t === 'trips')
+      for (const r of parsed.bad) lostTrips.add((r as { id?: unknown } | null)?.id ?? null);
+    // 여행을 못 읽었으면 그 안의 것도 — 어느 화면에도 안 보이는 기록이 된다
+    data[t] = parsed.rows.filter((r) => !r.tripId || !lostTrips.has(r.tripId));
+    skipped += parsed.bad.length + parsed.rows.length - data[t].length;
+    read += data[t].length;
   }
   splitPersonal(data as unknown as Record<BackupTable, Record<string, unknown>[]>);
   const counts = {} as Record<BackupTable, number>;
   for (const t of BACKUP_TABLE_NAMES) counts[t] = data[t].filter((r) => !r.deletedAt).length;
-  const settings = Settings.safeParse(raw.settings ?? []);
-  if (!settings.success) return { ok: false, reason: 'invalid' };
-  const photos = z.array(PhotoBackupSchema).safeParse(raw.photos ?? []);
-  if (!photos.success) return { ok: false, reason: 'invalid' };
+  const settings = readRows(Setting, raw.settings ?? []);
+  const photos = readRows(PhotoBackupSchema, raw.photos ?? []);
+  if (!settings || !photos) return { ok: false, reason: 'invalid' };
+  skipped += settings.bad.length + photos.bad.length;
+  if (skipped > 0 && read + settings.rows.length + photos.rows.length === 0)
+    return { ok: false, reason: 'invalid' };
   return {
     ok: true,
     exportedAt: head.data.exportedAt,
     ...(head.data.exportedBy ? { exportedBy: head.data.exportedBy } : {}),
     data,
-    settings: settings.data,
-    photos: photos.data,
+    settings: settings.rows,
+    photos: photos.rows,
     counts,
+    skipped,
   };
 }

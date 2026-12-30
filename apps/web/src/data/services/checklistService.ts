@@ -13,13 +13,15 @@ export async function saveChecklistDraft(
     packing: readonly DraftEntry[];
     todo: readonly DraftEntry[];
     categories: readonly string[];
+    /** 편집을 시작할 때 있던 항목 id */
+    seen?: ReadonlySet<string> | undefined;
   },
 ) {
   // 트랜잭션 안에서 처음 불러오면 트랜잭션이 끝나므로 미리 (repositories/schemas.ts)
   await loadSchemas();
   return db.transaction('rw', db.checklistItems, db.settings, async () => {
-    const packing = await checklistRepo.applyDraft(tripId, 'packing', draft.packing);
-    const todo = await checklistRepo.applyDraft(tripId, 'todo', draft.todo);
+    const packing = await checklistRepo.applyDraft(tripId, 'packing', draft.packing, draft.seen);
+    const todo = await checklistRepo.applyDraft(tripId, 'todo', draft.todo, draft.seen);
     await settingsRepo.set(categoriesKey(tripId), [...draft.categories]);
     return { packing, todo };
   });

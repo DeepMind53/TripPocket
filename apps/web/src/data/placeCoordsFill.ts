@@ -31,7 +31,7 @@ export async function fillPlaceCoords(item: ItineraryItem): Promise<void> {
   const cur = await itemRepo.get(item.id);
   if (!cur?.place || cur.place.coords || cur.deletedAt) return;
   if (cur.place.name !== place.name || cur.place.address !== place.address) return;
-  await itemRepo.update(cur.id, {
+  await itemRepo.fill(cur.id, {
     place: {
       ...cur.place,
       coords,
@@ -42,7 +42,7 @@ export async function fillPlaceCoords(item: ItineraryItem): Promise<void> {
   if (!cur.bookingId || p.source === 'google') return;
   const b = await bookingRepo.get(cur.bookingId);
   if (!b || b.start.coords || (b.kind !== 'lodging' && b.kind !== 'restaurant')) return;
-  await bookingRepo.update(b.id, { start: { ...b.start, coords } });
+  await bookingRepo.fill(b.id, { start: { ...b.start, coords } });
 }
 
 function searchScope(trip: Trip | undefined) {
@@ -72,7 +72,7 @@ export async function fillStationCoords(booking: Booking, side: 'start' | 'end')
   const cur = await bookingRepo.get(booking.id);
   const now = side === 'start' ? cur?.start : cur?.end;
   if (!cur || !now || now.coords || now.place !== point.place || cur.deletedAt) return;
-  await bookingRepo.update(
+  await bookingRepo.fill(
     cur.id,
     side === 'start' ? { start: { ...now, coords } } : { end: { ...now, coords } },
   );

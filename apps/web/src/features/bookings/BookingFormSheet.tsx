@@ -380,6 +380,7 @@ function BookingForm({
           (step) => t(`plan.car.${step}`),
           // 렌터카 반납을 이번에 처음 넣었으면 반납 일정도 만든다
           input.kind === 'car' && !!input.end && !(b.kind === 'car' && b.end),
+          b,
         );
         toast(t('form.saved'));
       } else {

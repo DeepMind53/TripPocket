@@ -1,3 +1,4 @@
+import type { Booking } from '@trippocket/shared';
 import {
   bookingsToPlan,
   draftPatch,
@@ -95,6 +96,8 @@ export async function syncBookingToPlan(
   /** 렌터카 반납을 이번에 처음 넣음 → 반납 일정을 새로 만든다 (2026-12-17 사용자 제보).
    *  그 밖에는 짝 없는 일정을 만들지 않는다 (사용자가 지운 일정은 다시 만들지 않게) */
   addReturn = false,
+  /** 고치기 전 예약 — 일정에 들어가는 내용(날짜·시각·장소·이름)이 그대로면 일정을 건드리지 않는다 (2026-12-30) */
+  before?: Booking,
 ): Promise<number> {
   const booking = await bookingRepo.get(bookingId);
   // 기존 일정에 연결한 투어·티켓은 그 일정을 그대로 둔다 (2026-11-26 사용자 결정)
@@ -103,6 +106,14 @@ export async function syncBookingToPlan(
     (i) => i.bookingId === bookingId,
   );
   const drafts = planDraftsFromBooking(booking, arriveLabel, checkinLabel, carLabel);
+  // 메모·예약번호만 고쳤는데 일정에서 따로 바꾼 시각·이름이 예약 값으로 돌아가지 않게
+  if (
+    before &&
+    !addReturn &&
+    JSON.stringify(planDraftsFromBooking(before, arriveLabel, checkinLabel, carLabel)) ===
+      JSON.stringify(drafts)
+  )
+    return 0;
   // 렌터카는 날짜·시각 순서로 대여 → 반납 짝 (일정 이름을 "수령"에서 "대여"로 바꿔도 맞게, 2026-12-17)
   const pairs =
     booking.kind === 'car'

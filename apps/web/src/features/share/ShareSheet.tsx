@@ -14,7 +14,6 @@ import { useAuth } from '../../data/authStore';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { backupFileName, createTripBackup } from '../../data/services/backupService';
-import { forgetTrip } from '../../data/services/forgetTrip';
 import { tripToText } from '../common/shareText';
 import { useTripWeather } from '../common/useTripWeather';
 import { useTranslation } from '../../i18n';
@@ -32,6 +31,7 @@ import {
   toast,
 } from '../../shared/ui';
 import { saveFile } from '../backup/backupUtils';
+import { leaveTrip } from '../trips/leaveTrip';
 
 /**
  * S-25 공유·내보내기 / 초대 (2026-12-15 사용자 요청으로 여행 메뉴에서 나눔).
@@ -52,22 +52,11 @@ export function ShareSheet({
   const { time } = useTimeText();
   const navigate = useNavigate();
 
-  /** 일행이 스스로 나간다 — 서버에서 빠진 뒤 이 기기에서도 지운다 (2026-12-16 점검 Q2) */
-  const leave = async (myId: string) => {
-    const sure = await confirmAction({
-      title: t('share.leave'),
-      message: t('share.leaveAsk'),
-      ok: t('share.leave'),
-      danger: true,
+  const leave = (myId: string) =>
+    leaveTrip(trip, myId, () => {
+      onOpenChange(false);
+      void navigate('/trips', { replace: true });
     });
-    if (!sure) return;
-    const r = await runWithToast(() => shareApi.remove(trip.id, myId), t('share.leaveFailed'));
-    if (!r?.ok) return;
-    onOpenChange(false);
-    void navigate('/trips', { replace: true });
-    await forgetTrip(trip.id);
-    toast(t('share.left', { trip: trip.title }));
-  };
   const loggedIn = useAuth((s) => s.status === 'user');
   // 글·이미지의 날짜 옆 날씨 (2026-11-25)
   const weather = useTripWeather(trip);
@@ -81,13 +70,20 @@ export function ShareSheet({
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [inviteRole, setInviteRole] = useState<'editor' | 'viewer'>('editor');
   const [busy, setBusy] = useState(false);
+  // 못 물어본 것을 "링크 없음"으로 보이면 이미 켜진 링크를 모른다 (2026-12-30)
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const myRole = members?.find((m) => m.me)?.role;
 
   useEffect(() => {
     if (!open || !loggedIn) return;
     // 시트를 닫거나 다른 여행으로 바뀐 뒤 늦게 온 응답은 버린다
     let alive = true;
-    void shareApi.get(trip.id).then((r) => alive && setLink(r.ok ? r.data.share : null));
+    void shareApi.get(trip.id).then((r) => {
+      if (!alive) return;
+      setLink(r.ok ? r.data.share : null);
+      setFailed(!r.ok);
+    });
     void shareApi.members(trip.id).then((r) => {
       if (!alive) return;
       setMembers(r.ok ? r.data.members : null);
@@ -96,7 +92,7 @@ export function ShareSheet({
     return () => {
       alive = false;
     };
-  }, [open, loggedIn, trip.id]);
+  }, [open, loggedIn, trip.id, tries]);
 
   // 누른 순간 기기 DB에서 읽는다 (화면이 아직 불러오는 중이어도 빈 일정이 복사되지 않게). 일정·예약은 함께 읽는다
   const text = async () => {
@@ -174,6 +170,15 @@ export function ShareSheet({
               {!loggedIn ? (
                 // 로그인했던 기기가 서버에 닿지 않을 때 (앱은 로그인한 사람만 씀)
                 <p className="text-caption text-fg-muted">{t('share.offline')}</p>
+              ) : failed ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p role="status" className="text-caption text-fg-sub">
+                    {t('share.linkCheckFailed')}
+                  </p>
+                  <Button size="sm" variant="secondary" onClick={() => setTries((n) => n + 1)}>
+                    {t('sync.retry')}
+                  </Button>
+                </div>
               ) : link ? (
                 <>
                   <p className="text-caption text-fg-sub">

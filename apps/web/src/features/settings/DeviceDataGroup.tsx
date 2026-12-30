@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTrips } from '../../data/hooks';
-import { setPassportExpiry, usePassportExpiry } from '../../data/passportExpiry';
 import { attachmentRepo } from '../../data/repositories/attachmentRepo';
+import { clearSpots, useSavedSpots } from '../../data/savedSpots';
+import { clearLocalBackups, listLocalBackups } from '../../data/services/localBackups';
+import { clearTravelProfile, hasTravelProfile, useTravelProfile } from '../../data/travelProfile';
 import { clearReviewQueue, queuedReviews } from '../../data/reviewQueue';
 import { useTranslation } from '../../i18n';
 import { toast } from '../../shared/ui';
@@ -13,7 +15,9 @@ import { toast } from '../../shared/ui';
 export function DeviceDataGroup() {
   const { t } = useTranslation();
   const trips = useTrips();
-  const passport = usePassportExpiry((s) => s.value);
+  const profile = useTravelProfile(hasTravelProfile);
+  const spots = useSavedSpots((s) => s.spots.length);
+  const [backups, setBackups] = useState(0);
   const [docs, setDocs] = useState<{ ids: string[]; bytes: number } | null>(null);
   const [queue, setQueue] = useState(() => queuedReviews().length);
   const [armed, setArmed] = useState<string | null>(null);
@@ -36,6 +40,14 @@ export function DeviceDataGroup() {
       alive = false;
     };
   }, [trips]);
+
+  useEffect(() => {
+    let alive = true;
+    void listLocalBackups().then((list) => alive && setBackups(list.length));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // 두 번 눌러야 지움 (3초 안에)
   useEffect(() => {
@@ -72,11 +84,28 @@ export function DeviceDataGroup() {
       },
     },
     {
-      key: 'passport',
-      label: t('deviceData.passport'),
-      value: passport ? t('deviceData.saved') : t('deviceData.none'),
-      empty: !passport,
-      run: () => setPassportExpiry(null),
+      key: 'profile',
+      label: t('deviceData.profile'),
+      value: profile ? t('deviceData.saved') : t('deviceData.none'),
+      empty: !profile,
+      run: clearTravelProfile,
+    },
+    {
+      key: 'spots',
+      label: t('deviceData.spots'),
+      value: t('deviceData.count', { n: spots }),
+      empty: spots === 0,
+      run: clearSpots,
+    },
+    {
+      key: 'backups',
+      label: t('deviceData.backups'),
+      value: t('deviceData.count', { n: backups }),
+      empty: backups === 0,
+      run: async () => {
+        await clearLocalBackups();
+        setBackups(0);
+      },
     },
     {
       key: 'reviewQueue',

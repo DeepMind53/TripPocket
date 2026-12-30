@@ -17,3 +17,12 @@ export const restoredTripId = (key: string): string | null =>
 
 /** 이 기기가 마지막으로 동기화한 계정 id */
 export const USER_ID = 'userId';
+
+/** 로그아웃한 앞 계정 id — 다른 계정으로 로그인해 [올리기]를 고르면 앞 계정 여행을 사본으로 올리려고 (2026-12-30) */
+export const PREV_USER_ID = 'prevUserId';
+
+/** 서버를 백업으로 되돌린 시각 (서버가 알려 줌) — 바뀌면 올렸던 기록을 비교해 다시 올린다 */
+export const SERVER_RESTORED = 'serverRestoredAt';
+
+/** 서버를 되돌린 뒤 내 멤버십이 없어진 남의 여행 id들 — 주인이 다시 올릴 때까지 기기에서 지우지 않는다 */
+export const RESTORE_KEEP = 'restoreKeepTrips';

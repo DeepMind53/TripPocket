@@ -36,6 +36,14 @@ export const tripRepo = {
     return rows.map(toDomain);
   },
 
+  /** 지운 것까지 전부 — 백업 미리보기가 지금 기기와 비교할 때. 지운 지 오래돼 비운 것은 없다 */
+  async listForRestore(): Promise<(Trip & { onServer: boolean })[]> {
+    return (await db.trips.toArray()).map((r) => ({
+      ...toDomain(r),
+      onServer: (r as { rev?: number }).rev !== undefined,
+    }));
+  },
+
   async update(id: string, patch: TripPatch): Promise<Trip> {
     const { TripSchema } = await loadSchemas();
     return db.transaction('rw', db.trips, async () => {
@@ -59,8 +67,12 @@ export const tripRepo = {
       if (!row?.deletedAt) return;
       // 삭제가 서버까지 갔던 여행이면 처음 지운 시각을 남긴다 — 늦게 되살아나면 안의 것도 다시 올리게 (syncEngine)
       const key = restoredTripKey(id);
-      if (row.dirty !== 1 && !(await db.syncState.get(key)))
-        await db.syncState.put({ key, value: row.deletedAt });
+      if (row.dirty !== 1 && !(await db.syncState.get(key))) {
+        // 서버가 받은 시각과 다르면 이른 쪽 — 서버가 이미 비웠을 수 있으면 다시 올리게
+        const seen = (row as { deletedSeenAt?: string }).deletedSeenAt;
+        const value = seen && seen < row.deletedAt ? seen : row.deletedAt;
+        await db.syncState.put({ key, value });
+      }
       await db.trips.update(id, { deletedAt: undefined, updatedAt: nowIso(), dirty: 1 });
     });
   },

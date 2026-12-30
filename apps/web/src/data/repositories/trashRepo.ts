@@ -5,6 +5,7 @@ import type {
   ItineraryItem,
   SavedPlace,
 } from '@trippocket/shared';
+import { deletedAtMs } from '../../domain/tombstone';
 import { db } from '../db';
 import { canEditTrip } from '../tripRoles';
 import { bookingRepo } from './bookingRepo';
@@ -56,8 +57,8 @@ async function dropInTrips(tripIds: string[]): Promise<number> {
   return n;
 }
 
-const recent = (deletedAt: string | undefined, now: number) =>
-  !!deletedAt && now - Date.parse(deletedAt) < KEEP_MS;
+const recent = (r: { deletedAt?: string | undefined }, now: number) =>
+  !!r.deletedAt && now - deletedAtMs(r) < KEEP_MS;
 
 /**
  * 삭제 기록 복원 (마이 → 삭제 기록 복원, 사용자 요청 2026-10-27).
@@ -67,12 +68,12 @@ const recent = (deletedAt: string | undefined, now: number) =>
 export const trashRepo = {
   async list(now = Date.now()): Promise<TrashEntry[]> {
     const [trips, items, bookings, checklist, saved, templates] = await Promise.all([
-      db.trips.filter((r) => recent(r.deletedAt, now)).toArray(),
-      db.items.filter((r) => recent(r.deletedAt, now)).toArray(),
-      db.bookings.filter((r) => recent(r.deletedAt, now)).toArray(),
-      db.checklistItems.filter((r) => recent(r.deletedAt, now)).toArray(),
-      db.savedPlaces.filter((r) => recent(r.deletedAt, now)).toArray(),
-      db.checklistTemplates.filter((r) => recent(r.deletedAt, now)).toArray(),
+      db.trips.filter((r) => recent(r, now)).toArray(),
+      db.items.filter((r) => recent(r, now)).toArray(),
+      db.bookings.filter((r) => recent(r, now)).toArray(),
+      db.checklistItems.filter((r) => recent(r, now)).toArray(),
+      db.savedPlaces.filter((r) => recent(r, now)).toArray(),
+      db.checklistTemplates.filter((r) => recent(r, now)).toArray(),
     ]);
     const deletedTrips = new Set(trips.map((t) => t.id));
     // 지운 여행 안의 것은 여행 한 줄로 (여행을 되살리면 함께)
@@ -165,7 +166,7 @@ export const trashRepo = {
    */
   async purge(now = Date.now()): Promise<number> {
     const old = (r: { deletedAt?: string | undefined; dirty: number }) =>
-      !!r.deletedAt && now - Date.parse(r.deletedAt) >= KEEP_MS && r.dirty === 0;
+      !!r.deletedAt && now - deletedAtMs(r) >= KEEP_MS && r.dirty === 0;
     let n = 0;
     const oldTrips = (await db.trips.filter(old).primaryKeys()) as string[];
     // 이번에 아예 지울 일정 — 붙어 있던 사진·영수증을 함께 지운다
@@ -174,6 +175,16 @@ export const trashRepo = {
         .filter((i) => old(i) || (i.dirty === 0 && oldTrips.includes(i.tripId)))
         .primaryKeys()) as string[],
     );
+    // 이제 되살릴 수 없는 예약·일정에 붙은 문서도 (2026-12-30 사용자 결정). 서버 것은 서버가 같은 때 지운다
+    const goneDocs = new Set([
+      ...((await db.bookings.filter(old).primaryKeys()) as string[]),
+      ...((await db.items.filter(old).primaryKeys()) as string[]).map((id) => `item:${id}`),
+    ]);
+    if (goneDocs.size)
+      await db.attachments
+        .where('bookingId')
+        .anyOf([...goneDocs])
+        .delete();
     // 지운 여행은 안의 것도 함께 — 여행만 지우면 일정·예약번호가 보이지 않게 남았다 (2026-12-28 점검)
     n += await dropInTrips(oldTrips);
     const liveTrips = new Set((await db.trips.toCollection().primaryKeys()) as string[]);

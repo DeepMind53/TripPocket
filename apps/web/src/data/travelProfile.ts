@@ -60,6 +60,27 @@ export const MEMBERSHIPS_MAX = 10;
 export const CONTACTS_MAX = 3;
 export const CUSTOM_FOODS_MAX = 20;
 
+/** 번역에 한 번에 보내는 약 글 길이 (서버 한도와 같게) */
+const MEDS_CHUNK = 100;
+/** 복용약 글을 번역할 토막으로 — 줄·쉼표에서 나누고, 그래도 길면 띄어쓰기에서. 버리는 글자는 없다 */
+export function medsChunks(meds: string): string[] {
+  const out: string[] = [];
+  for (let rest = meds.trim(); rest;) {
+    if (rest.length <= MEDS_CHUNK) {
+      out.push(rest);
+      break;
+    }
+    const head = rest.slice(0, MEDS_CHUNK);
+    const cut =
+      Math.max(head.lastIndexOf('\n'), head.lastIndexOf(',')) + 1 ||
+      head.lastIndexOf(' ') + 1 ||
+      MEDS_CHUNK;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  return out;
+}
+
 const EMPTY: TravelProfile = {
   passportExpiry: null,
   licenseExpiry: null,
@@ -85,11 +106,11 @@ export function parseProfile(raw: unknown): TravelProfile {
   const arr = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
   const permitsRaw = obj(o.permits);
   /** 번역: 짧은 언어 코드 → 글자 (그 밖은 버림) */
-  const trOf = (v: unknown): Record<string, string> =>
+  const trOf = (v: unknown, max = 80): Record<string, string> =>
     Object.fromEntries(
       Object.entries(obj(v)).filter(
         (e): e is [string, string] =>
-          /^[a-z]{2}(-[A-Z]{2})?$/.test(e[0]) && typeof e[1] === 'string' && e[1].length <= 80,
+          /^[a-z]{2}(-[A-Z]{2})?$/.test(e[0]) && typeof e[1] === 'string' && e[1].length <= max,
       ),
     );
   const ins = obj(o.insurance);
@@ -140,7 +161,8 @@ export function parseProfile(raw: unknown): TravelProfile {
       ? (o.bloodType as BloodType)
       : null,
     meds: text(o.meds, 200),
-    medsTr: trOf(o.medsTr),
+    // 약은 200자까지 적는다 — 번역이 길다고 버리면 카드에서 사라진다 (2026-12-30)
+    medsTr: trOf(o.medsTr, 2000),
   };
 }
 
@@ -164,6 +186,20 @@ export function updateTravelProfile(patch: Partial<TravelProfile>): void {
     localStorage.removeItem(OLD_PASSPORT_KEY);
   } catch {
     // 저장 못 해도 이번 실행에서는 쓴다
+  }
+}
+
+/** 적어 둔 개인정보가 하나라도 있나 (기기 데이터 정리) */
+export const hasTravelProfile = (p: TravelProfile): boolean =>
+  JSON.stringify(parseProfile(p)) !== JSON.stringify(EMPTY);
+
+/** 개인정보·건강·보험을 이 기기에서 모두 지운다 */
+export function clearTravelProfile(): void {
+  updateTravelProfile(EMPTY);
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // 저장소를 못 쓰면 남은 것도 없다
   }
 }
 

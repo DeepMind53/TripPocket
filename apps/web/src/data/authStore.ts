@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api } from './api/client';
 import { db } from './db';
+import { PREV_USER_ID, USER_ID } from './sync/syncKeys';
 import { setMemberCounts, setTripRoles } from './tripRoles';
 
 export interface Me {
@@ -110,7 +111,7 @@ async function stopPush(): Promise<void> {
   }
 }
 
-/** 로그아웃. wipe = 이 기기의 여행 데이터도 지움 (공용 기기, docs/09 §6.3) */
+/** 로그아웃. wipe = 이 기기의 여행·사진·백업 파일·개인정보도 지움 (공용 기기, docs/09 §6.3) */
 export async function logout(wipe: boolean): Promise<void> {
   // 이 기기로 오던 알림부터 끊는다 — 로그아웃한 뒤에는 서버가 누구 구독인지 모른다 (2026-12-28 점검)
   await stopPush();
@@ -121,26 +122,28 @@ export async function logout(wipe: boolean): Promise<void> {
   }
   const res = await api('/auth/logout', { method: 'POST', body: '{}' });
   if (res.ok) localStorage.removeItem(LOGOUT_PENDING_KEY);
-  // 기기 저장소 비우기 (data/dev의 resetLocalDb와 같음 — 샘플 여행 코드를 첫 화면에 싣지 않으려고 직접)
-  if (wipe) {
-    await db.delete();
-    await db.open();
-    // 못 올린 후기도 — 남으면 다음에 로그인한 사람 이름으로 올라간다
-    (await import('./reviewQueue')).clearReviewQueue();
-    // 화면이 들고 있던 앞 사람 설정도 — 남으면 다음 계정 설정으로 올라간다
-    await (await import('./settingsStore')).loadSettings();
+  await leaveDevice(wipe);
+}
+
+/** 로그아웃·탈퇴한 뒤의 이 기기: 비우거나, 여행을 남기고 누구 것이었는지만 적어 둔다 */
+async function leaveDevice(wipe: boolean): Promise<void> {
+  if (wipe) await (await import('./wipeDevice')).wipeDevice();
+  else {
+    // 다음 로그인 때 "이 기기 데이터를 올릴까요?"를 다시 묻도록
+    const prev = await db.syncState.get(USER_ID);
+    await db.syncState.clear();
+    if (prev) await db.syncState.put({ key: PREV_USER_ID, value: prev.value });
   }
-  // 다음 로그인 때 "이 기기 데이터를 올릴까요?"를 다시 묻도록
-  else await db.syncState.clear();
   // 이 계정의 여행 역할·멤버 수 — 남으면 다음 계정에서 보기 전용 여행 때문에 [올리기]가 실패한다 (F04)
   setTripRoles({});
   setMemberCounts({});
   useAuth.setState({ status: 'anon', me: null });
 }
 
-export async function deleteAccount(): Promise<boolean> {
+/** 탈퇴. wipe = 이 기기의 여행·개인정보도 지움 (2026-12-30 사용자 결정) */
+export async function deleteAccount(wipe = false): Promise<boolean> {
   const res = await api('/api/me', { method: 'DELETE' });
-  if (res.ok) useAuth.setState({ status: 'anon', me: null });
+  if (res.ok) await leaveDevice(wipe);
   return res.ok;
 }
 

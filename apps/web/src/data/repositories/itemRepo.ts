@@ -137,6 +137,17 @@ export const itemRepo = {
     return withMarks(await dayRows(tripId, date));
   },
 
+  /**
+   * 앱이 스스로 채우는 값(좌표). 사용자가 고친 것이 아니라 수정 시각은 그대로 두고 "비교 전"(2)으로 —
+   * 다음 동기화 때 서버 쪽이 바뀌었으면 양보한다 (일행 수정을 덮지 않게, 2026-12-30)
+   */
+  async fill(id: string, patch: Pick<ItineraryItem, 'place'>): Promise<void> {
+    await db.transaction('rw', db.items, async () => {
+      const row = await db.items.get(id);
+      if (row && !row.deletedAt) await db.items.update(id, { ...patch, dirty: row.dirty || 2 });
+    });
+  },
+
   async update(id: string, patch: ItemPatch): Promise<ItineraryItem> {
     const { ItineraryItemSchema } = await loadSchemas();
     const { visit: _pv, done: _pd, ...rest } = patch;

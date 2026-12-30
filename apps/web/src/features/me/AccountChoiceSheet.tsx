@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../data/authStore';
 import { tripRepo } from '../../data/repositories/tripRepo';
-import { chooseAccountData, syncNow, useSync } from '../../data/sync/syncEngine';
+import { chooseAccountData, foreignOwner, syncNow, useSync } from '../../data/sync/syncEngine';
 import { useTranslation } from '../../i18n';
 import { runWithToast } from '../../shared/lib/runWithToast';
-import { BottomSheet, Button } from '../../shared/ui';
+import { BottomSheet, Button, confirmAction } from '../../shared/ui';
 
 /**
  * 첫 로그인(또는 다른 계정으로 로그인) 때 이 기기에 여행이 있으면 묻는다 (docs/09 §6.3).
@@ -17,12 +17,15 @@ export function AccountChoiceSheet() {
   const [open, setOpen] = useState(false);
   const [trips, setTrips] = useState(0);
   const [busy, setBusy] = useState(false);
+  // 다른 계정에서 받은 여행이면 사본으로 올린다고 알린다 (2026-12-30)
+  const [foreign, setForeign] = useState(false);
 
   useEffect(() => {
     if (!choiceFor) return;
     // DB는 저장소(repository)로만 (CLAUDE.md)
-    void tripRepo.listActive().then((list) => {
+    void Promise.all([tripRepo.listActive(), foreignOwner(choiceFor)]).then(([list, prev]) => {
       setTrips(list.length);
+      setForeign(prev !== null);
       setOpen(true);
     });
   }, [choiceFor]);
@@ -30,8 +33,27 @@ export function AccountChoiceSheet() {
   async function choose(mode: 'upload' | 'replace') {
     if (!choiceFor) return;
     const userId = choiceFor;
+    // 앞 사람의 사진·문서·개인정보는 여행 표와 따로 있다 — 사진은 이 기기에만 있을 수 있어 꼭 묻는다
+    let files = false;
+    if (mode === 'replace') {
+      const left = await (await import('../../data/wipeDevice')).leftovers();
+      if (left.photos || left.other)
+        files = await confirmAction({
+          title: t('syncChoice.filesTitle'),
+          message: [
+            left.photos && t('account.wipePhotos', { n: left.photos }),
+            t('syncChoice.filesDesc'),
+          ]
+            .filter(Boolean)
+            .join('\n'),
+          ok: t('syncChoice.filesOk'),
+          cancel: t('syncChoice.filesKeep'),
+          danger: true,
+        });
+    }
     setBusy(true);
     const done = await runWithToast(async () => {
+      if (files) await (await import('../../data/wipeDevice')).wipeFiles();
       await chooseAccountData(userId, mode);
       return true;
     }, t('common.failed'));
@@ -65,7 +87,10 @@ export function AccountChoiceSheet() {
         </div>
       }
     >
-      <p className="text-caption text-fg-muted">{t('syncChoice.note')}</p>
+      <p className="text-caption whitespace-pre-line text-fg-muted">
+        {t('syncChoice.note')}
+        {foreign && `\n${t('syncChoice.copy')}`}
+      </p>
     </BottomSheet>
   );
 }

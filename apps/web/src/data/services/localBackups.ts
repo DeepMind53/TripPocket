@@ -77,6 +77,12 @@ export async function listLocalBackups(): Promise<LocalBackup[]> {
   }
 }
 
+/** 이 기기에 둔 백업 모두 지우기 (기기 데이터 정리·로그아웃) */
+export async function clearLocalBackups(): Promise<void> {
+  const d = await dir();
+  if (d) for (const { h } of await entries(d)) await d.removeEntry(h.name);
+}
+
 export async function readLocalBackup(name: string): Promise<string | null> {
   const d = await dir();
   if (!d) return null;

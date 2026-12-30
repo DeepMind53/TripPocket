@@ -1,4 +1,4 @@
-import { canEditTrip, setMemberCounts, setTripRoles } from '../tripRoles';
+import { canEditTrip, setMemberCounts, setTripRoles, tripRole } from '../tripRoles';
 import {
   SYNC_BATCH,
   SYNC_TABLES,
@@ -24,7 +24,15 @@ export { useSync, type SyncState } from './syncStore';
 import { useSync } from './syncStore';
 import { markChanged } from '../changedItems';
 import { forgetTrip } from '../services/forgetTrip';
-import { LAST_REV, RESTORE_MERGE, restoredTripId, USER_ID } from './syncKeys';
+import {
+  LAST_REV,
+  PREV_USER_ID,
+  RESTORE_KEEP,
+  RESTORE_MERGE,
+  restoredTripId,
+  SERVER_RESTORED,
+  USER_ID,
+} from './syncKeys';
 import { startDiag } from './syncDiag';
 import { isMyChecklistItem } from '../repositories/checklistRepo';
 import { SEEDED_KEY } from '../repositories/templateRepo';
@@ -41,8 +49,10 @@ const OWNER_FILL = 'ownerFill1';
 interface Row {
   id: string;
   updatedAt: string;
-  rev?: number;
+  rev?: number | undefined;
   dirty: 0 | 1 | 2;
+  /** 백업 [전체 바꾸기]에서 되살리기로 한 여행의 행 — 서버의 삭제를 이긴다 (이 기기에서만) */
+  revive?: 1 | undefined;
   [k: string]: unknown;
 }
 const table = (t: SyncTable) =>
@@ -258,6 +268,7 @@ async function push(): Promise<Step> {
     if (!res.ok) return fail(res.reason);
     // 서버가 받은 것도 거부한 것도 없다고 하면(예전·고장 난 서버) 같은 묶음을 끝없이 다시 보내지 않는다
     if (res.data.applied.length === 0 && res.data.rejected.length === 0) return 'error';
+    let reverted = 0;
     const sent = new Map(batch.map((b) => [`${b.table}|${b.row.id}`, contentOf(b.row)]));
     await db.transaction(
       'rw',
@@ -271,27 +282,102 @@ async function push(): Promise<Step> {
           const unchanged = contentOf(cur) === sent.get(`${a.table}|${a.id}`);
           await table(a.table).update(a.id, { rev: a.rev, ...(unchanged ? { dirty: 0 } : {}) });
         }
-        // 서버가 거부한 행(권한·형식)은 다시 보내지 않는다 — 이 기기에는 남는다
+        // 서버가 거부한 행(권한·형식·이미 지워짐)은 다시 보내지 않고 서버 내용으로 되돌린다
         for (const r of res.data.rejected)
-          await settleRejected(r.table, r.id, sent.get(`${r.table}|${r.id}`));
+          if (await settleRejected(r.table, r.id, sent.get(`${r.table}|${r.id}`), r.current))
+            reverted++;
       },
     );
-    if (res.data.rejected.length)
-      useSync.setState((s) => ({ rejected: s.rejected + res.data.rejected.length }));
+    // 되돌린 것은 한 번 알리고, 서버 내용이 없어 이 기기에만 남은 것은 마이 화면에 수로
+    if (reverted) toast(t('offline.reverted'));
+    const left = res.data.rejected.length - reverted;
+    if (left > 0) useSync.setState((s) => ({ rejected: s.rejected + left }));
   }
 }
 
-/** 거부된 행은 다시 보내지 않게 한다. 보낸 뒤 또 고쳤으면(예: 짧게 줄임) 새 내용으로 한 번 더 올려 본다 */
-async function settleRejected(t: SyncTable, id: string, sent: string | undefined): Promise<void> {
-  await db.transaction('rw', db[t], async () => {
+/**
+ * 거부된 행은 다시 보내지 않게 한다. 보낸 뒤 또 고쳤으면(예: 짧게 줄임) 새 내용으로 한 번 더 올려 본다.
+ * 서버 내용이 함께 오면 그것으로 되돌린다 — 이 기기만 다른 내용을 계속 보여 주지 않게 (2026-12-30). 되돌렸으면 true
+ */
+async function settleRejected(
+  t: SyncTable,
+  id: string,
+  sent: string | undefined,
+  server?: PushResult['rejected'][number]['current'],
+): Promise<boolean> {
+  return db.transaction('rw', db[t], async () => {
     const cur = await table(t).get(id);
-    if (cur && contentOf(cur) === sent) await table(t).update(id, { dirty: 0 });
+    if (!cur || contentOf(cur) !== sent) return false;
+    if (!server) await table(t).update(id, { dirty: 0 });
+    else if (isExpiredTombstone(server)) await table(t).delete(id);
+    else await table(t).put({ ...(server as Row), dirty: 0 });
+    return !!server;
+  });
+}
+
+/** 서버에 올라가 있고 이 기기에서 고친 것이 없는 여행 — 받기 전에 세어 둔다 (받는 사이 다른 탭이 올린 여행을 지우지 않게) */
+async function settledTrips(): Promise<Set<string>> {
+  const rows = await table('trips')
+    .filter((r) => r.rev !== undefined && r.dirty === 0 && !r.deletedAt)
+    .toArray();
+  return new Set(rows.map((r) => r.id));
+}
+
+/**
+ * 이제 멤버가 아닌 여행을 기기에서 정리한다 (bugs B12, 2026-12-30 사용자 결정) — '내보냄' 안내는 한 기기만 받으므로
+ * 내 역할 표에 없는 여행으로 가려낸다
+ */
+async function forgetLeftTrips(before: Set<string>, roles: Record<string, unknown>): Promise<void> {
+  const keep = new Set((await getSyncValue<string[]>(RESTORE_KEEP)) ?? []);
+  for (const id of before) {
+    if (id in roles || keep.has(id)) continue;
+    const now = await table('trips').get(id);
+    if (!now || now.dirty !== 0) continue;
+    const title = await forgetTrip(id);
+    if (title !== null) toast(t('share.removedMe', { trip: title }));
+  }
+}
+
+/**
+ * 서버를 백업으로 되돌린 뒤 첫 받기: 이미 올렸던 행도 "비교 전"(2)으로 돌려, 서버 것보다 새롭거나 서버에 없으면 다시 올린다.
+ * 백업 뒤에 만든 남의 여행은 주인만 다시 올린다 — 일행이 먼저 올리면 주인이 바뀐다
+ */
+async function compareAfterServerRestore(at: number, roles: Record<string, unknown>) {
+  await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
+    const notMine = (tripId: string) => !(tripId in roles) && tripRole(tripId) !== 'owner';
+    const kept = await table('trips')
+      .filter((r) => r.rev !== undefined && notMine(r.id))
+      .toArray();
+    for (const t of SYNC_TABLES) {
+      const rows = await table(t)
+        .filter((r) => {
+          const tripId = t === 'trips' ? r.id : (r.tripId as string | undefined);
+          return r.rev !== undefined && r.dirty === 0 && !(tripId && notMine(tripId));
+        })
+        .toArray();
+      for (const r of rows)
+        if (
+          editable(t, r) &&
+          (t !== 'checklistItems' || isMyChecklistItem(r as { ownerId?: string }))
+        )
+          await table(t).update(r.id, { dirty: 2 });
+    }
+    await setSyncValue(RESTORE_KEEP, [
+      ...new Set([
+        ...((await getSyncValue<string[]>(RESTORE_KEEP)) ?? []),
+        ...kept.map((r) => r.id),
+      ]),
+    ]);
+    await setSyncValue(RESTORE_MERGE, true);
+    await setSyncValue(SERVER_RESTORED, at);
+    await db.syncState.delete(LAST_REV);
   });
 }
 
 async function pull(): Promise<Step> {
   const fill = !(await getSyncValue<boolean>(OWNER_FILL));
   const merge = (await getSyncValue<boolean>(RESTORE_MERGE)) === true;
+  const settled = await settledTrips();
   let since = fill || merge ? 0 : ((await getSyncValue<number>(LAST_REV)) ?? 0);
   // 처음부터 받는 중이면(새 기기·다시 받기) 바뀐 일정으로 세지 않는다
   const incremental = since > 0;
@@ -300,6 +386,12 @@ async function pull(): Promise<Step> {
     if (!res.ok) return fail(res.reason);
     diag?.count('받은 행', res.data.changes.length);
     if (since === 0) diag?.count('처음부터 받기');
+    // 서버가 백업으로 되돌아갔으면 받기 전에 비교할 준비부터 하고 처음부터 다시 받는다 (역할 표를 바꾸기 전에)
+    const back = res.data.restoredAt;
+    if (back && (await getSyncValue<number>(SERVER_RESTORED)) !== back) {
+      await compareAfterServerRestore(back, res.data.roles ?? {});
+      return pull();
+    }
     if (res.data.roles) setTripRoles(res.data.roles);
     if (res.data.memberCounts) setMemberCounts(res.data.memberCounts);
     // 새 참여 요청이 오면 요청 창이 바로 다시 뜬다 (2026-12-16 사용자 요청)
@@ -320,9 +412,18 @@ async function pull(): Promise<Step> {
       for (const c of res.data.changes) {
         const local = await table(c.table).get(c.record.id);
         if (local?.dirty === 2) {
-          // 백업에서 넣은 행: 서버 것보다 새로우면 올릴 차례로, 아니면 서버 것을 받는다 (점검 Q1)
-          if (local.updatedAt > ((c.record as Row).updatedAt ?? '') && editable(c.table, local)) {
-            await table(c.table).update(local.id, { dirty: 1 });
+          // 앱이 스스로 채운 행(좌표): 서버 쪽이 그대로면 두고, 바뀌었으면 양보한다 (2026-12-30)
+          if (!merge && local.rev === c.rev) continue;
+          // 백업에서 넣은 행: 서버 것보다 새로우면 올릴 차례로, 아니면 서버 것을 받는다 (점검 Q1).
+          // 되살리기로 한 여행의 행은 서버의 삭제를 이긴다. 비교해서 이겼으니 rev는 뺀다 (서버가 삭제를 못 본 수정으로 보지 않게)
+          const newer = merge && local.updatedAt > ((c.record as Row).updatedAt ?? '');
+          const revive = local.revive === 1 && !!c.record.deletedAt;
+          if ((newer || revive) && editable(c.table, local)) {
+            await table(c.table).update(local.id, {
+              dirty: 1,
+              rev: undefined,
+              revive: undefined,
+            });
             continue;
           }
         } else if (local?.dirty) continue; // 기기에서 고친 것이 이긴다 (다음 push)
@@ -346,7 +447,8 @@ async function pull(): Promise<Step> {
     markChanged(changedIds);
     if (!res.data.hasMore) {
       if (fill) await dropUnownedChecklist();
-      if (merge) await finishRestoreMerge();
+      await releaseCompared(merge);
+      if (res.data.roles) await forgetLeftTrips(settled, res.data.roles);
       // 계정 것을 다 받았으니 여행이 없는 일정·예약은 지운 여행에서 남은 것이다 (앱을 연 뒤 한 번)
       if (!orphansChecked) {
         orphansChecked = true;
@@ -364,14 +466,19 @@ function editable(t: SyncTable, row: Row): boolean {
   return true;
 }
 
-/** 계정 것을 다 받은 뒤 남은 백업 행(서버에 없던 것)은 올린다 (점검 Q1) */
-async function finishRestoreMerge(): Promise<void> {
+/** 계정 것을 다 받은 뒤 남은 비교 전 행(서버에 없던 백업 행, 서버가 그대로인 좌표 채움)은 올린다 (점검 Q1) */
+async function releaseCompared(merge: boolean): Promise<void> {
+  let n = 0;
   await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
     for (const t of SYNC_TABLES)
       for (const row of await table(t).where('dirty').equals(2).toArray())
-        await table(t).update(row.id, { dirty: editable(t, row) ? 1 : 0 });
-    await db.syncState.delete(RESTORE_MERGE);
+        n += await table(t).update(row.id, {
+          dirty: editable(t, row) ? 1 : 0,
+          revive: undefined,
+        });
+    if (merge) await db.syncState.delete(RESTORE_MERGE);
   });
+  if (n) again = true;
 }
 
 /** 처음부터 다시 받은 뒤에도 만든 사람이 없는 서버 준비물 = 받을 수 없게 된 일행 것 → 지운다 */
@@ -419,7 +526,16 @@ export async function needsAccountChoice(userId: string): Promise<boolean> {
   return trips > 0;
 }
 
-/** 첫 로그인 선택: upload = 이 기기 데이터를 계정에 합침, replace = 이 기기 데이터를 지우고 계정 것만 */
+/** 이 기기 자료가 다른 계정에서 받은 것인가 (그 계정 id) — [올리기] 안내와 사본 만들기 */
+export async function foreignOwner(userId: string): Promise<string | null> {
+  const prev = (await getSyncValue<string>(USER_ID)) ?? (await getSyncValue<string>(PREV_USER_ID));
+  return prev && prev !== userId ? prev : null;
+}
+
+/**
+ * 첫 로그인 선택: upload = 이 기기 데이터를 계정에 합침, replace = 이 기기 데이터를 지우고 계정 것만.
+ * 다른 계정에서 받은 여행은 서버가 남의 것으로 보고 거부하므로 새 id 사본으로 올린다 (2026-12-30 사용자 결정)
+ */
 export async function chooseAccountData(userId: string, mode: 'upload' | 'replace'): Promise<void> {
   if (mode === 'replace') {
     const all = [...SYNC_TABLES.map((t) => db[t]), db.syncState, db.settings];
@@ -430,6 +546,8 @@ export async function chooseAccountData(userId: string, mode: 'upload' | 'replac
       await db.settings.delete(SEEDED_KEY);
     });
   } else {
+    const prev = await foreignOwner(userId);
+    if (prev) await (await import('../services/copyAccountRows')).copyAccountRows(prev);
     // 다른 계정에서 받은 rev는 이 계정에 의미 없음 → 처음부터 받아 비교한다.
     // 이미 올라갔던 행은 "비교 전"(2)으로 — 바로 올리면 그사이 다른 기기에서 고치거나 지운 것을 옛 내용으로 덮는다.
     // 아직 못 올린 행(1)은 그대로 이 기기가 이긴다
@@ -447,7 +565,9 @@ export async function chooseAccountData(userId: string, mode: 'upload' | 'replac
             return canEditTrip(t === 'trips' ? r.id : (r as { tripId?: string }).tripId);
           })
           .modify((r) => {
-            delete r.rev;
+            // 고치다 만 행이 그사이 서버에서 지워졌으면 삭제가 이기게 — 올라간 적 있다는 표시만 남긴다
+            if (r.rev !== undefined && r.dirty === 1) r.rev = 0;
+            else delete r.rev;
             if (!(t === 'checklistTemplates' && r.dirty === 0) && r.dirty !== 1) r.dirty = 2;
           });
       await db.syncState.delete(LAST_REV);

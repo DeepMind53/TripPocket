@@ -92,6 +92,7 @@ import { openDirectionsDirect } from '../common/openDirections';
 import { DuplicateDaySheet } from './DuplicateDaySheet';
 import { ItemDetailSheet } from './ItemDetailSheet';
 import { ItemFormSheet } from './ItemFormSheet';
+import { slotOf } from '../../domain/schedule';
 import { dayColor } from './itemKinds';
 import { MoveDaySheet } from './MoveDaySheet';
 import { isDomesticTrip } from '../../domain/tripPlace';
@@ -261,12 +262,13 @@ function PlanView({
   const itemsByDate = useMemo(() => {
     const m = new Map<LocalDate | null, ItineraryItem[]>();
     for (const i of items) {
-      const list = m.get(i.date);
+      const slot = slotOf(i.date, days);
+      const list = m.get(slot);
       if (list) list.push(i);
-      else m.set(i.date, [i]);
+      else m.set(slot, [i]);
     }
     return m;
-  }, [items]);
+  }, [items, days]);
   const perDay = useMemo(
     () =>
       new Map(
@@ -448,7 +450,7 @@ function PlanView({
   useEffect(() => {
     if (detailOpen && !selected) setDetailOpen(false);
   }, [detailOpen, selected]); // eslint-disable-line react-hooks/exhaustive-deps -- 열림·고른 일정이 바뀔 때만
-  const sameDay = selected ? items.filter((i) => i.date === selected.date) : [];
+  const sameDay = selected ? (itemsByDate.get(slotOf(selected.date, days)) ?? NO_ITEMS) : NO_ITEMS;
   // 상세에서 방문 기록을 고칠 수 있는 일정 — 일정표와 같은 규칙 (여행지 지금 시각 기준)
   const selectedPast =
     !!selected &&
@@ -470,7 +472,7 @@ function PlanView({
   const sections = sectionsOf(filter, days);
 
   // 지도에 넘기는 일정(날짜 순) · 크게 보기 카드 목록 (날짜 있는 일정만, 그날 안 번호와 색)
-  const mapItems = sections.flatMap((s) => items.filter((i) => i.date === s.date));
+  const mapItems = sections.flatMap((s) => itemsByDate.get(s.date) ?? NO_ITEMS);
   // 지도 숙소 핀 (2026-11-25): 보이는 날의 숙소 — 좌표가 있는 예약만, 같은 숙소는 한 번
   const mapLodgings = [
     ...new Map(

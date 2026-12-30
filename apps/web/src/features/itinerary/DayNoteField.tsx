@@ -40,7 +40,8 @@ export function DayNoteField({
       <input
         type="text"
         value={text}
-        maxLength={DAY_NOTE_MAX}
+        // 두 기기 글을 이어 보이면 한 줄 한도보다 길 수 있다
+        maxLength={Math.max(DAY_NOTE_MAX, saved.length)}
         enterKeyHint="done"
         placeholder={t('dayNote.placeholder')}
         onChange={(e) => setText(e.target.value)}

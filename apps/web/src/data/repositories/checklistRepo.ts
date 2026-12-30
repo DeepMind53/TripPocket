@@ -165,6 +165,8 @@ export const checklistRepo = {
     tripId: string,
     list: ListKind,
     draft: readonly DraftEntry[],
+    /** 편집을 시작할 때 있던 항목 — 그사이 다른 기기가 더한 것은 빠졌어도 지우지 않는다 (bugs B32, 2026-12-30) */
+    seen?: ReadonlySet<string>,
   ): Promise<string[]> {
     const { ChecklistItemSchema } = await loadSchemas();
     return db.transaction('rw', db.checklistItems, async () => {
@@ -205,7 +207,7 @@ export const checklistRepo = {
         };
       });
       await db.checklistItems.bulkPut(puts);
-      const removed = rows.filter((r) => !kept.has(r.id));
+      const removed = rows.filter((r) => !kept.has(r.id) && (!seen || seen.has(r.id)));
       for (const r of removed) {
         await db.checklistItems.update(r.id, { deletedAt: now, updatedAt: now, dirty: 1 });
       }

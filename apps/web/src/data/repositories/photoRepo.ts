@@ -64,8 +64,14 @@ export const photoRepo = {
   },
 
   /** 영수증에서 읽은 글 (분석 결과 또는 사용자가 고친 글) */
-  async setText(id: string, text: string, source: PhotoRow['textSource']): Promise<void> {
-    await db.photos.update(id, { text, textSource: source });
+  async setText(
+    id: string,
+    text: string,
+    source: PhotoRow['textSource'],
+    /** 사용자가 고친 글 — [다시 분석]이 덮기 전에 묻는다 */
+    edited = false,
+  ): Promise<void> {
+    await db.photos.update(id, { text, textSource: source, textEdited: edited || undefined });
   },
 
   /** 영수증 줄 자리·번역 (사진 위에 번역 덮기) */

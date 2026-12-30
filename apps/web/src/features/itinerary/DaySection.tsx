@@ -691,6 +691,7 @@ export const DaySection = memo(function DaySection({
                   }
                   n={i + 1}
                   dayIndex={date ? index : null}
+                  outside={date === null && item.date !== null}
                   past={!!past?.has(item.id) || !!item.done}
                   now={item.id === nowId}
                   booking={item.bookingId ? bookingById.get(item.bookingId) : undefined}

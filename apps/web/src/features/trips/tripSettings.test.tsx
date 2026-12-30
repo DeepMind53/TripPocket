@@ -7,6 +7,7 @@ import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { Toaster } from '../../shared/ui';
 import { acceptDelete } from '../../test/confirm';
+import { setTripRoles } from '../../data/tripRoles';
 import { updateSettings } from '../../data/settingsStore';
 
 let tripId = '';
@@ -137,5 +138,29 @@ describe('여행 설정', () => {
     expect(router.state.location.pathname).toBe('/trips');
     await user.click(screen.getByRole('button', { name: '실행 취소' }));
     expect(await screen.findByText('도쿄 가을여행')).toBeInTheDocument();
+  });
+
+  it('고친 것이 있으면 저장하지 않고 나갈 때 묻는다 (2026-12-30)', async () => {
+    const user = userEvent.setup();
+    const router = renderAt(settingsEntries());
+    await user.type(await screen.findByDisplayValue('도쿄 가을여행'), '!');
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(await screen.findByRole('button', { name: '계속 입력' }));
+    expect(router.state.location.pathname).toBe(`/trips/${tripId}/settings`);
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(await screen.findByRole('button', { name: '버리기' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/trips/${tripId}/plan`));
+    expect((await tripRepo.get(tripId))?.title).toBe('도쿄 가을여행');
+  });
+
+  it('편집 멤버에게는 삭제 대신 [나가기] (2026-12-30)', async () => {
+    setTripRoles({ [tripId]: 'editor' });
+    try {
+      renderAt(settingsEntries());
+      expect(await screen.findByRole('button', { name: '나가기' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+    } finally {
+      setTripRoles({});
+    }
   });
 });

@@ -1272,3 +1272,19 @@ describe('가고 싶은 곳 메뉴 (2026-12-17)', () => {
     await waitFor(async () => expect((await itemRepo.get(wish.id))?.date).toBe('2026-10-24'));
   });
 });
+
+describe('기간 밖 일정 (2026-12-30)', () => {
+  it('가고 싶은 곳 칸에 날짜와 함께 보이고, 날짜는 그대로 남는다', async () => {
+    const out = await itemRepo.create({
+      tripId,
+      date: '2026-10-30',
+      kind: 'place',
+      title: '하코네',
+    });
+    await renderPlan('?day=all');
+    const wish = await screen.findByRole('region', { name: '가고 싶은 곳' });
+    expect(await within(wish).findByText('하코네')).toBeInTheDocument();
+    expect(within(wish).getByText(/기간 밖 10/)).toBeInTheDocument();
+    expect((await itemRepo.get(out.id))?.date).toBe('2026-10-30');
+  });
+});

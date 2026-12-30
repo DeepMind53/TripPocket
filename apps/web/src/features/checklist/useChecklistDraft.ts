@@ -22,6 +22,8 @@ export interface Draft {
   packing: DraftItem[];
   todo: DraftItem[];
   categories: string[];
+  /** 편집을 시작할 때 있던 항목 id — 저장할 때 이 가운데 빠진 것만 지운다 */
+  seen?: ReadonlySet<string>;
 }
 
 const FALLBACK_CATEGORY = '기타';
@@ -85,8 +87,11 @@ export function useChecklistDraft(tripId: string) {
   const update = useCallback(
     (fn: (d: Draft) => Draft) => {
       setEdited((e) => {
-        const current = e ?? withInstant(base, instant.current);
-        return current ? fn(current) : e;
+        if (e) return fn(e);
+        const start = withInstant(base, instant.current);
+        if (!start) return e;
+        const seen = new Set([...start.packing, ...start.todo].flatMap((i) => i.id ?? []));
+        return fn({ ...start, seen });
       });
     },
     [base],
@@ -191,6 +196,7 @@ export function useChecklistDraft(tripId: string) {
         packing: strip(draft.packing),
         todo: strip(draft.todo),
         categories: draft.categories,
+        seen: draft.seen,
       });
       // 저장하는 사이 더 고쳤으면 그 초안을 남긴다 — 방금 저장된 새 항목은 id를 붙여 두 번 생기지 않게
       const idOf = new Map([
@@ -200,7 +206,15 @@ export function useChecklistDraft(tripId: string) {
       const keep = (items: DraftItem[]) =>
         items.map((i) => ({ ...i, id: i.id ?? idOf.get(i.key) }));
       setEdited((e) =>
-        !e || e === draft ? null : { ...e, packing: keep(e.packing), todo: keep(e.todo) },
+        !e || e === draft
+          ? null
+          : {
+              ...e,
+              packing: keep(e.packing),
+              todo: keep(e.todo),
+              // 방금 저장한 새 항목도 — 저장하는 사이 뺐으면 다음 저장 때 지워지게
+              seen: new Set([...(e.seen ?? []), ...ids.packing, ...ids.todo]),
+            },
       );
     } finally {
       saving.current = false;

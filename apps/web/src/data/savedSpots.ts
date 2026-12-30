@@ -67,6 +67,16 @@ export function addSpot(tripId: string, spot: Omit<SavedSpot, 'id' | 'savedAt'>)
   persist();
 }
 
+/** 저장한 위치 모두 지우기 (기기 데이터 정리·로그아웃) */
+export function clearSpots(): void {
+  useSavedSpots.setState({ tripId: null, spots: [] });
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // 저장소를 못 쓰면 남은 것도 없다
+  }
+}
+
 export function removeSpot(id: string): void {
   useSavedSpots.setState((s) => ({ spots: s.spots.filter((x) => x.id !== id) }));
   persist();

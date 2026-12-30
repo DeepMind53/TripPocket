@@ -5,13 +5,14 @@ import {
   type BackupFile,
   type ParsedBackup,
   type PhotoBackup,
+  SAVED_PLACES_MAX,
 } from '@trippocket/shared';
 import { db, toDomain, type PhotoRow } from '../db';
 // 설정 표에서 백업하지 않는 것: 다시 받을 수 있는 캐시와 백업 시각 (data/cacheKeys.ts)
 import { isCacheKey } from '../cacheKeys';
 import { canEditTrip } from '../tripRoles';
 import { useAuth } from '../authStore';
-import { LAST_REV, RESTORE_MERGE, USER_ID } from '../sync/syncKeys';
+import { LAST_REV, PREV_USER_ID, RESTORE_MERGE, USER_ID } from '../sync/syncKeys';
 import { SETTINGS_META_KEY, SETTINGS_OWNER_KEY } from '../settingsStore';
 import { asCopy } from './backupCopy';
 
@@ -74,6 +75,8 @@ async function photosForBackup(): Promise<PhotoBackup[]> {
     if (rest.textSource !== undefined) p.textSource = rest.textSource;
     if (rest.tag !== undefined) p.tag = rest.tag;
     if (rest.rows !== undefined) p.rows = rest.rows;
+    if (rest.sharedAt !== undefined) p.sharedAt = rest.sharedAt;
+    if (rest.textEdited) p.textEdited = true;
     out.push(p);
   }
   return out;
@@ -148,11 +151,62 @@ export type RestoreMode = 'merge' | 'replace';
 async function accountId(): Promise<string | undefined> {
   const me = useAuth.getState().me?.id;
   if (me) return me;
-  const last = (await db.syncState.get(USER_ID))?.value;
+  const last = ((await db.syncState.get(USER_ID)) ?? (await db.syncState.get(PREV_USER_ID)))?.value;
   return typeof last === 'string' ? last : undefined;
 }
 
+type Parsed = Extract<ParsedBackup, { ok: true }>;
+
+/** 다른 계정이 내보낸 파일인가 — 새 id 사본으로 가져온다 (점검 Q4) */
+export async function isForeignBackup(parsed: Parsed): Promise<boolean> {
+  if (!parsed.exportedBy) return false;
+  const me = await accountId();
+  return !!me && me !== parsed.exportedBy;
+}
+
+/**
+ * [전체 바꾸기]로 되살아날 수 있는 지운 여행 id: 파일에는 있는데 이 기기에서 지웠거나, 동기화하는 기기에 없는 여행.
+ * 서버에는 지운 것으로 남아 있어 되살릴지 물어본다 (2026-12-30 사용자 결정)
+ */
+export async function deletedInFile(parsed: Parsed): Promise<string[]> {
+  if (await isForeignBackup(parsed)) return [];
+  const synced = (await db.syncState.get(LAST_REV)) !== undefined;
+  const live = parsed.data.trips.filter((t) => !t.deletedAt);
+  const here = await db.trips.bulkGet(live.map((t) => t.id));
+  return live.filter((_, i) => (here[i] ? !!here[i].deletedAt : synced)).map((t) => t.id);
+}
+
+/** 일정 id와 계정 id를 섞은 id — 같은 계정은 늘 같고, 일행끼리는 다르다 */
+function markIdFor(itemId: string, userId: string): string {
+  const [a, b] = [itemId.replace(/-/g, ''), userId.replace(/-/g, '')];
+  if (!/^[0-9a-f]{32}$/i.test(a) || !/^[0-9a-f]{32}$/i.test(b)) return itemId;
+  const mixed = [...a].map((c, i) => (parseInt(c, 16) ^ parseInt(b[i]!, 16)).toString(16));
+  // 판·갈래 자리는 일정 id 것 그대로 (UUID 형식 확인을 통과하게)
+  mixed[12] = a[12]!;
+  mixed[16] = a[16]!;
+  return mixed.join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+/** 예전 백업의 방문 표시는 id가 일정 id다 — 일행이 저마다 가져오면 서버에서 겹쳐 한 사람 것만 남는다 */
+async function ownMarkIds(parsed: Parsed): Promise<Parsed> {
+  const me = await accountId();
+  const marks = parsed.data.itemMarks as { id: string; itemId?: string }[];
+  if (!me || !marks.some((m) => m.id === m.itemId)) return parsed;
+  // 고치기 전에 가져온 표시가 이 기기에 있으면 그 줄을 이어 쓴다
+  const have = await db.itemMarks.bulkGet(marks.map((m) => m.id));
+  return {
+    ...parsed,
+    data: {
+      ...parsed.data,
+      itemMarks: marks.map((m, i) =>
+        m.id !== m.itemId || have[i] ? m : { ...m, id: markIdFor(m.id, me) },
+      ),
+    },
+  };
+}
+
 interface Table {
+  toArray(): Promise<{ id: string; tripId?: unknown }[]>;
   clear(): Promise<void>;
   bulkGet(ids: string[]): Promise<({ updatedAt?: string } | undefined)[]>;
   bulkPut(rows: unknown[]): Promise<unknown>;
@@ -167,14 +221,17 @@ interface Table {
  * 파일에 사진이 없으면 이 기기 사진은 그대로 둔다 (기기 전용이라 다른 곳에 사본이 없다)
  */
 export async function restoreBackup(
-  parsed: Extract<ParsedBackup, { ok: true }>,
+  parsed: Parsed,
   mode: RestoreMode,
-): Promise<void> {
-  // 다른 계정이 내보낸 파일을 합치면 새 id 사본으로 (점검 Q4) — 같은 id는 서버가 남의 것으로 보고 거부
-  if (mode === 'merge' && parsed.exportedBy) {
-    const me = await accountId();
-    if (me && me !== parsed.exportedBy) parsed = asCopy(parsed);
-  }
+  /** 전체 바꾸기에서 지운 여행(deletedInFile)을 어떻게 할지: 되살리기 또는 지운 채로 */
+  deleted?: { ids: readonly string[]; revive: boolean },
+): Promise<{ overPlaces: number }> {
+  // 다른 계정이 내보낸 파일은 새 id 사본으로 (점검 Q4) — 같은 id는 서버가 남의 것으로 보고 거부
+  if (await isForeignBackup(parsed)) parsed = asCopy(parsed);
+  parsed = await ownMarkIds(parsed);
+  const gone = new Set(mode === 'replace' ? deleted?.ids : []);
+  const inGone = (t: string, r: { id: string; tripId?: unknown }) =>
+    gone.has(t === 'trips' ? r.id : String(r.tripId));
   // Blob 만들기는 트랜잭션 밖에서 (안에서 기다리면 트랜잭션이 닫힌다)
   const photos: PhotoRow[] = parsed.photos.map(({ image, ...p }) => ({
     ...p,
@@ -194,8 +251,14 @@ export async function restoreBackup(
       const table = db[t] as unknown as Table;
       const rows = parsed.data[t];
       let put = rows;
-      if (mode === 'replace') await table.clear();
-      else {
+      if (mode === 'replace') {
+        // 지운 채로 두기로 한 여행: 파일 것은 빼고 이 기기의 지운 기록을 그대로 (아직 안 올린 삭제도 지킨다)
+        const stay =
+          gone.size && !deleted?.revive ? (await table.toArray()).filter((r) => inGone(t, r)) : [];
+        await table.clear();
+        await table.bulkPut(stay);
+        if (gone.size && !deleted?.revive) put = rows.filter((r) => !inGone(t, r));
+      } else {
         const existing = await table.bulkGet(rows.map((r) => r.id));
         put = rows.filter((r, i) => (r.updatedAt ?? '') > (existing[i]?.updatedAt ?? ''));
         if (t === 'dayNotes') {
@@ -214,7 +277,8 @@ export async function restoreBackup(
       await table.bulkPut(
         put.map((r) => {
           const dirty = restoredDirty(t, r);
-          return { ...r, dirty: mode === 'replace' && dirty === 1 ? 2 : dirty };
+          const revive = deleted?.revive && inGone(t, r) ? { revive: 1 } : {};
+          return { ...r, ...revive, dirty: mode === 'replace' && dirty === 1 ? 2 : dirty };
         }),
       );
     }
@@ -234,4 +298,6 @@ export async function restoreBackup(
     }
     await db.settings.bulkPut(settings);
   });
+  const places = await db.savedPlaces.filter((p) => !p.deletedAt).count();
+  return { overPlaces: Math.max(0, places - SAVED_PLACES_MAX) };
 }

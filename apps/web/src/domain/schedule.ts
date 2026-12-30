@@ -13,6 +13,10 @@ export function sortByTimeKeepingUntimed(items: readonly ItineraryItem[]): strin
   return items.map((i) => (i.startTime ? (timed[next++] as ItineraryItem).id : i.id));
 }
 
+/** 일정이 보일 칸: 여행 기간 안이면 그날, 밖이면 '가고 싶은 곳'(null) — 어느 칸에도 없어 못 찾는 일이 없게 (2026-12-30) */
+export const slotOf = (date: LocalDate | null, days: readonly LocalDate[]): LocalDate | null =>
+  date !== null && days.includes(date) ? date : null;
+
 export type ReflowMode = 'keepDayNumber' | 'keepDate';
 
 export interface DateMove {

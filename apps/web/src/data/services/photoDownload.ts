@@ -12,12 +12,13 @@ export async function collectTripFiles(
   title: string,
   remote: readonly RemotePhoto[],
   onProgress?: (done: number, total: number) => void,
-): Promise<File[]> {
+): Promise<{ files: File[]; missed: number }> {
   const local = await photoRepo.listPhotosByTrip(tripId);
   const localIds = new Set(local.map((p) => p.id));
   const others = remote.filter((r) => !localIds.has(r.id));
   const total = local.length + others.length;
   const files: File[] = [];
+  let missed = 0;
   const name = (n: number) => `trippocket-${safe(title)}-${String(n).padStart(3, '0')}.jpg`;
   for (const p of local) {
     files.push(new File([p.blob], name(files.length + 1), { type: 'image/jpeg' }));
@@ -26,14 +27,15 @@ export async function collectTripFiles(
   for (const r of others) {
     try {
       const res = await fetch(tripPhotoUrl(r.id), { credentials: 'same-origin' });
-      if (res.ok)
-        files.push(new File([await res.blob()], name(files.length + 1), { type: 'image/jpeg' }));
+      if (!res.ok) throw new Error(String(res.status));
+      files.push(new File([await res.blob()], name(files.length + 1), { type: 'image/jpeg' }));
     } catch {
-      // 못 받은 사진은 건너뛴다 (다시 누르면 다시)
+      // 못 받은 사진은 세어 알린다 (다시 누르면 다시)
+      missed++;
     }
     onProgress?.(files.length, total);
   }
-  return files;
+  return { files, missed };
 }
 
 /** 저장: 공유 시트(여러 장 한 번에) → 안 되면 하나씩 내려받기. 사용자가 취소하면 false */

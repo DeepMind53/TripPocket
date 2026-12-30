@@ -55,14 +55,14 @@ export async function openBackupFile(description: string): Promise<File | null |
 
 /**
  * 파일 저장: PC 크롬·엣지는 저장 창(폴더 기억), 휴대폰은 공유 시트(카톡·드라이브·파일 앱), 안 되면 다운로드.
- * 사용자가 창·공유를 취소하면 false
+ * 사용자가 창·공유를 취소하면 false, 저장까지 확인했으면 'saved', 내려받기만 시작했으면 'downloading'
  */
 export async function saveFile(
   name: string,
   data: string | Blob,
   title: string,
   type = 'application/json',
-): Promise<boolean> {
+): Promise<false | 'saved' | 'downloading'> {
   const save = hasFolderPicker() ? pickerWindow().showSaveFilePicker : undefined;
   if (save && type === 'application/json') {
     try {
@@ -75,7 +75,7 @@ export async function saveFile(
       const w = await h.createWritable();
       await w.write(data);
       await w.close();
-      return true;
+      return 'saved';
     } catch (e) {
       if (aborted(e)) return false;
       // 저장 창 실패 → 아래 공유·다운로드로
@@ -85,14 +85,14 @@ export async function saveFile(
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });
-      return true;
+      return 'saved';
     } catch (e) {
       if ((e as { name?: string }).name === 'AbortError') return false;
       // 공유 실패 → 다운로드로
     }
   }
   downloadFile(file);
-  return true;
+  return 'downloading';
 }
 
 /** 묻지 않고 바로 내려받기. 큰 파일(동영상)은 저장이 늦게 시작될 수 있어 주소를 1분 뒤에 지운다 */

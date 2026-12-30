@@ -23,6 +23,7 @@ export function TripPhotosSaveSheet({
 }) {
   const { t } = useTranslation();
   const [files, setFiles] = useState<File[] | null>(null);
+  const [missed, setMissed] = useState(0);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   // 연 순간의 목록으로 모은다 (화면이 다시 그려져도 다시 모으지 않게)
   const [list] = useState(remote);
@@ -30,7 +31,11 @@ export function TripPhotosSaveSheet({
     let alive = true;
     void collectTripFiles(tripId, title, list, (done, total) => {
       if (alive) setProgress({ done, total });
-    }).then((f) => alive && setFiles(f));
+    }).then((r) => {
+      if (!alive) return;
+      setMissed(r.missed);
+      setFiles(r.files);
+    });
     return () => {
       alive = false;
     };
@@ -38,8 +43,12 @@ export function TripPhotosSaveSheet({
   const save = async () => {
     if (!files) return;
     if (await saveFiles(files, title)) {
-      markTripSaved(tripId);
-      toast(t('photoShare.savedAll', { n: files.length }));
+      // 빠진 사진이 있으면 "받음"으로 적지 않는다 — 보관 기간이 끝나기 전에 다시 안내하게 (2026-12-30)
+      if (missed) toast(t('photoShare.missed', { n: missed }));
+      else {
+        markTripSaved(tripId);
+        toast(t('photoShare.savedAll', { n: files.length }));
+      }
       onClose();
     }
   };
@@ -58,6 +67,11 @@ export function TripPhotosSaveSheet({
               : t('photoShare.none')
             : t('photoShare.collecting', { done: progress.done, total: progress.total })}
         </p>
+        {missed > 0 && (
+          <p role="status" className="text-caption whitespace-pre-line text-warning">
+            {t('photoShare.missed', { n: missed })}
+          </p>
+        )}
         <Button
           fullWidth
           loading={!files}

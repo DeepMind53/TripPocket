@@ -5,6 +5,8 @@ import {
   backupFileName,
   backupFileNameAt,
   createBackup,
+  deletedInFile,
+  isForeignBackup,
   lastBackupAt,
   markBackedUp,
   photoStats,
@@ -21,7 +23,15 @@ import {
 } from '../../data/services/localBackups';
 import { useTranslation } from '../../i18n';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
-import { BottomSheet, Button, RadioList, Switch, TopBar, toast } from '../../shared/ui';
+import {
+  BottomSheet,
+  Button,
+  confirmAction,
+  RadioList,
+  Switch,
+  TopBar,
+  toast,
+} from '../../shared/ui';
 import { formatBytes, formatSince, hasFolderPicker, openBackupFile, saveFile } from './backupUtils';
 import { compareBackup } from '../../domain/backupPreview';
 import { AUTO_BACKUP_KEY } from '../../data/services/autoTripBackup';
@@ -86,14 +96,15 @@ export function BackupPage() {
         // 사진은 빼고 (사진은 이미 이 기기에 있고, 여러 벌이면 용량이 커진다)
         const { photos: _photos, ...rest } = file.data;
         void _photos;
-        await saveLocalBackup(
+        const kept = await saveLocalBackup(
           localBackupName(file.exportedAt),
           file.data.photos ? JSON.stringify({ ...file, data: rest }) : json,
         );
         setRecent(await listLocalBackups());
-        await markBackedUp();
+        // 내려받기는 취소돼도 알 수 없다 — 저장을 확인했거나 이 기기에 한 벌 있을 때만 백업한 날로 적는다
+        if (saved === 'saved' || kept) await markBackedUp();
         setLast(await lastBackupAt());
-        toast(t('backup.done'));
+        toast(t(saved === 'saved' ? 'backup.done' : 'backup.check'));
       }
     } catch {
       // 기기 DB 읽기·파일 저장이 실패해도 누른 결과 없이 끝나지 않게
@@ -131,7 +142,8 @@ export function BackupPage() {
     setCompare(
       compareBackup(
         result.data.trips as { id: string }[],
-        await tripRepo.listActive().catch(() => []),
+        await tripRepo.listForRestore().catch(() => []),
+        await isForeignBackup(result).catch(() => false),
       ),
     );
     setSheetOpen(true);
@@ -141,11 +153,21 @@ export function BackupPage() {
     if (!parsed) return;
     setBusy(true);
     try {
-      await restoreBackup(parsed, mode);
+      // 지운 여행이 파일에 있으면 되살릴지 먼저 (2026-12-30)
+      const ids = mode === 'replace' ? await deletedInFile(parsed) : [];
+      const revive =
+        ids.length > 0 &&
+        (await confirmAction({
+          title: t('backup.reviveTitle'),
+          message: t('backup.reviveBody', { n: ids.length }),
+          ok: t('backup.revive'),
+          cancel: t('backup.reviveNo'),
+        }));
+      const { overPlaces } = await restoreBackup(parsed, mode, { ids, revive });
       // 복원한 설정을 화면에도 — 안 하면 다음에 설정을 바꿀 때 옛 설정 전체가 복원한 것을 덮는다
       await loadSettings();
       setSheetOpen(false);
-      toast(t('backup.restored'));
+      toast(overPlaces ? t('backup.overPlaces', { n: overPlaces }) : t('backup.restored'));
     } catch {
       toast(t('backup.error.failed'));
     } finally {
@@ -164,7 +186,7 @@ export function BackupPage() {
       <TopBar title={t('backup.title')} backTo="/me" />
       <div className="flex flex-col gap-6 px-5 pt-2">
         <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
-          <p className="text-body-2 text-fg-sub">{t('backup.why')}</p>
+          <p className="text-body-2 whitespace-pre-line text-fg-sub">{t('backup.why')}</p>
           <p className="text-caption text-fg-muted" aria-live="polite">
             {t('backup.last')}: {last ? formatSince(last) : t('backup.never')}
           </p>
@@ -349,12 +371,24 @@ export function BackupPage() {
                     </li>
                   ))}
                 </ul>
-                {compare.comeBack.length > 0 && (
-                  <p className="mt-1.5 text-caption text-fg-sub">
-                    {t('backup.previewComeBack', { n: compare.comeBack.length })}
+                {mode === 'merge' && (
+                  <p className="mt-1.5 text-caption whitespace-pre-line text-fg-sub">
+                    {[
+                      compare.added.length > 0 &&
+                        t('backup.previewAdded', { n: compare.added.length }),
+                      compare.deleted.length > 0 &&
+                        t('backup.previewDeleted', { n: compare.deleted.length }),
+                    ]
+                      .filter(Boolean)
+                      .join('\n')}
                   </p>
                 )}
               </section>
+            )}
+            {parsed.skipped > 0 && (
+              <p role="status" className="text-caption text-warning">
+                {t('backup.skipped', { n: parsed.skipped })}
+              </p>
             )}
             {compare && mode === 'replace' && compare.onlyHere.length > 0 && (
               <p

@@ -38,7 +38,12 @@ export function AccountCard() {
 
   /** 기기를 비우기 전: 서버에 없는 것이 남았으면 한 번 더 묻는다 (2026-12-28 사용자 승인) */
   const confirmWipe = async () => {
-    const left = await (await import('../../data/unsaved')).saveThenCount();
+    const unsaved = await import('../../data/unsaved');
+    // 탈퇴하면 서버 것도 지워지니 올리지 않고 이 기기에만 있는 사진만 센다
+    const left =
+      kind === 'delete'
+        ? { ...(await unsaved.countUnsaved()), changes: 0 }
+        : await unsaved.saveThenCount();
     if (!left.changes && !left.photos) return true;
     return confirmAction({
       title: t('account.wipeTitle'),
@@ -49,13 +54,14 @@ export function AccountCard() {
       ]
         .filter(Boolean)
         .join('\n'),
-      ok: t('account.wipeOk'),
+      ok: t(kind === 'delete' ? 'account.deleteConfirm' : 'account.wipeOk'),
       danger: true,
     });
   };
 
   const open = (k: typeof kind) => {
     setKind(k);
+    setWipe('keep');
     if (k === 'devices')
       void runWithToast(async () => {
         const list = await listSessions();
@@ -163,12 +169,12 @@ export function AccountCard() {
               onClick={async () => {
                 setBusy(true);
                 try {
+                  if (wipe === 'wipe' && !(await confirmWipe())) return;
                   if (kind === 'logout') {
-                    if (wipe === 'wipe' && !(await confirmWipe())) return;
                     // 로그아웃하면 로그인 화면으로 바뀌므로(AuthGate) 시트를 먼저 닫는다
                     setSheet(false);
                     await logout(wipe === 'wipe');
-                  } else if (!(await deleteAccount())) {
+                  } else if (!(await deleteAccount(wipe === 'wipe'))) {
                     toast(t('account.failed'));
                     return;
                   }
@@ -249,16 +255,26 @@ export function AccountCard() {
             ))}
           </ul>
         )}
-        {kind === 'logout' && (
+        {kind === 'delete' && (
+          <div className="mb-4 flex flex-col gap-1">
+            <p className="text-body-2 text-fg-sub">{t('account.deleteDesc')}</p>
+            {/* 주인이 탈퇴하면 함께 쓰던 여행은 일행에게 (docs/35 A7) */}
+            <p className="text-body-2 whitespace-pre-line text-fg-sub">
+              {t('account.deleteHandover')}
+            </p>
+          </div>
+        )}
+        {(kind === 'logout' || kind === 'delete') && (
           <RadioList
-            label={t('account.logoutTitle')}
+            label={t(kind === 'delete' ? 'account.deleteTitle' : 'account.logoutTitle')}
             value={wipe}
             onChange={setWipe}
             options={[
               {
                 value: 'keep',
                 label: t('account.keepData'),
-                description: t('account.keepDataDesc'),
+                // 탈퇴한 뒤에는 이어 쓸 계정이 없다
+                ...(kind === 'logout' ? { description: t('account.keepDataDesc') } : {}),
               },
               {
                 value: 'wipe',
@@ -267,15 +283,6 @@ export function AccountCard() {
               },
             ]}
           />
-        )}
-        {kind === 'delete' && (
-          <>
-            <p className="text-body-2 text-fg-sub">{t('account.deleteDesc')}</p>
-            {/* 주인이 탈퇴하면 함께 쓰던 여행은 일행에게 (docs/35 A7) */}
-            <p className="text-body-2 whitespace-pre-line text-fg-sub">
-              {t('account.deleteHandover')}
-            </p>
-          </>
         )}
       </BottomSheet>
       {nicknameOpen && <NicknameSheet open onOpenChange={setNicknameOpen} />}

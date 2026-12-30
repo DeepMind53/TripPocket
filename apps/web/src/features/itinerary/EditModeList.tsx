@@ -1,3 +1,4 @@
+import { slotOf } from '../../domain/schedule';
 import { useTimeText } from '../common/useTimeText';
 import { haptic } from '../../data/settingsStore';
 import {
@@ -47,10 +48,14 @@ export interface EditModeListProps {
   planOn?: (date: LocalDate | null) => string | undefined;
 }
 
-function buildColumns(sections: EditModeListProps['sections'], items: ItineraryItem[]): Columns {
+function buildColumns(
+  sections: EditModeListProps['sections'],
+  items: ItineraryItem[],
+  days: readonly LocalDate[] | undefined,
+): Columns {
   const cols: Columns = {};
   for (const s of sections) cols[containerOf(s.date)] = [];
-  for (const it of items) cols[containerOf(it.date)]?.push(it.id);
+  for (const it of items) cols[containerOf(days ? slotOf(it.date, days) : it.date)]?.push(it.id);
   return cols;
 }
 
@@ -61,7 +66,7 @@ function buildColumns(sections: EditModeListProps['sections'], items: ItineraryI
  */
 export default function EditModeList({ sections, items, days, planOn }: EditModeListProps) {
   const { t } = useTranslation();
-  const [columns, setColumns] = useState<Columns>(() => buildColumns(sections, items));
+  const [columns, setColumns] = useState<Columns>(() => buildColumns(sections, items, days));
   const dragging = useRef(false);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   // 실험실 "여러 개 골라 옮기기" (multiPick, 2026-12-22): 줄 끝 체크 칸, 아래 줄에서 다른 날로 한 번에
@@ -75,7 +80,7 @@ export default function EditModeList({ sections, items, days, planOn }: EditMode
 
   // 드래그 중이 아닐 때만 저장소 변경을 반영한다 (끄는 도중 목록이 튀지 않게).
   // 부모가 다시 그릴 때마다 sections 배열이 새로 와서, 실제 날·순서가 바뀔 때만 맞춘다
-  const layout = JSON.stringify(buildColumns(sections, items));
+  const layout = JSON.stringify(buildColumns(sections, items, days));
   useEffect(() => {
     if (!dragging.current) setColumns(JSON.parse(layout) as Columns);
   }, [layout]);
@@ -110,7 +115,7 @@ export default function EditModeList({ sections, items, days, planOn }: EditMode
     dragging.current = false;
     const container = findContainer(active.id);
     if (!over || !container) {
-      setColumns(buildColumns(sections, items));
+      setColumns(buildColumns(sections, items, days));
       return;
     }
     let column = columns[container] ?? [];
@@ -123,15 +128,26 @@ export default function EditModeList({ sections, items, days, planOn }: EditMode
     const item = byId.get(String(active.id));
     const index = column.indexOf(String(active.id));
     const date = dateOf(container);
+    const slot = item && days ? slotOf(item.date, days) : (item?.date ?? null);
     const original = item
-      ? (buildColumns(sections, items)[containerOf(item.date)] ?? []).indexOf(item.id)
+      ? (buildColumns(sections, items, days)[containerOf(slot)] ?? []).indexOf(item.id)
       : -1;
-    if (item && (item.date !== date || original !== index)) {
+    // 기간 밖 일정을 가고 싶은 곳 안에서 끌어도 날짜는 그대로 — 자리는 날짜순이라 되돌린다
+    if (item && item.date !== slot && date === null) {
+      setColumns(buildColumns(sections, items, days));
+      return;
+    }
+    // 같은 칸에 보이는 기간 밖 일정은 순서에서 빼고 센다
+    const place =
+      date === null
+        ? column.slice(0, index).filter((id) => byId.get(id)?.date == null).length
+        : index;
+    if (item && (slot !== date || original !== index)) {
       void itemRepo
-        .move(item.id, date, index, { among: column, planId: planOn?.(date) })
+        .move(item.id, date, place, { among: column, planId: planOn?.(date) })
         .catch((e: unknown) => {
           // 저장 못 했으면 화면도 원래 자리로 (안내는 App이 한다)
-          setColumns(buildColumns(sections, items));
+          setColumns(buildColumns(sections, items, days));
           throw e;
         });
     }
@@ -149,7 +165,7 @@ export default function EditModeList({ sections, items, days, planOn }: EditMode
       onDragEnd={onDragEnd}
       onDragCancel={() => {
         dragging.current = false;
-        setColumns(buildColumns(sections, items));
+        setColumns(buildColumns(sections, items, days));
       }}
       accessibility={{
         screenReaderInstructions: { draggable: t('edit.srInstructions') },

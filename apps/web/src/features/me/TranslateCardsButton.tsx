@@ -1,7 +1,7 @@
 import { Languages } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../data/api/client';
-import { updateTravelProfile, useTravelProfile } from '../../data/travelProfile';
+import { medsChunks, updateTravelProfile, useTravelProfile } from '../../data/travelProfile';
 import { useTranslation } from '../../i18n';
 import { Button, toast } from '../../shared/ui';
 
@@ -21,9 +21,11 @@ export function TranslateCardsButton() {
 
   async function run() {
     setBusy(true);
+    const parts = medsChunks(meds);
     const terms = [
       ...foods.map((c, i) => ({ id: `f${i}`, ko: c.ko, en: c.en })),
-      ...(meds ? [{ id: 'm', ko: meds.slice(0, 40), en: '' }] : []),
+      // 약은 길면 나눠 보낸다 — 앞부분만 번역하면 건강 카드에서 약이 빠진다 (2026-12-30)
+      ...parts.map((ko, i) => ({ id: `m${i}`, ko, en: '' })),
     ];
     const res = await api<{ translations: Record<string, Record<string, string>> }>(
       '/api/translate/terms',
@@ -44,6 +46,13 @@ ${c.en}`,
         tr[`f${i}`],
       ]),
     );
+    // 모든 토막이 번역된 언어만 — 일부만 있으면 약이 빠진 카드가 된다
+    const pieces = parts.map((_, i) => tr[`m${i}`] ?? {});
+    const medsTr = Object.fromEntries(
+      Object.keys(pieces[0] ?? {})
+        .filter((lang) => pieces.every((p) => p[lang]))
+        .map((lang) => [lang, pieces.map((p) => p[lang]).join('\n')]),
+    );
     const now = useTravelProfile.getState();
     updateTravelProfile({
       customFoods: now.customFoods.map((c) => {
@@ -51,7 +60,7 @@ ${c.en}`,
 ${c.en}`);
         return got ? { ...c, tr: got } : c;
       }),
-      ...(tr.m && now.meds.trim() === meds ? { medsTr: tr.m } : {}),
+      ...(Object.keys(medsTr).length && now.meds.trim() === meds ? { medsTr } : {}),
     });
     toast(t('profile.translated'));
   }

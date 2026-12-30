@@ -1,6 +1,8 @@
 import type { ReviewInput } from '@trippocket/shared';
 import { reviewsApi } from './api/reviews';
 import { useAuth } from './authStore';
+import { t } from '../i18n';
+import { toast } from '../shared/ui/toastStore';
 
 /**
  * 오프라인에서 쓴 후기 (docs/17 §6): 이 기기에 두었다가 동기화가 끝나면 올린다
@@ -43,6 +45,7 @@ export async function flushReviewQueue(): Promise<number> {
   const list = queuedReviews();
   if (!list.length) return 0;
   let points = 0;
+  let dropped = 0;
   for (const r of list) {
     const res = await reviewsApi.save(r);
     let done = res.ok;
@@ -52,8 +55,11 @@ export async function flushReviewQueue(): Promise<number> {
     else done = DROP.includes(res.status) && !(res.status === 404 && !res.code);
     // 끝난 이 후기만 뺀다 — 올리는 동안 새로 쓰거나 고친 후기를 덮어쓰지 않게 (2026-12-28 점검)
     const sent = JSON.stringify(r);
+    if (done && !res.ok) dropped++;
     if (done) write(queuedReviews().filter((x) => JSON.stringify(x) !== sent));
   }
+  // 말없이 버리지 않는다 (2026-12-30) — 다시 쓸 수 있게 한 번 알린다
+  if (dropped) toast(t('offline.reviewDropped', { n: dropped }));
   if (points) {
     const me = useAuth.getState().me;
     if (me) useAuth.setState({ me: { ...me, points: (me.points ?? 0) + points } });

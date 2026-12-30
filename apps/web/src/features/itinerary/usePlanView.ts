@@ -44,7 +44,15 @@ export function usePlanView(
   // 일정 화면은 1분마다(지금 시각) 다시 그려진다 — 입력이 같으면 같은 목록을 돌려줘
   // 아래(지도·날짜 관찰·편집 목록)가 매번 다시 계산하지 않게 한다
   return useMemo(() => {
-    if (!on) return { visible: items.filter((i) => !planIdOf(trip.dayPlans, i)), info: {}, on };
+    const tripDays = new Set(days);
+    // 기간 밖 일정은 플랜과 상관없이 늘 (가고 싶은 곳 칸에 보인다)
+    const outside = (i: ItineraryItem) => i.date !== null && !tripDays.has(i.date);
+    if (!on)
+      return {
+        visible: items.filter((i) => outside(i) || !planIdOf(trip.dayPlans, i)),
+        info: {},
+        on,
+      };
     const planOf = (i: ItineraryItem) => planIdOf(trip.dayPlans, i);
     const info: Record<LocalDate, DayPlanInfo> = {};
     const shown = new Map<LocalDate, ItineraryItem[]>();
@@ -74,8 +82,7 @@ export function usePlanView(
     // 보이는 일정 id (전에는 날마다 배열 includes — 일정이 많으면 느렸다)
     const keep = new Set<string>();
     for (const list of shown.values()) for (const i of list) keep.add(i.id);
-    const tripDays = new Set(days);
-    const visible = items.filter((i) => i.date === null || !tripDays.has(i.date) || keep.has(i.id));
+    const visible = items.filter((i) => i.date === null || outside(i) || keep.has(i.id));
     return { visible, info, on };
   }, [on, trip.id, trip.dayPlans, items, days, weather, holidays, moods, picks]);
 }

@@ -18,7 +18,8 @@ import type {
 
 /**
  * 서버에 아직 보내지 않은 변경 표시 (로컬 전용, 15단계 동기화에서 사용).
- * 2 = 백업 "전체 바꾸기"로 넣은 행 — 계정 것과 비교 전이라 아직 올리지 않는다 (data/sync/syncEngine pull, 2026-12-16 점검 Q1)
+ * 2 = 서버 것과 비교 전이라 아직 올리지 않는 행 — 백업 "전체 바꾸기"로 넣은 것(2026-12-16 점검 Q1),
+ *     앱이 스스로 채운 좌표(서버 쪽이 바뀌었으면 양보, 2026-12-30). data/sync/syncEngine pull
  */
 export type Dirty = 0 | 1 | 2;
 export type Stored<T> = T & { dirty: Dirty };
@@ -66,6 +67,8 @@ export interface PhotoRow {
   createdAt: string;
   /** 영수증에서 읽은 글 (분석 전이면 없음, 사용자가 고칠 수 있다) */
   text?: string | undefined;
+  /** 읽은 글을 사용자가 고침 — [다시 분석]이 덮기 전에 묻는다 */
+  textEdited?: true | undefined;
   /** 글을 읽은 곳 */
   textSource?: 'google' | 'azure' | 'device' | undefined;
   /** 사진 분류 묶음 (실험실 photoLabels — 누른 사진만, domain/photoTags.ts) */
@@ -165,6 +168,8 @@ export class TripPocketDB extends Dexie {
     this.version(22).stores({});
     // v23 (2026-12-23): 사진 멤버 공유(photos.sharedAt, ADR-0016). 인덱스 없음, 예전 사진은 공유 안 함
     this.version(23).stores({});
+    // v24 (2026-12-30): 영수증 글을 직접 고쳤다는 표시(photos.textEdited), 서버가 삭제를 받은 시각(deletedSeenAt). 인덱스 없음, 예전 행은 그대로
+    this.version(24).stores({});
   }
 }
 

@@ -9,7 +9,7 @@ import { parseReceipt } from '../../domain/receipt';
 import { useTranslation } from '../../i18n';
 import { useSaveOnLeave } from '../../shared/hooks/useSaveOnLeave';
 import { runWithToast } from '../../shared/lib/runWithToast';
-import { Button, toast } from '../../shared/ui';
+import { Button, confirmAction, toast } from '../../shared/ui';
 
 const money = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 
@@ -33,7 +33,7 @@ export function ReceiptPanel({
   const saveDraft = () => {
     if (photo.text === undefined || busy || draft === photo.text) return;
     void runWithToast(
-      () => photoRepo.setText(photo.id, draft, photo.textSource),
+      () => photoRepo.setText(photo.id, draft, photo.textSource, true),
       t('common.failed'),
     );
   };
@@ -52,6 +52,16 @@ export function ReceiptPanel({
   };
 
   const analyze = async () => {
+    // 고친 글이 있으면 덮기 전에 묻는다 (2026-12-30)
+    if (photo.textEdited || (photo.text !== undefined && draft !== photo.text)) {
+      const sure = await confirmAction({
+        title: t('photos.reanalyzeTitle'),
+        message: t('photos.reanalyzeAsk'),
+        ok: t('photos.reanalyze'),
+        danger: true,
+      });
+      if (!sure) return;
+    }
     setBusy(true);
     try {
       const r = await readReceipt(photo.blob, currency);
