@@ -52,6 +52,9 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
 - **화면 오류 (흰 화면 대신)**: `app/RouteError.tsx` — 라우터 `errorElement`, 1분에 한 번 저절로 새로고침(`app/autoReload.ts`), 사용 횟수 `error.screen`
 - **여행에서 빠짐·나가기**: 서버 `DELETE /api/trips/:id/members/:userId`가 남이 내보내면 `member_notices`에 `removed`(`ownerHandover.ts` `noteRemoved`) → 받기 때 웹 `data/services/forgetTrip.ts`로 기기에서 지움(사진은 남김). [나가기]는 `share/ShareSheet` 멤버 목록
 - **백업 전체 바꾸기와 계정**: 복원한 행은 `dirty = 2`(계정과 비교 전) + `syncState.restoreMerge` → 다음 받기가 처음부터, 서버 것이 더 새로우면 그것, 아니면 올림 (`data/sync/syncKeys.ts`, `syncEngine` `finishRestoreMerge`)
+- **동기화가 올리기 전에 보는 것** (2026-12-30 점검): 기기 자료의 계정(`syncState.userId`)이 로그인한 계정과 다르면 올리지 않고 묻는다(`sameAccount`) · [이 기기 것 올리기]는 고친 행만 `1`, 나머지는 `2` · 합치는 중이면 받기 먼저 · 삭제가 서버까지 간 여행을 6일 넘어 되살리면 안의 행도 다시 올린다(`restoredTripKey`)
+- **여러 번 쓰는 저장**: `repositories/atomic.ts`로 묶는다(안에서는 저장소만 기다린다). 두 기기가 각자 만들어도 하나여야 하는 행은 `data/stableId.ts`의 고정 id, 순서 바꾸기는 `domain/orderKeys.ts`로 바뀐 행만
+- **편집 폼**: 처음 연 값과 달라진 칸만 저장한다(`domain/changedFields.ts`) — 연 사이 다른 기기에서 바뀐 칸을 덮지 않게. blur로 저장하는 칸은 `shared/hooks/useSaveOnLeave.ts`도. 기다리지 않고 부른 저장이 실패하면 `App.tsx`가 알린다(`data/saveError.ts`)
 - **다른 계정의 여행 파일**: 백업 `exportedBy`(선택 칸)가 지금 계정과 다르면 합치기 때 새 id 사본 (`data/services/backupCopy.ts` `asCopy`)
 - **오래된 캐시 정리**: 한가할 때 60일 넘은 접두어 캐시를 지움 (`data/cacheKeys.ts` `pruneOldCaches`, `app/App.tsx`)
 - **로그아웃** (2026-12-28): `data/authStore.ts` `logout` — 알림 끄기 → 서버 로그아웃. 서버에 못 닿으면 `tp-logout-pending`을 남겨 다음 연결 때 먼저 보냄(`finishLogout`). 기기도 지울 때는 못 올린 것을 세어 확인(`data/unsaved.ts`)
@@ -244,7 +247,9 @@ Tailscale Funnel https://jin-server.tail0844c0.ts.net ─▶ 홈 PC 127.0.0.1:87
   장소 검색 결과의 후기 수: `usePlaceReviews` → `PlaceReviewButton` → `PlaceReviewsSheet` (`places/PlacesPage`·`common/PlaceAutocomplete`), 키는 shared `placeKeyOfResult`.
   닉네임 가리기 = `users.hide_nickname` → 보여 줄 때 `User#public_no`, 탈퇴하면 후기의 user_id만 NULL
 - **삭제·복원**: 지우면 `deletedAt`(삭제 표시)만 → 마이 → 삭제 기록 복원(`trashRepo`, 7일). 기기는 동기화된 7일 지난 삭제 표시를 한가할 때 정리,
-  서버는 `services/maintenance.ts`가 6시간마다 7일 지난 삭제 기록의 내용을 비우고(`purged`) 표시만 남긴다. 받은 기기는 `domain/tombstone.ts` 기준으로 바로 지운다
+  서버는 `services/maintenance.ts`가 6시간마다 7일 지난 삭제 기록의 내용을 비우고(`purged`) 표시만 남긴다. 받은 기기는 `domain/tombstone.ts` 기준으로 바로 지운다.
+  7일은 `services/restoreWindow.ts` 한 곳에. 되살릴 수 있는 동안은 문서·사진 파일도 두고, 기기 정리는 이번에 비운 일정의 사진과 서버에 있는 문서만 지운다 (2026-12-30)
+- **서버 PC 관리**: `pnpm admin:data`의 지우기는 `ops/adminDelete.ts`, 복구는 `ops/runBackup.ts` `runRestore`(rev를 크게 올려 기기들이 새 변경을 놓치지 않게)
 - **여행지 특보** (docs/24·ADR-0008): 웹 `features/weather/DestinationAlerts`·`useTripAlerts` → `GET /api/alerts?countries=&points=` →
   서버 `services/alerts.ts`(GDACS·USGS·외교부, 10분·3시간 보관) + `nationalAlerts.ts`(기상청: 한국 전국·대만 전국·일본·미국·캐나다는 목적지 좌표 약 10km).
   알림은 `services/alertPush.ts`(출발 7일 전~귀국일, 새 빨강 특보, 여행마다 하루 1번) — `pushScheduler`가 30분마다
