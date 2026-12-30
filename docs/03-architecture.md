@@ -8,7 +8,7 @@
 
 ```
 휴대폰·PC 브라우저 (PWA, https://trippocket.day)
-  UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v23, 1차 저장 — 서버 없이 모든 핵심 기능)
+  UI (React) ─ features ─ data/repositories ─▶ IndexedDB (Dexie v24, 1차 저장 — 서버 없이 모든 핵심 기능)
   기기 전용: 사진·영수증(photos 표), 개인정보(여권 만료 등), 최근 백업 5개(OPFS 파일) — 서버·동기화로 보내지 않음
     (예외: 멤버와 공유한 사진 ADR-0016, 후기에 붙인 사진 ADR-0017은 줄여서 서버에)
   첨부 파일(예약 문서·일정 메모 사진·문서) ─ 기기에 저장, 여행이 끝나기 전에는 서버에도 올려 일행과 나눔 (동기화와 따로)
@@ -23,7 +23,7 @@ Cloudflare Pages ─ 정적 파일 + Functions가 /api·/auth만 전달 (비밀 
        ▼
 홈 PC: Node.js + Fastify (127.0.0.1:8787, 비밀 헤더 없으면 404)
   로그인(카카오·Google)·동기화·공유·후기·알림·첨부 파일(예약·일정)·숙소 가격 기록·사용 통계
-  SQLite(node:sqlite, 마이그레이션 36) + 첨부 파일 + 암호화 백업(매일 03:00)
+  SQLite(node:sqlite, 마이그레이션 37) + 첨부 파일 + 암호화 백업(매일 03:00)
   외부 API는 모두 services/apiUsage.ts를 거친다: 호출 직전 guardApi(멈춤·한도 확인) + trackApi(기록), 무료량 95%에서 자동 중지
     장소: 국내 네이버 → 카카오 / 해외 Google → 자동완성 → Geoapify
     AI: Gemini → Workers AI → Groq → AI 없이 · 글자 인식: Google Vision → Azure Read (→ 웹이 기기 안에서)
