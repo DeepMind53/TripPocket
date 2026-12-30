@@ -67,23 +67,29 @@ export function runBackup(opts: { dataDir: string; key: string; dirs: string[]; 
 
 /**
  * 복구: 새 경로에 풀고 무결성 확인 (기존 DB는 덮어쓰지 않음).
+ * 순번(rev)은 크게 올려 둔다 — 백업 뒤까지 받은 기기는 그 순번 다음부터 받으므로,
+ * 백업 때 순번에서 이어 가면 복구 뒤에 생긴 변경을 영영 받지 못한다
  * 돌려줌: 사용자 수·기록 수 (리허설 확인용)
  */
 export function runRestore(
   file: string,
   target: string,
   key: string,
+  now = new Date(),
 ): { users: number; records: number } {
   if (existsSync(target)) throw new Error(`이미 있는 파일이에요: ${target} (덮어쓰지 않음)`);
   // 암호부터 확인한 뒤 폴더를 만든다 (복구 리허설 폴더가 없어도 되게)
   const plain = decryptBackup(readFileSync(file), key);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, plain);
-  const db = new DatabaseSync(target, { readOnly: true });
+  const db = new DatabaseSync(target);
   try {
     const check = db.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
     if (check.integrity_check !== 'ok')
       throw new Error(`무결성 검사 실패: ${check.integrity_check}`);
+    db.prepare("UPDATE counters SET value = MAX(value + 1000000, ?) WHERE name = 'rev'").run(
+      Math.floor(now.getTime() / 1000),
+    );
     const count = (t: string) =>
       (db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n;
     return { users: count('users'), records: count('records') };

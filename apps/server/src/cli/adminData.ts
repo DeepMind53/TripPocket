@@ -14,7 +14,8 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../config';
 import { openDb } from '../db/database';
-import { attachmentsDir, purgeEndedTripFiles, removeFiles } from '../services/attachments';
+import { deleteSampleData, deleteTripFiles, deleteUserAccount } from '../ops/adminDelete';
+import { attachmentsDir, purgeEndedTripFiles } from '../services/attachments';
 
 const [cmd, arg, ...rest] = process.argv.slice(2);
 const yes = [arg, ...rest].includes('--yes');
@@ -50,99 +51,28 @@ switch (cmd) {
   case 'delete-trip-files': {
     if (!arg || arg === '--yes') throw new Error('여행 id를 넣어 주세요');
     needYes();
-    const ids = (
-      db.prepare('SELECT id FROM attachments WHERE trip_id = ?').all(arg) as { id: string }[]
-    ).map((r) => r.id);
-    removeFiles(dir, ids);
-    db.prepare('DELETE FROM attachments WHERE trip_id = ?').run(arg);
-    console.log(`문서 ${ids.length}개를 지웠어요`);
+    console.log(`문서 ${deleteTripFiles(db, dir, arg)}개를 지웠어요`);
     break;
   }
   case 'delete-user': {
     if (!arg || arg === '--yes') throw new Error('사용자 id를 넣어 주세요');
     needYes();
-    const files = (
-      db.prepare('SELECT id FROM attachments WHERE owner_user_id = ?').all(arg) as { id: string }[]
-    ).map((r) => r.id);
-    db.exec('BEGIN');
-    try {
-      db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(arg);
-      db.prepare('DELETE FROM records WHERE owner_user_id = ?').run(arg);
-      db.prepare('DELETE FROM users WHERE id = ?').run(arg);
-      db.prepare(
-        'INSERT INTO audit_log (user_id, action, target, created_at) VALUES (NULL, ?, ?, ?)',
-      ).run('admin_delete_user', arg, new Date().toISOString());
-      db.exec('COMMIT');
-    } catch (e) {
-      db.exec('ROLLBACK');
-      throw e;
-    }
-    // 파일은 DB에서 지운 것이 확정된 뒤에
-    removeFiles(dir, files);
+    deleteUserAccount(db, dir, arg);
     console.log('계정과 서버 데이터를 지웠어요');
     break;
   }
   case 'delete-sample': {
-    // 실험실 "샘플 테스트"로 만든 [샘플] 여행(과 그 일정·예약·준비물)·[샘플] 저장 장소를 지운다 (2026-10-27).
-    // 기기들이 다음 동기화 때 지우도록 삭제 표시 + 새 순번(rev)으로 남긴다. --yes 없이 부르면 목록만
-    const trips = db
-      .prepare(
-        // 이미 지운 샘플 여행도 — 안의 일정·예약이 남아 있을 수 있다
-        "SELECT id, owner_user_id, json_extract(data_json, '$.title') AS title FROM records WHERE table_name = 'trips' AND json_extract(data_json, '$.title') LIKE '[샘플]%'",
-      )
-      .all() as { id: string; owner_user_id: string; title: string }[];
-    const saved = db
-      .prepare(
-        "SELECT id FROM records WHERE table_name = 'savedPlaces' AND deleted_at IS NULL AND json_extract(data_json, '$.memo') = '[샘플]'",
-      )
-      .all() as { id: string }[];
-    const left = (id: string) =>
-      Number(
-        (
-          db
-            .prepare('SELECT COUNT(*) n FROM records WHERE trip_id = ? AND deleted_at IS NULL')
-            .get(id) as { n: number }
-        ).n,
-      );
-    for (const t of trips) console.log(`여행: ${t.title} (${t.id}) — 남은 행 ${left(t.id)}개`);
-    console.log(`저장 장소: ${saved.length}곳`);
-    if (trips.every((t) => left(t.id) === 0) && saved.length === 0) {
+    // --yes 없이 부르면 목록만
+    const { trips, savedPlaces, left } = deleteSampleData(db, { dryRun: true });
+    for (const t of trips) console.log(`여행: ${t.title} (${t.id}) — 남은 행 ${t.left}개`);
+    console.log(`저장 장소: ${savedPlaces}곳`);
+    if (left === 0) {
       console.log('지울 샘플이 없어요');
       break;
     }
     needYes();
-    const now = new Date().toISOString();
-    const rev = () => {
-      db.prepare("UPDATE counters SET value = value + 1 WHERE name = 'rev'").run();
-      return (
-        db.prepare("SELECT value FROM counters WHERE name = 'rev'").get() as { value: number }
-      ).value;
-    };
-    const mark = db.prepare(
-      "UPDATE records SET deleted_at = ?, updated_at = ?, rev = ?, data_json = json_set(data_json, '$.deletedAt', ?, '$.updatedAt', ?) WHERE table_name = ? AND id = ?",
-    );
-    let n = 0;
-    db.exec('BEGIN');
-    try {
-      for (const t of trips) {
-        const children = db
-          .prepare('SELECT table_name, id FROM records WHERE trip_id = ? AND deleted_at IS NULL')
-          .all(t.id) as { table_name: string; id: string }[];
-        for (const c of children) {
-          mark.run(now, now, rev(), now, now, c.table_name, c.id);
-          n++;
-        }
-      }
-      for (const sp of saved) {
-        mark.run(now, now, rev(), now, now, 'savedPlaces', sp.id);
-        n++;
-      }
-      db.exec('COMMIT');
-    } catch (e) {
-      db.exec('ROLLBACK');
-      throw e;
-    }
-    console.log(`샘플 ${n}건을 지웠어요 (기기는 다음 동기화 때 사라져요)`);
+    const done = deleteSampleData(db, { dryRun: false });
+    console.log(`샘플 ${done.left}건을 지웠어요 (기기는 다음 동기화 때 사라져요)`);
     break;
   }
   default:

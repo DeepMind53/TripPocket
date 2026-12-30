@@ -1,6 +1,6 @@
 # 홈 PC 서버 운영 (16단계)
 
-구성: 휴대폰·PC 브라우저 → `https://<앱>.pages.dev` (Cloudflare Pages) → `/api`·`/auth`만 Pages 프록시가
+구성: 휴대폰·PC 브라우저 → `https://trippocket.day` (Cloudflare Pages) → `/api`·`/auth`만 Pages 프록시가
 비밀 헤더를 붙여 → Tailscale Funnel `https://<PC>.<tailnet>.ts.net` → 이 PC `127.0.0.1:8787` (ADR-0006).
 PC가 꺼져 있어도 앱은 기기 안에서 그대로 동작하고, 다시 켜지면 동기화된다.
 
@@ -16,8 +16,7 @@ PC가 꺼져 있어도 앱은 기기 안에서 그대로 동작하고, 다시 �
 
 ### 수동 시작·재시작
 
-- 바탕화면 **"TripPocket 서버 재시작.bat"** (= `ops
-estart-server.ps1`): 돌고 있으면 끄고 다시 켜고, 꺼져 있으면 바로 켠다
+- 바탕화면 **"TripPocket 서버 재시작.bat"** (= `ops\restart-server.ps1`): 돌고 있으면 끄고 다시 켜고, 꺼져 있으면 바로 켠다
 - PC를 다시 켜면 작업 스케줄러가 자동으로 켠다 (로그인 안 해도). 2026-12-12부터 작업이 node만 띄우고 8787을 못 여는 일이 있어, 로그인하면 `start-server-if-down.ps1`이 1분마다 확인해 꺼져 있으면 숨김 창으로 켠다 (2026-12-28부터 계속 지켜봄 — Windows 빠른 시작으로 켜지면 부팅 작업이 실행되지 않음. 기록 `watch.log`) (HKCU `Run` 값 `TripPocketServer`, 관리자 권한 불필요, 로그 `%LOCALAPPDATA%\TripPocket\server-*.log`). `restart-server.ps1`도 작업으로 안 켜지면 이 방법으로 켠다. Tailscale도 서비스로 자동 시작, Funnel은 `--bg`라 유지
 
 ## 2. 외부 주소 (Tailscale Funnel, 무료)
@@ -32,7 +31,9 @@ estart-server.ps1`): 돌고 있으면 끄고 다시 켜고, 꺼져 있으면 바
 
 - 자동: 매일 03:00 `BACKUP_DIRS` 각 폴더에 `trippocket-YYYY-MM-DD-HH-MM-SS.tpbk` (AES-256-GCM 암호화)
   - 보관: 최근 7일 하루 1개, 그 전 4주 주 1개, 그 전 6개월 달 1개 (나머지 자동 삭제)
-  - 한 폴더가 실패해도(외장 디스크 빠짐) 다른 폴더에는 저장
+  - 한 폴더가 실패해도(외장 디스크 빠짐) 다른 폴더에는 저장. 하나라도 실패하면 작업 스케줄러에 실패(종료 코드 1)로 남는다
+  - ⚠️ **DB(`trippocket.sqlite`)만 담는다.** `DATA_DIR` 안의 파일 폴더는 백업에 없다: `attachments`(예약 문서), `trip-photos`(공유 사진),
+    `review-photos`(후기 사진 — 원본이 서버에만 있다), `suggestions`(의견 사진). 디스크가 고장 나면 이 파일들은 되돌릴 수 없다
 - 수동: `cd apps\server; pnpm backup`
 - **복구 리허설 (분기 1회, docs/09 §7.4)**:
   ```
@@ -41,7 +42,10 @@ estart-server.ps1`): 돌고 있으면 끄고 다시 켜고, 꺼져 있으면 바
   ```
   → "복구 확인 완료: 사용자 n명, 기록 n개"가 나오면 성공 (기존 DB는 건드리지 않음)
 - **실제 복구**: 작업 스케줄러에서 TripPocket Server 중지 → 위 명령으로 새 파일 만들기 →
-  `DATA_DIR\trippocket.sqlite`(와 `-wal`, `-shm`)를 옮겨 두고 새 파일로 교체 → 서버 시작
+  `DATA_DIR\trippocket.sqlite`(와 `-wal`, `-shm`)를 옮겨 두고 새 파일로 교체 →
+  **`attachments`·`trip-photos`·`review-photos` 폴더를 다른 곳에 복사** → 서버 시작
+  - 폴더를 먼저 복사하는 까닭: 서버는 켜자마자 "DB에 없는 파일"을 지운다. 백업 뒤에 올라온 사진은 되돌린 DB에 없어서 그대로 켜면 사라진다
+  - 되돌린 DB의 동기화 번호(rev)는 `restore`가 크게 올린다 — 기기들이 백업 뒤에 받은 번호보다 커야 새 변경을 빠뜨리지 않는다
 - 기기 안 데이터는 각 휴대폰의 백업 파일(마이 → 백업·복원)로도 따로 지킬 수 있다
 
 ## 4. 상태 확인
@@ -84,14 +88,14 @@ pnpm --filter @trippocket/server build
 - 작업은 S4U(비밀번호 저장 없이, 로그인 안 해도 실행)로 등록된다. 이전 실행이 멈춰 "실행 중"인데 응답이 없으면:
   가장 간단한 방법은 **PC 재시작**. 재시작 없이: `Stop-ScheduledTask 'TripPocket Server'` → 작업 관리자 "세부 정보"에서 사용자 이름이 내 계정인 `node.exe` 중 응답 없는 것(세션 0) 끝내기 → `Start-ScheduledTask 'TripPocket Server'`
 
-## 5. 리소스 (2026-10-25 점검)
+## 7. 리소스 (2026-10-25 점검)
 
 - 서버(node) 평소: CPU 0%, 메모리 약 78MB(전용 약 40MB). DB 약 250KB
 - 줄인 것: 로그 단계 기본 `warn`(요청마다 기록 안 함, `.env`의 `LOG_LEVEL=info`로 다시 켬),
   6시간마다 DB 정리(만료 세션·로그인 state·AI 저장본, 13개월 넘은 사용량) + WAL 비우기, 항공편 메모리 저장본 상한
 - 서버가 아닌 것: 개발용 화면 서버(vite, `pnpm dev`)는 400MB 가까이 쓴다 — 개발할 때만 켜 두기
 
-## 6. 서버 데이터 지우기 (관리자, 서버 PC에서만)
+## 8. 서버 데이터 지우기 (관리자, 서버 PC에서만)
 
 서버 데이터는 웹·앱에서 지울 수 없다 (2026-10-25 사용자 결정). 서버 PC에서:
 
@@ -104,4 +108,4 @@ pnpm admin:data delete-user <사용자id> --yes      # 계정과 서버 데이�
 ```
 
 - 예약 문서 파일: `DATA_DIR\attachments\` (1개 10MB까지). 끝난 여행은 서버에서 지우고 기기에만 남는다
-- 문서 파일은 매일 백업(DB)에 들어가지 않는다 — 여행 중 임시 공유용
+- 문서·사진 파일은 매일 백업(DB)에 들어가지 않는다 (3절)

@@ -49,17 +49,19 @@ export function handOverOwnedTrips(db: Db, userId: string, now = new Date().toIS
       ).run(heir.user_id, tripId, 'ownerLeft', name, now);
       continue;
     }
-    // 보기 일행만 — 여행 전체를 삭제 표시로 바꿔 내려보낸다. 지운 행은 남은 일행 이름으로 두어 탈퇴 정리에서 빠지게
+    // 보기 일행만 — 여행 전체를 삭제 표시로 바꿔 내려보낸다. 내 행은 남은 일행 이름으로 두어 탈퇴 정리에서 빠지게.
+    // 다른 일행의 행은 주인을 그대로 — 바꾸면 그 사람의 하루 한 줄·준비물이 다른 일행에게 내려간다
     const keeper = others[0]!.user_id;
     const rows = db
       .prepare('SELECT table_name, id FROM records WHERE trip_id = ? AND deleted_at IS NULL')
       .all(tripId) as { table_name: string; id: string }[];
     const mark = db.prepare(
-      `UPDATE records SET deleted_at = ?, owner_user_id = ?, rev = ?,
+      `UPDATE records SET deleted_at = ?, rev = ?,
+         owner_user_id = CASE WHEN owner_user_id = ? THEN ? ELSE owner_user_id END,
          data_json = json_set(data_json, '$.deletedAt', ?, '$.updatedAt', ?)
        WHERE table_name = ? AND id = ?`,
     );
-    for (const r of rows) mark.run(now, keeper, nextRev(), now, now, r.table_name, r.id);
+    for (const r of rows) mark.run(now, nextRev(), userId, keeper, now, now, r.table_name, r.id);
   }
 }
 

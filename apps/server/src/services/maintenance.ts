@@ -2,6 +2,7 @@ import type { Db } from '../db/database';
 import { attachmentsDir, purgeEndedTripFiles } from './attachments';
 import { purgeReviewPhotos, reviewPhotosDir } from './reviewPhotos';
 import { purgeTripPhotos, tripPhotosDir } from './tripPhotos';
+import { PURGE_DELETED_DAYS } from './restoreWindow';
 import { lodgingReportsRepo } from '../repositories/lodgingReportsRepo';
 
 const DAY = 86_400_000;
@@ -12,10 +13,9 @@ const DAY = 86_400_000;
  * - 사용량 기록은 13개월만 (관리자 화면은 이번 달·지난달만 봄)
  * - 지운 뒤 PRAGMA optimize + WAL 파일 비우기 (WAL이 DB보다 커지는 것 방지)
  * - 지운 지 7일(앱의 복원 기간)이 지난 기록은 내용을 비우고 삭제 표시만 남긴다 (사용자 결정 2026-10-27).
- *   삭제 표시(records.deleted_at)는 오래 꺼져 있던 기기가 받아야 해서 행은 남긴다. rev는 그대로(이미 받은 기기에 다시 보내지 않음)
+ *   삭제 표시(records.deleted_at)는 오래 꺼져 있던 기기가 받아야 해서 행은 남긴다. rev는 그대로(이미 받은 기기에 다시 보내지 않음).
+ *   공유했던 준비물은 sharedAt도 남긴다 — 이것이 없으면 일행에게 내려가지 않아 일행 기기에 계속 남는다
  */
-export const PURGE_DELETED_DAYS = 7;
-
 export function runMaintenance(db: Db, now = Date.now()): Record<string, number> {
   const iso = (ms: number) => new Date(ms).toISOString();
   const day = (ms: number) => iso(ms).slice(0, 10);
@@ -38,7 +38,9 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
     // 숙소 가격 기록 30일 (docs/28 §7.1)
     lodgingReports: lodgingReportsRepo(db).purgeExpired(now),
     deletedContent: run(
-      `UPDATE records SET data_json = json_object('id', id, 'updatedAt', updated_at, 'deletedAt', deleted_at, 'purged', 1)
+      `UPDATE records SET data_json = json_patch(
+         json_object('id', id, 'updatedAt', updated_at, 'deletedAt', deleted_at, 'purged', 1),
+         json_object('sharedAt', json_extract(data_json, '$.sharedAt')))
        WHERE deleted_at IS NOT NULL AND deleted_at < ? AND json_extract(data_json, '$.purged') IS NULL`,
       cutoff,
     ),
@@ -53,9 +55,9 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
     deletedTripContent: run(
       `UPDATE records SET
          deleted_at = COALESCE(deleted_at, (SELECT t.deleted_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),
-         data_json = json_object('id', id, 'updatedAt', updated_at, 'deletedAt',
+         data_json = json_patch(json_object('id', id, 'updatedAt', updated_at, 'deletedAt',
            COALESCE(deleted_at, (SELECT t.deleted_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),
-           'purged', 1)
+           'purged', 1), json_object('sharedAt', json_extract(data_json, '$.sharedAt')))
        WHERE table_name != 'trips' AND trip_id IN (${goneTrips})
          AND json_extract(data_json, '$.purged') IS NULL`,
       cutoff,

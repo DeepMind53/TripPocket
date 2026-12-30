@@ -2,6 +2,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { addDays, todayIn } from '@trippocket/shared';
 import type { Db } from '../db/database';
+import { restoreWindowOver } from './restoreWindow';
 
 /** 첨부 파일(예약 문서·일정 메모 사진·문서) 1개 상한 (사용자 결정 2026-10-25) */
 export const ATTACHMENT_MAX = 10 * 1024 * 1024;
@@ -31,8 +32,24 @@ export function removeFiles(dir: string, ids: readonly string[]): void {
 }
 
 /**
+ * 서버에서 정리한 문서의 id를 남긴다 — 행을 지우기 전에 부른다.
+ * 남기지 않으면 기기가 "다른 사람이 지운 문서"로 보고 받아 둔 사본까지 지운다 (F06)
+ */
+export function keepPurgedIds(
+  db: Db,
+  by: 'id' | 'trip_id' | 'owner_user_id',
+  value: string,
+  now: Date,
+): void {
+  db.prepare(
+    `INSERT OR IGNORE INTO purged_attachments (id, trip_id, purged_at)
+     SELECT id, trip_id, ? FROM attachments WHERE ${by} = ?`,
+  ).run(now.toISOString(), value);
+}
+
+/**
  * 끝난 여행의 문서는 서버에서 지운다 — 기기에 받아 둔 것만 남는다 (사용자 결정 2026-10-25).
- * 여행지 시간대로 마지막 날이 지났을 때. 반환: 지운 수
+ * 여행지 시간대로 마지막 날이 지났을 때. 지운 여행은 되살릴 수 있는 7일이 지난 뒤에. 반환: 지운 수
  */
 export function purgeEndedTripFiles(db: Db, dir: string, now = new Date()): number {
   const rows = db
@@ -48,7 +65,7 @@ export function purgeEndedTripFiles(db: Db, dir: string, now = new Date()): numb
       timezone?: string;
       deletedAt?: string;
     };
-    if (t.deletedAt) return true;
+    if (t.deletedAt && restoreWindowOver(t.deletedAt, now)) return true;
     let today: string;
     try {
       today = todayIn(t.timezone ?? 'Asia/Seoul', now);
@@ -61,13 +78,9 @@ export function purgeEndedTripFiles(db: Db, dir: string, now = new Date()): numb
   if (ids.length === 0) return 0;
   removeFiles(dir, ids);
   // 정리한 id를 남긴다 — 여행 날짜를 늘려 다시 "안 끝남"이 돼도 기기에 받아 둔 문서를 지우지 않게 (F06)
-  const keep = db.prepare(
-    'INSERT OR IGNORE INTO purged_attachments (id, trip_id, purged_at) SELECT id, trip_id, ? FROM attachments WHERE id = ?',
-  );
   const del = db.prepare('DELETE FROM attachments WHERE id = ?');
-  const at = now.toISOString();
   for (const id of ids) {
-    keep.run(at, id);
+    keepPurgedIds(db, 'id', id, now);
     del.run(id);
   }
   return ids.length;

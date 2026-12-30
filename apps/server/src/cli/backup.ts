@@ -14,4 +14,5 @@ const { saved, failed } = runBackup({
 });
 for (const f of saved) console.log(`백업 저장: ${f}`);
 for (const d of failed) console.error(`백업 실패: ${d}`);
-if (saved.length === 0) process.exit(1);
+// 한 곳이라도 실패하면 작업 스케줄러의 "마지막 실행 결과"에 남게 (외장 디스크가 빠진 채 지나가지 않게)
+if (failed.length || saved.length === 0) process.exitCode = 1;

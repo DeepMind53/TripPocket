@@ -1,4 +1,5 @@
 import type { Db } from '../db/database';
+import { keepPurgedIds } from '../services/attachments';
 import { handOverOwnedTrips } from './ownerHandover';
 
 /**
@@ -11,6 +12,8 @@ export function deleteUserData(db: Db, userId: string): string[] {
   const files = (
     db.prepare('SELECT id FROM attachments WHERE owner_user_id = ?').all(userId) as { id: string }[]
   ).map((r) => r.id);
+  // 일행이 받아 둔 사본은 남게
+  keepPurgedIds(db, 'owner_user_id', userId, new Date());
   db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(userId);
   // 함께 쓰던 여행은 먼저 들어온 편집 일행에게 넘긴다 (docs/35 A7)
   handOverOwnedTrips(db, userId);

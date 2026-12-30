@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { addDays, todayIn } from '@trippocket/shared';
 import type { Db } from '../db/database';
+import { restoreWindowOver } from './restoreWindow';
 
 /**
  * 멤버와 공유한 사진 (2026-12-23 사용자 요청, ADR-0016): 고른 사진만, 기기에서 줄인 크기(긴 변 약 1600px JPEG)로.
@@ -51,12 +52,19 @@ function localToday(t: TripDates | null, now: Date): string {
   }
 }
 
-/** 보관 기간이 지났는가 (지운 여행도) */
-export function photosExpired(t: TripDates | null, now = new Date()): boolean {
-  if (!t || t.deletedAt) return true;
+const keepOver = (t: TripDates | null, now: Date): boolean => {
   const until = keepUntil(t);
   return !!until && localToday(t, now) > until;
+};
+
+/** 더 올릴 수 없는가: 보관 기간이 지났거나 지운 여행 */
+export function photosExpired(t: TripDates | null, now = new Date()): boolean {
+  return !t || !!t.deletedAt || keepOver(t, now);
 }
+
+/** 서버에서 지워도 되는가: 지운 여행은 되살릴 수 있는 7일이 지난 뒤에 */
+const photosRemovable = (t: TripDates | null, now: Date): boolean =>
+  !t || (!!t.deletedAt && restoreWindowOver(t.deletedAt, now)) || keepOver(t, now);
 
 /**
  * 정리 (6시간마다): 보관 기간이 지난 여행·지운 여행의 사진, 여행에서 빠진 사람이 올린 사진,
@@ -74,7 +82,7 @@ export function purgeTripPhotos(db: Db, dir: string, now = new Date()): number {
   const gone = rows.filter((r) => {
     if (!r.member) return true;
     if (!dates.has(r.trip_id)) dates.set(r.trip_id, tripDates(db, r.trip_id));
-    return photosExpired(dates.get(r.trip_id)!, now);
+    return photosRemovable(dates.get(r.trip_id)!, now);
   });
   const del = db.prepare('DELETE FROM trip_photos WHERE id = ?');
   for (const r of gone) {
