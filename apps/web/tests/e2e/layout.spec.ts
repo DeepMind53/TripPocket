@@ -128,8 +128,9 @@ test('여행 만들기: 도시를 검색해도 검색창·[다음] 버튼이 움
   // 검색창은 문서 기준 자리 — 결과가 길면 결과를 보이려고 화면이 내려갈 수 있다 (useAutoReveal A2)
   const inPage = async () => {
     const b = await box(search);
-    const raw = (await search.boundingBox())?.y ?? 0;
-    return { ...b, y: Math.round(raw + (await page.evaluate(() => window.scrollY))) };
+    // 자리와 스크롤을 한 번에 읽는다 — 따로 읽으면 그 사이 내려간 만큼 어긋난다
+    const y = await search.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    return { ...b, y: Math.round(y) };
   };
   const searchRef = await inPage();
   const nextRef = await box(next);
