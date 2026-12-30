@@ -284,7 +284,7 @@ describe('준비 목록은 사람마다 (2026-10-27)', () => {
       { table: 'checklistItems', record: check(U('ca'), T1, { checked: true }), baseRev: null },
     ]);
     expect(r.json().rejected).toEqual([
-      { table: 'checklistItems', id: U('ca'), reason: 'forbidden' },
+      { table: 'checklistItems', id: U('ca'), reason: 'forbidden', current: expect.anything() },
     ]);
     // 공유 끔 → B에게도 내려간다 (shared: false)
     await push(A, [

@@ -84,16 +84,16 @@ export function deleteSampleData(db: Db, { dryRun }: { dryRun: boolean }): Sampl
       .value;
   };
   const mark = db.prepare(
-    "UPDATE records SET deleted_at = ?, updated_at = ?, rev = ?, data_json = json_set(data_json, '$.deletedAt', ?, '$.updatedAt', ?) WHERE table_name = ? AND id = ?",
+    "UPDATE records SET deleted_at = ?, deleted_seen_at = ?, updated_at = ?, rev = ?, data_json = json_set(data_json, '$.deletedAt', ?, '$.updatedAt', ?) WHERE table_name = ? AND id = ?",
   );
   inTransaction(db, () => {
     for (const t of trips) {
       const children = db
         .prepare('SELECT table_name, id FROM records WHERE trip_id = ? AND deleted_at IS NULL')
         .all(t.id) as { table_name: string; id: string }[];
-      for (const c of children) mark.run(now, now, rev(), now, now, c.table_name, c.id);
+      for (const c of children) mark.run(now, now, now, rev(), now, now, c.table_name, c.id);
     }
-    for (const sp of saved) mark.run(now, now, rev(), now, now, 'savedPlaces', sp.id);
+    for (const sp of saved) mark.run(now, now, now, rev(), now, now, 'savedPlaces', sp.id);
   });
   return report;
 }

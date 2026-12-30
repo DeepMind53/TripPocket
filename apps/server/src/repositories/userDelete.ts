@@ -15,6 +15,12 @@ export function deleteUserData(db: Db, userId: string): string[] {
   // 일행이 받아 둔 사본은 남게
   keepPurgedIds(db, 'owner_user_id', userId, new Date());
   db.prepare('DELETE FROM attachments WHERE owner_user_id = ?').run(userId);
+  // 충돌 때 보관한 옛 내용: 내가 올리다 생긴 것과 내 기록의 것 (2026-12-30 사용자 결정) — 주인을 넘기기 전에
+  db.prepare(
+    `DELETE FROM conflicts WHERE user_id = ? OR EXISTS (
+       SELECT 1 FROM records r WHERE r.table_name = conflicts.table_name AND r.id = conflicts.record_id
+         AND r.owner_user_id = ?)`,
+  ).run(userId, userId);
   // 함께 쓰던 여행은 먼저 들어온 편집 일행에게 넘긴다 (docs/35 A7)
   handOverOwnedTrips(db, userId);
   // 남의 여행에 넣어 둔 일정·예약·공유 중인 준비물은 그 여행 주인에게 넘긴다 — 지우면 주인의 새 기기에서 사라졌다

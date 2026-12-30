@@ -59,7 +59,16 @@ export function parseRecord(
 
 export interface PushResult {
   applied: { table: SyncTable; id: string; rev: number }[];
-  rejected: { table: SyncTable; id: string; reason: 'invalid' | 'forbidden' | 'limit' }[];
+  /**
+   * 받지 않은 행. deleted = 그사이 지워진 것 (삭제를 못 본 기기의 수정, 2026-12-30).
+   * current = 지금 서버 내용 (볼 수 있을 때만) → 기기가 이것으로 되돌린다. 예전 서버는 없음
+   */
+  rejected: {
+    table: SyncTable;
+    id: string;
+    reason: 'invalid' | 'forbidden' | 'limit' | 'deleted';
+    current?: SyncRecord & Record<string, unknown>;
+  }[];
 }
 
 export type TripRole = 'owner' | 'editor' | 'viewer';
@@ -82,6 +91,8 @@ export interface PullResult {
    * 바뀌면 앱이 요청 창을 바로 다시 띄운다 (2026-12-16 사용자 요청 "가입하면 소유자에게 팝업 바로")
    */
   approvalsAt?: string;
+  /** 서버를 백업으로 되돌린 시각 (ms) — 바뀌면 기기가 백업 뒤에 올렸던 기록을 비교해 다시 올린다 (2026-12-30) */
+  restoredAt?: number;
 }
 
 export interface MemberNotice {

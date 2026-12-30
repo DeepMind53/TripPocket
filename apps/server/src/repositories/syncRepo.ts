@@ -19,6 +19,7 @@ interface StoredRow {
   data_json: string;
   rev: number;
   deleted_at: string | null;
+  deleted_seen_at: string | null;
 }
 
 /**
@@ -34,10 +35,11 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
   // 올리기는 행마다 같은 SQL을 여러 번 쓴다 — 한 번만 준비해 둔다 (2026-12-16 점검 O2)
   const sql = {
     row: db.prepare(
-      'SELECT trip_id, owner_user_id, data_json, rev, deleted_at FROM records WHERE table_name = ? AND id = ?',
+      'SELECT trip_id, owner_user_id, data_json, rev, deleted_at, deleted_seen_at FROM records WHERE table_name = ? AND id = ?',
     ),
     bumpRev: db.prepare("UPDATE counters SET value = value + 1 WHERE name = 'rev'"),
     rev: db.prepare("SELECT value FROM counters WHERE name = 'rev'"),
+    restored: db.prepare("SELECT value FROM counters WHERE name = 'restored_at'"),
     savedCount: db.prepare(
       "SELECT COUNT(*) AS n FROM records WHERE table_name = 'savedPlaces' AND owner_user_id = ? AND deleted_at IS NULL",
     ),
@@ -45,11 +47,12 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
       'INSERT INTO conflicts (table_name, record_id, user_id, losing_data_json, created_at) VALUES (?, ?, ?, ?, ?)',
     ),
     upsert: db.prepare(
-      `INSERT INTO records (table_name, id, trip_id, owner_user_id, data_json, updated_at, deleted_at, rev)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO records (table_name, id, trip_id, owner_user_id, data_json, updated_at, deleted_at, deleted_seen_at, rev)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (table_name, id) DO UPDATE SET
          trip_id = excluded.trip_id, data_json = excluded.data_json,
-         updated_at = excluded.updated_at, deleted_at = excluded.deleted_at, rev = excluded.rev`,
+         updated_at = excluded.updated_at, deleted_at = excluded.deleted_at,
+         deleted_seen_at = excluded.deleted_seen_at, rev = excluded.rev`,
     ),
     owner: db.prepare(
       "INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES (?, ?, 'owner', ?)",
@@ -63,6 +66,31 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
     sql.bumpRev.run();
     return (sql.rev.get() as { value: number }).value;
   };
+
+  /** 기기에 내려줄 모양: 준비 목록은 누구 것인지, 지운 것은 서버가 삭제를 받은 시각도 (기기의 7일도 이것으로) */
+  const toRecord = (
+    table: SyncTable,
+    r: Pick<StoredRow, 'data_json' | 'rev' | 'owner_user_id' | 'deleted_seen_at'>,
+  ) => ({
+    ...(JSON.parse(r.data_json) as { id: string; updatedAt: string }),
+    ...(table === 'checklistItems' && r.owner_user_id ? { ownerId: r.owner_user_id } : {}),
+    ...(r.deleted_seen_at ? { deletedSeenAt: r.deleted_seen_at } : {}),
+    rev: r.rev,
+  });
+  /** 이 사용자가 볼 수 있는 행인가 (pull의 조건과 같게) */
+  const canSee = (userId: string, table: SyncTable, r: StoredRow): boolean => {
+    if (USER_SCOPED.includes(table)) return r.owner_user_id === userId;
+    if (!r.trip_id || !roleOf(userId, r.trip_id)) return false;
+    if (r.owner_user_id === userId) return true;
+    if (PERSONAL_TRIP_SCOPED.includes(table)) return false;
+    return (
+      table !== 'checklistItems' ||
+      (JSON.parse(r.data_json) as { sharedAt?: unknown }).sharedAt !== undefined
+    );
+  };
+  /** 거부한 행의 지금 서버 내용 — 볼 수 있는 것만. 기기가 못 올린 수정 대신 이것으로 되돌린다 */
+  const currentFor = (userId: string, table: SyncTable, r: StoredRow | undefined) =>
+    r && canSee(userId, table, r) ? { current: toRecord(table, r) } : {};
 
   /** 이 사용자가 이 행을 쓸 수 있나. 쓸 수 있으면 저장할 trip_id */
   function authorize(
@@ -125,14 +153,48 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
         const id = typeof c.record.id === 'string' ? c.record.id : '';
         const record = parseRecord(c.table, c.record);
         if (!record) {
-          result.rejected.push({ table: c.table, id, reason: 'invalid' });
+          result.rejected.push({
+            table: c.table,
+            id,
+            reason: 'invalid',
+            ...currentFor(userId, c.table, id ? getRow(c.table, id) : undefined),
+          });
           continue;
         }
         const existing = getRow(c.table, record.id);
         const auth = authorize(userId, c.table, record, existing);
         if (!auth.ok) {
           // 없는 것과 같은 응답 — 다른 사람 데이터가 있는지 알려 주지 않는다
-          result.rejected.push({ table: c.table, id: record.id, reason: 'forbidden' });
+          result.rejected.push({
+            table: c.table,
+            id: record.id,
+            reason: 'forbidden',
+            ...currentFor(userId, c.table, existing),
+          });
+          continue;
+        }
+        // 지운 것을 아직 모르는 기기의 수정은 삭제에 진다 (2026-12-30 사용자 결정) — 며칠 오프라인이던 기기가
+        // 지운 여행·일정을 되살리지 않게. 진 내용은 conflicts에 남긴다. baseRev가 없으면(새로 넣기·백업 복원) 받는다
+        if (
+          existing?.deleted_at &&
+          !record.deletedAt &&
+          c.baseRev !== null &&
+          c.baseRev !== existing.rev
+        ) {
+          sql.conflict.run(
+            c.table,
+            record.id,
+            userId,
+            JSON.stringify(record),
+            new Date().toISOString(),
+          );
+          onApplied(c.table, 'conflict');
+          result.rejected.push({
+            table: c.table,
+            id: record.id,
+            reason: 'deleted',
+            ...currentFor(userId, c.table, existing),
+          });
           continue;
         }
         // 저장한 장소는 한 사람 200곳까지 (기기도 막지만, 고친 앱·여러 기기에서 넘지 않게)
@@ -164,6 +226,10 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
           JSON.stringify(data),
           record.updatedAt,
           record.deletedAt ?? null,
+          // 처음 받은 삭제 시각을 지킨다 — 지운 것을 다시 올려도 7일이 늘지 않게
+          record.deletedAt
+            ? (existing?.deleted_at && existing.deleted_seen_at) || new Date().toISOString()
+            : null,
           rev,
         );
         if (c.table === 'trips' && !existing) {
@@ -204,7 +270,7 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
   function pull(userId: string, since: number, limit: number): PullResult {
     const rows = db
       .prepare(
-        `SELECT table_name, data_json, rev, owner_user_id FROM records
+        `SELECT table_name, data_json, rev, owner_user_id, deleted_seen_at FROM records
          WHERE rev > ? AND (
            (trip_id IS NOT NULL AND trip_id IN (SELECT trip_id FROM trip_members WHERE user_id = ?))
            OR (trip_id IS NULL AND owner_user_id = ?)
@@ -221,7 +287,8 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
       table_name: SyncTable;
       data_json: string;
       rev: number;
-      owner_user_id: string | null;
+      owner_user_id: string;
+      deleted_seen_at: string | null;
     }[];
     const page = rows.slice(0, limit);
     // 내가 멤버인 여행: 내 역할 + 멤버 수
@@ -231,23 +298,18 @@ export function syncRepo(db: Db, onApplied: (table: SyncTable, op: SyncOp) => vo
          FROM trip_members m WHERE m.user_id = ?`,
       )
       .all(userId) as { trip_id: string; role: Role; n: number }[];
+    const restoredAt = (sql.restored.get() as { value: number } | undefined)?.value;
     return {
       changes: page.map((r) => ({
         table: r.table_name,
-        record: {
-          ...(JSON.parse(r.data_json) as { id: string; updatedAt: string }),
-          // 준비 목록: 누구 것인지 (기기에서 내 것·일행 공유를 나눈다)
-          ...(r.table_name === 'checklistItems' && r.owner_user_id
-            ? { ownerId: r.owner_user_id }
-            : {}),
-          rev: r.rev,
-        },
+        record: toRecord(r.table_name, r),
         rev: r.rev,
       })),
       nextRev: page.at(-1)?.rev ?? since,
       hasMore: rows.length > limit,
       roles: Object.fromEntries(mine.map((m) => [m.trip_id, m.role])),
       memberCounts: Object.fromEntries(mine.map((m) => [m.trip_id, m.n])),
+      ...(restoredAt ? { restoredAt } : {}),
     };
   }
 

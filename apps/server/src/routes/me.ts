@@ -141,14 +141,11 @@ export function meRoutes(app: FastifyInstance, db: Db, config: Config): void {
     { ...auth, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
     async (req, reply) => {
       const raw = req.body?.updatedAt;
-      if (
-        typeof raw !== 'string' ||
-        Number.isNaN(Date.parse(raw)) ||
-        Date.parse(raw) > Date.now() + 60_000
-      )
+      if (typeof raw !== 'string' || Number.isNaN(Date.parse(raw)))
         return reply.code(400).send({ error: 'bad_request' });
       // 저장·비교는 UTC ISO 한 가지 모양으로 (글자로 비교하므로 "+09:00" 같은 표기가 섞이면 순서가 틀린다)
-      const at = new Date(raw).toISOString();
+      // 기기 시계가 빨라 미래로 적힌 시각은 지금으로 (2026-12-30 사용자 결정) — 그대로 두면 그때까지 다른 기기 설정을 이긴다
+      const at = new Date(Math.min(Date.parse(raw), Date.now())).toISOString();
       const data = pickSynced(parseSettings(req.body?.data));
       const cur = db
         .prepare('SELECT data_json, updated_at FROM user_settings WHERE user_id = ?')

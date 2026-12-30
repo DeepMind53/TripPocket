@@ -37,12 +37,12 @@ export function handOverOwnedTrips(db: Db, userId: string, now = new Date().toIS
         tripId,
         heir.user_id,
       );
-      // 내 기록·나만 보는 준비물은 넘기지 않는다 (탈퇴하면 지운다)
+      // 내 기록과 지금 공유 중이 아닌 준비물은 넘기지 않는다 (탈퇴하면 지운다, 2026-12-30 사용자 결정)
       db.prepare(
         `UPDATE records SET owner_user_id = ?
          WHERE owner_user_id = ? AND trip_id = ?
            AND table_name NOT IN ('itemMarks', 'dayNotes')
-           AND NOT (table_name = 'checklistItems' AND json_extract(data_json, '$.sharedAt') IS NULL)`,
+           AND NOT (table_name = 'checklistItems' AND COALESCE(json_extract(data_json, '$.shared'), 0) != 1)`,
       ).run(heir.user_id, userId, tripId);
       db.prepare(
         'INSERT INTO member_notices (user_id, trip_id, kind, from_name, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -56,12 +56,13 @@ export function handOverOwnedTrips(db: Db, userId: string, now = new Date().toIS
       .prepare('SELECT table_name, id FROM records WHERE trip_id = ? AND deleted_at IS NULL')
       .all(tripId) as { table_name: string; id: string }[];
     const mark = db.prepare(
-      `UPDATE records SET deleted_at = ?, rev = ?,
+      `UPDATE records SET deleted_at = ?, deleted_seen_at = ?, rev = ?,
          owner_user_id = CASE WHEN owner_user_id = ? THEN ? ELSE owner_user_id END,
          data_json = json_set(data_json, '$.deletedAt', ?, '$.updatedAt', ?)
        WHERE table_name = ? AND id = ?`,
     );
-    for (const r of rows) mark.run(now, nextRev(), userId, keeper, now, now, r.table_name, r.id);
+    for (const r of rows)
+      mark.run(now, now, nextRev(), userId, keeper, now, now, r.table_name, r.id);
   }
 }
 

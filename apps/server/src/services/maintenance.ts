@@ -12,7 +12,7 @@ const DAY = 86_400_000;
  * - 만료된 로그인 세션, 1시간 지난 로그인 시작 기록(state), 만료된 AI 결과 저장본
  * - 사용량 기록은 13개월만 (관리자 화면은 이번 달·지난달만 봄)
  * - 지운 뒤 PRAGMA optimize + WAL 파일 비우기 (WAL이 DB보다 커지는 것 방지)
- * - 지운 지 7일(앱의 복원 기간)이 지난 기록은 내용을 비우고 삭제 표시만 남긴다 (사용자 결정 2026-10-27).
+ * - 서버가 삭제를 받은 지 7일(앱의 복원 기간)이 지난 기록은 내용을 비우고 삭제 표시만 남긴다 (사용자 결정 2026-10-27).
  *   삭제 표시(records.deleted_at)는 오래 꺼져 있던 기기가 받아야 해서 행은 남긴다. rev는 그대로(이미 받은 기기에 다시 보내지 않음).
  *   공유했던 준비물은 sharedAt도 남긴다 — 이것이 없으면 일행에게 내려가지 않아 일행 기기에 계속 남는다
  */
@@ -23,7 +23,7 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
   const cutoff = iso(now - PURGE_DELETED_DAYS * DAY);
   /** 지운 지 7일 넘은 여행 */
   const goneTrips =
-    "SELECT id FROM records WHERE table_name = 'trips' AND deleted_at IS NOT NULL AND deleted_at < ?";
+    "SELECT id FROM records WHERE table_name = 'trips' AND deleted_at IS NOT NULL AND COALESCE(deleted_seen_at, deleted_at) < ?";
   const removed = {
     sessions: run(
       'DELETE FROM sessions WHERE expires_at < ? OR absolute_expires_at < ?',
@@ -41,11 +41,13 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
       `UPDATE records SET data_json = json_patch(
          json_object('id', id, 'updatedAt', updated_at, 'deletedAt', deleted_at, 'purged', 1),
          json_object('sharedAt', json_extract(data_json, '$.sharedAt')))
-       WHERE deleted_at IS NOT NULL AND deleted_at < ? AND json_extract(data_json, '$.purged') IS NULL`,
+       WHERE deleted_at IS NOT NULL AND COALESCE(deleted_seen_at, deleted_at) < ? AND json_extract(data_json, '$.purged') IS NULL`,
       cutoff,
     ),
     // 지운 여행 안의 일정·예약·준비물·내 기록도 (2026-12-28 점검 — 여행 행만 비워 예약번호·메모가 남았다).
     // 삭제 표시로 바꿔 두어 새 기기가 받아도 바로 버린다. 충돌 때 보관한 옛 내용도 함께 지운다
+    // 충돌에서 진 내용은 30일만 (2026-12-30 사용자 결정)
+    oldConflicts: run('DELETE FROM conflicts WHERE created_at < ?', iso(now - 30 * DAY)),
     deletedTripConflicts: run(
       `DELETE FROM conflicts WHERE EXISTS (
          SELECT 1 FROM records r WHERE r.table_name = conflicts.table_name AND r.id = conflicts.record_id
@@ -54,6 +56,7 @@ export function runMaintenance(db: Db, now = Date.now()): Record<string, number>
     ),
     deletedTripContent: run(
       `UPDATE records SET
+         deleted_seen_at = COALESCE(deleted_seen_at, (SELECT t.deleted_seen_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),
          deleted_at = COALESCE(deleted_at, (SELECT t.deleted_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),
          data_json = json_patch(json_object('id', id, 'updatedAt', updated_at, 'deletedAt',
            COALESCE(deleted_at, (SELECT t.deleted_at FROM records t WHERE t.table_name = 'trips' AND t.id = records.trip_id)),

@@ -16,11 +16,13 @@ const Body = z.object({
     .array(
       z.object({
         id: z.string().check(z.regex(/^[a-z0-9]{1,8}$/)),
-        ko: z.string().check(z.maxLength(40)),
+        // 복용약은 한 줄에 100자까지 (건강 정보가 잘리지 않게, 2026-12-30)
+        ko: z.string().check(z.maxLength(100)),
         en: z.string().check(z.maxLength(40)),
       }),
     )
-    .check(z.minLength(1), z.maxLength(21)),
+    // 음식 20 + 복용약 나눈 것 4
+    .check(z.minLength(1), z.maxLength(24)),
 });
 
 /**

@@ -54,18 +54,28 @@ export function keepPurgedIds(
 export function purgeEndedTripFiles(db: Db, dir: string, now = new Date()): number {
   const rows = db
     .prepare(
-      `SELECT a.id, r.data_json FROM attachments a
+      `SELECT a.id, r.data_json, COALESCE(r.deleted_seen_at, r.deleted_at) AS deleted,
+         (SELECT COALESCE(p.deleted_seen_at, p.deleted_at) FROM records p
+          WHERE p.table_name = CASE WHEN a.booking_id LIKE 'item:%' THEN 'items' ELSE 'bookings' END
+            AND p.id = CASE WHEN a.booking_id LIKE 'item:%' THEN substr(a.booking_id, 6) ELSE a.booking_id END) AS parent_deleted
+       FROM attachments a
        LEFT JOIN records r ON r.table_name = 'trips' AND r.id = a.trip_id`,
     )
-    .all() as { id: string; data_json: string | null }[];
+    .all() as {
+    id: string;
+    data_json: string | null;
+    deleted: string | null;
+    parent_deleted: string | null;
+  }[];
   const ended = rows.filter((r) => {
     if (!r.data_json) return true; // 여행이 지워짐
+    // 붙은 예약·일정을 지운 지 7일이 지남 — 되살릴 수 없어 쓸 일이 없다 (2026-12-30 사용자 결정)
+    if (r.parent_deleted && restoreWindowOver(r.parent_deleted, now)) return true;
     const t = JSON.parse(r.data_json) as {
       endDate?: string;
       timezone?: string;
-      deletedAt?: string;
     };
-    if (t.deletedAt && restoreWindowOver(t.deletedAt, now)) return true;
+    if (r.deleted && restoreWindowOver(r.deleted, now)) return true;
     let today: string;
     try {
       today = todayIn(t.timezone ?? 'Asia/Seoul', now);

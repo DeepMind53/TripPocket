@@ -526,4 +526,9 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE reviews ADD COLUMN facts_json TEXT;
   `,
+  // 37: 서버가 삭제를 받은 시각 (2026-12-30 전수검사) — 7일 복원 기간을 지운 기기의 시계가 아니라 이것으로 센다. 전에 지운 것은 적힌 시각 그대로
+  `
+  ALTER TABLE records ADD COLUMN deleted_seen_at TEXT;
+  UPDATE records SET deleted_seen_at = deleted_at WHERE deleted_at IS NOT NULL;
+  `,
 ];

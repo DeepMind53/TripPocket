@@ -90,6 +90,10 @@ export function runRestore(
     db.prepare("UPDATE counters SET value = MAX(value + 1000000, ?) WHERE name = 'rev'").run(
       Math.floor(now.getTime() / 1000),
     );
+    // 복구했다고 알린다 — 기기가 백업 뒤에 올렸던 기록을 비교해 다시 올리게 (web syncEngine)
+    db.prepare("INSERT OR REPLACE INTO counters (name, value) VALUES ('restored_at', ?)").run(
+      now.getTime(),
+    );
     const count = (t: string) =>
       (db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n;
     return { users: count('users'), records: count('records') };
