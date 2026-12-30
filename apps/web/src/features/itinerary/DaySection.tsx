@@ -882,7 +882,7 @@ export const DaySection = memo(function DaySection({
             </p>
           )}
           {noteTrip && date && myNotes && (
-            <DayNoteField key={savedNote} tripId={noteTrip.id} date={date} saved={savedNote} />
+            <DayNoteField key={date} tripId={noteTrip.id} date={date} saved={savedNote} />
           )}
         </div>
       )}

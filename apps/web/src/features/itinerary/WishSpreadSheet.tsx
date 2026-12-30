@@ -5,6 +5,7 @@ import {
   type LocalDate,
   type Trip,
 } from '@trippocket/shared';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { spreadWish } from '../../domain/wishSpread';
 import { useTranslation } from '../../i18n';
@@ -41,16 +42,18 @@ export function WishSpreadSheet({
 
   const apply = () =>
     void runWithToast(async () => {
-      for (const m of moves)
-        await itemRepo.move(m.id, m.date, Number.MAX_SAFE_INTEGER, { planId: planOn(m.date) });
+      await atomic(async () => {
+        for (const m of moves)
+          await itemRepo.move(m.id, m.date, Number.MAX_SAFE_INTEGER, { planId: planOn(m.date) });
+      });
       onOpenChange(false);
       snackbar(t('wishMenu.spreadDone', { n: moves.length }), {
         label: t('common.undo'),
         onAction: () =>
-          void (async () => {
+          void atomic(async () => {
             for (const m of moves)
               await itemRepo.move(m.id, null, (await itemRepo.listByDay(trip.id, null)).length);
-          })(),
+          }),
       });
     }, t('common.failed'));
 

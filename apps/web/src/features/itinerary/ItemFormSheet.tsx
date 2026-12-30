@@ -9,6 +9,7 @@ import { PlaceAutocomplete } from '../common/PlaceAutocomplete';
 import { SavedPick } from '../saved/SavedPick';
 import { LodgingPick } from './LodgingPick';
 import { FestivalPick } from './FestivalPick';
+import { changedFields } from '../../domain/changedFields';
 import { cn } from '../../shared/lib/cn';
 
 const QUICK_TIMES = ['09:00', '12:00', '15:00', '18:00'];
@@ -71,19 +72,24 @@ export function ItemFormSheet({
   focus,
 }: ItemFormSheetProps) {
   const { t } = useTranslation();
+  // 고치는 사이 다른 기기에서 일정이 지워져도 쓰던 글을 그대로 둔다 (key가 바뀌면 빈 새 폼이 된다)
+  const [opened, setOpened] = useState<ItineraryItem>();
+  if (open && item && item.id !== opened?.id) setOpened(item);
+  if (!open && opened) setOpened(undefined);
+  const editing = item ?? opened;
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t(item ? 'form.editTitle' : 'form.addTitle')}
+      title={t(editing ? 'form.editTitle' : 'form.addTitle')}
     >
       {/* 열릴 때마다 새 폼 (key로 초기화) */}
       {open && (
         <ItemForm
-          key={item?.id ?? 'new'}
+          key={editing?.id ?? 'new'}
           tripId={tripId}
           date={date}
-          item={item}
+          item={editing}
           planId={planId}
           focus={focus}
           onDone={() => onOpenChange(false)}
@@ -96,7 +102,7 @@ export function ItemFormSheet({
 function ItemForm({
   tripId,
   date,
-  item,
+  item: live,
   planId,
   focus,
   onDone,
@@ -109,6 +115,8 @@ function ItemForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  // 폼을 연 순간의 일정 — 이것과 달라진 칸만 저장한다
+  const [item] = useState(live);
   const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'place');
   const [title, setTitle] = useState(item?.title ?? '');
   // 새 일정의 종류별 시각 초기값(음식점 12:00 등, 사용자 요청 2026-11-04)은 changeKind에서
@@ -250,8 +258,7 @@ function ItemForm({
     try {
       if (item) {
         // 비운 값은 undefined로 넘겨 저장소에서 지운다
-        const before = item;
-        await itemRepo.update(item.id, {
+        const input = {
           kind,
           title: name,
           startTime: optional.startTime,
@@ -261,21 +268,19 @@ function ItemForm({
           place,
           // 실험실을 끈 기기에서 고쳐도 표시는 그대로
           ...(meetupOn ? { meetup: meetup || undefined } : {}),
-        });
+        };
+        const patch = changedFields(input, item);
+        if (Object.keys(patch).length) await itemRepo.update(item.id, patch);
         snackbar(t('form.saved'), {
           label: t('common.undo'),
           onAction: () =>
             void itemRepo
-              .update(before.id, {
-                kind: before.kind,
-                title: before.title,
-                startTime: before.startTime,
-                endTime: before.endTime,
-                memo: before.memo,
-                url: before.url,
-                place: before.place,
-                ...(meetupOn ? { meetup: before.meetup } : {}),
-              })
+              .update(
+                item.id,
+                Object.fromEntries(
+                  Object.keys(patch).map((k) => [k, item[k as keyof typeof patch]]),
+                ),
+              )
               .then(() => toast(t('lab5.editUndone'))),
         });
       } else {

@@ -72,6 +72,7 @@ export function useChecklistDraft(tripId: string) {
   // 체크 바로 저장 (2026-12-22 실험실 → 2026-12-24 늘 켜짐): 고치던 내용이 없으면 저장된 항목 체크는 [저장] 없이 바로.
   // 바로 저장한 체크는 DB가 다시 읽히기 전에 초안을 만들어도 예전 값으로 덮지 않게 따로 기억한다
   const instant = useRef(new Map<string, boolean>());
+  const saving = useRef(false);
   useEffect(() => {
     for (const [key, checked] of instant.current) {
       const now = [...(base?.packing ?? []), ...(base?.todo ?? [])].find((i) => i.key === key);
@@ -109,8 +110,13 @@ export function useChecklistDraft(tripId: string) {
     toggle(list: ListKind, key: string) {
       const saved = !edited ? base?.[list].find((i) => i.key === key) : undefined;
       if (saved?.id) {
-        instant.current.set(key, !saved.checked);
-        void checklistRepo.setChecked(saved.id, !saved.checked);
+        // 빠르게 두 번 누르면 아직 다시 읽기 전 — 방금 바꾼 값을 뒤집는다
+        const next = !(instant.current.get(key) ?? saved.checked);
+        instant.current.set(key, next);
+        void checklistRepo.setChecked(saved.id, next).catch((e: unknown) => {
+          instant.current.delete(key);
+          throw e;
+        });
         return;
       }
       update((d) => ({
@@ -177,14 +183,28 @@ export function useChecklistDraft(tripId: string) {
   };
 
   async function save() {
-    if (!draft) return;
+    if (!draft || saving.current) return;
     const strip = (items: DraftItem[]) => items.map(({ key: _k, ...rest }) => rest);
-    await saveChecklistDraft(tripId, {
-      packing: strip(draft.packing),
-      todo: strip(draft.todo),
-      categories: draft.categories,
-    });
-    setEdited(null);
+    saving.current = true;
+    try {
+      const ids = await saveChecklistDraft(tripId, {
+        packing: strip(draft.packing),
+        todo: strip(draft.todo),
+        categories: draft.categories,
+      });
+      // 저장하는 사이 더 고쳤으면 그 초안을 남긴다 — 방금 저장된 새 항목은 id를 붙여 두 번 생기지 않게
+      const idOf = new Map([
+        ...draft.packing.map((i, n) => [i.key, ids.packing[n]] as const),
+        ...draft.todo.map((i, n) => [i.key, ids.todo[n]] as const),
+      ]);
+      const keep = (items: DraftItem[]) =>
+        items.map((i) => ({ ...i, id: i.id ?? idOf.get(i.key) }));
+      setEdited((e) =>
+        !e || e === draft ? null : { ...e, packing: keep(e.packing), todo: keep(e.todo) },
+      );
+    } finally {
+      saving.current = false;
+    }
   }
 
   const cancel = () => setEdited(null);

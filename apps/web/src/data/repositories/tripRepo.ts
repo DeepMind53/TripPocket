@@ -2,6 +2,7 @@ import { uuidv7, type Trip } from '@trippocket/shared';
 import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { db, toDomain } from '../db';
+import { restoredTripKey } from '../sync/syncKeys';
 import { parseKeeping } from './parseKeeping';
 
 export type NewTrip = Omit<
@@ -53,6 +54,14 @@ export const tripRepo = {
   },
 
   async restore(id: string): Promise<void> {
-    await db.trips.update(id, { deletedAt: undefined, updatedAt: nowIso(), dirty: 1 });
+    await db.transaction('rw', [db.trips, db.syncState], async () => {
+      const row = await db.trips.get(id);
+      if (!row?.deletedAt) return;
+      // 삭제가 서버까지 갔던 여행이면 처음 지운 시각을 남긴다 — 늦게 되살아나면 안의 것도 다시 올리게 (syncEngine)
+      const key = restoredTripKey(id);
+      if (row.dirty !== 1 && !(await db.syncState.get(key)))
+        await db.syncState.put({ key, value: row.deletedAt });
+      await db.trips.update(id, { deletedAt: undefined, updatedAt: nowIso(), dirty: 1 });
+    });
   },
 };

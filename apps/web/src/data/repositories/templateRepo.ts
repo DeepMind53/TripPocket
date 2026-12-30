@@ -18,7 +18,8 @@ export interface TemplateSeed {
   items: NewChecklistEntry[];
 }
 
-const SEEDED_KEY = 'checklistTemplatesSeeded';
+/** 기본 템플릿을 넣었다는 표시 (설정 표) */
+export const SEEDED_KEY = 'checklistTemplatesSeeded';
 
 export const templateRepo = {
   /**

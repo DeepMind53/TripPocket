@@ -1,6 +1,7 @@
 import { getTripDays, type ItineraryItem, type LocalDate, type Trip } from '@trippocket/shared';
 import { useState } from 'react';
 import { useTrips } from '../../data/hooks';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { canEditTrip } from '../../data/tripRoles';
 import { useTranslation } from '../../i18n';
@@ -54,7 +55,10 @@ export function DuplicateDaySheet({
     const added = (await itemRepo.listByDay(target.id, date)).filter((i) => !before.has(i.id));
     snackbar(t('duplicate.done', { n }), {
       label: t('common.undo'),
-      onAction: () => void Promise.all(added.map((i) => itemRepo.softDelete(i.id))),
+      onAction: () =>
+        void atomic(async () => {
+          for (const i of added) await itemRepo.softDelete(i.id);
+        }),
     });
   }
 

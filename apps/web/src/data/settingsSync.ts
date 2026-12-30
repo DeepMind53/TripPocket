@@ -6,6 +6,7 @@ import {
   applyRemoteSettings,
   currentSettings,
   SETTINGS_META_KEY,
+  SETTINGS_OWNER_KEY as OWNER_KEY,
   type SettingsMeta,
 } from './settingsStore';
 
@@ -17,8 +18,6 @@ import {
  * 기기별 설정(테마·글자 크기·진동)은 올리지 않는다 (shared DEVICE_SETTINGS)
  */
 let running: Promise<void> | null = null;
-/** 이 기기 설정이 어느 계정 것인지 */
-const OWNER_KEY = 'settingsOwner';
 /** 이번 실행에서 계정 설정을 한 번이라도 맞췄나 (기능 안내 팝업은 그 뒤에만) */
 let confirmed = false;
 export const settingsConfirmed = (): boolean => confirmed;

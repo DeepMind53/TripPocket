@@ -127,7 +127,13 @@ export default function EditModeList({ sections, items, days, planOn }: EditMode
       ? (buildColumns(sections, items)[containerOf(item.date)] ?? []).indexOf(item.id)
       : -1;
     if (item && (item.date !== date || original !== index)) {
-      void itemRepo.move(item.id, date, index, { among: column, planId: planOn?.(date) });
+      void itemRepo
+        .move(item.id, date, index, { among: column, planId: planOn?.(date) })
+        .catch((e: unknown) => {
+          // 저장 못 했으면 화면도 원래 자리로 (안내는 App이 한다)
+          setColumns(buildColumns(sections, items));
+          throw e;
+        });
     }
   }
 

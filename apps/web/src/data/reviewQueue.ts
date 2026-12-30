@@ -17,17 +17,20 @@ export function queuedReviews(): ReviewInput[] {
   }
 }
 
-function write(list: ReviewInput[]) {
+/** 저장했으면 true */
+function write(list: ReviewInput[]): boolean {
   try {
     if (list.length) localStorage.setItem(KEY, JSON.stringify(list));
     else localStorage.removeItem(KEY);
+    return true;
   } catch {
-    // 저장 못 하면 이번 실행 동안만
+    return false;
   }
 }
 
-export function queueReview(input: ReviewInput): void {
-  write([...queuedReviews().filter((r) => r.itemId !== input.itemId), input]);
+/** 나중에 올리려고 적어 둔다. 저장공간이 차서 못 적었으면 false — 화면이 글을 닫지 않게 */
+export function queueReview(input: ReviewInput): boolean {
+  return write([...queuedReviews().filter((r) => r.itemId !== input.itemId), input]);
 }
 
 export const queuedFor = (itemId: string) => queuedReviews().find((r) => r.itemId === itemId);

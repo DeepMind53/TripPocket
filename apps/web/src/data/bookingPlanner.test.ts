@@ -115,6 +115,40 @@ it('예전 렌터카 일정(이동 하나)은 지우고 수령·반납 두 일�
   expect((await itemRepo.listByTrip(trip.id)).filter((i) => !i.deletedAt)).toHaveLength(2);
 });
 
+it('새 수령·반납 일정이 이미 있으면 예전 렌터카 일정만 지운다 (다른 기기가 먼저 바꾼 경우)', async () => {
+  const trip = await tripRepo.create({
+    title: '제주',
+    destinations: [{ name: '제주', kind: 'city', countryCode: 'KR' }],
+    startDate: '2027-05-07',
+    endDate: '2027-05-15',
+    timezone: 'Asia/Seoul',
+    cover: {},
+  });
+  const booking = await bookingRepo.create({
+    tripId: trip.id,
+    kind: 'car',
+    title: 'K5',
+    start: { date: '2027-05-07', time: '11:00', place: '제주지점' },
+    plannedAt: '2026-12-01T00:00:00.000Z',
+  });
+  const base = { tripId: trip.id, date: '2027-05-07', bookingId: booking.id };
+  const old = await itemRepo.create({
+    ...base,
+    kind: 'transport',
+    title: 'K5 · 제주지점 → 제주지점',
+    transport: { mode: 'car', from: '제주지점', to: '제주지점' },
+  });
+  const now = await itemRepo.create({ ...base, kind: 'place', title: '렌터카 수령' });
+  await placeBookingsInPlan(
+    trip.id,
+    (a) => a,
+    undefined,
+    () => '렌터카 수령',
+  );
+  expect((await itemRepo.listByTrip(trip.id)).map((i) => i.id)).toEqual([now.id]);
+  expect(await itemRepo.taken(old.id)).toBe('deleted');
+});
+
 it('렌터카 반납을 나중에 넣으면 반납 일정을 새로 만든다 (2026-12-17 사용자 제보)', async () => {
   const trip = await tripRepo.create({
     title: '제주',

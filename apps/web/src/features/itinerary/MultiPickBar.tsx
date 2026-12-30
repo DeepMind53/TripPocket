@@ -1,4 +1,5 @@
 import type { ItineraryItem, LocalDate } from '@trippocket/shared';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useTranslation } from '../../i18n';
 import { useBottomInset } from '../../shared/hooks/useBottomInset';
@@ -38,17 +39,19 @@ export function MultiPickBar({
       among: items.filter((x) => x.date === i.date).map((x) => x.id),
       index: items.filter((x) => x.date === i.date).findIndex((x) => x.id === i.id),
     }));
-    for (const i of picked)
-      await itemRepo.move(i.id, date, Number.MAX_SAFE_INTEGER, { planId: planOn?.(date) });
+    const planId = planOn?.(date);
+    await atomic(async () => {
+      for (const i of picked) await itemRepo.move(i.id, date, Number.MAX_SAFE_INTEGER, { planId });
+    });
     setOpen(false);
     onDone();
     snackbar(t('multiPick.moved', { n: picked.length }), {
       label: t('common.undo'),
       onAction: () =>
-        void (async () => {
+        void atomic(async () => {
           for (const b of [...before].sort((a, z) => a.index - z.index))
             await itemRepo.move(b.id, b.date, b.index, b);
-        })(),
+        }),
     });
   }
 

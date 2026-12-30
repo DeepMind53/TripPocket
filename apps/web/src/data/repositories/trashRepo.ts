@@ -51,8 +51,8 @@ async function dropInTrips(tripIds: string[]): Promise<number> {
       .anyOf(tripIds)
       .filter((r) => r.dirty === 0)
       .delete();
-  // 받아 둔 예약 문서도
-  await db.attachments.filter((a) => tripIds.includes(a.tripId)).delete();
+  // 받아 둔 예약 문서도 — 서버에 못 올린 것은 유일한 원본이라 남긴다
+  await db.attachments.filter((a) => a.remote === 1 && tripIds.includes(a.tripId)).delete();
   return n;
 }
 
@@ -130,13 +130,20 @@ export const trashRepo = {
         if (!trip?.deletedAt) return;
         const at = Date.parse(trip.deletedAt);
         const near = (d?: string) => !!d && Math.abs(Date.parse(d) - at) <= SAME_BATCH_MS;
-        await tripRepo.restore(e.id);
-        for (const i of await db.items.where('tripId').equals(e.id).toArray())
-          if (near(i.deletedAt)) await itemRepo.restore(i.id);
-        for (const b of await db.bookings.where('tripId').equals(e.id).toArray())
-          if (near(b.deletedAt)) await bookingRepo.restore(b.id);
-        for (const c of await db.checklistItems.where('tripId').equals(e.id).toArray())
-          if (near(c.deletedAt) && isMyChecklistItem(c)) await checklistRepo.restore(c.id);
+        // 전부 되살아나거나 그대로거나 — 중간에 멈추면 여행이 목록에서 사라져 나머지를 다시 살릴 수 없다
+        await db.transaction(
+          'rw',
+          [db.trips, db.items, db.bookings, db.checklistItems, db.syncState],
+          async () => {
+            await tripRepo.restore(e.id);
+            for (const i of await db.items.where('tripId').equals(e.id).toArray())
+              if (near(i.deletedAt)) await itemRepo.restore(i.id);
+            for (const b of await db.bookings.where('tripId').equals(e.id).toArray())
+              if (near(b.deletedAt)) await bookingRepo.restore(b.id);
+            for (const c of await db.checklistItems.where('tripId').equals(e.id).toArray())
+              if (near(c.deletedAt) && isMyChecklistItem(c)) await checklistRepo.restore(c.id);
+          },
+        );
         return;
       }
       case 'item':
@@ -160,8 +167,16 @@ export const trashRepo = {
     const old = (r: { deletedAt?: string | undefined; dirty: number }) =>
       !!r.deletedAt && now - Date.parse(r.deletedAt) >= KEEP_MS && r.dirty === 0;
     let n = 0;
+    const oldTrips = (await db.trips.filter(old).primaryKeys()) as string[];
+    // 이번에 아예 지울 일정 — 붙어 있던 사진·영수증을 함께 지운다
+    const goneItems = new Set(
+      (await db.items
+        .filter((i) => old(i) || (i.dirty === 0 && oldTrips.includes(i.tripId)))
+        .primaryKeys()) as string[],
+    );
     // 지운 여행은 안의 것도 함께 — 여행만 지우면 일정·예약번호가 보이지 않게 남았다 (2026-12-28 점검)
-    n += await dropInTrips((await db.trips.filter(old).primaryKeys()) as string[]);
+    n += await dropInTrips(oldTrips);
+    const liveTrips = new Set((await db.trips.toCollection().primaryKeys()) as string[]);
     for (const table of [
       db.trips,
       db.items,
@@ -173,13 +188,20 @@ export const trashRepo = {
       db.itemMarks,
       db.dayNotes,
     ] as const) {
-      const ids = (await (table as typeof db.items).filter(old).primaryKeys()) as string[];
+      const ids = (await (table as typeof db.items)
+        .filter(
+          (r) =>
+            old(r) &&
+            // 일행에게서 받았다가 지운 필수 항목은 표시를 남긴다 — 없애면 공유 중인 것을 다시 받는다
+            !((r as { sourceId?: string }).sourceId && liveTrips.has(r.tripId)),
+        )
+        .primaryKeys()) as string[];
       await (table as typeof db.items).bulkDelete(ids);
       n += ids.length;
     }
-    // 아예 지운 일정에 붙어 있던 기기 전용 사진·영수증도 (ADR-0012)
-    const left = new Set((await db.items.toCollection().primaryKeys()) as string[]);
-    await db.photos.filter((p) => !left.has(p.itemId)).delete();
+    // 이번에 아예 지운 일정에 붙어 있던 기기 전용 사진·영수증도 (ADR-0012).
+    // 일정이 다른 까닭으로 없으면(여행에서 빠짐·계정 바꿈) 남긴다 — 이 기기에만 있는 원본이다
+    if (goneItems.size) await db.photos.filter((p) => goneItems.has(p.itemId)).delete();
     return n;
   },
 

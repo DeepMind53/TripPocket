@@ -12,6 +12,7 @@ import { db, toDomain, type Stored } from '../db';
 import { visitPatch, type Visit } from '../../domain/visit';
 import { markRepo, marksOf, withMark } from './markRepo';
 import { parseKeeping } from './parseKeeping';
+import { orderChanges } from '../../domain/orderKeys';
 import type { DateMove } from '../../domain/schedule';
 
 /** 읽은 일정에 내 방문·다녀옴 표시를 덮어 쓴다 (2026-11-25 — 계정마다 따로, markRepo) */
@@ -41,8 +42,8 @@ async function dayRows(tripId: string, date: LocalDate | null): Promise<Row[]> {
 }
 
 export const itemRepo = {
-  /** 해당 날짜 맨 뒤에 추가 (index를 주면 그 자리에) */
-  async create(input: NewItem, index?: number): Promise<ItineraryItem> {
+  /** 해당 날짜 맨 뒤에 추가 (index를 주면 그 자리에). id는 여러 기기가 같은 일정을 만들 수 있을 때만 정해 준다 */
+  async create(input: NewItem, index?: number, id: string = uuidv7()): Promise<ItineraryItem> {
     const { ItineraryItemSchema } = await loadSchemas();
     // 방문·다녀옴은 일정이 아니라 내 기록에 (2026-11-25)
     const { visit, done, ...base } = input;
@@ -59,7 +60,7 @@ export const itemRepo = {
       const now = nowIso();
       const item = ItineraryItemSchema.parse({
         ...base,
-        id: uuidv7(),
+        id,
         order,
         createdAt: now,
         updatedAt: now,
@@ -74,6 +75,12 @@ export const itemRepo = {
   async get(id: string): Promise<ItineraryItem | undefined> {
     const row = await db.items.get(id);
     return row && !row.deletedAt ? (await withMarks([row]))[0] : undefined;
+  },
+
+  /** 이 id를 쓰는 일정이 있나 (지운 표시까지) */
+  async taken(id: string): Promise<'alive' | 'deleted' | null> {
+    const row = await db.items.get(id);
+    return row ? (row.deletedAt ? 'deleted' : 'alive') : null;
   },
 
   /** 여행의 모든 일정: 날짜 순(가고 싶은 곳은 맨 뒤) → 정렬 키 순 */
@@ -174,22 +181,26 @@ export const itemRepo = {
     /** 그날 보이는 대안 플랜 — 없으면 기본 일정으로 */
     planId?: string,
   ): Promise<number> {
-    for (const i of items) {
-      const {
-        id: _id,
-        createdAt: _c,
-        updatedAt: _u,
-        deletedAt: _d,
-        rev: _r,
-        order: _o,
-        bookingId: _b,
-        done: _done,
-        visit: _v,
-        planId: _p,
-        ...rest
-      } = i;
-      await this.create({ ...rest, tripId, date, ...(planId ? { planId } : {}) });
-    }
+    await loadSchemas();
+    // 하나라도 실패하면 모두 취소 — 일부만 복제된 채 다시 누르면 겹친다
+    await db.transaction('rw', db.items, async () => {
+      for (const i of items) {
+        const {
+          id: _id,
+          createdAt: _c,
+          updatedAt: _u,
+          deletedAt: _d,
+          rev: _r,
+          order: _o,
+          bookingId: _b,
+          done: _done,
+          visit: _v,
+          planId: _p,
+          ...rest
+        } = i;
+        await this.create({ ...rest, tripId, date, ...(planId ? { planId } : {}) });
+      }
+    });
     return items.length;
   },
 
@@ -202,7 +213,7 @@ export const itemRepo = {
 
   /**
    * 일정을 toDate의 index 위치로 옮긴다 (다른 날로 이동 포함).
-   * 옮긴 일정 하나만 저장한다. 키가 겹친 드문 경우(다른 기기 동시 수정)에만 그날 전체 키를 다시 매긴다.
+   * 옮긴 일정 하나만 저장한다. 키가 겹친 드문 경우(다른 기기 동시 수정)에만 겹친 일정의 키도 다시 매긴다.
    */
   async move(
     id: string,
@@ -230,16 +241,20 @@ export const itemRepo = {
 
       if (prev !== null && next !== null && compareKeys(prev, next) >= 0) {
         const ordered = [...siblings.slice(0, at), row, ...siblings.slice(at)];
-        const keys = keysBetween(null, null, ordered.length);
+        const keys = orderChanges(
+          ordered.map((r) => ({ id: r.id, order: r.id === id ? null : r.order })),
+        );
         await db.items.bulkPut(
-          ordered.map((r, i) => ({
-            ...r,
-            ...(r.id === id ? { planId } : {}),
-            date: toDate,
-            order: keys[i] as string,
-            updatedAt: now,
-            dirty: 1 as const,
-          })),
+          ordered
+            .filter((r) => keys.has(r.id))
+            .map((r) => ({
+              ...r,
+              ...(r.id === id ? { planId } : {}),
+              date: toDate,
+              order: keys.get(r.id)!,
+              updatedAt: now,
+              dirty: 1 as const,
+            })),
         );
         return;
       }
@@ -255,7 +270,7 @@ export const itemRepo = {
   },
 
   /**
-   * 하루의 순서를 다시 매긴다 (시간순 정렬 등). ids는 화면에 보이는 그날 일정 —
+   * 하루의 순서를 다시 매긴다 (시간순 정렬 등) — 자리가 바뀐 일정만 저장한다. ids는 화면에 보이는 그날 일정 —
    * 여기 없는 일정(다른 플랜의 것)은 제자리에 둔다
    */
   async reorderDay(tripId: string, date: LocalDate | null, ids: readonly string[]): Promise<void> {
@@ -268,15 +283,12 @@ export const itemRepo = {
       const picked = new Set(ids);
       let n = 0;
       const ordered = rows.map((r) => (picked.has(r.id) ? (byId.get(ids[n++]!) as Row) : r));
-      const keys = keysBetween(null, null, ordered.length);
+      const keys = orderChanges(ordered);
       const now = nowIso();
       await db.items.bulkPut(
-        ordered.map((r, i) => ({
-          ...r,
-          order: keys[i] as string,
-          updatedAt: now,
-          dirty: 1 as const,
-        })),
+        ordered
+          .filter((r) => keys.has(r.id))
+          .map((r) => ({ ...r, order: keys.get(r.id)!, updatedAt: now, dirty: 1 as const })),
       );
     });
   },
@@ -299,6 +311,9 @@ export const itemRepo = {
       const wishKeys = keysBetween(wishTail, null, toWish.length);
       let wishIndex = 0;
       for (const m of moves) {
+        // 화면을 연 사이 다른 기기에서 지운 일정은 건너뛴다
+        const row = await db.items.get(m.id);
+        if (!row || row.deletedAt) continue;
         await db.items.update(m.id, {
           date: m.to,
           ...(m.to && keepPlan ? {} : { planId: m.to ? m.planId : undefined }),

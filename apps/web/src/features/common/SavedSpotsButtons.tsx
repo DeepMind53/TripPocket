@@ -43,7 +43,7 @@ export function SavedSpotsButtons({
   // 이 여행이 시작됐으면 예전 여행에서 저장한 위치는 지운다
   useEffect(
     () => syncSpotsTrip(trip, todayIn(trip.timezone)),
-    [trip.id, trip.startDate, trip.timezone], // eslint-disable-line react-hooks/exhaustive-deps
+    [trip.id, trip.startDate, trip.endDate, trip.timezone], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   function save() {

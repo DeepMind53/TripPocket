@@ -7,6 +7,8 @@ import { translateText } from '../../data/services/photoVision';
 import { needsTranslation } from '../../domain/photoText';
 import { parseReceipt } from '../../domain/receipt';
 import { useTranslation } from '../../i18n';
+import { useSaveOnLeave } from '../../shared/hooks/useSaveOnLeave';
+import { runWithToast } from '../../shared/lib/runWithToast';
 import { Button, toast } from '../../shared/ui';
 
 const money = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
@@ -27,6 +29,15 @@ export function ReceiptPanel({
   const [draft, setDraft] = useState(photo.text ?? '');
   const parsed = photo.text !== undefined ? parseReceipt(draft) : null;
   const sum = parsed?.lines.reduce((a, l) => a + l.price, 0) ?? 0;
+
+  const saveDraft = () => {
+    if (photo.text === undefined || busy || draft === photo.text) return;
+    void runWithToast(
+      () => photoRepo.setText(photo.id, draft, photo.textSource),
+      t('common.failed'),
+    );
+  };
+  useSaveOnLeave(saveDraft);
 
   /** 품목 이름을 한국어로 (2026-11-25, ADR-0012 추가): 사진은 보내지 않고 읽은 줄 글자만 */
   const translate = async (rows: NonNullable<PhotoRow['rows']>) => {
@@ -123,9 +134,7 @@ export function ReceiptPanel({
               rows={6}
               maxLength={5000}
               onChange={(e) => setDraft(e.target.value)}
-              onBlur={() => {
-                if (draft !== photo.text) void photoRepo.setText(photo.id, draft, photo.textSource);
-              }}
+              onBlur={saveDraft}
               className="rounded-btn border border-line bg-surface px-3 py-2 text-body-2"
             />
             <span className="text-micro text-fg-muted">{t('photos.textHint')}</span>

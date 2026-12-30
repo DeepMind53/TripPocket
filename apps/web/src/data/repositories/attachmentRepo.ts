@@ -33,11 +33,16 @@ interface RemoteAttachment {
   createdAt: string;
 }
 
+/** 지금 올리는 중인 문서와, 그사이 사용자가 지운 문서 — 다 올라간 뒤에야 서버에서 지울 수 있다 */
+const uploading = new Set<string>();
+const removedWhileUploading = new Set<string>();
+
 /** 올리기 결과: 'full' = 서버 용량(여행 250MB·계정 500MB)이 다 참 → 기기에만 */
 async function uploadRow(row: AttachmentRow): Promise<boolean | 'full'> {
   if (!row.blob) return false;
   // 용량이 차서 못 올린 것은 하루에 한 번만 다시
   if (row.serverFullAt && Date.now() - Date.parse(row.serverFullAt) < 86_400_000) return 'full';
+  uploading.add(row.id);
   const res = await api<RemoteAttachment>(uploadPath(row), {
     method: 'POST',
     body: row.blob,
@@ -46,9 +51,18 @@ async function uploadRow(row: AttachmentRow): Promise<boolean | 'full'> {
       'x-file-name': encodeURIComponent(row.name),
       'x-attachment-id': row.id,
     },
-  });
-  if (res.ok) await db.attachments.update(row.id, { remote: 1, serverFullAt: undefined });
-  else if (res.status === 507) {
+  }).finally(() => uploading.delete(row.id));
+  // 올리는 사이 지웠으면 서버에서도 지운다 — 아니면 다음 맞추기 때 도로 받아 되살아난다
+  if (removedWhileUploading.delete(row.id)) {
+    if (res.ok) await removeFromServer(row.id);
+    return res.ok;
+  }
+  if (res.ok) {
+    await db.attachments.update(row.id, { remote: 1, serverFullAt: undefined });
+    // 올리는 사이 바꾼 이름도 보낸다
+    const name = (await db.attachments.get(row.id))?.name;
+    if (name !== undefined && name !== row.name) await sendRename(row.id, name);
+  } else if (res.status === 507) {
     await db.attachments.update(row.id, { serverFullAt: new Date().toISOString() });
     return 'full';
   }
@@ -67,9 +81,20 @@ async function pendingDeletes(): Promise<string[]> {
   const v = (await db.syncState.get(PENDING_DELETES))?.value;
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 }
-async function setPendingDeletes(ids: readonly string[]): Promise<void> {
-  if (ids.length) await db.syncState.put({ key: PENDING_DELETES, value: [...new Set(ids)] });
-  else await db.syncState.delete(PENDING_DELETES);
+/** 그때그때 다시 읽어 이 문서만 넣고 뺀다 — 목록째 덮으면 서버를 기다리는 사이 새로 지운 것이 빠진다 */
+async function markPendingDelete(id: string, pending: boolean): Promise<void> {
+  await db.transaction('rw', db.syncState, async () => {
+    const ids = new Set(await pendingDeletes());
+    if (pending) ids.add(id);
+    else ids.delete(id);
+    if (ids.size) await db.syncState.put({ key: PENDING_DELETES, value: [...ids] });
+    else await db.syncState.delete(PENDING_DELETES);
+  });
+}
+/** 서버에서 지운다. 못 지웠으면(오프라인 등) 기억해 두고 다음 맞추기 때 다시 */
+async function removeFromServer(id: string): Promise<void> {
+  await markPendingDelete(id, true);
+  if (await deleteRemote(id)) await markPendingDelete(id, false);
 }
 
 /** 오프라인에서 바꿔 서버에는 아직 못 올린 문서 이름 {id: 새 이름} (docs/35 A8) — 같은 문서는 마지막 이름만 */
@@ -83,9 +108,15 @@ async function pendingRenames(): Promise<Record<string, string>> {
     ),
   );
 }
-async function setPendingRenames(map: Record<string, string>): Promise<void> {
-  if (Object.keys(map).length) await db.syncState.put({ key: PENDING_RENAMES, value: map });
-  else await db.syncState.delete(PENDING_RENAMES);
+/** 못 보낸 이름을 적거나(pending) 끝난 것을 뺀다 — 보내는 사이 또 바꿨으면 새 이름은 남긴다 */
+async function markPendingRename(id: string, name: string, pending: boolean): Promise<void> {
+  await db.transaction('rw', db.syncState, async () => {
+    const map = await pendingRenames();
+    if (pending) map[id] = name;
+    else if (map[id] === name) delete map[id];
+    if (Object.keys(map).length) await db.syncState.put({ key: PENDING_RENAMES, value: map });
+    else await db.syncState.delete(PENDING_RENAMES);
+  });
 }
 /** 서버 이름 바꾸기 — 성공했거나 서버에 그 문서가 없으면(지워짐) 끝난 것으로 본다 */
 async function renameRemote(id: string, name: string): Promise<boolean> {
@@ -95,6 +126,12 @@ async function renameRemote(id: string, name: string): Promise<boolean> {
     body: JSON.stringify({ name }),
   });
   return res.ok || ((res.status === 404 || res.status === 403) && !!res.code);
+}
+
+/** 새 이름을 서버로. 못 보냈으면 기억해 두고 다음 맞추기 때 다시 (docs/35 A8) */
+async function sendRename(id: string, name: string): Promise<void> {
+  await markPendingRename(id, name, true);
+  if (await renameRemote(id, name).catch(() => false)) await markPendingRename(id, name, false);
 }
 
 /**
@@ -149,19 +186,20 @@ export const attachmentRepo = {
     const next = name.trim().slice(0, 120);
     if (!next) return;
     await db.attachments.update(row.id, { name: next });
-    if (!row.remote) return;
-    const ok = await renameRemote(row.id, next).catch(() => false);
-    const pending = await pendingRenames();
-    if (ok) delete pending[row.id];
-    else pending[row.id] = next;
-    await setPendingRenames(pending);
+    // 화면이 들고 있던 값이 아니라 지금 값으로 — 목록을 연 뒤에 올라갔을 수 있다
+    if (!(await db.attachments.get(row.id))?.remote) return;
+    await sendRename(row.id, next);
   },
 
   async remove(row: AttachmentRow): Promise<void> {
+    const remote = (await db.attachments.get(row.id))?.remote ?? row.remote;
     await db.attachments.delete(row.id);
-    // 서버에서 못 지웠으면(오프라인 등) 기억해 두고 다음 맞추기 때 다시 — 안 그러면 서버 것을 도로 받아 되살아난다
-    if (row.remote && !(await deleteRemote(row.id)))
-      await setPendingDeletes([...(await pendingDeletes()), row.id]);
+    if (remote) await removeFromServer(row.id);
+    else if (uploading.has(row.id)) {
+      // 다 올라가면 uploadRow가 서버에서 지운다. 그 전에 앱이 꺼져도 지우도록 적어 둔다
+      removedWhileUploading.add(row.id);
+      await markPendingDelete(row.id, true);
+    }
   },
 
   /**
@@ -187,23 +225,15 @@ export const attachmentRepo = {
 
   /** syncTrip의 실제 작업 (바로 부르지 말 것 — 중복 막기를 건너뛴다) */
   async syncTripNow(trip: Pick<Trip, 'id' | 'endDate' | 'timezone'>): Promise<void> {
+    // 오프라인에서 지운 것부터 서버에서도 지운다 — 다른 여행의 문서일 수 있으니 끝난 여행을 열었을 때도
+    for (const id of await pendingDeletes())
+      if (!uploading.has(id) && (await deleteRemote(id))) await markPendingDelete(id, false);
     if (ended(trip)) return;
-    // 오프라인에서 지운 것부터 서버에서도 지운다
-    const pending = await pendingDeletes();
-    if (pending.length) {
-      const left: string[] = [];
-      for (const id of pending) if (!(await deleteRemote(id))) left.push(id);
-      await setPendingDeletes(left);
-    }
     // 오프라인에서 바꾼 이름도 다시 (지운 문서는 버린다)
-    const renames = await pendingRenames();
-    if (Object.keys(renames).length) {
-      const left: Record<string, string> = {};
-      for (const [id, name] of Object.entries(renames)) {
-        if (!(await db.attachments.get(id))) continue;
-        if (!(await renameRemote(id, name).catch(() => false))) left[id] = name;
-      }
-      await setPendingRenames(left);
+    for (const [id, name] of Object.entries(await pendingRenames())) {
+      const gone = !(await db.attachments.get(id));
+      if (gone || (await renameRemote(id, name).catch(() => false)))
+        await markPendingRename(id, name, false);
     }
     const skip = new Set(await pendingDeletes());
     // 서버 목록을 묻기 전의 기기 목록 — 묻는 사이 막 올린 문서를 "동행이 지운 것"으로 잘못 지우지 않게
@@ -256,10 +286,17 @@ export const attachmentRepo = {
 
   /** 서버에만 있고 이 기기에 아직 없는 문서 수 (여행 끝 날 홈 카드, docs/35 B10) — 서버에 못 닿으면 0 */
   async missingRemote(trip: Pick<Trip, 'id'>): Promise<number> {
+    return (await this.countMissing(trip)) ?? 0;
+  },
+
+  /** missingRemote와 같지만 서버에 못 물었으면 null (오프라인 준비 — 모르는 것을 "다 받음"으로 보지 않게) */
+  async countMissing(trip: Pick<Trip, 'id'>): Promise<number | null> {
     const res = await api<{ attachments: RemoteAttachment[] }>(
       `/api/trips/${encodeURIComponent(trip.id)}/attachments`,
     );
-    if (!res.ok || !Array.isArray(res.data.attachments)) return 0;
+    // 아직 계정에 올라가지 않은 여행(서버가 404로 답함)은 받을 문서가 없다
+    if (!res.ok) return res.status === 404 && res.code ? 0 : null;
+    if (!Array.isArray(res.data.attachments)) return null;
     const local = new Set(
       (await db.attachments.where('tripId').equals(trip.id).toArray())
         .filter((a) => a.blob)

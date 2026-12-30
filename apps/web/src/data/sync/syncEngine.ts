@@ -8,7 +8,7 @@ import {
 } from '@trippocket/shared';
 import { isExpiredTombstone } from '../../domain/tombstone';
 import { api } from '../api/client';
-import { useAuth } from '../authStore';
+import { refreshMe, useAuth } from '../authStore';
 import { t } from '../../i18n';
 import { toast } from '../../shared/ui/toastStore';
 import { db, toDomain } from '../db';
@@ -17,14 +17,17 @@ import { db, toDomain } from '../db';
  * 동기화 엔진 (docs/09 §6). 화면은 늘 기기 DB만 읽고, 이 엔진이 뒤에서 서버와 맞춘다.
  * 1) push: dirty 행을 올림 → 서버 rev 받으면 dirty 해제(그사이 또 고쳤으면 유지)
  * 2) pull: 마지막 rev 이후를 받음 → 기기에서 아직 안 올린 행은 덮어쓰지 않음
+ * 백업·계정 합치기 중(RESTORE_MERGE)이면 받기부터 한다.
  * 서버가 없거나 꺼져 있으면 조용히 다음 기회에 (앱은 그대로 동작)
  */
 export { useSync, type SyncState } from './syncStore';
 import { useSync } from './syncStore';
 import { markChanged } from '../changedItems';
 import { forgetTrip } from '../services/forgetTrip';
-import { LAST_REV, RESTORE_MERGE, USER_ID } from './syncKeys';
+import { LAST_REV, RESTORE_MERGE, restoredTripId, USER_ID } from './syncKeys';
 import { startDiag } from './syncDiag';
+import { isMyChecklistItem } from '../repositories/checklistRepo';
+import { SEEDED_KEY } from '../repositories/templateRepo';
 
 /** 이번 동기화의 진단 기록 (syncDiag.ts) — 도는 동안만 있다 */
 let diag: ReturnType<typeof startDiag> | null = null;
@@ -63,9 +66,11 @@ export async function getSyncValue<T>(key: string): Promise<T | undefined> {
 }
 const setSyncValue = (key: string, value: unknown) => db.syncState.put({ key, value });
 
+/** 아직 서버에 없는 변경 수 — 비교를 기다리는 백업 행(2)도 센다. 빼면 로그아웃 때 "안 올린 것 0개"로 지워진다 */
 export async function pendingCount(): Promise<number> {
   let n = 0;
-  for (const t of SYNC_TABLES) n += await table(t).where('dirty').equals(1).count();
+  for (const t of SYNC_TABLES)
+    for (const dirty of [1, 2]) n += await table(t).where('dirty').equals(dirty).count();
   return n;
 }
 
@@ -101,11 +106,17 @@ export function syncNow(): Promise<void> {
 
 async function run(): Promise<void> {
   if (useAuth.getState().status !== 'user' || useSync.getState().choiceFor) return;
+  if (!(await sameAccount())) return;
   useSync.setState({ state: 'syncing' });
   const d = (diag = startDiag());
   let ok: Step;
   try {
-    ok = await d.step('push', push, String);
+    // 합치는 중이면 받기부터: 계정에 아직 없는 여행 안에서 고친 일정이 여행보다 먼저 올라가 거부되지 않게
+    ok =
+      (await getSyncValue<boolean>(RESTORE_MERGE)) === true
+        ? await d.step('merge', pull, String)
+        : true;
+    if (ok === true) ok = await d.step('push', push, String);
     if (ok === true) ok = await d.step('pull', pull, String);
     // 설정도 계정과 맞춘다 (일정 동기화와 따로 — 실패해도 다음에 다시)
     if (ok === true)
@@ -126,6 +137,21 @@ async function run(): Promise<void> {
       ? { state: 'idle', lastSyncedAt: new Date().toISOString() }
       : { state: ok === 'offline' ? 'offline' : 'error' },
   );
+}
+
+/**
+ * 이 기기 자료가 지금 로그인한 계정 것인가. 아니면 동기화하지 않는다 — 묻기 전이나 다른 탭에서 계정을 바꾼 뒤에
+ * 앞 계정의 안 올린 것이 새 계정으로 올라갔다. 로그인 상태를 다시 확인하고, 필요하면 올릴지 묻는 창을 띄운다
+ */
+async function sameAccount(): Promise<boolean> {
+  const owner = await getSyncValue<string>(USER_ID);
+  if (owner !== undefined && owner === useAuth.getState().me?.id) return true;
+  await refreshMe();
+  const { status, me } = useAuth.getState();
+  if (status !== 'user' || !me) return false;
+  if (!(await needsAccountChoice(me.id))) return true;
+  useSync.setState({ choiceFor: me.id });
+  return false;
 }
 
 /** 기기 설정(테마·글자 크기)·실험실은 서버에 없으므로 기기 환경으로 함께 센다 */
@@ -157,7 +183,42 @@ function contentOf(row: Row): string {
   return JSON.stringify({ ...row, dirty: undefined, rev: undefined });
 }
 
+/** 서버가 지운 여행의 내용을 비우기(7일) 하루 전부터는 이미 비웠다고 본다 (기기와 서버의 시계 차이) */
+const SERVER_PURGE_MS = 6 * 86_400_000;
+
+/**
+ * 지운 지 오래된 여행을 오프라인에서 되살렸으면 안의 것도 다시 올린다.
+ * 여행 행만 올리면, 7일이 지나 서버가 이미 비운 일정·예약이 서버·다른 기기에서는 빈 채로 남는다
+ */
+async function reuploadRestoredTrips(now = Date.now()): Promise<void> {
+  const marks = (await db.syncState.toArray()).flatMap((r) => {
+    const tripId = restoredTripId(r.key);
+    return tripId ? [{ key: r.key, tripId, deletedAt: String(r.value) }] : [];
+  });
+  for (const m of marks) {
+    await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
+      const trip = await db.trips.get(m.tripId);
+      const late = !(now - Date.parse(m.deletedAt) < SERVER_PURGE_MS);
+      if (trip && !trip.deletedAt && !late && trip.dirty) return; // 아직 안 올라감 — 다음에 다시 본다
+      if (trip && !trip.deletedAt && late)
+        for (const t of ['items', 'bookings', 'checklistItems', 'itemMarks', 'dayNotes'] as const) {
+          const rows = await table(t)
+            .filter((r) => r.tripId === m.tripId && r.dirty === 0 && !r.deletedAt)
+            .toArray();
+          for (const r of rows)
+            if (
+              editable(t, r) &&
+              (t !== 'checklistItems' || isMyChecklistItem(r as { ownerId?: string }))
+            )
+              await table(t).update(r.id, { dirty: 1 });
+        }
+      await db.syncState.delete(m.key);
+    });
+  }
+}
+
 async function push(): Promise<Step> {
+  await reuploadRestoredTrips();
   // 서버 본문 한도(1MB)를 넘으면(413) 묶음을 반씩 줄인다 — 아니면 같은 묶음을 영영 다시 보낸다 (2026-12-16 점검 F10)
   let size = SYNC_BATCH;
   for (;;) {
@@ -190,7 +251,7 @@ async function push(): Promise<Step> {
       }
       // 한 행만으로도 너무 크다 → 서버가 거부한 행처럼 이 기기에만 남긴다
       const [{ table: t, row }] = batch as [(typeof batch)[number]];
-      await table(t).update(row.id, { dirty: 0 });
+      await settleRejected(t, row.id, contentOf(row));
       useSync.setState((s) => ({ rejected: s.rejected + 1 }));
       continue;
     }
@@ -211,12 +272,21 @@ async function push(): Promise<Step> {
           await table(a.table).update(a.id, { rev: a.rev, ...(unchanged ? { dirty: 0 } : {}) });
         }
         // 서버가 거부한 행(권한·형식)은 다시 보내지 않는다 — 이 기기에는 남는다
-        for (const r of res.data.rejected) await table(r.table).update(r.id, { dirty: 0 });
+        for (const r of res.data.rejected)
+          await settleRejected(r.table, r.id, sent.get(`${r.table}|${r.id}`));
       },
     );
     if (res.data.rejected.length)
       useSync.setState((s) => ({ rejected: s.rejected + res.data.rejected.length }));
   }
+}
+
+/** 거부된 행은 다시 보내지 않게 한다. 보낸 뒤 또 고쳤으면(예: 짧게 줄임) 새 내용으로 한 번 더 올려 본다 */
+async function settleRejected(t: SyncTable, id: string, sent: string | undefined): Promise<void> {
+  await db.transaction('rw', db[t], async () => {
+    const cur = await table(t).get(id);
+    if (cur && contentOf(cur) === sent) await table(t).update(id, { dirty: 0 });
+  });
 }
 
 async function pull(): Promise<Step> {
@@ -296,18 +366,12 @@ function editable(t: SyncTable, row: Row): boolean {
 
 /** 계정 것을 다 받은 뒤 남은 백업 행(서버에 없던 것)은 올린다 (점검 Q1) */
 async function finishRestoreMerge(): Promise<void> {
-  let left = 0;
   await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
     for (const t of SYNC_TABLES)
-      for (const row of await table(t).where('dirty').equals(2).toArray()) {
-        const up = editable(t, row);
-        if (up) left++;
-        await table(t).update(row.id, { dirty: up ? 1 : 0 });
-      }
+      for (const row of await table(t).where('dirty').equals(2).toArray())
+        await table(t).update(row.id, { dirty: editable(t, row) ? 1 : 0 });
     await db.syncState.delete(RESTORE_MERGE);
   });
-  // 올릴 것이 생겼으면 이번 동기화를 한 번 더 돈다
-  if (left > 0) again = true;
 }
 
 /** 처음부터 다시 받은 뒤에도 만든 사람이 없는 서버 준비물 = 받을 수 없게 된 일행 것 → 지운다 */
@@ -347,19 +411,28 @@ function fail(reason: 'unauthorized' | 'offline' | 'error' | 'limit'): Step {
 export async function needsAccountChoice(userId: string): Promise<boolean> {
   if ((await getSyncValue<string>(USER_ID)) === userId) return false;
   const trips = await db.trips.filter((t) => !t.deletedAt).count();
-  if (trips === 0) await setSyncValue(USER_ID, userId);
+  if (trips === 0) {
+    // 앞 계정에서 받은 순번이 남아 있으면 이 계정의 지난 기록을 건너뛴다 → 처음부터 받는다
+    await resyncFromStart();
+    await setSyncValue(USER_ID, userId);
+  }
   return trips > 0;
 }
 
 /** 첫 로그인 선택: upload = 이 기기 데이터를 계정에 합침, replace = 이 기기 데이터를 지우고 계정 것만 */
 export async function chooseAccountData(userId: string, mode: 'upload' | 'replace'): Promise<void> {
   if (mode === 'replace') {
-    await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
+    const all = [...SYNC_TABLES.map((t) => db[t]), db.syncState, db.settings];
+    await db.transaction('rw', all, async () => {
       for (const t of SYNC_TABLES) await db[t].clear();
       await db.syncState.clear();
+      // 기본 템플릿도 비웠으니 다시 넣게 (손대지 않은 것은 계정에도 없다)
+      await db.settings.delete(SEEDED_KEY);
     });
   } else {
-    // 다른 계정에서 받은 rev는 이 계정에 의미 없음 → 새로 올리도록
+    // 다른 계정에서 받은 rev는 이 계정에 의미 없음 → 처음부터 받아 비교한다.
+    // 이미 올라갔던 행은 "비교 전"(2)으로 — 바로 올리면 그사이 다른 기기에서 고치거나 지운 것을 옛 내용으로 덮는다.
+    // 아직 못 올린 행(1)은 그대로 이 기기가 이긴다
     await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.syncState], async () => {
       for (const t of SYNC_TABLES)
         await (
@@ -375,9 +448,10 @@ export async function chooseAccountData(userId: string, mode: 'upload' | 'replac
           })
           .modify((r) => {
             delete r.rev;
-            if (!(t === 'checklistTemplates' && r.dirty === 0)) r.dirty = 1;
+            if (!(t === 'checklistTemplates' && r.dirty === 0) && r.dirty !== 1) r.dirty = 2;
           });
       await db.syncState.delete(LAST_REV);
+      await setSyncValue(RESTORE_MERGE, true);
     });
   }
   await setSyncValue(USER_ID, userId);

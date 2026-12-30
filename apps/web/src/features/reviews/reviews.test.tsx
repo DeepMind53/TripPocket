@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../../app/router';
 import { useAuth } from '../../data/authStore';
 import { resetLocalDb } from '../../data/dev';
+import { db } from '../../data/db';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { setTripRoles } from '../../data/tripRoles';
@@ -19,6 +20,8 @@ vi.mock('../../shared/lib/shrinkImage', () => ({
 
 beforeEach(async () => {
   await resetLocalDb();
+  // 이 계정으로 이미 동기화하던 기기
+  await db.syncState.put({ key: 'userId', value: 'u' });
   saved = [];
   uploads = [];
   URL.createObjectURL ??= () => '';

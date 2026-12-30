@@ -50,8 +50,8 @@ const PhotoBackupSchema = z.object({
   tag: z.optional(z.enum(['food', 'scenery', 'building', 'people', 'other'])),
   /** 영수증 줄 자리·번역 (2026-11-25) — 예전 파일에는 없음 */
   rows: z.optional(
-    z
-      .array(
+    z.pipe(
+      z.array(
         z.object({
           text: z.string(),
           ko: z.optional(z.nullable(z.string())),
@@ -65,8 +65,10 @@ const PhotoBackupSchema = z.object({
             }),
           ),
         }),
-      )
-      .check(z.maxLength(300)),
+      ),
+      // 긴 영수증 한 장 때문에 파일 전체가 "손상"이 되지 않게 넘는 줄만 버린다
+      z.transform((rows) => rows.slice(0, 300)),
+    ),
   ),
 });
 export type PhotoBackup = z.infer<typeof PhotoBackupSchema>;

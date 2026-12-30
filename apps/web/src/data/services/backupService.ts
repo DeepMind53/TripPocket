@@ -12,6 +12,7 @@ import { isCacheKey } from '../cacheKeys';
 import { canEditTrip } from '../tripRoles';
 import { useAuth } from '../authStore';
 import { LAST_REV, RESTORE_MERGE, USER_ID } from '../sync/syncKeys';
+import { SETTINGS_META_KEY, SETTINGS_OWNER_KEY } from '../settingsStore';
 import { asCopy } from './backupCopy';
 
 /** 백업 만들기·복원 (docs/06 §3). 파일 형식 확인은 shared의 parseBackup */
@@ -24,6 +25,9 @@ function restoredDirty(t: string, row: { id: string; tripId?: unknown }): 0 | 1 
   const tripId = t === 'trips' ? row.id : t === 'items' || t === 'bookings' ? row.tripId : null;
   return typeof tripId === 'string' && !canEditTrip(tripId) ? 0 : 1;
 }
+
+/** 설정을 계정과 맞추는 데 쓰는 표시 (settingsStore·settingsSync) */
+const SETTINGS_SYNC_KEYS: readonly string[] = [SETTINGS_META_KEY, SETTINGS_OWNER_KEY];
 
 const tables = () => [...BACKUP_TABLE_NAMES.map((t) => db[t]), db.settings];
 
@@ -105,11 +109,14 @@ export async function createBackup({
   };
 }
 
-/** 여행 1건만 (S-25 파일로 내보내기) — 받은 사람은 백업·복원의 "합치기"로 가져온다 */
+/** 여행 1건만, 지운 것은 빼고 — 남에게 보내는 파일이다 (S-25 파일로 내보내기) — 받은 사람은 백업·복원의 "합치기"로 가져온다 */
 export async function createTripBackup(tripId: string): Promise<BackupFile> {
   const file = await createBackup();
   const own = (rows: unknown[] | undefined) =>
-    (rows ?? []).filter((r) => (r as { tripId?: string }).tripId === tripId);
+    (rows ?? []).filter((r) => {
+      const row = r as { tripId?: string; deletedAt?: string };
+      return row.tripId === tripId && !row.deletedAt;
+    });
   file.data = {
     trips: (file.data.trips ?? []).filter((t) => (t as { id: string }).id === tripId),
     items: own(file.data.items),
@@ -153,7 +160,7 @@ interface Table {
 
 /**
  * 복원. 한 번의 트랜잭션 — 실패하면 아무것도 바뀌지 않는다.
- * - merge: 같은 id는 updatedAt이 더 최근인 쪽, 없는 건 추가
+ * - merge: 같은 id는 updatedAt이 더 최근인 쪽, 없는 건 추가. 설정은 이 기기에 없는 것만
  * - replace: 지금 데이터를 지우고 백업으로 (캐시는 남김)
  * 들어온 행은 동기화 대상으로 표시 (dirty — 보기 전용 여행 것은 빼고)
  * 사진: 파일에 있을 때만 — merge는 없는 것만 더하고, replace는 이 기기 사진을 파일 것으로 바꾼다.
@@ -191,6 +198,17 @@ export async function restoreBackup(
       else {
         const existing = await table.bulkGet(rows.map((r) => r.id));
         put = rows.filter((r, i) => (r.updatedAt ?? '') > (existing[i]?.updatedAt ?? ''));
+        if (t === 'dayNotes') {
+          // 예전 백업의 하루 한 줄은 읽을 때마다 id가 새로 붙는다 — 같은 날 같은 글이 이미 있으면 더하지 않는다
+          const key = (n: { tripId?: unknown; date?: unknown; text?: unknown }) =>
+            JSON.stringify([n.tripId, n.date, n.text]);
+          const have = new Set(
+            (await db.dayNotes.filter((n) => !n.deletedAt).toArray()).map((n) => key(n)),
+          );
+          put = put.filter(
+            (r) => existing[rows.indexOf(r)] || !have.has(key(r as Parameters<typeof key>[0])),
+          );
+        }
       }
       // 전체 바꾸기: 계정 것과 비교 전(2) — 다음 동기화가 처음부터 받아 서버 것이 더 새로우면 그것을 쓴다 (점검 Q1)
       await table.bulkPut(
@@ -207,6 +225,13 @@ export async function restoreBackup(
       await db.settings.clear();
       await db.settings.bulkPut(keep);
     }
-    await db.settings.bulkPut(parsed.settings.filter((r) => !isCacheKey(r.key)));
+    let settings = parsed.settings.filter((r) => !isCacheKey(r.key));
+    if (mode === 'merge') {
+      // 합치기는 지금 쓰는 설정을 덮지 않는다. 설정이 어느 계정 것인지·언제 바꿨는지도 파일 것을 쓰지 않는다 —
+      // 남의 파일이면 내 설정이 "다른 계정 것"이 되어 다음 동기화 때 버려진다
+      const own = new Set((await db.settings.toCollection().primaryKeys()) as string[]);
+      settings = settings.filter((r) => !own.has(r.key) && !SETTINGS_SYNC_KEYS.includes(r.key));
+    }
+    await db.settings.bulkPut(settings);
   });
 }

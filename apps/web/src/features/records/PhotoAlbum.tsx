@@ -179,7 +179,8 @@ export function PhotoAlbum() {
     try {
       let failed = 0;
       for (const p of picked) {
-        const r = await fn(p);
+        // 한 장이 실패해도 나머지는 계속하고, 실패한 수를 알린다
+        const r = await fn(p).catch(() => 'failed');
         if (r !== undefined && r !== 'ok') failed++;
       }
       forgetRemotePhotos();

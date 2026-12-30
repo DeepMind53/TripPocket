@@ -36,7 +36,11 @@ export async function runOfflinePrep(
   onStep(0, steps.length);
   for (const step of steps) {
     try {
-      if (step === 'docs') await attachmentRepo.syncTrip(trip, { force: true });
+      // 아래 셋은 실패해도 예외 없이 끝난다 — 정말 받았는지 확인해야 "준비 완료"가 사실이 된다
+      if (step === 'docs') {
+        await attachmentRepo.syncTrip(trip, { force: true });
+        if ((await attachmentRepo.countMissing(trip)) !== 0) ok = false;
+      }
       if (step === 'audio') {
         const langs = [
           ...new Set(
@@ -45,11 +49,14 @@ export async function runOfflinePrep(
               .filter((c): c is string => c !== undefined),
           ),
         ];
-        if (langs.length) await downloadPhraseAudio(langs);
+        if (langs.length) {
+          const st = await downloadPhraseAudio(langs);
+          if (st.have < st.total) ok = false;
+        }
       }
       if (step === 'weather') {
         const at = trip.destinations.find((d) => d.coords)?.coords;
-        if (at) await getForecast(at.lat, at.lng, trip.timezone);
+        if (at && !Object.keys(await getForecast(at.lat, at.lng, trip.timezone)).length) ok = false;
       }
       if (step === 'fx' && !(await getFx({ force: true }))) ok = false;
     } catch {

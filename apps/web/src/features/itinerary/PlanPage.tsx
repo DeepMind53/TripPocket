@@ -609,7 +609,7 @@ function PlanView({
     if (!(await reorder(date, sortByTimeKeepingUntimed(dayItems)))) return;
     snackbar(t('plan.sorted'), {
       label: t('common.undo'),
-      onAction: () => void itemRepo.reorderDay(trip.id, date, before),
+      onAction: () => void reorder(date, before),
     });
   }
 
@@ -626,7 +626,7 @@ function PlanView({
     if (!(await reorder(date, r.ids))) return;
     snackbar(t('plan.routeShortened', { km: formatDistance(r.savedKm) }), {
       label: t('common.undo'),
-      onAction: () => void itemRepo.reorderDay(trip.id, date, before),
+      onAction: () => void reorder(date, before),
     });
   }
 

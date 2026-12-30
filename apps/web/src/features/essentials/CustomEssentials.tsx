@@ -5,7 +5,8 @@ import { isSubmitEnter } from '../../shared/lib/keys';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../shared/lib/cn';
-import { Button, IconButton, snackbar } from '../../shared/ui';
+import { runWithToast } from '../../shared/lib/runWithToast';
+import { Button, IconButton, snackbar, toast } from '../../shared/ui';
 
 /**
  * 필수 항목 직접 추가 (사용자 요청 2026-12-03): 내 목록에만 저장·체크.
@@ -18,8 +19,11 @@ export function CustomEssentials({ tripId, items }: { tripId: string; items: Che
     e.preventDefault();
     const v = text.trim();
     if (!v) return;
-    void checklistRepo.addCustomEssential(tripId, v);
-    setText('');
+    // 저장된 뒤에 비운다 — 실패하면 쓴 글이 남아 다시 누를 수 있게
+    void runWithToast(async () => {
+      await checklistRepo.addCustomEssential(tripId, v);
+      setText((cur) => (cur.trim() === v ? '' : cur));
+    }, t('form.failed'));
   };
   return (
     <section aria-label={t('essentials.custom.title')} className="flex flex-col gap-2">
@@ -65,9 +69,15 @@ function CustomLine({ item }: { item: ChecklistItem }) {
   const save = () => {
     if (finished.current) return;
     finished.current = true;
-    if (editing !== null && editing.trim() && editing.trim() !== item.text)
-      void checklistRepo.renameItem(item.id, editing);
-    setEditing(null);
+    const next = editing;
+    if (next === null || !next.trim() || next.trim() === item.text) return setEditing(null);
+    void checklistRepo.renameItem(item.id, next).then(
+      () => setEditing(null),
+      () => {
+        finished.current = false;
+        toast(t('form.failed'));
+      },
+    );
   };
   const cancel = () => {
     finished.current = true;
@@ -132,8 +142,11 @@ function CustomLine({ item }: { item: ChecklistItem }) {
         aria-pressed={shared}
         aria-label={t('essentials.custom.shareOf', { name: item.text })}
         onClick={() => {
-          void checklistRepo.shareEssential(item.id, !shared);
-          snackbar(t(shared ? 'essentials.custom.unshared' : 'essentials.custom.shared'));
+          void checklistRepo
+            .shareEssential(item.id, !shared)
+            .then(() =>
+              snackbar(t(shared ? 'essentials.custom.unshared' : 'essentials.custom.shared')),
+            );
         }}
         className={cn(
           'flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-medium',
@@ -148,11 +161,12 @@ function CustomLine({ item }: { item: ChecklistItem }) {
         icon={<Trash2 />}
         className="-mr-2"
         onClick={() => {
-          void checklistRepo.softDelete(item.id);
-          snackbar(t('essentials.custom.deleted'), {
-            label: t('common.undo'),
-            onAction: () => void checklistRepo.restore(item.id),
-          });
+          void checklistRepo.softDelete(item.id).then(() =>
+            snackbar(t('essentials.custom.deleted'), {
+              label: t('common.undo'),
+              onAction: () => void checklistRepo.restore(item.id),
+            }),
+          );
         }}
       />
     </li>

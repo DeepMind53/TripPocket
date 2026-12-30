@@ -11,6 +11,7 @@ import {
   restoreBackup,
   type RestoreMode,
 } from '../../data/services/backupService';
+import { loadSettings } from '../../data/settingsStore';
 import {
   listLocalBackups,
   localBackupName,
@@ -104,7 +105,8 @@ export function BackupPage() {
 
   async function pick(file: File | undefined) {
     if (!file) return;
-    await preview(await file.text());
+    // 파일을 못 읽으면(클라우드 파일·권한) 아무 일도 없는 것처럼 보였다
+    await preview(await file.text().catch(() => null));
   }
 
   /** PC는 저장했던 폴더에서 열리는 창, 휴대폰은 파일 고르기 */
@@ -140,6 +142,8 @@ export function BackupPage() {
     setBusy(true);
     try {
       await restoreBackup(parsed, mode);
+      // 복원한 설정을 화면에도 — 안 하면 다음에 설정을 바꿀 때 옛 설정 전체가 복원한 것을 덮는다
+      await loadSettings();
       setSheetOpen(false);
       toast(t('backup.restored'));
     } catch {

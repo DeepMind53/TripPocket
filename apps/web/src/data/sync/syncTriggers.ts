@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie';
-import { refreshMe, useAuth } from '../authStore';
+import { finishLogout, refreshMe, useAuth } from '../authStore';
 import { needsAccountChoice, pendingCount, syncNow, useSync } from './syncEngine';
 import { isResting, periodicDelay } from './syncSchedule';
 
@@ -18,7 +18,10 @@ export function startSync(): void {
   // 없으면 다시 연결돼도 그 실행 동안 동기화가 돌아오지 않는다 (2026-12-16 점검 F01)
   let checking: Promise<void> | null = null;
   const run = (): Promise<void> => {
-    if (useAuth.getState().status !== 'offline') return syncNow();
+    const { status } = useAuth.getState();
+    // 오프라인에서 한 로그아웃은 다시 로그인하기 전에 마저 보낸다 — 늦으면 새 로그인을 끊는다
+    if (status === 'anon') return finishLogout().then(() => undefined);
+    if (status !== 'offline') return syncNow();
     checking ??= refreshMe()
       .catch(() => undefined)
       .finally(() => (checking = null));

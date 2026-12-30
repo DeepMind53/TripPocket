@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { isSaveError } from '../data/saveError';
 import { ReadOnlyTripError } from '../data/tripRoles';
 import { useAuth } from '../data/authStore';
 import { useLimitNotice } from '../data/limitNotice';
@@ -137,9 +138,11 @@ export function App() {
   // 보기 전용 여행을 고치려 하면 저장소(db.ts)가 막는다 → 안내만 (화면 버튼은 미리 숨김)
   useEffect(() => {
     const onReject = (e: PromiseRejectionEvent) => {
-      if (!(e.reason instanceof ReadOnlyTripError)) return;
+      const readOnly = e.reason instanceof ReadOnlyTripError;
+      // 기다리지 않고 부른 저장이 실패하면 저장된 줄 알고 넘어간다 — 한 번 알린다
+      if (!readOnly && !isSaveError(e.reason)) return;
       e.preventDefault();
-      toast(t('share.readOnly.blocked'));
+      toast(t(readOnly ? 'share.readOnly.blocked' : 'common.failed'));
     };
     window.addEventListener('unhandledrejection', onReject);
     return () => window.removeEventListener('unhandledrejection', onReject);

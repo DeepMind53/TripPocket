@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { dayNoteRepo } from '../../data/repositories/dayNoteRepo';
 import { DAY_NOTE_MAX } from '../../domain/dayNotes';
 import { useTranslation } from '../../i18n';
+import { useSaveOnLeave } from '../../shared/hooks/useSaveOnLeave';
 import { isSubmitEnter } from '../../shared/lib/keys';
+import { runWithToast } from '../../shared/lib/runWithToast';
 
 /**
  * 하루 한 줄 기록 (실험실 dayNote, 2026-11-10): 오늘·지난 날 일정 아래 한 줄. 저장 버튼 없이 칸을 벗어나면 저장
- * (docs/12 §3.1 즉시 적용). 내 기록이라 계정마다 따로 (2026-11-25, dayNoteRepo). 다른 기기에서 바뀌면 부모가 key로 새로 그린다
+ * (docs/12 §3.1 즉시 적용). 내 기록이라 계정마다 따로 (2026-11-25, dayNoteRepo). 다른 기기에서 바뀌면 고치는 중이 아닐 때만 새 글로
  */
 export function DayNoteField({
   tripId,
@@ -20,10 +22,17 @@ export function DayNoteField({
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(saved);
+  // 저장된 글이 바뀌었을 때 고치던 글을 버리지 않는다 (전에는 칸을 새로 그려 쓰던 글이 사라졌다)
+  const [base, setBase] = useState(saved);
+  if (base !== saved) {
+    setBase(saved);
+    if (text.trim() === base) setText(saved);
+  }
   const save = () => {
     if (text.trim() === saved) return;
-    void dayNoteRepo.set(tripId, date, text);
+    void runWithToast(() => dayNoteRepo.set(tripId, date, text), t('common.failed'));
   };
+  useSaveOnLeave(save);
   return (
     <label className="flex items-center gap-2 px-3">
       <PenLine aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />

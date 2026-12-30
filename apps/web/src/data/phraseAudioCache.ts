@@ -100,6 +100,8 @@ export function onPhraseAudioChange(fn: () => void): () => void {
 }
 const notify = () => listeners.forEach((fn) => fn());
 const running = new Map<string, Promise<AudioStatus>>();
+/** 지우기를 누른 횟수 — 받는 중이던 것은 멈춘다 (지운 저장소에 이어 넣지 않게) */
+let cleared = 0;
 
 /**
  * 소리 받기: 아직 없는 파일만 여러 개씩 받아 크기를 맞춰 보고 저장한다 (중국어 학습 앱 syncTtsCache와 같게).
@@ -118,6 +120,7 @@ export function downloadPhraseAudio(
     void navigator.storage?.persist?.().catch(() => false);
     const [m, have] = await Promise.all([loadManifest(), initPhraseAudio()]);
     const cache = await caches.open(PHRASE_CACHE);
+    const started = cleared;
     const todo = Object.entries(m.langs)
       .filter(([code]) => !langs || langs.includes(code))
       .flatMap(([, files]) => files)
@@ -126,13 +129,14 @@ export function downloadPhraseAudio(
     let cursor = 0;
     onProgress?.({ done, total: todo.length });
     const worker = async () => {
-      while (cursor < todo.length) {
+      while (cursor < todo.length && started === cleared) {
         const [file, bytes] = todo[cursor++]!;
         // 한 번 실패하면 한 번 더 (휴대폰 망에서 잠깐 끊길 때)
         for (let attempt = 0; attempt < 2 && !have.has(file); attempt++) {
           try {
             const blob = await fetchAudio(BASE + file);
             if (blob.size !== bytes) throw new Error('크기가 다름');
+            if (started !== cleared) return;
             await cache.put(
               BASE + file,
               new Response(blob, {
@@ -157,6 +161,8 @@ export function downloadPhraseAudio(
 
 /** 받아 둔 회화 소리를 모두 지운다 (설정) */
 export async function clearPhraseAudio(): Promise<void> {
+  cleared++;
+  running.clear();
   if (hasCaches()) await caches.delete(PHRASE_CACHE).catch(() => false);
   saved = new Set();
   notify();

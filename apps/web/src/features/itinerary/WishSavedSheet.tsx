@@ -1,6 +1,7 @@
 import type { ItineraryItem, Trip } from '@trippocket/shared';
 import { useState } from 'react';
 import { useSavedPlaces } from '../../data/hooks';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { useTranslation } from '../../i18n';
 import { runWithToast } from '../../shared/lib/runWithToast';
@@ -39,22 +40,25 @@ export function WishSavedSheet({
   const apply = () =>
     void runWithToast(async () => {
       const chosen = list.filter((p) => picked.has(p.id));
-      for (const p of chosen)
-        await itemRepo.create({
-          tripId: trip.id,
-          date: null,
-          kind: p.kind,
-          title: p.name,
-          place: {
-            name: p.name,
-            ...(p.address ? { address: p.address } : {}),
-            ...(p.coords ? { coords: p.coords } : {}),
-            ...(p.coordsSource ? { coordsSource: p.coordsSource } : {}),
-            ...(p.googlePlaceId ? { googlePlaceId: p.googlePlaceId } : {}),
-            ...(p.naverPlaceUrl ? { naverPlaceUrl: p.naverPlaceUrl } : {}),
-          },
-          ...(p.memo ? { memo: p.memo } : {}),
-        });
+      await atomic(async () => {
+        for (const p of chosen)
+          await itemRepo.create({
+            tripId: trip.id,
+            date: null,
+            kind: p.kind,
+            title: p.name,
+            place: {
+              name: p.name,
+              ...(p.address ? { address: p.address } : {}),
+              ...(p.coords ? { coords: p.coords } : {}),
+              ...(p.coordsSource ? { coordsSource: p.coordsSource } : {}),
+              ...(p.coordsFetchedAt ? { coordsFetchedAt: p.coordsFetchedAt } : {}),
+              ...(p.googlePlaceId ? { googlePlaceId: p.googlePlaceId } : {}),
+              ...(p.naverPlaceUrl ? { naverPlaceUrl: p.naverPlaceUrl } : {}),
+            },
+            ...(p.memo ? { memo: p.memo } : {}),
+          });
+      });
       setPicked(new Set());
       onOpenChange(false);
       toast(t('wishMenu.savedDone', { n: chosen.length }));

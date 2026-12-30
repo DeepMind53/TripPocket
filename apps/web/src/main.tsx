@@ -12,6 +12,10 @@ import './styles/index.css';
 polyfillCountryFlagEmojis('Twemoji Country Flags', flagFontUrl);
 
 void loadSettings();
+// 다른 탭에서 바꾼 설정을 다시 읽는다 — 옛 값을 든 탭에서 하나를 바꾸면 전체가 되돌아갔다
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void loadSettings();
+});
 // 첫 화면 밖 문구는 따로 받는다 (i18n/index.ts) — 화면을 그리는 동안 함께 받기 시작
 void loadAllText().catch(() => {});
 setupPwa();

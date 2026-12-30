@@ -44,6 +44,11 @@ async function entries(
 export async function saveLocalBackup(name: string, json: string): Promise<boolean> {
   const d = await dir();
   if (!d) return false;
+  // 이번에 새로 만든 파일이면, 쓰다 실패했을 때 지운다 — 빈 파일이 최근 5개 자리를 차지해 멀쩡한 백업을 밀어낸다
+  const had = await d.getFileHandle(name).then(
+    () => true,
+    () => false,
+  );
   try {
     const h = await d.getFileHandle(name, { create: true });
     const w = await h.createWritable();
@@ -52,6 +57,7 @@ export async function saveLocalBackup(name: string, json: string): Promise<boole
     for (const old of (await entries(d)).slice(LOCAL_BACKUP_KEEP)) await d.removeEntry(old.h.name);
     return true;
   } catch {
+    if (!had) await d.removeEntry(name).catch(() => undefined);
     return false;
   }
 }

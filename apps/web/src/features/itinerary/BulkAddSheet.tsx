@@ -1,9 +1,10 @@
 import type { LocalDate } from '@trippocket/shared';
 import { useState } from 'react';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { parseBulkLines } from '../../domain/labTools';
 import { useTranslation } from '../../i18n';
-import { BottomSheet, Button, toast } from '../../shared/ui';
+import { BottomSheet, Button, SheetDirty, toast } from '../../shared/ui';
 
 /**
  * 여러 일정 붙여 넣기 (실험실 bulkAdd, 2026-11-13): 메모·카톡·블로그에서 복사한 일정을 한 줄에 하나씩 —
@@ -27,7 +28,10 @@ export function BulkAddSheet({
   const add = async () => {
     setBusy(true);
     try {
-      for (const r of rows) await itemRepo.create({ tripId, date, kind: 'place', ...r });
+      // 중간에 실패하면 모두 취소 — 다시 눌러도 앞의 것이 두 번 들어가지 않게
+      await atomic(async () => {
+        for (const r of rows) await itemRepo.create({ tripId, date, kind: 'place', ...r });
+      });
       toast(t('tool.bulkAdded', { n: rows.length }));
       setText('');
       onOpenChange(false);
@@ -50,6 +54,7 @@ export function BulkAddSheet({
         </Button>
       }
     >
+      <SheetDirty dirty={!!text.trim() && !busy} />
       <textarea
         aria-label={t('tool.bulkTitle')}
         value={text}

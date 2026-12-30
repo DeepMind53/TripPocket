@@ -80,3 +80,25 @@ it('잠깐 끊긴 파일은 한 번 더 받아 저장하고, 받을 때마다 �
   expect(store.has('/phrases/ja-1.mp3')).toBe(true);
   expect(told).toBeGreaterThan(0);
 });
+
+it('받는 중에 지우면 멈추고, 지운 저장소에 이어 넣지 않는다 (2026-12-30)', async () => {
+  const store = setup({ 'ja-1.mp3': 3 });
+  const real = globalThis.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  let asked = false;
+  vi.stubGlobal('fetch', async (u: string, init?: RequestInit) => {
+    if (u.endsWith('.mp3')) {
+      asked = true;
+      await gate;
+    }
+    return real(u, init);
+  });
+  const m = await fresh();
+  const job = m.downloadPhraseAudio(['ja']);
+  await vi.waitFor(() => expect(asked).toBe(true));
+  await m.clearPhraseAudio();
+  release();
+  await job;
+  expect([...store.keys()]).toEqual([]);
+});

@@ -13,10 +13,12 @@ import { ArrowRight, Check, Copy, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { setMood, setPick } from '../../data/dayPlanStore';
 import { formatMonthDay } from '../../shared/lib/dateFormat';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { tripRepo } from '../../data/repositories/tripRepo';
 import { MOODS } from '../../domain/dayPlan';
 import { useTranslation } from '../../i18n';
+import { useSaveOnLeave } from '../../shared/hooks/useSaveOnLeave';
 import { cn } from '../../shared/lib/cn';
 import { BottomSheet, Button, confirmDelete, IconButton, toast } from '../../shared/ui';
 import type { DayPlanInfo } from './usePlanView';
@@ -69,9 +71,13 @@ export function DayPlanSheet({
   if (!date || !info) return null;
   const tripDays = getTripDays(trip.startDate, trip.endDate);
   const tomorrow = addDays(date, 1);
-  const all = trip.dayPlans ?? [];
-  const save = (next: DayPlan[]) => void tripRepo.update(trip.id, { dayPlans: next });
-  const update = (p: DayPlan) => save(all.map((x) => (x.id === p.id ? p : x)));
+  /** 저장할 때의 플랜 목록에서 바꾼다 — 화면이 들고 있던 목록으로 덮으면 방금 바꾼 것이 사라진다 */
+  const save = async (change: (all: DayPlan[]) => DayPlan[]) => {
+    const now = await tripRepo.get(trip.id);
+    if (now) await tripRepo.update(trip.id, { dayPlans: change(now.dayPlans ?? []) });
+  };
+  const update = (id: string, patch: Partial<DayPlan>) =>
+    void atomic(() => save((all) => all.map((x) => (x.id === id ? { ...x, ...patch } : x))));
   const add = () => {
     const p: DayPlan = {
       id: uuidv7(),
@@ -80,7 +86,7 @@ export function DayPlanSheet({
       match: 'any',
       conditions: [fresh('weather')],
     };
-    save([...all, p]);
+    void atomic(() => save((all) => [...all, p]));
     setEditing(p.id);
   };
   /** 이 플랜에서 보이는 일정 (날짜가 어긋난 것은 기본 일정으로 보이므로 뺀다) */
@@ -89,17 +95,24 @@ export function DayPlanSheet({
   const remove = async (p: DayPlan) => {
     if (!(await confirmDelete(t('planB.confirmDelete', { name: p.name })))) return;
     // 그 플랜 일정도 함께 지운다 (삭제 기록에서 되살릴 수 있음)
-    const planItems = await itemsOf(p);
-    await Promise.all(planItems.map((i) => itemRepo.softDelete(i.id)));
-    save(all.filter((x) => x.id !== p.id));
+    await atomic(async () => {
+      for (const i of await itemsOf(p)) await itemRepo.softDelete(i.id);
+      await save((all) => all.filter((x) => x.id !== p.id));
+    });
     setPick(trip.id, date, null);
   };
   /** 플랜과 그 일정을 다른 날로: copy = 새 플랜으로 복제, move = 날짜만 바꾸기 */
   const relocate = async (p: DayPlan, to: LocalDate, mode: 'copy' | 'move') => {
-    const planItems = await itemsOf(p);
-    if (mode === 'copy') {
-      const id = uuidv7();
-      save([...all, { ...p, id, date: to }]);
+    const id = uuidv7();
+    await atomic(async () => {
+      const planItems = await itemsOf(p);
+      if (mode === 'move') {
+        await save((all) => all.map((x) => (x.id === p.id ? { ...x, date: to } : x)));
+        for (const i of planItems)
+          await itemRepo.move(i.id, to, Number.MAX_SAFE_INTEGER, { planId: p.id });
+        return;
+      }
+      await save((all) => [...all, { ...p, id, date: to }]);
       for (const i of planItems) {
         const {
           id: _id,
@@ -112,12 +125,8 @@ export function DayPlanSheet({
         } = i;
         await itemRepo.create({ ...rest, date: to, planId: id, done: undefined, visit: undefined });
       }
-    } else {
-      save(all.map((x) => (x.id === p.id ? { ...x, date: to } : x)));
-      for (const i of planItems)
-        await itemRepo.move(i.id, to, Number.MAX_SAFE_INTEGER, { planId: p.id });
-      setPick(trip.id, date, null);
-    }
+    });
+    if (mode === 'move') setPick(trip.id, date, null);
     setMoving(null);
     toast(
       t(mode === 'copy' ? 'planB.copied' : 'planB.moved', {
@@ -208,7 +217,7 @@ export function DayPlanSheet({
                 <PlanEditor
                   key={p.id}
                   plan={p}
-                  onChange={update}
+                  onChange={(patch) => update(p.id, patch)}
                   onClose={() => setEditing(null)}
                 />
               ) : (
@@ -349,13 +358,17 @@ function PlanEditor({
   onClose,
 }: {
   plan: DayPlan;
-  onChange: (p: DayPlan) => void;
+  onChange: (patch: Partial<DayPlan>) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(plan.name);
+  const saveName = () => {
+    if (name.trim() && name.trim() !== plan.name) onChange({ name: name.trim() });
+  };
+  useSaveOnLeave(saveName);
   const set = (i: number, c: PlanCondition) =>
-    onChange({ ...plan, conditions: plan.conditions.map((x, j) => (j === i ? c : x)) });
+    onChange({ conditions: plan.conditions.map((x, j) => (j === i ? c : x)) });
   const chip = (on: boolean, label: string, onClick: () => void, key?: string) => (
     <button
       key={key ?? label}
@@ -378,13 +391,13 @@ function PlanEditor({
           value={name}
           maxLength={30}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => name.trim() && onChange({ ...plan, name: name.trim() })}
+          onBlur={saveName}
           className="h-11 rounded-btn border border-line bg-bg-subtle px-3 text-body-1 text-fg outline-none focus:border-primary"
         />
       </label>
       <div className="flex flex-wrap gap-1.5">
-        {chip(plan.match === 'any', t('planB.matchAny'), () => onChange({ ...plan, match: 'any' }))}
-        {chip(plan.match === 'all', t('planB.matchAll'), () => onChange({ ...plan, match: 'all' }))}
+        {chip(plan.match === 'any', t('planB.matchAny'), () => onChange({ match: 'any' }))}
+        {chip(plan.match === 'all', t('planB.matchAll'), () => onChange({ match: 'all' }))}
       </div>
       {plan.conditions.map((c, i) => (
         <div key={i} className="flex flex-col gap-1.5 rounded-btn bg-bg-subtle p-2">
@@ -404,9 +417,7 @@ function PlanEditor({
             <IconButton
               label={t('planB.removeCond')}
               icon={<X />}
-              onClick={() =>
-                onChange({ ...plan, conditions: plan.conditions.filter((_, j) => j !== i) })
-              }
+              onClick={() => onChange({ conditions: plan.conditions.filter((_, j) => j !== i) })}
             />
           </div>
           {c.type === 'weather' && (

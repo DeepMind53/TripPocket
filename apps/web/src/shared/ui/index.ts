@@ -18,6 +18,7 @@ export { Toaster } from './Toaster';
 export { snackbar, toast } from './toastStore';
 export { confirmAction, confirmDelete, showNotice } from './confirmStore';
 export { useSheetDirty } from './sheetGuard';
+export { SheetDirty } from './SheetDirty';
 export { ConfirmHost } from './ConfirmHost';
 export { TopBar } from './TopBar';
 export { TimeInput } from './TimeInput';

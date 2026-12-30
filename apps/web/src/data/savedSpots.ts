@@ -42,11 +42,14 @@ export const useSavedSpots = create<State>(load);
 
 /**
  * 지금 보는 여행 기준으로 목록 정리: 다른 여행이 이미 시작됐으면(오늘 ≥ 그 여행 시작일) 예전 여행 위치는 지운다.
- * 아직 시작 전인 다른 여행을 열어 본 것만으로는 지우지 않는다
+ * 아직 시작 전이거나 이미 끝난 다른 여행을 열어 본 것만으로는 지우지 않는다
  */
-export function syncSpotsTrip(trip: { id: string; startDate: LocalDate }, today: LocalDate): void {
+export function syncSpotsTrip(
+  trip: { id: string; startDate: LocalDate; endDate: LocalDate },
+  today: LocalDate,
+): void {
   const s = useSavedSpots.getState();
-  if (s.tripId === trip.id || today < trip.startDate) return;
+  if (s.tripId === trip.id || today < trip.startDate || today > trip.endDate) return;
   useSavedSpots.setState({ tripId: trip.id, spots: [] });
   persist();
 }

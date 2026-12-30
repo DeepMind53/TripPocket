@@ -162,6 +162,8 @@ function migrateGraduatedLabs(): void {
 
 /** 계정과 맞추기용: 마지막으로 바꾼 시각 + 아직 안 올렸는지 (data/settingsSync.ts) */
 export const SETTINGS_META_KEY = 'settingsMeta';
+/** 이 기기 설정이 어느 계정 것인지 */
+export const SETTINGS_OWNER_KEY = 'settingsOwner';
 export interface SettingsMeta {
   updatedAt: string | null;
   dirty: boolean;

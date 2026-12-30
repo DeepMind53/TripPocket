@@ -9,6 +9,8 @@ import { loadSchemas } from './schemas';
 import { nowIso } from '../clock';
 import { myUserId } from '../authStore';
 import { db, toDomain } from '../db';
+import { stableId } from '../stableId';
+import { orderChanges } from '../../domain/orderKeys';
 import { parseKeeping } from './parseKeeping';
 
 export type ListKind = ChecklistItem['list'];
@@ -41,14 +43,8 @@ const mine = isMyChecklistItem;
 export const CUSTOM_ESSENTIAL = 'custom';
 
 /** 받은 항목 id: (원본 id, 내 계정)으로 정한 UUID v8 */
-async function copyIdOf(sourceId: string, userId: string): Promise<string> {
-  const data = new TextEncoder().encode(`essential-copy:${sourceId}:${userId}`);
-  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', data)).slice(0, 16);
-  b[6] = ((b[6] ?? 0) & 0x0f) | 0x80;
-  b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
-  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
+const copyIdOf = (sourceId: string, userId: string) =>
+  stableId(`essential-copy:${sourceId}:${userId}`);
 
 async function listRows(tripId: string, list: ListKind) {
   const rows = await db.checklistItems
@@ -163,30 +159,45 @@ export const checklistRepo = {
   /**
    * 편집 화면의 [저장]: 화면에서 고친 목록 전체를 한 번에 반영한다 (전부 저장되거나 전부 취소).
    * - id가 있으면 수정, 없으면 새로 추가, 목록에서 빠진 기존 항목은 휴지통으로
-   * - 순서는 화면 순서대로 다시 매긴다
+   * - 글·분류·체크·자리가 바뀐 줄만 저장한다 (그대로인 줄까지 올리면 다른 기기에서 고친 것을 덮는다)
    */
-  async applyDraft(tripId: string, list: ListKind, draft: readonly DraftEntry[]): Promise<void> {
+  async applyDraft(
+    tripId: string,
+    list: ListKind,
+    draft: readonly DraftEntry[],
+  ): Promise<string[]> {
     const { ChecklistItemSchema } = await loadSchemas();
-    await db.transaction('rw', db.checklistItems, async () => {
+    return db.transaction('rw', db.checklistItems, async () => {
       const rows = await listRows(tripId, list);
       const byId = new Map(rows.map((r) => [r.id, r]));
-      const keys = keysBetween(null, null, draft.length);
       const now = nowIso();
       const kept = new Set<string>();
-      const puts = draft.map((d, i) => {
+      const lines = draft.map((d) => {
         const prev = d.id ? byId.get(d.id) : undefined;
         if (prev) kept.add(prev.id);
+        return { d, prev, id: prev?.id ?? uuidv7() };
+      });
+      const keys = orderChanges(lines.map((l) => ({ id: l.id, order: l.prev?.order ?? null })));
+      const changed = lines.filter(
+        ({ d, prev, id }) =>
+          !prev ||
+          keys.has(id) ||
+          prev.text !== d.text ||
+          prev.checked !== d.checked ||
+          (prev.category ?? '') !== (d.category ?? ''),
+      );
+      const puts = changed.map(({ d, prev, id }) => {
         const { category: _c, ...base } = prev ? toDomain(prev) : ({} as Partial<ChecklistItem>);
         return {
           ...parseKeeping(ChecklistItemSchema, {
             ...base,
-            id: prev?.id ?? uuidv7(),
+            id,
             tripId,
             list,
             text: d.text,
             ...(d.category ? { category: d.category } : {}),
             checked: d.checked,
-            order: keys[i],
+            order: keys.get(id) ?? prev?.order,
             createdAt: prev?.createdAt ?? now,
             updatedAt: now,
           }),
@@ -198,6 +209,7 @@ export const checklistRepo = {
       for (const r of removed) {
         await db.checklistItems.update(r.id, { deletedAt: now, updatedAt: now, dirty: 1 });
       }
+      return lines.map((l) => l.id);
     });
   },
 
@@ -228,7 +240,18 @@ export const checklistRepo = {
   async renameItem(id: string, text: string): Promise<void> {
     const t = text.trim();
     if (!t) return;
-    await db.checklistItems.update(id, { text: t, updatedAt: nowIso(), dirty: 1 });
+    const { ChecklistItemSchema } = await loadSchemas();
+    await db.transaction('rw', db.checklistItems, async () => {
+      const row = await db.checklistItems.get(id);
+      if (!row || row.deletedAt) return;
+      // 검사 없이 넣으면 너무 긴 이름을 서버가 거부해 이 기기에만 남는다
+      const item = parseKeeping(ChecklistItemSchema, {
+        ...toDomain(row),
+        text: t,
+        updatedAt: nowIso(),
+      });
+      await db.checklistItems.put({ ...item, dirty: 1 });
+    });
   },
 
   /** 직접 추가한 필수 항목 하나를 일행과 공유·끄기 (처음 공유하면 sharedAt) */
@@ -305,11 +328,12 @@ export const checklistRepo = {
 
   /** 나라별 필수 항목 체크 (docs/19): 키("JP:arrival")로 찾아 켜고 끄기, 없으면 만든다 */
   async setEssential(tripId: string, key: string, checked: boolean): Promise<void> {
-    const existing = (await listRows(tripId, 'essentials')).find(
+    const existing = (await listRows(tripId, 'essentials')).filter(
       (r) => r.text === key && r.category !== CUSTOM_ESSENTIAL,
     );
-    if (existing) return this.setChecked(existing.id, checked);
-    if (!checked) return;
+    // 두 기기가 오프라인에서 각자 체크하면 같은 항목이 둘일 수 있다 — 하나만 끄면 계속 켜져 보인다
+    for (const r of existing) if (r.checked !== checked) await this.setChecked(r.id, checked);
+    if (existing.length || !checked) return;
     const item = await this.add(tripId, 'essentials', { text: key });
     await this.setChecked(item.id, true);
   },

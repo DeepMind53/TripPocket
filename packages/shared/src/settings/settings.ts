@@ -486,7 +486,12 @@ export function parseSettings(raw: unknown): Settings {
     if (VALID[key](v)) (out as Record<keyof Settings, unknown>)[key] = v;
   }
   // 여행 기록 (2026-12-15): 하루 돌아보기·여행 회고 카드를 켜 두었으면 합친 기능(dayNote)도 켠다
-  if (current && (src.dayRecap === true || src.tripRecap === true)) out.dayNote = true;
+  // 옮긴 뒤 옛 값은 끈다 — 남겨 두면 여행 기록을 꺼도 다시 읽을 때마다 켜진다
+  if (current && (src.dayRecap === true || src.tripRecap === true)) {
+    out.dayNote = true;
+    out.dayRecap = false;
+    out.tripRecap = false;
+  }
   return out;
 }
 

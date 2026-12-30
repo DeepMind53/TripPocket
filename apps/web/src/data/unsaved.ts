@@ -1,3 +1,5 @@
+import { todayIn } from '@trippocket/shared';
+import { sharedCopyGone } from '../domain/photoKeep';
 import { db } from './db';
 import { queuedReviews } from './reviewQueue';
 import { pendingCount, syncNow } from './sync/syncEngine';
@@ -6,15 +8,21 @@ import { pendingCount, syncNow } from './sync/syncEngine';
 export interface Unsaved {
   /** 아직 서버에 못 올린 변경·후기·문서 */
   changes: number;
-  /** 사진·영수증 (멤버와 공유한 사진은 뺀다) */
+  /** 사진·영수증 (멤버와 공유한 사진은 뺀다 — 여행이 끝나고 서버에서 이미 정리됐으면 다시 센다) */
   photos: number;
 }
 
 export async function countUnsaved(): Promise<Unsaved> {
+  const trips = new Map((await db.trips.toArray()).map((t) => [t.id, t]));
+  const onServer = (p: { tripId: string; sharedAt?: string | undefined }) => {
+    const trip = trips.get(p.tripId);
+    if (!p.sharedAt || !trip || trip.deletedAt) return false;
+    return !sharedCopyGone(todayIn(trip.timezone), trip.endDate);
+  };
   const [rows, docs, photos] = await Promise.all([
     pendingCount(),
     db.attachments.filter((a) => a.remote === 0 && !!a.blob).count(),
-    db.photos.filter((p) => !p.sharedAt).count(),
+    db.photos.filter((p) => !onServer(p)).count(),
   ]);
   return { changes: rows + docs + queuedReviews().length, photos };
 }

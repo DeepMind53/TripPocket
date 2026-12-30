@@ -50,9 +50,11 @@ export function SavedToPlanSheet({ place, onClose }: { place: SavedPlace; onClos
         ...(place.address ? { address: place.address } : {}),
         ...(place.coords ? { coords: place.coords } : {}),
         ...(place.coordsSource ? { coordsSource: place.coordsSource } : {}),
+        ...(place.coordsFetchedAt ? { coordsFetchedAt: place.coordsFetchedAt } : {}),
         ...(place.googlePlaceId ? { googlePlaceId: place.googlePlaceId } : {}),
         ...(place.naverPlaceUrl ? { naverPlaceUrl: place.naverPlaceUrl } : {}),
       },
+      ...(place.memo ? { memo: place.memo } : {}),
     });
     // 오늘이면 지금 다음 일정 앞에
     if (date) {

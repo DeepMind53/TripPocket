@@ -23,7 +23,9 @@ export const unreachable = (r: ApiResult<unknown>): boolean =>
  */
 const FAST_PATH =
   /^\/(api\/(sync|me|trips|usage|reviews|push|invites|public|admin|suggestions)|auth\/(providers|logout))(\/|$)/;
-const timeoutFor = (path: string) => (FAST_PATH.test(path.split('?')[0]!) ? 20_000 : 95_000);
+/** 파일 올리기는 빠른 경로여도 길게 — 느린 회선에서 10MB 문서가 20초에 끊겨 끝내 안 올라갔다 (프록시도 큰 본문은 90초) */
+const timeoutFor = (path: string, body: RequestInit['body']) =>
+  FAST_PATH.test(path.split('?')[0]!) && !(body instanceof Blob) ? 20_000 : 95_000;
 
 /** 요청 하나의 시간 (동기화 진단용 — data/sync/syncDiag.ts가 동기화하는 동안만 듣는다) */
 export interface ApiTiming {
@@ -46,7 +48,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiR
   try {
     res = await fetch(path, {
       // 응답이 오지 않으면 "동기화하는 중"에 멈춰 있지 않게 끊는다
-      signal: AbortSignal.timeout(timeoutFor(path)),
+      signal: AbortSignal.timeout(timeoutFor(path, init.body)),
       ...init,
       credentials: 'same-origin',
       headers: {

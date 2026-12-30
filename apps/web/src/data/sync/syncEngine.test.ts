@@ -3,7 +3,14 @@ import { db } from '../db';
 import { resetLocalDb } from '../dev';
 import { tripRepo } from '../repositories/tripRepo';
 import { setTripRoles, tripRole } from '../tripRoles';
-import { chooseAccountData, syncNow, useSync } from './syncEngine';
+import { itemRepo } from '../repositories/itemRepo';
+import {
+  chooseAccountData,
+  needsAccountChoice,
+  pendingCount,
+  syncNow,
+  useSync,
+} from './syncEngine';
 
 const tokyo = {
   title: '도쿄',
@@ -21,6 +28,8 @@ beforeEach(async () => {
     status: 'user',
     me: { id: 'u', nickname: 'n', createdAt: '', providers: [] },
   });
+  // 이 기기 자료는 이 계정 것 (로그인하며 정해진 상태)
+  await db.syncState.put({ key: 'userId', value: 'u' });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -178,5 +187,147 @@ describe('동기화 엔진', () => {
     expect(pushed).toEqual(['백업에만']);
     expect(await db.trips.where('dirty').anyOf(1, 2).count()).toBe(0);
     expect(await db.syncState.get('restoreMerge')).toBeUndefined();
+  });
+
+  // ── 2026-12-30 전수검사 묶음 1 ──
+  type Sent = { table: string; record: Record<string, unknown> & { id: string } };
+  /** 받은 순서와 올린 행을 적는 가짜 서버. onPush 로 거부·끼어들기를 흉내 낸다 */
+  function server(
+    changes: { table: string; record: object }[] = [],
+    onPush: (c: Sent) => Promise<string | void> | string | void = () => undefined,
+  ) {
+    const log: string[] = [];
+    const sent: Sent[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.includes('/push')) {
+        log.push('push');
+        const applied: object[] = [];
+        const rejected: object[] = [];
+        for (const c of (JSON.parse(String(init?.body)) as { changes: Sent[] }).changes) {
+          sent.push(c);
+          const reason = await onPush(c);
+          if (reason) rejected.push({ table: c.table, id: c.record.id, reason });
+          else applied.push({ table: c.table, id: c.record.id, rev: 99 });
+        }
+        return Response.json({ applied, rejected });
+      }
+      if (url.includes('/pull')) {
+        const since = new URL(url, 'http://x').searchParams.get('since');
+        log.push(`pull ${since}`);
+        return Response.json({
+          changes: since === '0' ? changes : [],
+          nextRev: 50,
+          hasMore: false,
+        });
+      }
+      if (url.endsWith('/api/me'))
+        return Response.json({ id: 'u', nickname: 'n', createdAt: '', providers: [] });
+      return Response.json({});
+    });
+    return { log, sent };
+  }
+  const synced = (id: string, updatedAt: string) =>
+    db.trips.update(id, { dirty: 0, rev: 5, updatedAt } as never);
+
+  it('다시 로그인해 [올리기]를 골라도 그사이 계정에서 더 새로 바뀐 것을 덮지 않는다', async () => {
+    const stale = await tripRepo.create(tokyo);
+    await synced(stale.id, '2026-01-01T00:00:00.000Z');
+    const local = await tripRepo.create({ ...tokyo, title: '못 올린 것' });
+    await db.syncState.clear();
+    await chooseAccountData('u', 'upload');
+    expect(await pendingCount()).toBe(2);
+    const { log, sent } = server([
+      {
+        table: 'trips',
+        record: {
+          ...tokyo,
+          id: stale.id,
+          title: '다른 기기에서 고침',
+          createdAt: '',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+          rev: 9,
+        },
+      },
+    ]);
+    await syncNow();
+    expect(log.slice(0, 2)).toEqual(['pull 0', 'push']);
+    expect((await db.trips.get(stale.id))?.title).toBe('다른 기기에서 고침');
+    expect(sent.map((c) => c.record.id)).toEqual([local.id]);
+    expect(await pendingCount()).toBe(0);
+  });
+
+  it('합치는 중에는 받기부터 — 계정에 없는 여행 안에서 고친 일정이 여행보다 먼저 올라가지 않는다', async () => {
+    const trip = await tripRepo.create(tokyo);
+    await db.trips.update(trip.id, { dirty: 2 });
+    await db.syncState.put({ key: 'restoreMerge', value: true });
+    await itemRepo.create({ tripId: trip.id, date: null, kind: 'place', title: '센소지' });
+    const { sent } = server();
+    await syncNow();
+    expect(sent.map((c) => c.table)).toEqual(['trips', 'items']);
+  });
+
+  it('서버가 거부하는 사이 또 고친 행은 새 내용으로 다시 올린다', async () => {
+    const trip = await tripRepo.create(tokyo);
+    let n = 0;
+    const { sent } = server([], async () => {
+      if (n++ > 0) return;
+      await tripRepo.update(trip.id, { title: '고침' });
+      return 'invalid';
+    });
+    await syncNow();
+    expect(sent.map((c) => c.record.title)).toEqual(['도쿄', '고침']);
+    expect(await pendingCount()).toBe(0);
+  });
+
+  it('7일 가까이 지나 되살린 여행은 안의 일정까지 다시 올린다 — 서버는 이미 내용을 비웠다', async () => {
+    const trip = await tripRepo.create(tokyo);
+    const item = await itemRepo.create({
+      tripId: trip.id,
+      date: null,
+      kind: 'place',
+      title: '센소지',
+    });
+    await db.items.update(item.id, { dirty: 0 });
+    const deletedAt = new Date(Date.now() - 6.5 * 86_400_000).toISOString();
+    await db.trips.update(trip.id, { deletedAt, dirty: 0 });
+    await tripRepo.restore(trip.id);
+    const { sent } = server();
+    await syncNow();
+    expect(sent.map((c) => c.record.id)).toEqual([trip.id, item.id]);
+    expect(await db.syncState.get(`restoredTrip:${trip.id}`)).toBeUndefined();
+  });
+
+  it('바로 되살린 여행은 여행 한 줄만 올리고, 표시는 다음 동기화 때 지운다', async () => {
+    const trip = await tripRepo.create(tokyo);
+    const item = await itemRepo.create({ tripId: trip.id, date: null, kind: 'place', title: 'a' });
+    await db.items.update(item.id, { dirty: 0 });
+    await db.trips.update(trip.id, { deletedAt: new Date().toISOString(), dirty: 0 });
+    await tripRepo.restore(trip.id);
+    const { sent } = server();
+    await syncNow();
+    await syncNow();
+    expect(sent.map((c) => c.record.id)).toEqual([trip.id]);
+    expect(await db.syncState.get(`restoredTrip:${trip.id}`)).toBeUndefined();
+  });
+
+  it('기기 자료가 다른 계정 것이면 동기화하지 않고 먼저 묻는다', async () => {
+    await tripRepo.create(tokyo);
+    await db.syncState.put({ key: 'userId', value: '앞 계정' });
+    const { log } = server();
+    await syncNow();
+    expect(log).toEqual([]);
+    expect(useSync.getState().choiceFor).toBe('u');
+  });
+
+  it('여행이 없는 기기에서 계정이 바뀌면 앞 계정의 순번을 잇지 않고 처음부터 받는다', async () => {
+    await db.syncState.bulkPut([
+      { key: 'userId', value: '앞 계정' },
+      { key: 'lastRev', value: 900 },
+      { key: 'ownerFill1', value: true },
+    ]);
+    expect(await needsAccountChoice('u')).toBe(false);
+    const { log } = server();
+    await syncNow();
+    expect(log[0]).toBe('pull 0');
   });
 });

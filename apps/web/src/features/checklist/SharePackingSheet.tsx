@@ -2,7 +2,7 @@ import type { ChecklistItem } from '@trippocket/shared';
 import { useState } from 'react';
 import { checklistRepo } from '../../data/repositories/checklistRepo';
 import { useTranslation } from '../../i18n';
-import { BottomSheet, Button, toast } from '../../shared/ui';
+import { BottomSheet, Button, SheetDirty, toast } from '../../shared/ui';
 
 /**
  * 내 준비물 중 일행에게 보여 줄 것 고르기 (사용자 요청 2026-10-27): 항목마다·그룹 전체 체크.
@@ -45,6 +45,7 @@ export function SharePackingSheet({
       }}
       title={t('checklist.share.title')}
     >
+      <SheetDirty dirty={picked !== null} />
       <div className="flex flex-col gap-3 pb-2">
         <p className="text-caption whitespace-pre-line text-fg-sub">{t('checklist.share.desc')}</p>
         {items.length === 0 && (

@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n';
 import { useNavigate, useParams } from 'react-router';
 import { planReflow, type ReflowMode } from '../../domain/schedule';
 import { useTrip, useTripItems } from '../../data/hooks';
+import { changedFields } from '../../domain/changedFields';
 import { updateTripWithReflow } from '../../data/services/tripService';
 import { useRouteSheet } from '../../shared/hooks/useRouteSheet';
 import { COVER_COLORS, DEFAULT_EMOJIS } from '../../shared/lib/coverColors';
@@ -43,6 +44,16 @@ const inputClass =
 function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // 화면을 연 순간의 여행 — 이것과 달라진 칸만 저장한다 (연 사이 다른 기기에서 바뀐 것을 지킨다)
+  const [first] = useState(() => ({
+    title: trip.title,
+    timezone: trip.timezone,
+    emoji: trip.cover.emoji ?? DEFAULT_EMOJIS[0],
+    color: trip.cover.color ?? COVER_COLORS[0],
+    mark: trip.cover.mark,
+    start: trip.undated ? null : trip.startDate,
+    end: trip.undated ? null : trip.endDate,
+  }));
   const [title, setTitle] = useState(trip.title);
   const [emoji, setEmoji] = useState(trip.cover.emoji ?? DEFAULT_EMOJIS[0]);
   const [color, setColor] = useState(trip.cover.color ?? COVER_COLORS[0]);
@@ -58,8 +69,9 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
   const [cloneOpen, setCloneOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useRouteSheet('trip-period');
 
-  const start = range.start ?? trip.startDate;
-  const end = range.end ?? trip.endDate;
+  const periodTouched = range.start !== first.start || range.end !== first.end;
+  const start = (periodTouched && range.start) || trip.startDate;
+  const end = (periodTouched && range.end) || trip.endDate;
   const startChanged = start !== trip.startDate;
   const plan = planReflow(items, trip.startDate, start, end, startChanged ? mode : 'keepDate');
   const today = todayIn();
@@ -90,15 +102,19 @@ function TripSettingsForm({ trip, items }: { trip: Trip; items: ItineraryItem[] 
     }
     setSaving(true);
     try {
+      const cover = changedFields({ emoji, color, mark }, first);
       await updateTripWithReflow(
         trip.id,
         {
-          title,
-          timezone,
-          startDate: start,
-          endDate: end,
-          undated: trip.undated && start === trip.startDate ? true : undefined,
-          cover: { emoji, color, ...(mark ? { mark } : {}) },
+          ...changedFields({ title, timezone }, first),
+          ...(periodTouched
+            ? {
+                startDate: start,
+                endDate: end,
+                undated: trip.undated && start === trip.startDate ? true : undefined,
+              }
+            : {}),
+          ...(Object.keys(cover).length ? { cover: { ...trip.cover, ...cover } } : {}),
         },
         plan.moves,
         startChanged && mode === 'keepDayNumber' ? diffDays(trip.startDate, start) : 0,

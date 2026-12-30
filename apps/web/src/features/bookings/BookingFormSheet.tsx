@@ -61,7 +61,9 @@ import { placesApi } from '../../data/api/places';
 import { useTripBookings } from '../../data/hooks';
 import { dropSuggestion, transferSpots, type TransferSpot } from '../../domain/transferSpots';
 import { baggageHint } from '../../domain/flightBaggage';
+import { atomic } from '../../data/repositories/atomic';
 import { bookingRepo } from '../../data/repositories/bookingRepo';
+import { changedFields } from '../../domain/changedFields';
 import {
   BottomSheet,
   Button,
@@ -100,17 +102,22 @@ export function BookingFormSheet({
   initialKind,
 }: BookingFormSheetProps) {
   const { t } = useTranslation();
+  // 고치는 사이 다른 기기에서 예약이 지워져도 쓰던 글을 그대로 둔다
+  const [opened, setOpened] = useState<Booking>();
+  if (open && booking && booking.id !== opened?.id) setOpened(booking);
+  if (!open && opened) setOpened(undefined);
+  const editing = booking ?? opened;
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t(booking ? 'bookings.editTitle' : 'bookings.addTitle')}
+      title={t(editing ? 'bookings.editTitle' : 'bookings.addTitle')}
     >
       {open && (
         <BookingForm
-          key={booking?.id ?? 'new'}
+          key={editing?.id ?? 'new'}
           trip={trip}
-          booking={booking}
+          booking={editing}
           initialKind={initialKind}
           onDone={() => onOpenChange(false)}
         />
@@ -121,7 +128,7 @@ export function BookingFormSheet({
 
 function BookingForm({
   trip,
-  booking: b,
+  booking: live,
   initialKind,
   onDone,
 }: {
@@ -131,6 +138,8 @@ function BookingForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  // 폼을 연 순간의 예약 — 이것과 달라진 칸만 저장한다
+  const [b] = useState(live);
   const [kind, setKind] = useState<Booking['kind']>(b?.kind ?? initialKind ?? 'flight');
   const [f, setF] = useState(() => initialBookingForm(trip, b, initialKind));
   const transit = transitNames(tripCountries(trip));
@@ -218,7 +227,7 @@ function BookingForm({
   const [looking, setLooking] = useState(false);
   const [lookedUp, setLookedUp] = useState(false);
   // 닫기 보호 (docs/31 A1): 처음 연 값과 다르면 닫기 전에 묻는다
-  const snapshot = JSON.stringify([kind, f]);
+  const snapshot = JSON.stringify([kind, f, attachTo]);
   const [initial] = useState(snapshot);
   useSheetDirty(!saving && snapshot !== initial);
   /** base: 캡처로 막 채운 값처럼 아직 화면 상태에 들어가지 않은 값으로 부를 때 */
@@ -343,20 +352,26 @@ function BookingForm({
     try {
       if (b) {
         // 편집: 이번 종류에 없는 칸은 undefined로 지운다
-        await bookingRepo.update(b.id, {
-          kind: input.kind,
-          title: input.title,
-          provider: input.provider,
-          confirmationNo: input.confirmationNo,
-          start: input.start,
-          end: input.end,
-          details: input.details,
-          priceNote: input.priceNote,
-          memo: input.memo,
+        const fields = (x: typeof input) => ({
+          kind: x.kind,
+          title: x.title,
+          provider: x.provider,
+          confirmationNo: x.confirmationNo,
+          start: x.start,
+          end: x.end,
+          details: x.details,
+          priceNote: x.priceNote,
+          memo: x.memo,
         });
+        // 폼이 다듬은 처음 값과 비교 — 손대지 않은 칸은 빼서 그사이 다른 기기에서 바뀐 값을 지킨다
+        const first = buildBooking(b.kind, initialBookingForm(trip, b, undefined), trip);
+        const patch = changedFields(fields(input), typeof first === 'string' ? b : fields(first));
         const want = ATTACH_KINDS.has(input.kind) ? attachTo : '';
-        if (want && want !== b.attachedItemId) await attachBooking(b.id, want);
-        else if (!want && b.attachedItemId) await detachBooking(b.id, true);
+        await atomic(async () => {
+          if (Object.keys(patch).length) await bookingRepo.update(b.id, patch);
+          if (want && want !== b.attachedItemId) await attachBooking(b.id, want);
+          else if (!want && b.attachedItemId) await detachBooking(b.id, true);
+        });
         // 일정표에 들어간 그 예약 일정도 고친 내용으로 (사용자 요청 2026-10-26) — 연결한 일정은 그대로
         await syncBookingToPlan(
           b.id,
@@ -370,10 +385,12 @@ function BookingForm({
       } else {
         const want = ATTACH_KINDS.has(input.kind) ? attachTo : '';
         // 연결하면 처음부터 일정표에 넣은 것으로 — 새 칸이 따로 생기지 않게
-        const created = await bookingRepo.create(
-          want ? { ...input, attachedItemId: want, plannedAt: nowIso() } : input,
-        );
-        if (want) await attachBooking(created.id, want);
+        await atomic(async () => {
+          const created = await bookingRepo.create(
+            want ? { ...input, attachedItemId: want, plannedAt: nowIso() } : input,
+          );
+          if (want) await attachBooking(created.id, want);
+        });
         toast(t('bookings.added'));
       }
       onDone();

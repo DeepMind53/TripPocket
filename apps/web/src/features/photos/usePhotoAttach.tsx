@@ -77,10 +77,12 @@ export function usePhotoAttach(trip?: Trip): {
 
   const save = async (p: Pending, itemId: string, title: string) => {
     setPending(null);
+    let saved = 0;
     try {
       for (const file of p.files) {
         const blob = await shrinkImage(file);
         await photoRepo.add({ tripId: p.trip.id, itemId, kind: p.kind, blob });
+        saved++;
       }
       toast(
         p.files.length > 1
@@ -88,7 +90,8 @@ export function usePhotoAttach(trip?: Trip): {
           : t('photos.attached', { title }),
       );
     } catch {
-      toast(t('photos.failed'));
+      // 앞 장은 저장됐다 — 모두 실패로 알면 다시 골라 두 번 들어간다
+      toast(saved ? t('photoShare.partFailed', { n: p.files.length - saved }) : t('photos.failed'));
     }
   };
 

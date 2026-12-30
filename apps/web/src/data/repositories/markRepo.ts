@@ -19,10 +19,15 @@ export async function marksOf(tripIds: readonly string[]): Promise<Map<string, I
         .filter((r) => !r.deletedAt)
         .toArray()
     : [];
-  const out = new Map<string, ItemMark>();
+  return new Map([...latestByItem(rows)].map(([id, r]) => [id, toDomain(r)]));
+}
+
+/** 두 기기가 따로 표시하면 한 일정에 줄이 둘일 수 있다 — 가장 최근 것만 (취소가 옛 줄에 가려지지 않게) */
+function latestByItem<T extends ItemMark>(rows: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
   for (const r of rows) {
     const cur = out.get(r.itemId);
-    if (!cur || cur.updatedAt < r.updatedAt) out.set(r.itemId, toDomain(r));
+    if (!cur || cur.updatedAt < r.updatedAt) out.set(r.itemId, r);
   }
   return out;
 }
@@ -64,8 +69,7 @@ export const markRepo = {
 
   /** 방문 기록을 남긴 내 표시 전부 (기록 탭) */
   async listWithVisit(): Promise<ItemMark[]> {
-    return (await db.itemMarks.filter((r) => !r.deletedAt && r.visit !== undefined).toArray()).map(
-      toDomain,
-    );
+    const rows = await db.itemMarks.filter((r) => !r.deletedAt).toArray();
+    return [...latestByItem(rows).values()].filter((r) => r.visit !== undefined).map(toDomain);
   },
 };

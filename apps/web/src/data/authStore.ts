@@ -127,6 +127,8 @@ export async function logout(wipe: boolean): Promise<void> {
     await db.open();
     // 못 올린 후기도 — 남으면 다음에 로그인한 사람 이름으로 올라간다
     (await import('./reviewQueue')).clearReviewQueue();
+    // 화면이 들고 있던 앞 사람 설정도 — 남으면 다음 계정 설정으로 올라간다
+    await (await import('./settingsStore')).loadSettings();
   }
   // 다음 로그인 때 "이 기기 데이터를 올릴까요?"를 다시 묻도록
   else await db.syncState.clear();

@@ -20,6 +20,7 @@ import { useState } from 'react';
 import type { LegMode } from '@trippocket/shared';
 import { useSettings } from '../../data/settingsStore';
 import { legModesPatch } from '../../domain/legModes';
+import { atomic } from '../../data/repositories/atomic';
 import { itemRepo } from '../../data/repositories/itemRepo';
 import { LEG_MODE_ICON } from './legModes';
 import { WishMenu } from './WishMenu';
@@ -209,9 +210,9 @@ export function DayMenuSheet({
                     leading={<Icon aria-hidden="true" className="size-4" />}
                     onClick={() => {
                       onOpenChange(false);
-                      void Promise.all(
-                        legTargets.map((i) => itemRepo.update(i.id, legModesPatch([m]))),
-                      ).then(() => toast(t('idea.dayLegDone', { n: legTargets.length })));
+                      void atomic(async () => {
+                        for (const i of legTargets) await itemRepo.update(i.id, legModesPatch([m]));
+                      }).then(() => toast(t('idea.dayLegDone', { n: legTargets.length })));
                     }}
                   >
                     {t(`legMode.${m}`)}

@@ -30,6 +30,7 @@ export async function fillPlaceCoords(item: ItineraryItem): Promise<void> {
   // 그새 다른 장소로 바꿨으면 덮지 않는다
   const cur = await itemRepo.get(item.id);
   if (!cur?.place || cur.place.coords || cur.deletedAt) return;
+  if (cur.place.name !== place.name || cur.place.address !== place.address) return;
   await itemRepo.update(cur.id, {
     place: {
       ...cur.place,

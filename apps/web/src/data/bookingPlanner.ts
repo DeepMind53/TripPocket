@@ -7,14 +7,17 @@ import {
   timeSlotIndex,
 } from '../domain/bookingPlan';
 import { nowIso } from './clock';
+import { atomic } from './repositories/atomic';
 import { bookingRepo } from './repositories/bookingRepo';
 import { itemRepo } from './repositories/itemRepo';
+import { stableId } from './stableId';
 
 const running = new Set<string>();
 
 /**
  * 아직 일정표에 없는 예약을 시각에 맞는 자리에 한 번만 넣는다 (사용자 요청 2026-10-26).
  * 넣은 뒤에는 예약에 plannedAt을 남겨, 일정을 옮기거나 지워도 다시 넣지 않는다.
+ * 일정 id는 (예약, 몇째 칸)으로 정한다 — 두 기기가 오프라인에서 각자 넣어도 합칠 때 한 벌이 되게
  * 넣은 일정 수를 돌려준다
  */
 export async function placeBookingsInPlan(
@@ -34,20 +37,44 @@ export async function placeBookingsInPlan(
     let added = 0;
     // 예전 렌터카 일정("차종 · 지점 → 지점" 이동 하나)은 지우고 수령·반납 두 일정으로 다시 (2026-12-16 사용자 요청)
     const legacy = legacyCarItems(bookings, items);
-    for (const it of legacy) await itemRepo.softDelete(it.id);
     const redo = new Set(legacy.map((i) => i.bookingId));
     const left = items.filter((i) => !legacy.includes(i));
     const todo = [
       ...bookingsToPlan(bookings, left),
       ...bookings.filter((b) => redo.has(b.id) && !left.some((i) => i.bookingId === b.id)),
     ].filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i);
+    // 새 두 일정이 이미 있으면(다른 기기가 먼저 바꿈) 예전 것만 지운다
+    for (const it of legacy)
+      if (!todo.some((b) => b.id === it.bookingId)) await itemRepo.softDelete(it.id);
     for (const b of todo) {
-      for (const d of planDraftsFromBooking(b, arriveLabel, checkinLabel, carLabel)) {
-        const day = await itemRepo.listByDay(tripId, d.date);
-        await itemRepo.create({ tripId, ...d }, timeSlotIndex(day, d.startTime));
-        added++;
-      }
-      await bookingRepo.update(b.id, { plannedAt: nowIso() });
+      const drafts = await Promise.all(
+        planDraftsFromBooking(b, arriveLabel, checkinLabel, carLabel).map(async (d, i) => ({
+          d,
+          id: await stableId(`booking-item:${b.id}:${i}`),
+        })),
+      );
+      // 예약 하나는 한 번에 — 중간에 멈추면 일부만 들어가고, 연결된 일정이 있다고 보아 나머지는 영영 안 들어간다
+      added += await atomic(async () => {
+        const cur = await bookingRepo.get(b.id);
+        // 다른 탭·동기화가 먼저 넣었거나 그새 지웠으면 그만둔다
+        if (!cur || cur.plannedAt !== b.plannedAt) return 0;
+        for (const it of legacy) if (it.bookingId === b.id) await itemRepo.softDelete(it.id);
+        let n = 0;
+        for (const { d, id } of drafts) {
+          const taken = await itemRepo.taken(id);
+          if (taken === 'alive') continue;
+          const day = await itemRepo.listByDay(tripId, d.date);
+          // 전에 지운 칸이면(연결을 끊고 다시 넣기) 새 id로 — 지운 기록은 휴지통에 그대로 둔다
+          await itemRepo.create(
+            { tripId, ...d },
+            timeSlotIndex(day, d.startTime),
+            taken ? undefined : id,
+          );
+          n++;
+        }
+        await bookingRepo.update(b.id, { plannedAt: nowIso() });
+        return n;
+      });
     }
     return added;
   } finally {

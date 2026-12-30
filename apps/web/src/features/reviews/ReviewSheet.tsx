@@ -113,7 +113,8 @@ function ReviewForm({
     setBusy(true);
     // 대기열에는 글·별점만 둔다 — 사진은 연결된 뒤 [내 후기]에서
     const later = () => {
-      queueReview(input);
+      // 저장공간이 차서 못 적었으면 글을 잃지 않게 시트를 열어 둔다
+      if (!queueReview(input)) return void toast(t('review.failed'));
       toast(t(photos.some((p) => p.blob) ? 'review.queuedNoPhotos' : 'review.queued'));
       onOpenChange(false);
     };
